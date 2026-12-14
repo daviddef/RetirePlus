@@ -2131,7 +2131,7 @@ class Component extends DCLogic {
     const addPropRow = () => setProps((l) => l.concat([{ id: 'p' + Date.now(), name: 'Investment property ' + (l.length + 1), pv: 700000, loan: 350000, propY: 3, propG: 4.5 }]));
     const propTot = props.reduce((a, p) => ({ pv: a.pv + (Number(p.pv) || 0), loan: a.loan + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), rent: a.rent + (Number(p.pv) || 0) * (Number(p.propY) || 0) / 100 }), { pv: 0, loan: 0, rent: 0 });
     const propSummary = props.length ? props.length + (props.length === 1 ? ' property' : ' properties') + ': worth ' + money(propTot.pv) + ', owing ' + money(propTot.loan) + ', keeping about ' + money(propTot.rent / 12) + ' a month in rent after costs.' : 'No properties yet. Add one below.';
-    const HK = { super: { ph: 'e.g. AustralianSuper, Hostplus', nm: 'Super fund' }, shares: { ph: 'e.g. CommSec shares, ETFs, UK pension', nm: 'Investment account' }, cash: { ph: 'e.g. ING Savings, offset account', nm: 'Savings account' } };
+    const HK = { super: { ph: 'e.g. AustralianSuper, Aware Super', nm: 'Super fund' }, shares: { ph: 'e.g. CommSec shares, ETFs, UK pension', nm: 'Investment account' }, cash: { ph: 'e.g. ING Savings, offset account', nm: 'Savings account' } };
     const holdList = Array.isArray(rawSh.holdings) ? rawSh.holdings : [];
     const rollUp = (list) => {
       const p = { holdings: list }, K = (k) => list.filter((h) => h.kind === k), bal = (h) => Math.max(0, Number(h.bal) || 0);
