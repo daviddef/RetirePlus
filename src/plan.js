@@ -231,7 +231,7 @@ class Component extends DCLogic {
     const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
-    return { trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
+    return { path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
   }
 
   renderVals() {
@@ -328,6 +328,45 @@ class Component extends DCLogic {
     const pts = (bal) => bal.map((v, i) => (22 + i / Math.max(1, bal.length - 1) * 328).toFixed(1) + ',' + (140 - v / maxV * 118).toFixed(1)).join(' ');
     const endTxt = (c) => c.trace.ok ? 'Lasts to 95 with about ' + short(c.trace.bal[c.trace.bal.length - 1]) + ' left' : 'Runs out at age ' + c.trace.dep;
     const eaTxt = (c) => c.earliest === null ? 'not by 75' : 'age ' + c.earliest;
+
+    // Lifetime chart: your pot from today to 95 (builds while you work, then you spend it down)
+    const lifeChart = (() => {
+      const cM = sh.crashOn ? cY : cN, tr = cM.trace, pre = cM.path();
+      const ages = [], vals = [];
+      pre.forEach((v, i) => { ages.push(sh.age + i); vals.push(v); });
+      tr.bal.forEach((v, i) => { ages.push(cM.ra + i); vals.push(v); });
+      const A0 = sh.age, A1 = ages[ages.length - 1] || 95;
+      const vmax = Math.max(1, ...vals) * 1.08, vmin = Math.min(0, ...vals);
+      const XL = 16, XR = 344, YT = 24, YB = 150;
+      const X = (a) => XL + (a - A0) / Math.max(1, A1 - A0) * (XR - XL);
+      const Y = (v) => YB - (v - vmin) / Math.max(1, vmax - vmin) * (YB - YT);
+      const f1 = (n) => n.toFixed(1);
+      const iRet = Math.max(0, cM.ra - A0);
+      const seg = (from, to) => { const o = []; for (let i = from; i <= to && i < ages.length; i++) o.push(f1(X(ages[i])) + ',' + f1(Y(vals[i]))); return o; };
+      const preP = seg(0, iRet), postP = seg(iRet, ages.length - 1);
+      const area = (p) => p.length < 2 ? '' : 'M' + p[0].split(',')[0] + ',' + f1(Y(0)) + ' L' + p.join(' L') + ' L' + p[p.length - 1].split(',')[0] + ',' + f1(Y(0)) + 'Z';
+      const retV = vals[iRet] || 0;
+      const marks = [], used = [];
+      const addMark = (age, label, o) => {
+        if (age < A0 || age > A1) return;
+        const x = X(age);
+        const clash = used.some((u) => Math.abs(u - x) < 36);
+        if (clash && !(o && o.keepLine)) return;
+        if (!clash) used.push(x);
+        marks.push({ x: f1(x), label: clash ? '' : label, anchor: x < 34 ? 'start' : x > 326 ? 'end' : 'middle', stroke: (o && o.stroke) || '#9AA0BF', w: (o && o.w) || '1.5', dash: (o && o.dash) || '2 3' });
+      };
+      addMark(A0, 'now ' + A0, { stroke: 'none' });
+      addMark(cM.ra, 'retire ' + cM.ra, { stroke: '#1B2340', w: '2', dash: '' });
+      addMark(A1, String(A1), { stroke: 'none' });
+      if (earliest !== null && earliest !== cM.ra) addMark(earliest, 'earliest ' + earliest, { stroke: '#2E9E78', w: '2', dash: '4 3' });
+      addMark(60, '60', { keepLine: true }); addMark(67, '67', { keepLine: true });
+      const ok = tr.ok;
+      const endV = tr.bal[tr.bal.length - 1] || 0;
+      const depX = !ok && tr.dep ? f1(X(tr.dep)) : '';
+      const potLbl = { x: f1(Math.min(318, Math.max(30, X(cM.ra)))), y: f1(Math.max(12, Y(retV) - 9)), text: short(retV) };
+      const caption = (cM.ra <= A0 ? 'Your pot today' : 'Your pot builds to about ' + short(retV) + ' by ' + cM.ra) + (ok ? ', then you spend it down. It lasts to ' + A1 + ' with about ' + short(endV) + ' left.' : ', but then the money runs out at age ' + tr.dep + '.');
+      return { pre: preP.join(' '), post: postP.join(' '), areaPre: area(preP), areaPost: area(postP), marks, zeroY: f1(Y(0)), showZero: vmin < 0, retX: f1(X(cM.ra)), retY: f1(Y(retV)), potLbl, depX, depY: f1(Y(0)), depLbl: !ok ? 'runs out at ' + tr.dep : '', hasDep: !ok, caption, topLbl: short(vmax / 1.08), axis: sh.who === 'couple' ? 'Age (the older of you)' : 'Your age' };
+    })();
     const crashCards = [
       { title: 'Normal markets', bg: '#C9F2E1', big: endTxt(cN), l2: 'Pot needed at ' + cN.ra + ': ' + short(cN.needA), l3: 'Earliest retirement: ' + eaTxt(cN) },
       { title: 'After a ' + sh.crashPct + '% crash', bg: cY.trace.ok ? '#FFE08A' : '#FFB3A8', big: endTxt(cY), l2: 'Pot needed at ' + cY.ra + ': ' + short(cY.needA), l3: 'Earliest retirement: ' + eaTxt(cY) }
@@ -570,7 +609,7 @@ class Component extends DCLogic {
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
       cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''),
       costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
-      headline, dateLine, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
+      headline, dateLine, lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
     };
