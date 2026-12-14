@@ -883,7 +883,7 @@ class Component extends DCLogic {
         o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
         return o;
       })(),
-      hasDebts: (sh.debts || []).length > 0, loanNote,
+      hasDebts: (sh.debts || []).length > 0, debtSummary: (() => { const ds = sh.debts || []; if (!ds.length) return 'No loans yet. Add one if you owe anything.'; const tb = ds.reduce((a, d) => a + (d.bal || 0), 0), tp = ds.reduce((a, d) => a + (d.pay || 0), 0); return 'You owe about ' + money(tb) + ' across ' + ds.length + (ds.length === 1 ? ' loan' : ' loans') + ', paying about ' + money(tp) + ' a month.'; })(), loanNote,
       cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
       cfPeakS: 'Your costs peak in ' + cfPeak.y + ' at about ' + money(cfPeak.sp) + ' a month (today\'s dollars).',
       cfEstS: 'Estimate: ' + money(cf.takeEstYr / 12) + ' a month, worked out from your pay using 2026-27 tax rates and the Medicare levy. Type your real take-home to replace it (bonuses, salary sacrifice and offsets can change it a lot).',
