@@ -63,3 +63,13 @@ Each what-if is the base plan plus a stack of switchable changes:
 - **Move or downsize**: in a chosen year, sell for a price less selling costs, buy for a price, and change running costs. The chosen loan is cleared from the sale; the balance still owing is worked out from its repayments (principal plus interest).
 
 Each card shows its own effect by recalculating with that change switched off. Not modelled: stamp duty on the purchase, capital gains tax, and the effect of sale proceeds on the Age Pension assets test.
+
+## Baseline and scenarios
+
+The first what-if is the **baseline**. Every other what-if starts as a copy of it and is drawn against it:
+
+- **Cards** show each scenario's earliest age and how it differs from the baseline (years sooner or later, pot at 95, or how long the money lasts).
+- **Chart** draws the baseline as a dashed line, each scenario in its own colour, and shades the gap for the selected one. A second view plots the difference from the baseline.
+- **One-tap scenarios**: investment property in or out, cheaper school, no car, new car, downsize, no inheritance, retire 3 years earlier or later. They can be stacked with more changes on the card.
+- **Save what is left over each year** is shared by every scenario (including the baseline) so comparisons stay fair. At 0% the money left after costs is treated as spent, so cheaper working years only show up once it is raised.
+- Property scenarios treat the property as owned today (value, loan, rent kept, growth). Buying one later is not modelled.
