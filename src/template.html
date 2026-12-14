@@ -300,26 +300,28 @@
 </div>
 </sc-for>
 </div>
-<div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px">
+<div style="flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:10px">
 <h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Your biggest trim targets</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">
 <sc-for list="{{trimItems}}" as="ti" hint-placeholder-count="3">
 <div style="border:2px solid #1B2340;border-radius:14px;padding:10px 14px;background:#FFF6E5"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px">{{ti.name}}</span><span style="font-weight:800;font-size:12px;border:2px solid #1B2340;border-radius:999px;padding:0 8px;background:#fff">{{ti.kind}}</span></div><span style="font-size:14px;line-height:1.45;font-weight:600;color:#2D3558">{{ti.text}}</span></div>
 </sc-for>
+</div>
 </div>
 </div>
 
 <div style="display:flex;flex-direction:column;gap:16px">
 <sc-for list="{{costGroups}}" as="g" hint-placeholder-count="3">
 <div style="border:2px solid #1B2340;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">{{g.title}}</h3><span style="font-weight:800;font-size:14px;color:#3A4266">Today {{g.nowS}} a month · Retirement {{g.retS}} a month</span></div>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">{{g.title}}</h3><span style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-weight:800;font-size:13px;color:#1B2340;background:#FFE9A8;border:2px solid #1B2340;border-radius:999px;padding:3px 12px">Today {{g.nowS}} a month</span><span style="font-weight:800;font-size:13px;color:#1B2340;background:#D6F0E2;border:2px solid #1B2340;border-radius:999px;padding:3px 12px">Retired {{g.retS}} a month</span></span></div>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
-<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #D9D3C3;padding-top:8px">
+<div style="display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;border-top:1px solid #E3DCC8;padding-top:12px;margin-top:2px">
 <input type="text" aria-label="{{r.nameAria}}" value="{{r.name}}" onChange="{{r.onName}}" style="flex:3 1 220px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340">
-<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Today $/mo<input type="number" min="0" step="10" aria-label="{{r.nowAria}}" value="{{r.now}}" onChange="{{r.onNow}}" style="width:100px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
-<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Retired $/mo<input type="number" min="0" step="10" aria-label="{{r.retAria}}" value="{{r.ret}}" onChange="{{r.onRet}}" style="width:100px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
-<button aria-label="{{r.kindAria}}" onClick="{{r.onKind}}" style="min-height:44px;min-width:112px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{r.kindBg}};font-weight:800;font-size:13px;color:#1B2340">{{r.kind}}</button>
-<sc-if value="{{r.showBy}}" hint-placeholder-val="{{ false }}"><button aria-label="{{r.byAria}}" onClick="{{r.onBy}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Paid by: {{r.byLabel}}</button></sc-if>
-<button aria-label="{{r.chgAria}}" aria-expanded="{{r.open}}" onClick="{{r.onToggle}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{r.chgBg}};font-weight:800;font-size:13px;color:#1B2340">{{r.chg}}</button>
+<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Today $/mo<input type="number" min="0" step="10" aria-label="{{r.nowAria}}" value="{{r.now}}" onChange="{{r.onNow}}" style="width:104px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Retired $/mo<input type="number" min="0" step="10" aria-label="{{r.retAria}}" value="{{r.ret}}" onChange="{{r.onRet}}" style="width:104px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<button aria-label="{{r.kindAria}}" onClick="{{r.onKind}}" style="min-height:44px;min-width:124px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{r.kindBg}};font-weight:800;font-size:13px;color:#1B2340">{{r.kind}}</button>
+<sc-if value="{{r.showBy}}" hint-placeholder-val="{{ false }}"><button aria-label="{{r.byAria}}" onClick="{{r.onBy}}" style="min-height:44px;min-width:136px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Paid by: {{r.byLabel}}</button></sc-if>
+<button aria-label="{{r.chgAria}}" aria-expanded="{{r.open}}" onClick="{{r.onToggle}}" style="min-height:44px;min-width:150px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{r.chgBg}};font-weight:800;font-size:13px;color:#1B2340">{{r.chg}}</button>
 <button aria-label="{{r.delAria}}" onClick="{{r.onDelete}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#1B2340" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>
 <sc-if value="{{r.hasSum}}" hint-placeholder-val="{{ false }}"><div style="flex:1 1 100%;font-size:12.5px;font-weight:700;color:#3A4266">{{r.sum}}</div></sc-if>
 <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}"><div style="flex:1 1 100%;box-sizing:border-box;background:#FFF6E5;border:2px solid #1B2340;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px">
