@@ -119,7 +119,9 @@ class Component extends DCLogic {
         const f = 1 - (Number(m.pct) || 0) / 100, from = Number(m.from) || YR0;
         costs = costs.map((c) => (c.cat === m.cat && (!m.line || m.line === c.id)) || m.cat === 'all' ? scaleLine(c, f, from) : c);
       } else if (m.type === 'prop') {
-        prop = m.mode === 'remove' ? { hasProp: false } : { hasProp: true, pv: Number(m.pv) || 0, loan: Number(m.loan) || 0, propY: isFinite(Number(m.propY)) ? Number(m.propY) : sh.propY, propG: isFinite(Number(m.propG)) ? Number(m.propG) : sh.propG };
+        if (m.mode === 'remove') prop = { hasProp: false };
+        else { const my = isFinite(Number(m.propY)) ? Number(m.propY) : sh.propY, mg = isFinite(Number(m.propG)) ? Number(m.propG) : sh.propG, bp = sh.hasProp ? (Number(sh.pv) || 0) : 0, np = Number(m.pv) || 0, pv0 = bp + np;
+          prop = { hasProp: pv0 > 0, pv: pv0, loan: (sh.hasProp ? Math.min(Number(sh.loan) || 0, bp) : 0) + Math.min(Number(m.loan) || 0, np), propY: pv0 > 0 ? (bp * sh.propY + np * my) / pv0 : sh.propY, propG: pv0 > 0 ? (bp * sh.propG + np * mg) / pv0 : sh.propG }; }
       } else if (m.type === 'spend') {
         const yy = Math.round(Number(m.y) || YR0), cat = m.cat || 'cars';
         if (Number(m.amt)) costs = costs.concat([{ id: 'sp' + m.id, cat, name: m.name || 'Extra spend', now: 0, ret: 0, kind: 'nice', freq: 'once', amt: Number(m.amt) || 0, due: yy + '-06-30' }]);
@@ -138,9 +140,19 @@ class Component extends DCLogic {
     return v;
   }
 
+  // Several investment properties are folded into one pool: values and loans add up, rent and growth are value-weighted
+  withProps(sh) {
+    if (!sh.hasProp) return sh;
+    const ps = Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan, propY: sh.propY, propG: sh.propG }];
+    const pv = ps.reduce((a, p) => a + (Number(p.pv) || 0), 0);
+    if (pv <= 0) return Object.assign({}, sh, { hasProp: false });
+    const w = (k) => ps.reduce((a, p) => a + (Number(p.pv) || 0) * (isFinite(Number(p[k])) ? Number(p[k]) : 0), 0) / pv;
+    return Object.assign({}, sh, { pv, loan: ps.reduce((a, p) => a + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0), propY: w('propY'), propG: w('propG') });
+  }
+
   // The whole money model for one what-if
   calc(sh, sc, withTrace, light) {
-    sh = this.withMods(sh, sc);
+    sh = this.withMods(this.withProps(sh), sc);
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
     const real = (n) => (1 + n) / (1 + INF) - 1;
     const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
@@ -310,7 +322,7 @@ class Component extends DCLogic {
   }
 
   renderVals() {
-    const s = this.state, sh = s.sh;
+    const s = this.state, sh = this.withProps(s.sh);
     const act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
     const r = this.calc(sh, act);
     const YEL = '#FFC83D', WHITE = '#FFFFFF';
@@ -659,8 +671,8 @@ class Component extends DCLogic {
       if (m.type === 'prop') {
         const add = m.mode !== 'remove';
         o.isProp = true; o.title = 'Investment property'; o.showPropFields = add; o.pv = m.pv; o.loanV = m.loan; o.yieldV = m.propY; o.growV = m.propG;
-        o.propOpts = [chip('Take it out', !add, () => updMod(m.id, { mode: 'remove' })), chip('Add one', add, () => updMod(m.id, { mode: 'add', pv: m.pv || 700000, loan: m.loan || 350000, propY: isFinite(Number(m.propY)) ? m.propY : 3, propG: isFinite(Number(m.propG)) ? m.propG : 4.5 }))];
-        o.summary = add ? 'As if you owned one today: worth ' + money(m.pv || 0) + ', with ' + money(m.loan || 0) + ' owing. Its rent helps pay your bills and it counts for the Age Pension.' : (sh.hasProp ? 'Your investment property is taken out of this scenario.' : 'You have no investment property in the baseline, so this changes nothing.');
+        o.propOpts = [chip(sh.hasProp ? 'Take them all out' : 'Take it out', !add, () => updMod(m.id, { mode: 'remove' })), chip('Add one', add, () => updMod(m.id, { mode: 'add', pv: m.pv || 700000, loan: m.loan || 350000, propY: isFinite(Number(m.propY)) ? m.propY : 3, propG: isFinite(Number(m.propG)) ? m.propG : 4.5 }))];
+        o.summary = add ? (sh.hasProp ? 'On top of what you already own: one more worth ' : 'As if you owned one today: worth ') + money(m.pv || 0) + ', with ' + money(m.loan || 0) + ' owing. Its rent helps pay your bills and it counts for the Age Pension.' : (sh.hasProp ? 'Your investment property is taken out of this scenario.' : 'You have no investment property in the baseline, so this changes nothing.');
       } else if (m.type === 'spend') {
         o.isSpend = true; o.title = 'Extra spend'; o.name = m.name; o.amt = m.amt; o.y = m.y; o.monthly = m.monthly;
         o.summary = (m.name || 'Extra spend') + ': ' + money(m.amt || 0) + ' once in ' + (Number(m.y) || YR0) + (Number(m.monthly) ? ', then ' + money(m.monthly) + ' a month more' : '') + '. Use a minus for a saving.';
@@ -727,6 +739,7 @@ class Component extends DCLogic {
     const offAll = {}; (sh.inherit || []).forEach((x) => { offAll[x.id] = true; });
     const quickAdd = [
       sh.hasProp ? { label: 'No investment property', onClick: () => addScen('No investment property', [{ id: qid('p'), type: 'prop', on: true, mode: 'remove' }]) } : { label: 'With an investment property', onClick: () => addScen('With an investment property', [{ id: qid('p'), type: 'prop', on: true, mode: 'add', pv: 700000, loan: 350000, propY: 3, propG: 4.5 }]) },
+      ...(sh.hasProp ? [{ label: 'One more investment property', onClick: () => addScen('One more investment property', [{ id: qid('p'), type: 'prop', on: true, mode: 'add', pv: 700000, loan: 350000, propY: 3, propG: 4.5 }]) }] : []),
       { label: 'Cheaper school', onClick: () => addScen('Cheaper school', [{ id: qid('c'), type: 'cost', on: true, cat: 'kids', line: '', pct: 30, from: YR0 + 1 }]) },
       { label: 'No car', onClick: () => addScen('No car', [{ id: qid('c'), type: 'cost', on: true, cat: 'cars', line: '', pct: 100, from: YR0 + 1 }]) },
       { label: 'New car', onClick: () => addScen('New car', [{ id: qid('s'), type: 'spend', on: true, name: 'New car', amt: 45000, y: YR0 + 1, monthly: 0, cat: 'cars' }]) },
@@ -823,6 +836,16 @@ class Component extends DCLogic {
       { label: 'Pay a year (before tax, with bonus)', hint: 'Employers pay 12% of this into super (on up to $270,830 each).', a: byKey.salary, b: byKey.salary2 },
       { label: 'Super balance', hint: 'Put in each person\'s own super. The plan adds the two together, which is now ' + money(sh.sup) + '.', a: supSl('supA', supA, (v) => this.updSh({ sup: v + supB })), b: supSl('supB', supB, (v) => this.updSh({ supB: v, sup: supA + v })) }
     ].map((r) => Object.assign(r, { ariaA: nameA + ': ' + r.label, ariaB: nameB + ': ' + r.label })) : [];
+    const rawSh = s.state ? s.state.sh : this.state.sh;
+    const props = Array.isArray(rawSh.props) ? rawSh.props : (rawSh.hasProp ? [{ id: 'p1', name: 'Investment property', pv: rawSh.pv, loan: rawSh.loan, propY: rawSh.propY, propG: rawSh.propG }] : []);
+    const setProps = (fn) => this.updSh({ props: fn(props) });
+    const updProp = (id, patch) => setProps((l) => l.map((p) => p.id === id ? Object.assign({}, p, patch) : p));
+    const nP = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+    const propRows = props.map((p, k) => ({ name: p.name || ('Property ' + (k + 1)), pv: p.pv, loan: p.loan, propY: p.propY, propG: p.propG, nameAria: 'Name of property ' + (k + 1), pvAria: 'Worth, property ' + (k + 1), loanAria: 'Still owing, property ' + (k + 1), yAria: 'Rent kept after costs percent, property ' + (k + 1), gAria: 'Price growth percent, property ' + (k + 1), delAria: 'Remove property ' + (k + 1),
+      onName: (e) => updProp(p.id, { name: e.target.value.slice(0, 40) }), onPv: (e) => updProp(p.id, { pv: nP(e) }), onLoan: (e) => updProp(p.id, { loan: nP(e) }), onY: (e) => updProp(p.id, { propY: nP(e) }), onG: (e) => updProp(p.id, { propG: nP(e) }), onDel: () => setProps((l) => l.filter((x) => x.id !== p.id)) }));
+    const addPropRow = () => setProps((l) => l.concat([{ id: 'p' + Date.now(), name: 'Investment property ' + (l.length + 1), pv: 700000, loan: 350000, propY: 3, propG: 4.5 }]));
+    const propTot = props.reduce((a, p) => ({ pv: a.pv + (Number(p.pv) || 0), loan: a.loan + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), rent: a.rent + (Number(p.pv) || 0) * (Number(p.propY) || 0) / 100 }), { pv: 0, loan: 0, rent: 0 });
+    const propSummary = props.length ? props.length + (props.length === 1 ? ' property' : ' properties') + ': worth ' + money(propTot.pv) + ', owing ' + money(propTot.loan) + ', keeping about ' + money(propTot.rent / 12) + ' a month in rent after costs.' : 'No properties yet. Add one below.';
     const sliders2b = sh.hasProp ? [
       mkSl('pv', 'pv', 'What is the property worth?', 100000, 3000000, 10000, money, '', sh),
       mkSl('loan', 'loan', 'How much do you still owe on it?', 0, 2000000, 10000, money, 'We assume interest-only at 6%.', sh),
@@ -858,6 +881,7 @@ class Component extends DCLogic {
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
       ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
       sliders1: [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
+      propListOn: !!rawSh.hasProp, propRows, addPropRow, propSummary,
       sliders2, sliders2b, pairRows, hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
       sliders4: [
         mkSl('inf', 'inf', 'Everyday inflation', 1, 6, 0.25, pc, 'How fast prices rise each year. The Reserve Bank aims for 2% to 3%. Higher means you need a bigger pot.', sh),

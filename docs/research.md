@@ -73,3 +73,11 @@ The first what-if is the **baseline**. Every other what-if starts as a copy of i
 - **One-tap scenarios**: investment property in or out, cheaper school, no car, new car, downsize, no inheritance, retire 3 years earlier or later. They can be stacked with more changes on the card.
 - **Save what is left over each year** is shared by every scenario (including the baseline) so comparisons stay fair. At 0% the money left after costs is treated as spent, so cheaper working years only show up once it is raised.
 - Property scenarios treat the property as owned today (value, loan, rent kept, growth). Buying one later is not modelled.
+
+## Several investment properties
+
+- You can list as many investment properties as you own. Each has a value, loan, rent kept and growth.
+- The planner pools them: values and loans are added up, and rent and growth are averaged by value.
+- Loans are interest-only at 6%, as for a single property.
+- The scenario "One more investment property" adds one on top of what you already own. "No investment property" removes them all.
+- Not modelled: per-property selling dates, capital gains tax, stamp duty.
