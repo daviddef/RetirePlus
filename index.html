@@ -667,17 +667,27 @@ class Component extends DCLogic {
       const gross = cash + shares + sup + add;
       const liq = gross - debt;
       const rL = gross > 0 ? (cash * rc + (shares + sup + add) * R) / gross : R;
-      return { cash, shares, sup, add, pv, loan, liq, rL, debt, w: gross > 0 ? Math.min(1, (shares + sup + Math.max(0, add)) / gross) : 1 };
+      return { cash, shares, sup, add, pv, loan, liq, rL, debt, out: Math.max(0, cash + shares + add - debt), f: (Math.max(0, cash + shares + add - debt) + sup) > 0 ? Math.max(0, cash + shares + add - debt) / (Math.max(0, cash + shares + add - debt) + sup) : 0, rO: (cash + shares + add) > 0 ? (cash * rc + (shares + add) * R) / (cash + shares + add) : R, wO: (cash + shares + add) > 0 ? Math.min(1, (shares + Math.max(0, add)) / (cash + shares + add)) : 1, w: gross > 0 ? Math.min(1, (shares + sup + Math.max(0, add)) / gross) : 1 };
     };
     const run = (L, r, sp, st, crash, collect) => {
       let mtLeft = MTLIFE; const bal = [];
+      const PRES = 60; let two = r < PRES, O = two ? L * st.f : 0, S = two ? L - O : 0;
       const cp = (sh.crashPct || 0) / 100, cy = sh.crashYear || 0, rec = sh.crashRec || 0;
       const bump = rec > 0 && cp > 0 && cp < 1 ? Math.pow(1 / (1 - cp), 1 / rec) - 1 : 0;
       for (let a = r, t = 0; a < END; a++, t++) {
-        if (collect) bal.push(Math.max(0, L));
-        if (crash && t === cy) L -= L * st.w * cp;
+        if (two && a === PRES) { L = O + S; two = false; }
+        if (collect) bal.push(Math.max(0, two ? O + S : L));
+        if (!two && crash && t === cy) L -= L * st.w * cp;
         const pvt = st.pv * Math.pow(1 + g, t), lt = st.loan / Math.pow(1 + INF, t);
         const rent = pvt * y - LOANR * lt;
+        if (two) {
+          // Before 60 super is locked: spending has to come from money outside super
+          if (crash && t === cy) { O -= O * st.wO * cp; S -= S * cp; }
+          O = (O - (sp - rent)) * (1 + st.rO); S *= 1 + R;
+          if (crash && rec > 0 && t >= cy && t < cy + rec) { O += O * st.wO * bump; S += S * bump; }
+          if (O < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
+          continue;
+        }
         const pn = pen(L + pvt - lt), pf = Math.min(1, pn / maxP);
         const p = penN(L + pvt - lt, elig(a));
         let spt = sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1);
@@ -698,7 +708,7 @@ class Component extends DCLogic {
     const needA = need(ra, spend, st);
     const pct = Math.max(0, Math.min(100, Math.round(have / needA * 100)));
     let earliest = null;
-    for (let a = Math.max(60, sh.age); a <= 75; a++) { const x = at(a, sc.extra); if (x.liq >= need(a, spend, x)) { earliest = a; break; } }
+    for (let a = Math.max(45, sh.age); a <= 75; a++) { const x = at(a, sc.extra); if (x.liq >= need(a, spend, x)) { earliest = a; break; } }
 
     let extraTotal = 0, extraNull = false;
     if (have < needA) {
@@ -728,7 +738,11 @@ class Component extends DCLogic {
     const headline = earliest === null ? 'Not by 75 (yet)' : 'Retire at ' + earliest;
     const dateLine = earliest === null ? 'Try the three levers below. Small changes add up fast.' : (earliest <= sh.age ? "That's right now. Enjoy it!" : "That's around " + MONTHS[now.getMonth()] + ' ' + (now.getFullYear() + earliest - sh.age) + '.');
     const levelName = pct >= 100 ? 'Sorted' : pct >= 75 ? 'Nearly there' : pct >= 50 ? 'Cruising' : pct >= 25 ? 'Sprouting' : 'Seedling';
-    const status = have >= needA ? 'On track! At ' + ra + " you'd have about " + short(have) + ' in savings and super against the ' + short(needA) + ' you need.' : 'At ' + ra + " you'd be about " + short(needA - have) + ' short. Here is how to close the gap.';
+    const status0 = have >= needA ? 'On track! At ' + ra + " you'd have about " + short(have) + ' in savings and super against the ' + short(needA) + ' you need.' : 'At ' + ra + " you'd be about " + short(needA - have) + ' short. Here is how to close the gap.';
+    const locked = ra < 60;
+    const status = locked && needA >= 8.9e6
+      ? 'At ' + ra + ' your super is locked until 60, and after your loans (about ' + short(r.st.debt) + ' owing) you would have almost nothing outside super to live on. Try a later age, or pay down the loans first.'
+      : status0 + (locked ? ' Until 60 you would live off the ' + short(r.st.out) + ' you hold outside super.' : '');
     const futYear = now.getFullYear() + ra - sh.age;
     const futureLine = ra === sh.age ? '' : 'In ' + futYear + ' dollars that is about ' + money(spend / 52 * r.ff) + ' a week, because prices will have risen about ' + Math.round((r.ff - 1) * 100) + '% by then.' + ' We also assume your spending ' + (sh.drift < 0 ? 'eases by ' : sh.drift > 0 ? 'rises by ' : 'stays level, ') + (sh.drift !== 0 ? Math.abs(sh.drift) + '% a year ' : '') + 'after 75' + (sh.care === 'home' ? ', plus care at home from ' + sh.careAge + '.' : sh.care === 'facility' ? ', plus ' + sh.careYears + (sh.careYears === 1 ? ' year' : ' years') + ' in an aged care home from ' + sh.careAge + '.' : ', with no aged care.');
     const pensionLine = r.penAtRet > 0 ? 'Of that, the Age Pension could cover roughly ' + money(r.penAtRet / 52) + ' a week from age 67. The rest comes from your own savings' + (sh.hasProp && !act.sell ? ' and rent.' : '.') : "At this level you probably wouldn't get the Age Pension, so your own savings do the heavy lifting.";
@@ -787,7 +801,7 @@ class Component extends DCLogic {
     const compare = s.scenarios.map((sc) => {
       const c = sc.id === act.id ? r : this.calc(sh, sc);
       const on = sc.id === act.id;
-      return { name: sc.name, retire: c.ra, earliest: c.earliest === null ? 'not by 75' : 'age ' + c.earliest, pct: c.pct, gap: c.have >= c.needA ? 'On track' : short(c.needA - c.have) + ' short', weekly: money(c.spend / 52), pressed: on, bg: on ? '#FFE08A' : WHITE, onClick: () => this.set({ active: sc.id }) };
+      return { name: sc.name, retire: c.ra, earliest: c.earliest === null ? 'not by 75' : 'age ' + c.earliest, pct: c.pct, gap: c.have >= c.needA ? 'On track' : c.needA >= 8.9e6 ? 'Super locked until 60' : short(c.needA - c.have) + ' short', weekly: money(c.spend / 52), pressed: on, bg: on ? '#FFE08A' : WHITE, onClick: () => this.set({ active: sc.id }) };
     });
 
     const storageText = s.storage === 'ok' ? (s.savedAt ? 'Saved in this browser (' + s.savedAt + ')' : 'Auto-saves in this browser as you go') : s.storage === 'blocked' ? "Auto-save is blocked here. Use Backup and restore." : 'Checking saving...';
@@ -908,7 +922,7 @@ class Component extends DCLogic {
         optSc('tier', 'comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car', { price: money(tiers.comfy / 52) + ' a week' }),
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
       ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
-      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 60, 72, 1, retAge, 'You can usually get into your super from 60 once you have stopped working.', act)],
+      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
       sliders2, sliders2b,
       sliders4: [
         mkSl('inf', 'inf', 'Everyday inflation', 1, 6, 0.25, pc, 'How fast prices rise each year. The Reserve Bank aims for 2% to 3%. Higher means you need a bigger pot.', sh),

@@ -39,6 +39,7 @@ Comfortable about $56,166 single / $78,998 couple a year; modest about $36,548 /
 About $18.9b of super is lost or ATO-held across 7.3m accounts; about 4 million people have two or more accounts ([ATO](https://www.ato.gov.au/about-ato/research-and-statistics/in-detail/super-statistics/super-accounts-data/super-data-lost-unclaimed-multiple-accounts-and-consolidations/)). Life expectancy at birth about 81.3 (men) / 85.3 (women) ([ABS](https://www.abs.gov.au/statistics/people/population/life-expectancy/2023-2025)).
 
 ## What the model simplifies
+- Retiring before 60: super is locked until preservation age (60 for anyone born after June 1964), so until then spending comes only from cash, shares and property outside super, after your loans are cleared. For couples the model uses the older partner's age 60 for all super, which is a simplification: the younger partner's super stays locked until their own 60. Tag: Check.
 - Working years: cost lines can change on dated steps and rise faster than inflation. Take-home pay is a rough estimate from 2026-27 resident tax rates (15% to $45k, then 30%, 37%, 45%) plus the 2% Medicare levy, with no offsets, salary sacrifice or HELP (unverified, check). Years where costs plus your top-up exceed take-home are drawn from cash, then shares; any money left over is treated as spent, not saved.
 - Age Pension uses the assets test only; the income test can bite first for some people.
 - One steady return for super and shares (4.5%, 6% or 7% before inflation); savings use your own rate; inflation is adjustable (default 2.5%).
