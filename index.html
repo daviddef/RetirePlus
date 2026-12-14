@@ -53,6 +53,11 @@ input[type=range]{accent-color:#1B2340;width:100%;height:28px;margin:0}
 [data-wiz="1"][data-step="8"] [data-s~="8"]{display:flex!important}
 [data-wiz="1"][data-step="9"] [data-s~="9"]{display:flex!important}
 @media (max-width:700px){.hchips{display:none!important}}
+#topbar .wsteps{padding-bottom:2px}#topbar .wsteps button{min-height:38px}#topbar .wn{width:26px;height:26px;font-size:14px}
+.savepulse{animation:svp 2.6s ease-out infinite}
+@keyframes svp{0%{box-shadow:0 0 0 0 rgba(63,185,130,.85)}70%{box-shadow:0 0 0 11px rgba(63,185,130,0)}100%{box-shadow:0 0 0 0 rgba(63,185,130,0)}}
+@media (prefers-reduced-motion:reduce){.savepulse{animation:none}}
+@media (max-width:560px){.tbname{display:none}}
 a{color:#1B2340}a:hover{color:#B3361F}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #1B2340;outline-offset:2px}
 </style>
@@ -68,20 +73,34 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div data-wiz="{{wizAttr}}" data-step="{{stepAttr}}" style="font-family:'Nunito',system-ui,sans-serif;color:#1B2340;background:#FFF6E5;padding:28px 36px 48px;box-sizing:border-box">
 <div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:26px">
 
-<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
-<div style="display:flex;align-items:center;gap:12px">
-<svg width="48" height="56" viewBox="0 0 48 56" aria-hidden="true"><path d="M24 3C12 3 4 22 4 35c0 11 9 18 20 18s20-7 20-18C44 22 36 3 24 3z" fill="#FFC83D" stroke="#1B2340" stroke-width="3"/><circle cx="17" cy="33" r="2.6" fill="#1B2340"/><circle cx="31" cy="33" r="2.6" fill="#1B2340"/><path d="M17 41q7 6 14 0" fill="none" stroke="#1B2340" stroke-width="3" stroke-linecap="round"/></svg>
-<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:38px;letter-spacing:-0.5px">Someday</span>
+<div id="topbar" aria-label="Scenario bar" style="position:sticky;top:6px;z-index:30;background:#FFF6E5;border:2px solid #1B2340;border-radius:16px;box-shadow:3px 3px 0 #1B2340;padding:8px 12px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:10px 12px;flex-wrap:nowrap">
+<div style="display:flex;align-items:center;gap:8px;flex:none"><svg width="30" height="35" viewBox="0 0 48 56" aria-hidden="true"><path d="M24 3C12 3 4 22 4 35c0 11 9 18 20 18s20-7 20-18C44 22 36 3 24 3z" fill="#FFC83D" stroke="#1B2340" stroke-width="3"/><circle cx="17" cy="33" r="2.6" fill="#1B2340"/><circle cx="31" cy="33" r="2.6" fill="#1B2340"/><path d="M17 41q7 6 14 0" fill="none" stroke="#1B2340" stroke-width="3" stroke-linecap="round"/></svg><span class="tbname" style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px;letter-spacing:-0.3px">Someday</span></div>
+<div style="position:relative;flex:1 1 200px;min-width:150px;max-width:420px">
+<input type="text" role="combobox" aria-expanded="{{scOpen}}" aria-label="Choose or create a scenario" placeholder="Search or create a scenario" value="{{scInputV}}" onChange="{{onScInput}}" onFocus="{{onScFocus}}" onClick="{{onScClick}}" onBlur="{{onScBlur}}" onKeyDown="{{onScKey}}" style="width:100%;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:4px 34px 4px 12px;font-family:'Fredoka',sans-serif;font-size:16px;font-weight:600;color:#1B2340;background:#fff">
+<span aria-hidden="true" style="position:absolute;right:12px;top:12px;font-size:14px;pointer-events:none">▾</span>
+<sc-if value="{{scOpen}}"><div role="listbox" style="position:absolute;left:0;right:0;top:50px;z-index:40;background:#fff;border:2px solid #1B2340;border-radius:14px;box-shadow:4px 4px 0 #1B2340;max-height:360px;overflow:auto">
+<div style="padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#3A4266">YOUR SCENARIOS</div>
+<sc-for list="{{scList}}" as="o" hint-placeholder-count="3"><button class="scx" role="option" aria-selected="{{o.on}}" onMouseDown="{{o.onPick}}" style="background:{{o.bg}}"><span style="width:12px;height:12px;border-radius:50%;background:{{o.col}};border:2px solid #1B2340;flex:0 0 auto"></span><span style="flex:1 1 auto;display:flex;flex-direction:column"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">{{o.name}}</span><span style="font-size:12px;font-weight:700;color:#3A4266">{{o.note}}</span></span><sc-if value="{{o.hasTag}}"><span style="font-size:10px;font-weight:800;letter-spacing:1px;background:#1B2340;color:#FFF6E5;border-radius:999px;padding:1px 8px">BASELINE</span></sc-if><sc-if value="{{o.canDel}}"><span role="button" aria-label="Delete this scenario" onMouseDown="{{o.onDel}}" style="flex:0 0 auto;min-width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;border:2px solid #B3261E;border-radius:10px;color:#B3261E;font-weight:800;font-size:14px;background:#fff">&#10005;</span></sc-if></button></sc-for>
+<sc-if value="{{hasIdeas}}"><div style="padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#3A4266;border-top:2px solid #E4DDC8">START FROM AN IDEA</div></sc-if>
+<sc-for list="{{scIdeas}}" as="o" hint-placeholder-count="2"><button class="scx" role="option" onMouseDown="{{o.onPick}}"><span style="flex:1 1 auto;font-weight:800;font-size:14px">+ {{o.label}}</span></button></sc-for>
+<sc-if value="{{scCanCreate}}"><button class="scx" role="option" onMouseDown="{{onCreate}}" style="background:#FFF1C9"><span style="flex:1 1 auto;font-weight:800;font-size:14px">{{scCreateLabel}}</span></button></sc-if>
+<sc-if value="{{scNothing}}"><div style="padding:12px;font-size:13px;font-weight:700;color:#3A4266">Nothing matches. Type a name to create a scenario.</div></sc-if>
+</div></sc-if>
 </div>
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
-<span style="font-weight:700;font-size:14px;color:#3A4266">{{saveStatus}}</span>
-<button onClick="{{toggleBackup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">Backup and restore</button>
+
+
+<div class="hchips" style="flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><sc-for list="{{hdrChips}}" as="c" hint-placeholder-count="3"><span style="display:flex;gap:6px;align-items:baseline;border:2px solid #1B2340;border-radius:12px;padding:2px 10px;background:#fff"><span style="font-size:11px;font-weight:800;letter-spacing:.5px;color:#3A4266">{{c.title}}</span><b style="font-family:'Fredoka',sans-serif;font-size:15px;color:{{c.color}}">{{c.big}}</b><span style="font-size:12px;font-weight:700;color:#3A4266">{{c.sub}}</span></span></sc-for></div>
+<span style="flex:1 1 0;min-width:0"></span>
+<button onClick="{{toggleBackup}}" title="{{saveTitle}}" aria-label="Backup and restore. {{saveTitle}}" class="{{saveCls}}" style="flex:none;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9H7z" fill="none" stroke="#1B2340" stroke-width="2" stroke-linejoin="round"/><path d="M9 13.5l2.2 2.2L15.5 11" fill="none" stroke="#1B2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
+<sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div class="wsteps" role="navigation" aria-label="Steps"><sc-for list="{{wizSteps}}" as="w" hint-placeholder-count="9"><button class="{{w.cls}}" aria-current="{{w.cur}}" onClick="{{w.go}}" style="background:{{w.bg}}"><span class="wn" style="background:{{w.nbg}}">{{w.n}}</span><span class="wl">{{w.label}}</span></button></sc-for></div></sc-if>
 </div>
 
 <sc-if value="{{showBackup}}" hint-placeholder-val="{{ false }}">
-<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:14px">
+<section id="backup-panel" style="scroll-margin-top:150px;background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:14px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">Your plan, saved</h2>
+<p style="margin:0;font-size:14px;font-weight:800;color:#3A4266">{{saveStatus}}</p>
 <p style="margin:0;font-size:15px;line-height:1.5;color:#3A4266">Your plan saves itself in this browser as you go (on this computer only, and it disappears if you clear site data). To keep a safe copy or move to another device, copy this backup code somewhere safe.</p>
 <label for="bk" style="font-weight:800;font-size:14px">Backup code</label>
 <textarea id="bk" readonly rows="4" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:10px;font-family:monospace;font-size:12px" value="{{backupJson}}"></textarea>
@@ -102,30 +121,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <sc-if value="{{showJump}}" hint-placeholder-val="{{ false }}"><nav aria-label="Jump to a section" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">Jump to</span><sc-for list="{{navItems}}" as="n" hint-placeholder-count="6"><button onClick="{{n.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">{{n.label}}</button></sc-for></nav></sc-if>
 
-<div aria-label="Scenario bar" style="background:#FFF6E5;border:2px solid #1B2340;border-radius:16px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center">
-<span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">Scenario</span>
-<div style="position:relative;flex:1 1 240px;min-width:200px;max-width:380px">
-<input type="text" role="combobox" aria-expanded="{{scOpen}}" aria-label="Choose or create a scenario" placeholder="Search or create a scenario" value="{{scInputV}}" onChange="{{onScInput}}" onFocus="{{onScFocus}}" onClick="{{onScClick}}" onBlur="{{onScBlur}}" onKeyDown="{{onScKey}}" style="width:100%;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:4px 34px 4px 12px;font-family:'Fredoka',sans-serif;font-size:16px;font-weight:600;color:#1B2340;background:#fff">
-<span aria-hidden="true" style="position:absolute;right:12px;top:12px;font-size:14px;pointer-events:none">▾</span>
-<sc-if value="{{scOpen}}"><div role="listbox" style="position:absolute;left:0;right:0;top:50px;z-index:40;background:#fff;border:2px solid #1B2340;border-radius:14px;box-shadow:4px 4px 0 #1B2340;max-height:360px;overflow:auto">
-<div style="padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#3A4266">YOUR SCENARIOS</div>
-<sc-for list="{{scList}}" as="o" hint-placeholder-count="3"><button class="scx" role="option" aria-selected="{{o.on}}" onMouseDown="{{o.onPick}}" style="background:{{o.bg}}"><span style="width:12px;height:12px;border-radius:50%;background:{{o.col}};border:2px solid #1B2340;flex:0 0 auto"></span><span style="flex:1 1 auto;display:flex;flex-direction:column"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">{{o.name}}</span><span style="font-size:12px;font-weight:700;color:#3A4266">{{o.note}}</span></span><sc-if value="{{o.hasTag}}"><span style="font-size:10px;font-weight:800;letter-spacing:1px;background:#1B2340;color:#FFF6E5;border-radius:999px;padding:1px 8px">BASELINE</span></sc-if><sc-if value="{{o.canDel}}"><span role="button" aria-label="Delete this scenario" onMouseDown="{{o.onDel}}" style="flex:0 0 auto;min-width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;border:2px solid #B3261E;border-radius:10px;color:#B3261E;font-weight:800;font-size:14px;background:#fff">&#10005;</span></sc-if></button></sc-for>
-<sc-if value="{{hasIdeas}}"><div style="padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#3A4266;border-top:2px solid #E4DDC8">START FROM AN IDEA</div></sc-if>
-<sc-for list="{{scIdeas}}" as="o" hint-placeholder-count="2"><button class="scx" role="option" onMouseDown="{{o.onPick}}"><span style="flex:1 1 auto;font-weight:800;font-size:14px">+ {{o.label}}</span></button></sc-for>
-<sc-if value="{{scCanCreate}}"><button class="scx" role="option" onMouseDown="{{onCreate}}" style="background:#FFF1C9"><span style="flex:1 1 auto;font-weight:800;font-size:14px">{{scCreateLabel}}</span></button></sc-if>
-<sc-if value="{{scNothing}}"><div style="padding:12px;font-size:13px;font-weight:700;color:#3A4266">Nothing matches. Type a name to create a scenario.</div></sc-if>
-</div></sc-if>
-</div>
-
-<div class="hchips" style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><sc-for list="{{hdrChips}}" as="c" hint-placeholder-count="3"><span style="display:flex;gap:6px;align-items:baseline;border:2px solid #1B2340;border-radius:12px;padding:2px 10px;background:#fff"><span style="font-size:11px;font-weight:800;letter-spacing:.5px;color:#3A4266">{{c.title}}</span><b style="font-family:'Fredoka',sans-serif;font-size:15px;color:{{c.color}}">{{c.big}}</b><span style="font-size:12px;font-weight:700;color:#3A4266">{{c.sub}}</span></span></sc-for></div>
-</div></sc-if>
-</div>
-
 
 
 <div id="wizbar" style="display:flex;flex-direction:column;gap:10px">
 <sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}">
-<div class="wsteps" role="navigation" aria-label="Steps"><sc-for list="{{wizSteps}}" as="w" hint-placeholder-count="9"><button class="{{w.cls}}" aria-current="{{w.cur}}" onClick="{{w.go}}" style="background:{{w.bg}}"><span class="wn" style="background:{{w.nbg}}">{{w.n}}</span><span class="wl">{{w.label}}</span></button></sc-for></div>
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between">
 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><sc-if value="{{hasPrev}}" hint-placeholder-val="{{ false }}"><button onClick="{{onPrev}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#fff">&larr; Back</button></sc-if><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px">{{wizTitle}}</span></div>
 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button onClick="{{onWizOff}}" style="min-height:40px;border:0;background:none;text-decoration:underline;font-weight:700;font-size:13px;color:#3A4266;cursor:pointer;font-family:'Nunito',sans-serif">Show everything on one page</button><sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}"><button onClick="{{onNext}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFC83D">Next: {{nextLabel}} &rarr;</button></sc-if></div>
@@ -700,7 +699,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <span style="position:absolute;left:8px;top:4px;font-size:11px;font-weight:800;color:#3A4266">{{hdr.topLbl}}</span>
 </div>
 <div style="position:relative;height:16px;font-size:11px;font-weight:800;color:#1B2340"><sc-for list="{{hdr.ticks}}" as="k" hint-placeholder-count="4"><span style="{{k.style}}">{{k.label}}</span></sc-for></div>
-<sc-if value="{{hdrNoteOn}}"><div style="font-size:12px;font-weight:700;color:#3A4266;line-height:1.35">{{hdr.note}}</div></div>
+<sc-if value="{{hdrNoteOn}}"><div style="font-size:12px;font-weight:700;color:#3A4266;line-height:1.35">{{hdr.note}}</div></sc-if>
+</div></div>
 <p style="margin:0;font-size:15px;font-weight:600;color:#3A4266;line-height:1.45">One baseline, then any scenarios you like drawn against it. Settings tagged <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span> change per what-if. Everything else is shared.</p>
 <div style="display:flex;flex-direction:column;gap:8px"><div style="font-weight:800;font-size:14px">Try a scenario against your baseline</div>
 <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{quickAdd}}" as="q" hint-placeholder-count="6"><button onClick="{{q.onClick}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:999px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ {{q.label}}</button></sc-for></div></div>
@@ -942,7 +942,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
+      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
   }
 
@@ -1055,7 +1055,7 @@ class Component extends DCLogic {
   persist() {
     try {
       window.localStorage.setItem('someday-plan-v1', JSON.stringify(this.payload()));
-      this.setState({ storage: 'ok', savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
+      this.setState({ storage: 'ok', savedMs: Date.now(), savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
     } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
   }
   set(patch) { this.setState(patch, () => this.persist()); }
@@ -2095,7 +2095,8 @@ class Component extends DCLogic {
     ] : [];
 
     return {
-      saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }),
+      saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }, () => { if (!s.showBackup) { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }),
+      saveTitle: (() => { if (s.storage === 'blocked') return 'Auto-save is blocked here. Tap to copy a backup code.'; if (s.storage !== 'ok') return 'Checking saving...'; if (!s.savedMs) return s.savedAt ? 'Loaded from this browser. Tap for backup and restore.' : 'Auto-saves in this browser as you go. Tap for backup and restore.'; const m = Math.floor((Date.now() - s.savedMs) / 60000); return 'Saved in this browser ' + (m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : 'over an hour ago') + '. Tap for backup and restore.'; })(), saveCls: s.storage === 'ok' ? 'savepulse' : '',
       backupJson: JSON.stringify(this.payload()), importText: s.importText, msg: s.msg,
       onImportText: (e) => this.setState({ importText: e.target.value }),
       restore: () => {

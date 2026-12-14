@@ -62,6 +62,11 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 [data-wiz="1"][data-step="8"] [data-s~="8"]{{display:flex!important}}
 [data-wiz="1"][data-step="9"] [data-s~="9"]{{display:flex!important}}
 @media (max-width:700px){{.hchips{{display:none!important}}}}
+#topbar .wsteps{{padding-bottom:2px}}#topbar .wsteps button{{min-height:38px}}#topbar .wn{{width:26px;height:26px;font-size:14px}}
+.savepulse{{animation:svp 2.6s ease-out infinite}}
+@keyframes svp{{0%{{box-shadow:0 0 0 0 rgba(63,185,130,.85)}}70%{{box-shadow:0 0 0 11px rgba(63,185,130,0)}}100%{{box-shadow:0 0 0 0 rgba(63,185,130,0)}}}}
+@media (prefers-reduced-motion:reduce){{.savepulse{{animation:none}}}}
+@media (max-width:560px){{.tbname{{display:none}}}}
 a{{color:#1B2340}}a:hover{{color:#B3361F}}
 button:focus-visible,input:focus-visible,textarea:focus-visible{{outline:3px solid #1B2340;outline-offset:2px}}
 </style>
