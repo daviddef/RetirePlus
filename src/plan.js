@@ -103,18 +103,29 @@ class Component extends DCLogic {
     const hp = sh.hasProp, pv0 = hp ? sh.pv : 0, loan0 = hp ? Math.min(sh.loan, sh.pv) : 0;
     const ra = Math.max(sc.retire, sh.age);
     const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
-    const at = (r, extra) => {
+    const at = (r, extra, ov0) => {
+      const ov = ov0 === undefined ? (sc.payExtra || 0) : ov0;
       let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
+      // Loans month by month. Extra repayments go to the highest rate first; money freed when a loan clears rolls on.
+      const ds = (sh.debts || []).map((d) => ({ B: d.bal, rate: d.rate / 1200, pay: d.pay })).sort((p, q) => q.rate - p.rate);
+      const ovY = [];
+      for (let m = 0, mo = Math.round((r - sh.age) * 12); m < mo; m++) {
+        let freed = 0, used = 0;
+        ds.forEach((d) => { if (d.B > 0) { d.B *= 1 + d.rate; const p = Math.min(d.pay, d.B); d.B -= p; freed += d.pay - p; } else freed += d.pay; });
+        let pool = ov + freed;
+        for (const d of ds) { if (pool <= 0) break; if (d.B > 0) { const p = Math.min(pool, d.B); d.B -= p; pool -= p; used += p; } }
+        const yi = Math.floor(m / 12); ovY[yi] = (ovY[yi] || 0) + Math.max(0, used - freed);
+      }
       for (let a = sh.age, t = 0; a < r; a++, t++) {
         const rent = pv * y - LOANR * loan;
         cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp; pv *= 1 + g; loan /= 1 + INF;
-        const net = takeYr - spendAt(t) * 12 - extra * 52;
+        const net = takeYr - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0);
         if (net < 0) { cash += net; if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
       }
       let add = 0;
       if (sc.sell && hp) { add = pv * 0.95 - loan; pv = 0; loan = 0; }
       let debt = 0;
-      (sh.debts || []).forEach((d) => { let B = d.bal; const mo = Math.round((r - sh.age) * 12); for (let m = 0; m < mo && B > 0; m++) B = B * (1 + d.rate / 1200) - d.pay; debt += Math.max(0, B); });
+      ds.forEach((d) => { debt += Math.max(0, d.B); });
       debt /= Math.pow(1 + INF, r - sh.age);
       const gross = cash + shares + sup + add;
       const liq = gross - debt;
@@ -157,6 +168,15 @@ class Component extends DCLogic {
 
     const st = at(ra, sc.extra);
     const have = st.liq;
+    let loanNeed = null, loanBest = null; // extra a month on loans needed to retire at the chosen age (a grid scan, because paying too much drains savings)
+    if ((sh.debts || []).length) {
+      loanNeed = -1; loanBest = { o: 0, pct: 0 };
+      for (let o = 0; o <= 20000; o += 250) {
+        const x = at(ra, sc.extra, o), nd = need(ra, spend, x), pc = nd > 0 ? x.liq / nd : 1;
+        if (pc > loanBest.pct) loanBest = { o, pct: pc };
+        if (pc >= 1) { loanNeed = o; break; }
+      }
+    }
     const needA = need(ra, spend, st);
     const pct = Math.max(0, Math.min(100, Math.round(have / needA * 100)));
     let earliest = null;
@@ -171,12 +191,12 @@ class Component extends DCLogic {
     const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
-    return { trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, cf: { takeYr, takeEstYr, spendAt, YR0 } };
+    return { trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, cf: { takeYr, takeEstYr, spendAt, YR0 } };
   }
 
   renderVals() {
     const s = this.state, sh = s.sh;
-    const act = Object.assign({ trimNice: 0, trimMust: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
+    const act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
     const r = this.calc(sh, act);
     const YEL = '#FFC83D', WHITE = '#FFFFFF';
     const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
@@ -192,6 +212,7 @@ class Component extends DCLogic {
     const levelName = pct >= 100 ? 'Sorted' : pct >= 75 ? 'Nearly there' : pct >= 50 ? 'Cruising' : pct >= 25 ? 'Sprouting' : 'Seedling';
     const status0 = have >= needA ? 'On track! At ' + ra + " you'd have about " + short(have) + ' in savings and super against the ' + short(needA) + ' you need.' : 'At ' + ra + " you'd be about " + short(needA - have) + ' short. Here is how to close the gap.';
     const locked = ra < 60;
+    const loanNote = r.loanNeed === null ? '' : r.loanNeed === 0 ? 'You already hit your target at ' + ra + ' without paying extra off your loans.' : r.loanNeed < 0 && r.loanBest.o === 0 ? 'Extra loan payments would not close the gap at ' + ra + ' (you are about ' + Math.round(Math.min(1, r.loanBest.pct) * 100) + '% ready). Try the other levers.' : r.loanNeed < 0 ? 'Loans alone cannot get you to ' + ra + '. The best case is about ' + Math.round(Math.min(1, r.loanBest.pct) * 100) + '% ready, with about ' + money(r.loanBest.o) + ' a month extra on your loans. Try a slightly later age.' : 'To retire at ' + ra + ' you would need about ' + money(r.loanNeed) + ' a month extra on your loans (you have set ' + money(act.payExtra) + (act.payExtra >= r.loanNeed ? ', which is enough).' : ').') + ' Extra beyond your spare cash comes out of savings.';
     const status = locked && needA >= 8.9e6
       ? 'At ' + ra + ' your super is locked until 60, and after your loans (about ' + short(r.st.debt) + ' owing) you would have almost nothing outside super to live on. Try a later age, or pay down the loans first.'
       : status0 + (locked ? ' Until 60 you would live off the ' + short(r.st.out) + ' you hold outside super.' : '');
@@ -382,11 +403,12 @@ class Component extends DCLogic {
       ],
       agedOpts: [optSh('care', 'none', 'No care budget', 'Stay healthy and at home'), optSh('care', 'home', 'Care at home', 'Help at home from your chosen age (Support at Home fees)'), optSh('care', 'facility', 'An aged care home', 'A stay in a home: daily fees plus your room')],
       sliders5: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might you need care?', 75, 92, 1, retAge, 'Most people who use residential care start in their 80s.', sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would you stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []),
-      sliders3: [mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)],
+      sliders3: [].concat([mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
       riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
       debtRows, addDebt, hasDebts: debts.length > 0,
       crashSliders, crashCards, crashVerdict, crashOpts: [optSh('crashOn', false, 'Just show me the test'), optSh('crashOn', true, 'Use it in my main result')], crashPoints1: pts(cN.trace.bal), crashPoints2: pts(cY.trace.bal), crashMax: short(maxV), crashAge0: 'Age ' + cN.ra, crashAria: 'Chart of your savings from age ' + cN.ra + ' to 95. Normal markets: ' + endTxt(cN) + '. After a ' + sh.crashPct + '% crash: ' + endTxt(cY) + '.',
+      hasDebts: (sh.debts || []).length > 0, loanNote,
       cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
       cfPeakS: 'Your costs peak in ' + cfPeak.y + ' at about ' + money(cfPeak.sp) + ' a month (today\'s dollars).',
       cfEstS: 'Estimate: ' + money(cf.takeEstYr / 12) + ' a month, worked out from your pay using 2026-27 tax rates and the Medicare levy. Type your real take-home to replace it (bonuses, salary sacrifice and offsets can change it a lot).',
