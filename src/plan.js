@@ -4,11 +4,15 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
+      showBackup: false, openCost: null, openTime: null, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
     };
+  }
+
+  defaultAccounts() {
+    return [{ id: 'ac1', name: 'Everyday account' }, { id: 'ac2', name: 'Bills account' }, { id: 'ac3', name: 'Annual bills jar' }];
   }
 
   defaultDebts() {
@@ -87,15 +91,19 @@ class Component extends DCLogic {
     if (sh.takeHome > 0 && !(sh.takeMe > 0) && !(sh.takeB > 0)) { const k = sh.takeHome * 12 / Math.max(1, tMe + tB); tMe *= k; tB *= k; }
     const takeYr = tMe + tB;
     const costLines = (sh.costs || []).map((c) => ({ c, st: (c.steps || []).filter((s) => s && isFinite(s.y)).slice().sort((p, q) => p.y - q.y), gr: lineGr(c) }));
+    const lineVal = (L, t) => {
+      if (L.c.freq === 'once') { const y = L.c.due ? Number(String(L.c.due).slice(0, 4)) : 0; return y && y === YR0 + t ? (L.c.amt || 0) / 12 : 0; }
+      let v = L.c.now || 0; L.st.forEach((s) => { if (s.y <= YR0 + t) v = s.v || 0; }); return v * Math.pow(1 + L.gr, t);
+    };
     const spendCache = [];
     const spendAt = (t) => {
-      if (spendCache[t] === undefined) spendCache[t] = costLines.reduce((a, L) => { let v = L.c.now || 0; L.st.forEach((s) => { if (s.y <= YR0 + t) v = s.v || 0; }); return a + v * Math.pow(1 + L.gr, t); }, 0);
+      if (spendCache[t] === undefined) spendCache[t] = costLines.reduce((a, L) => a + lineVal(L, t), 0);
       return spendCache[t];
     };
     // Who pays each cost (both = half each), and money you expect to receive
     const spendSplit = (t) => {
       let a = 0, b = 0;
-      costLines.forEach((L) => { let v = L.c.now || 0; L.st.forEach((s) => { if (s.y <= YR0 + t) v = s.v || 0; }); v *= Math.pow(1 + L.gr, t); if (!couple || L.c.by === 'a') a += v; else if (L.c.by === 'b') b += v; else { a += v / 2; b += v / 2; } });
+      costLines.forEach((L) => { const v = lineVal(L, t); if (!couple || L.c.by === 'a') a += v; else if (L.c.by === 'b') b += v; else { a += v / 2; b += v / 2; } });
       return { a, b };
     };
     const inhMap = {};
@@ -204,7 +212,7 @@ class Component extends DCLogic {
     const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
-    return { trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit } };
+    return { trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
   }
 
   renderVals() {
@@ -325,6 +333,22 @@ class Component extends DCLogic {
     const coupleOn = sh.who === 'couple';
     const nameA = (sh.nameA || 'You').slice(0, 20), nameB = (sh.nameB || 'Partner').slice(0, 20);
     const byLabel = (c) => c.by === 'a' ? nameA : c.by === 'b' ? nameB : 'Both';
+    const FREQ = [['w', 'Weekly', 52 / 12], ['f', 'Fortnightly', 26 / 12], ['m', 'Monthly', 1], ['q', 'Quarterly', 1 / 3], ['a', 'Yearly', 1 / 12], ['once', 'Once-off', 0]];
+    const METHODS = ['Direct debit', 'BPAY', 'Card', 'Transfer', 'Cash'];
+    const fr = (c) => FREQ.find((f) => f[0] === (c.freq || 'm')) || FREQ[2];
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const amtOf = (c) => c.freq === 'once' || (c.freq && c.freq !== 'm') ? (c.amt !== undefined ? c.amt : c.now) : c.now;
+    const accts = sh.accounts || [];
+    const acctName = (id) => (accts.find((a) => a.id === id) || {}).name || '';
+    const setNow = (c, v) => updCost(c.id, c.freq === 'once' ? { amt: v } : { now: v, amt: fr(c)[2] ? r2(v / fr(c)[2]) : v });
+    const setAmt = (c, v) => updCost(c.id, c.freq === 'once' ? { amt: v } : { amt: v, now: r2(v * fr(c)[2]) });
+    const setFreq = (c, key) => {
+      const f = FREQ.find((x) => x[0] === key), was = c.freq === 'once' ? 0 : c.now;
+      if (key === 'once') updCost(c.id, { freq: key, amt: r2(c.freq === 'once' ? c.amt || 0 : c.now), now: 0 });
+      else if (c.freq === 'once') updCost(c.id, { freq: key, now: r2((c.amt || 0) * f[2]) });
+      else updCost(c.id, { freq: key, amt: r2(was / f[2]) });
+    };
+    const timeLabel = (c) => (c.freq && c.freq !== 'm') || c.acct ? fr(c)[1] + (c.acct && acctName(c.acct) ? ' · ' + acctName(c.acct) : '') : 'Account and timing';
     const hasChg = (c) => (c.steps || []).length > 0 || (c.rise !== null && c.rise !== undefined && c.rise !== '');
     const chgLabel = (c) => (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes') + ((c.rise !== null && c.rise !== undefined && c.rise !== '') ? ' + rise' : '')) : (hasChg(c) ? 'Rises ' + c.rise + '% a year' : 'Changes over time');
     const stepSum = (c) => 'Starts at ' + money(c.now) + ' a month, then ' + (c.steps || []).slice().sort((a, b) => a.y - b.y).map((x) => 'from ' + x.y + ' it is ' + money(x.v)).join(', ') + '.';
@@ -333,7 +357,13 @@ class Component extends DCLogic {
       const rows = costs.filter((c) => c.cat === cat[0]);
       return {
         title: cat[1], nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c) => ({ showBy: coupleOn, byLabel: byLabel(c), byAria: 'Who pays: ' + c.name, onBy: () => updCost(c.id, { by: c.by === 'a' ? 'b' : c.by === 'b' ? 'both' : 'a' }), chg: chgLabel(c), chgBg: hasChg(c) ? '#CFF5E3' : '#FFFFFF', chgAria: 'When does this change? ' + c.name, open: s.openCost === c.id, onToggle: () => this.setState({ openCost: s.openCost === c.id ? null : c.id }), hasSum: (c.steps || []).length > 0, sum: stepSum(c), steps: (c.steps || []).map((st, i) => ({ y: st.y, v: st.v, yAria: 'Year the change starts: ' + c.name, vAria: 'New dollars a month: ' + c.name, onY: (e) => setStep(c, i, { y: Math.round(Number(e.target.value)) || 0 }), onV: (e) => setStep(c, i, { v: num(e) }), onDel: () => updCost(c.id, { steps: (c.steps || []).filter((x, k) => k !== i) }) })), noSteps: (c.steps || []).length === 0, onAddStep: () => updCost(c.id, { steps: (c.steps || []).concat([{ y: YR0 + 1, v: c.now }]) }), rise: c.rise === null || c.rise === undefined ? '' : c.rise, riseAria: 'Yearly rise percent: ' + c.name, onRise: (e) => updCost(c.id, { rise: e.target.value === '' ? null : Number(e.target.value) }), name: c.name, now: c.now, ret: c.ret, nameAria: 'Name of this cost', nowAria: 'Today, dollars a month: ' + c.name, retAria: 'In retirement, dollars a month: ' + c.name, kind: c.kind === 'nice' ? 'Nice to have' : 'Must have', kindBg: c.kind === 'nice' ? '#FFE08A' : '#CFE8FF', kindAria: 'Change type, now ' + (c.kind === 'nice' ? 'nice to have' : 'must have') + ': ' + c.name, delAria: 'Delete ' + c.name, onName: (e) => updCost(c.id, { name: e.target.value.slice(0, 80) }), onNow: (e) => updCost(c.id, { now: num(e) }), onRet: (e) => updCost(c.id, { ret: num(e) }), onKind: () => updCost(c.id, { kind: c.kind === 'nice' ? 'must' : 'nice' }), onDelete: () => setCosts((cs) => cs.filter((x) => x.id !== c.id)) })),
+        rows: rows.map((c) => ({ tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
+        freqOpts: FREQ.map((f) => ({ label: f[1], pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
+        acctOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ label: a.name, pressed: (c.acct || '') === a.id, bg: (c.acct || '') === a.id ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { acct: a.id }) })),
+        viaOpts: [''].concat(METHODS).map((m) => ({ label: m || 'Not set', pressed: (c.via || '') === m, bg: (c.via || '') === m ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { via: m }) })),
+        amtV: amtOf(c), amtLbl: 'Amount each time, $ (' + fr(c)[1].toLowerCase() + ')', amtAria: 'Amount each time: ' + c.name, onAmtT: (e) => setAmt(c, num(e)),
+        showDue: ['q', 'a', 'once'].indexOf(c.freq) >= 0, dueV: c.due || '', dueAria: 'Next due date: ' + c.name, onDue: (e) => updCost(c.id, { due: e.target.value }), roAttr: c.freq === 'once' ? '' : null,
+        showBy: coupleOn, byLabel: byLabel(c), byAria: 'Who pays: ' + c.name, onBy: () => updCost(c.id, { by: c.by === 'a' ? 'b' : c.by === 'b' ? 'both' : 'a' }), chg: chgLabel(c), chgBg: hasChg(c) ? '#CFF5E3' : '#FFFFFF', chgAria: 'When does this change? ' + c.name, open: s.openCost === c.id, onToggle: () => this.setState({ openCost: s.openCost === c.id ? null : c.id }), hasSum: (c.steps || []).length > 0, sum: stepSum(c), steps: (c.steps || []).map((st, i) => ({ y: st.y, v: st.v, yAria: 'Year the change starts: ' + c.name, vAria: 'New dollars a month: ' + c.name, onY: (e) => setStep(c, i, { y: Math.round(Number(e.target.value)) || 0 }), onV: (e) => setStep(c, i, { v: num(e) }), onDel: () => updCost(c.id, { steps: (c.steps || []).filter((x, k) => k !== i) }) })), noSteps: (c.steps || []).length === 0, onAddStep: () => updCost(c.id, { steps: (c.steps || []).concat([{ y: YR0 + 1, v: c.now }]) }), rise: c.rise === null || c.rise === undefined ? '' : c.rise, riseAria: 'Yearly rise percent: ' + c.name, onRise: (e) => updCost(c.id, { rise: e.target.value === '' ? null : Number(e.target.value) }), name: c.name, now: c.freq === 'once' ? 0 : c.now, ret: c.ret, nameAria: 'Name of this cost', nowAria: 'Today, dollars a month: ' + c.name, retAria: 'In retirement, dollars a month: ' + c.name, kind: c.kind === 'nice' ? 'Nice to have' : 'Must have', kindBg: c.kind === 'nice' ? '#FFE08A' : '#CFE8FF', kindAria: 'Change type, now ' + (c.kind === 'nice' ? 'nice to have' : 'must have') + ': ' + c.name, delAria: 'Delete ' + c.name, onName: (e) => updCost(c.id, { name: e.target.value.slice(0, 80) }), onNow: (e) => setNow(c, num(e)), onRet: (e) => updCost(c.id, { ret: num(e) }), onKind: () => updCost(c.id, { kind: c.kind === 'nice' ? 'must' : 'nice' }), onDelete: () => setCosts((cs) => cs.filter((x) => x.id !== c.id)) })),
         onAdd: () => setCosts((cs) => cs.concat([{ id: 'n' + Date.now(), cat: cat[0], name: 'New cost', now: 0, ret: 0, kind: 'must' }]))
       };
     });
@@ -382,6 +412,32 @@ class Component extends DCLogic {
     const inhExpected = inh.reduce((a, x) => a + (x.amount || 0) * (x.sure === undefined || x.sure === null ? 100 : x.sure) / 100, 0);
     const noInh = inh.length ? this.calc(Object.assign({}, sh, { inherit: [] }), act) : r;
     const eaOf = (c) => c.earliest === null ? 'not by 75' : 'age ' + c.earliest;
+
+    // Bills by account, and what is coming up
+    const fort = (n) => n * 12 / 26;
+    const lineText = (c) => c.freq === 'once' ? money(c.amt || 0) + ' once' : money(amtOf(c)) + ' ' + fr(c)[1].toLowerCase();
+    const groupsB = accts.map((a) => ({ id: a.id, name: a.name })).concat([{ id: '', name: 'Not assigned yet' }]);
+    const billCards = groupsB.map((g) => {
+      const ls = cf.costLines.filter((L) => (acctName(L.c.acct) ? L.c.acct : '') === g.id);
+      const mo = ls.reduce((t, L) => t + cf.lineVal(L, sy), 0);
+      return { name: g.name, has: ls.length > 0, moS: money(mo), foS: money(fort(mo)), n: ls.length + (ls.length === 1 ? ' bill' : ' bills'),
+        lines: ls.filter((L) => (L.c.now || 0) > 0 || L.c.freq === 'once').map((L) => ({ name: L.c.name, what: lineText(L.c) + (L.c.via ? ' · ' + L.c.via : ''), mo: money(cf.lineVal(L, sy)) + '/mo' })) };
+    }).filter((g) => g.has);
+    const todayD = new Date(); todayD.setHours(0, 0, 0, 0);
+    const limD = new Date(todayD); limD.setFullYear(limD.getFullYear() + 1);
+    const coming = [];
+    costs.forEach((c) => {
+      if (!c.due || ['q', 'a', 'once'].indexOf(c.freq) < 0) return;
+      const d0 = new Date(c.due + 'T00:00:00'); if (isNaN(d0)) return;
+      const stepM = c.freq === 'q' ? 3 : 12; let d = new Date(d0);
+      if (c.freq === 'once') { if (d >= todayD && d <= limD) coming.push({ d, c }); return; }
+      for (let k = 0; d < todayD && k < 400; k++) d.setMonth(d.getMonth() + stepM);
+      for (let k = 0; d <= limD && k < 10; k++) { coming.push({ d: new Date(d), c }); d.setMonth(d.getMonth() + stepM); }
+    });
+    coming.sort((p, q) => p.d - q.d);
+    const comingUp = coming.map((x) => ({ date: x.d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), name: x.c.name, amt: money(amtOf(x.c)), where: [acctName(x.c.acct), x.c.via].filter(Boolean).join(' · ') || 'No account set' }));
+    const undated = costs.filter((c) => ['q', 'a'].indexOf(c.freq) >= 0 && !c.due).length;
+    const acctRows = accts.map((a) => ({ name: a.name, aria: 'Account name', delAria: 'Delete account ' + a.name, onName: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { name: e.target.value.slice(0, 30) }) : x) }), onDel: () => this.updSh({ accounts: accts.filter((x) => x.id !== a.id) }) }));
     const inhVerdict = inh.length === 0 ? 'Nothing added yet. The plan assumes no inheritance, which is the safe way to plan.' : 'Counting ' + money(inhExpected) + ' of expected inheritance (after "how sure"). At ' + ra + ': ' + noInh.pct + '% ready without it (earliest ' + eaOf(noInh) + ') and ' + r.pct + '% with it (earliest ' + eaOf(r) + ').';
 
 
@@ -452,6 +508,7 @@ class Component extends DCLogic {
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       inhRows, inhVerdict, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, year: YR0 + 15, sure: 50 }])),
+      billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       hasDebts: (sh.debts || []).length > 0, loanNote,
       cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
       cfPeakS: 'Your costs peak in ' + cfPeak.y + ' at about ' + money(cfPeak.sp) + ' a month (today\'s dollars).',
