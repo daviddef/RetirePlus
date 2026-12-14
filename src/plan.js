@@ -4,7 +4,7 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
       showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
@@ -1188,6 +1188,53 @@ class Component extends DCLogic {
     const addPropRow = () => setProps((l) => l.concat([{ id: 'p' + Date.now(), name: 'Investment property ' + (l.length + 1), pv: 700000, loan: 350000, propY: 3, propG: 4.5 }]));
     const propTot = props.reduce((a, p) => ({ pv: a.pv + (Number(p.pv) || 0), loan: a.loan + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), rent: a.rent + (Number(p.pv) || 0) * (Number(p.propY) || 0) / 100 }), { pv: 0, loan: 0, rent: 0 });
     const propSummary = props.length ? props.length + (props.length === 1 ? ' property' : ' properties') + ': worth ' + money(propTot.pv) + ', owing ' + money(propTot.loan) + ', keeping about ' + money(propTot.rent / 12) + ' a month in rent after costs.' : 'No properties yet. Add one below.';
+    const HK = { super: { ph: 'e.g. AustralianSuper, Hostplus', nm: 'Super fund' }, shares: { ph: 'e.g. CommSec shares, ETFs, UK pension', nm: 'Investment account' }, cash: { ph: 'e.g. ING Savings, offset account', nm: 'Savings account' } };
+    const holdList = Array.isArray(rawSh.holdings) ? rawSh.holdings : [];
+    const rollUp = (list) => {
+      const p = { holdings: list }, K = (k) => list.filter((h) => h.kind === k), bal = (h) => Math.max(0, Number(h.bal) || 0);
+      const su = K('super'); if (su.length) { let a = 0, b = 0; su.forEach((h) => { const v = bal(h); if (coupleP && h.owner === 'b') b += v; else a += v; }); p.sup = Math.round(a + b); p.supB = Math.round(b); }
+      const sr = K('shares'); if (sr.length) p.shares = Math.round(sr.reduce((t, h) => t + bal(h), 0));
+      const ca = K('cash'); if (ca.length) p.cash = Math.round(ca.reduce((t, h) => t + bal(h), 0));
+      return p;
+    };
+    const setHold = (fn) => this.updSh(rollUp(fn(holdList)));
+    const updHold = (id, patch) => setHold((l) => l.map((h) => (h.id === id ? Object.assign({}, h, patch) : h)));
+    const holdOpenS = s.holdOpen || {};
+    const OWNERS = ['a', 'b', 'joint'];
+    const holdFields = (kind) => {
+      const info = HK[kind], rows = holdList.filter((h) => h.kind === kind), n = rows.length;
+      const tot = rows.reduce((t, h) => t + Math.max(0, Number(h.bal) || 0), 0), open = n > 0 && !!holdOpenS[kind];
+      const own = (o) => rows.filter((h) => (h.owner || 'a') === o).reduce((t, h) => t + Math.max(0, Number(h.bal) || 0), 0);
+      const ownTxt = coupleP ? ' ' + nameA + ' ' + money(own('a')) + ', ' + nameB + ' ' + money(own('b')) + (kind === 'super' ? '' : ', joint ' + money(own('joint'))) + '.' : '';
+      const nOwn = kind === 'super' ? 2 : 3;
+      const start = () => {
+        const mk = (name, owner, bal) => ({ id: 'h' + Date.now() + Math.floor(Math.random() * 1000), kind, name, owner, bal: Math.round(bal) });
+        let init;
+        if (kind === 'super') init = coupleP ? [mk('Super: ' + nameA, 'a', bsupA), mk('Super: ' + nameB, 'b', bsupB)] : [mk('Super', 'a', sh.sup)];
+        else init = [mk(kind === 'shares' ? 'Shares and investments' : 'Savings', coupleP ? 'joint' : 'a', kind === 'shares' ? sh.shares : sh.cash)];
+        setHold((l) => l.concat(init));
+        this.setState({ holdOpen: Object.assign({}, holdOpenS, { [kind]: true }) });
+      };
+      return {
+        hOn: true, hOpen: open, hBtn: n === 0 ? 'Break it down by account' : (open ? 'Hide the ' + n + (n === 1 ? ' account' : ' accounts') : n + (n === 1 ? ' account' : ' accounts') + ': ' + money(tot) + ' (tap to edit)'),
+        hNote: 'Adding up your ' + (n === 1 ? 'account' : n + ' accounts') + ': ' + money(tot) + '.' + ownTxt + ' The slider above is locked while you list accounts. Delete them all to use it again, or open a what-if to try a different total.',
+        hToggle: () => { if (n === 0) start(); else this.setState({ holdOpen: Object.assign({}, holdOpenS, { [kind]: !holdOpenS[kind] }) }); },
+        hAdd: () => setHold((l) => l.concat([{ id: 'h' + Date.now(), kind, name: '', owner: 'a', bal: 0 }])),
+        hRows: rows.map((h, i) => ({ ph: info.ph, name: h.name || '', bal: h.bal > 0 ? h.bal : '', showOwner: coupleP, ownerLabel: (h.owner || 'a') === 'b' ? nameB : (h.owner === 'joint' ? 'Joint' : nameA), ownerBg: (h.owner || 'a') === 'b' ? '#FFEAF1' : (h.owner === 'joint' ? '#FFF1C9' : '#EAF3FF'),
+          nameAria: 'Name of ' + info.nm.toLowerCase() + ' ' + (i + 1), ownerAria: 'Whose is ' + (h.name || info.nm.toLowerCase() + ' ' + (i + 1)), balAria: 'Balance of ' + (h.name || info.nm.toLowerCase() + ' ' + (i + 1)), delAria: 'Remove ' + (h.name || info.nm.toLowerCase() + ' ' + (i + 1)),
+          onName: (e) => updHold(h.id, { name: e.target.value.slice(0, 40) }), onBal: (e) => updHold(h.id, { bal: num(e) }), onOwner: () => updHold(h.id, { owner: OWNERS[(OWNERS.indexOf(h.owner || 'a') + 1) % nOwn] }), onDel: () => setHold((l) => l.filter((x) => x.id !== h.id)) }))
+      };
+    };
+    const lockOn = (kind) => baseIsAct && holdList.some((h) => h.kind === kind) ? '' : null;
+    Object.assign(byKey.sup, holdFields('super'), { lockAttr: lockOn('super') });
+    Object.assign(byKey.shares, holdFields('shares'), { lockAttr: lockOn('shares') });
+    Object.assign(byKey.cash, holdFields('cash'), { lockAttr: lockOn('cash') });
+    if (pairRows[2]) { Object.assign(pairRows[2], holdFields('super')); pairRows[2].a.lockAttr = lockOn('super'); pairRows[2].b.lockAttr = lockOn('super'); }
+    const takeX = (who) => ({ xOn: true, xLabel: 'Real take-home, $ a month (optional)', xPh: money((who === 'a' ? cf.estMe : cf.estB) / 12) + ' (our estimate)', xV: (who === 'a' ? sh.takeMe : sh.takeB) > 0 ? (who === 'a' ? sh.takeMe : sh.takeB) : '', xAria: (who === 'a' ? nameA : nameB) + ' real take-home pay, dollars a month', xChange: (e) => this.updSh(who === 'a' ? { takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null } : { takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }) });
+    Object.assign(byKey.salary, takeX('a'));
+    if (byKey.salary2) Object.assign(byKey.salary2, takeX('b'));
+    sliders2.forEach((x) => { if (x.lockAttr === undefined) x.lockAttr = null; });
+    pairRows.forEach((r) => { [r.a, r.b].forEach((x) => { if (x && x.lockAttr === undefined) x.lockAttr = null; }); });
     const sliders2b = sh.hasProp ? [
       mkSl('pv', 'pv', 'What is the property worth?', 100000, 3000000, 10000, money, '', sh),
       mkSl('loan', 'loan', 'How much do you still owe on it?', 0, 2000000, 10000, money, 'We assume interest-only at 6%.', sh),
