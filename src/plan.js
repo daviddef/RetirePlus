@@ -483,7 +483,7 @@ class Component extends DCLogic {
     const debtRows = debts.map((d) => ({ name: d.name, bal: d.bal, rate: d.rate, pay: d.pay, nameAria: 'Name of this loan', balAria: 'Amount still owing: ' + d.name, rateAria: 'Interest rate percent: ' + d.name, payAria: 'Repayment dollars a month: ' + d.name, delAria: 'Delete ' + d.name,
       onName: (e) => updDebt(d.id, { name: e.target.value.slice(0, 60) }), onBal: (e) => updDebt(d.id, { bal: num(e) }), onRate: (e) => updDebt(d.id, { rate: num(e) }), onPay: (e) => updDebt(d.id, { pay: num(e) }), onDelete: () => setDebts((ds) => ds.filter((x) => x.id !== d.id)) }));
     const addDebt = () => setDebts((ds) => ds.concat([{ id: 'n' + Date.now(), name: 'New loan', bal: 0, rate: 6, pay: 0 }]));
-    const sliders2 = [
+    const sliders2All = [
       mkSl('age', 'age', sh.who === 'couple' ? 'How old are you now? (the older of you)' : 'How old are you now?', 25, 66, 1, yrs, sh.who === 'couple' ? 'Your retire-at age below is yours. We assume you both stop work together.' : '', sh),
       mkSl('salary', 'salary', 'What do you earn a year (before tax, with bonus)?', 30000, 400000, 5000, money, 'Your employer pays 12% of this into super (on up to $270,830).', sh),
       ...(sh.who === 'couple' ? [mkSl('age2', 'age2', 'How old is your partner?', 20, 70, 1, yrs, 'Their Age Pension starts at 67, which may be later than yours.', sh), mkSl('salary2', 'salary2', 'What does your partner earn (before tax, with bonus)?', 0, 400000, 5000, money, '', sh)] : []),
@@ -492,6 +492,16 @@ class Component extends DCLogic {
       mkSl('cash', 'cash', 'Savings in the bank', 0, 1500000, 5000, money, '', sh),
       mkSl('bank', 'bank', 'Interest on your savings', 0, 7, 0.25, pc, 'Savings rates have been roughly 3.5% to 5% lately. We assume inflation of 2.5%, so cash only just beats it.', sh)
     ];
+    const coupleP = sh.who === 'couple';
+    const sliders2 = coupleP ? sliders2All.filter((x) => !['age', 'salary', 'age2', 'salary2', 'sup'].includes(x.key)) : sliders2All;
+    const supB = Math.min(sh.sup, Math.max(0, sh.supB || 0)), supA = sh.sup - supB;
+    const supSl = (id, val, fn) => ({ key: id, label: '', min: 0, max: 1500000, step: 5000, value: val, display: money(val), hint: '', onChange: (e) => fn(Number(e.target.value)) });
+    const byKey = {}; sliders2All.forEach((x) => { byKey[x.key] = x; });
+    const pairRows = coupleP ? [
+      { label: 'How old?', hint: 'Your retire-at age is shared: we assume you both stop work together. Super opens at 60 (we use the older of you).', a: byKey.age, b: byKey.age2 },
+      { label: 'Pay a year (before tax, with bonus)', hint: 'Employers pay 12% of this into super (on up to $270,830 each).', a: byKey.salary, b: byKey.salary2 },
+      { label: 'Super balance', hint: 'Put in each person\'s own super. The plan adds the two together, which is now ' + money(sh.sup) + '.', a: supSl('supA', supA, (v) => this.updSh({ sup: v + supB })), b: supSl('supB', supB, (v) => this.updSh({ supB: v, sup: supA + v })) }
+    ].map((r) => Object.assign(r, { ariaA: nameA + ': ' + r.label, ariaB: nameB + ': ' + r.label })) : [];
     const sliders2b = sh.hasProp ? [
       mkSl('pv', 'pv', 'What is the property worth?', 100000, 3000000, 10000, money, '', sh),
       mkSl('loan', 'loan', 'How much do you still owe on it?', 0, 2000000, 10000, money, 'We assume interest-only at 6%.', sh),
@@ -527,7 +537,7 @@ class Component extends DCLogic {
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
       ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
       sliders1: [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
-      sliders2, sliders2b,
+      sliders2, sliders2b, pairRows, hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
       sliders4: [
         mkSl('inf', 'inf', 'Everyday inflation', 1, 6, 0.25, pc, 'How fast prices rise each year. The Reserve Bank aims for 2% to 3%. Higher means you need a bigger pot.', sh),
         mkSl('drift', 'drift', 'How your spending changes after 75', -3, 1, 0.25, pc, 'Most studies find retirees spend less as they get older (travel and fun slow down). ASFA budgets for 85+ are 4% to 6% lower. Push it up if you expect rising costs.', sh)
