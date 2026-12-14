@@ -7,7 +7,7 @@ class Component extends DCLogic {
       sh: { who: 'single', home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, openTime: null, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
+      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
     };
   }
 
@@ -375,8 +375,14 @@ class Component extends DCLogic {
     const costGroups = CATS.map((cat) => {
       const rows = costs.filter((c) => c.cat === cat[0]);
       return {
-        title: cat[1], nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c) => ({ tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
+        title: cat[1], isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
+        rows: rows.map((c) => ({ isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
+        kindIcon: c.kind === 'nice' ? '🎉' : '🔒',
+        typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
+        byOpts: [['both', 'Both'], ['a', nameA], ['b', nameB]].map((t) => ({ label: t[1], pressed: (c.by || 'both') === t[0], bg: (c.by || 'both') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { by: t[0] }) })),
+        tags: [(c.freq && c.freq !== 'm') ? fr(c)[1] : '', acctName(c.acct), c.via || '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
+        hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
+        tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
         freqOpts: FREQ.map((f) => ({ label: f[1], pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         acctOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ label: a.name, pressed: (c.acct || '') === a.id, bg: (c.acct || '') === a.id ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { acct: a.id }) })),
         viaOpts: [''].concat(METHODS).map((m) => ({ label: m || 'Not set', pressed: (c.via || '') === m, bg: (c.via || '') === m ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { via: m }) })),
@@ -539,6 +545,13 @@ class Component extends DCLogic {
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 50, fromAge: 70, sex: 'f', timing: 'exp' }])),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
+      ...(() => {
+        const so = s.secOpen || {}, o = {};
+        const sums = { bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
+        ['bills', 'sbs', 'inh', 'work'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
+        o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['work', 'Working years'], ['compare', 'Compare']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
+        return o;
+      })(),
       hasDebts: (sh.debts || []).length > 0, loanNote,
       cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
       cfPeakS: 'Your costs peak in ' + cfPeak.y + ' at about ' + money(cfPeak.sp) + ' a month (today\'s dollars).',

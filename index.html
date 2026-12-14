@@ -54,6 +54,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <p style="margin:0;font-size:19px;line-height:1.5;color:#3A4266">Say what you want, say what you've got, and we'll show you the date, the gap, and exactly what to do about it. Everything is in today's dollars, per week, like real life.</p>
 </div>
 
+<nav aria-label="Jump to a section" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">Jump to</span><sc-for list="{{navItems}}" as="n" hint-placeholder-count="6"><button onClick="{{n.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">{{n.label}}</button></sc-for></nav>
+
 <!-- WHAT-IFS -->
 <section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:14px">
 <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Your what-ifs</h2><span style="font-size:15px;color:#3A4266;font-weight:600">Try different versions of your plan and compare. Settings tagged <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span> change per what-if. Everything else is shared.</span></div>
@@ -296,7 +298,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div>
 
 <!-- YOUR REAL COSTS -->
-<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
+<section id="sec-costs" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FF7A66;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">5</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Your real costs: where could you trim?</h2></div>
 <p style="margin:0;font-size:15px;line-height:1.5;color:#3A4266;max-width:900px">Your own budget, line by line. For each cost, put what it is <b>today</b> and what it will be <b>in retirement</b> (loans, school fees and work costs can drop to zero). Tap "Must have" or "Nice to have" to flip it. Everything saves in this browser. Your what-ifs can trim these costs, and "My numbers" in step 1 turns them into your dream week.</p>
 
@@ -333,42 +335,44 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <div style="display:flex;flex-direction:column;gap:16px">
 <sc-for list="{{costGroups}}" as="g" hint-placeholder-count="3">
-<div style="border:2px solid #1B2340;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">{{g.title}}</h3><span style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-weight:800;font-size:13px;color:#1B2340;background:#FFE9A8;border:2px solid #1B2340;border-radius:999px;padding:3px 12px">Today {{g.nowS}} a month</span><span style="font-weight:800;font-size:13px;color:#1B2340;background:#D6F0E2;border:2px solid #1B2340;border-radius:999px;padding:3px 12px">Retired {{g.retS}} a month</span></span></div>
+<div style="border:2px solid #1B2340;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<button aria-expanded="{{g.isOpen}}" onClick="{{g.onToggleCat}}" style="width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;color:#1B2340;cursor:pointer">
+<span style="display:flex;align-items:baseline;gap:10px"><span aria-hidden="true" style="font-size:18px;width:18px">{{g.chev}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">{{g.title}}</span><span style="font-size:13px;font-weight:800;color:#3A4266">{{g.count}}</span></span>
+<span style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-weight:800;font-size:13px;color:#1B2340;background:#FFE9A8;border:2px solid #1B2340;border-radius:999px;padding:3px 12px">Today {{g.nowS}} a month</span><span style="font-weight:800;font-size:13px;color:#1B2340;background:#D6F0E2;border:2px solid #1B2340;border-radius:999px;padding:3px 12px">Retired {{g.retS}} a month</span></span>
+</button>
+<sc-if value="{{g.isOpen}}" hint-placeholder-val="{{ true }}">
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
-<div style="display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;border-top:1px solid #E3DCC8;padding-top:12px;margin-top:2px">
-<input type="text" aria-label="{{r.nameAria}}" value="{{r.name}}" onChange="{{r.onName}}" style="flex:3 1 220px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340">
-<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Today $/mo<input type="number" min="0" step="10" aria-label="{{r.nowAria}}" value="{{r.now}}" readonly="{{r.roAttr}}" onChange="{{r.onNow}}" style="width:104px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #E3DCC8;padding-top:10px">
+<div style="display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end">
+<button aria-label="{{r.kindAria}}" title="{{r.kind}}" onClick="{{r.onKind}}" style="width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:{{r.kindBg}};font-size:20px;padding:0;line-height:1">{{r.kindIcon}}</button>
+<input type="text" aria-label="{{r.nameAria}}" value="{{r.name}}" onChange="{{r.onName}}" style="flex:1 1 180px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340">
+<div style="display:flex;gap:10px;align-items:flex-end;flex:0 0 auto"><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Today $/mo<input type="number" min="0" step="10" aria-label="{{r.nowAria}}" value="{{r.now}}" readonly="{{r.roAttr}}" onChange="{{r.onNow}}" style="width:104px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
 <label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Retired $/mo<input type="number" min="0" step="10" aria-label="{{r.retAria}}" value="{{r.ret}}" onChange="{{r.onRet}}" style="width:104px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
-<button aria-label="{{r.kindAria}}" onClick="{{r.onKind}}" style="min-height:44px;min-width:124px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{r.kindBg}};font-weight:800;font-size:13px;color:#1B2340">{{r.kind}}</button>
-<sc-if value="{{r.showBy}}" hint-placeholder-val="{{ false }}"><button aria-label="{{r.byAria}}" onClick="{{r.onBy}}" style="min-height:44px;min-width:136px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Paid by: {{r.byLabel}}</button></sc-if>
-<button aria-label="{{r.tAria}}" aria-expanded="{{r.openT}}" onClick="{{r.onToggleT}}" style="min-height:44px;min-width:150px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{r.tBg}};font-weight:800;font-size:13px;color:#1B2340">{{r.tLabel}}</button>
-<button aria-label="{{r.chgAria}}" aria-expanded="{{r.open}}" onClick="{{r.onToggle}}" style="min-height:44px;min-width:150px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{r.chgBg}};font-weight:800;font-size:13px;color:#1B2340">{{r.chg}}</button>
-<button aria-label="{{r.delAria}}" onClick="{{r.onDelete}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#1B2340" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>
-<sc-if value="{{r.hasSum}}" hint-placeholder-val="{{ false }}"><div style="flex:1 1 100%;font-size:12.5px;font-weight:700;color:#3A4266">{{r.sum}}</div></sc-if>
-<sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}"><div style="flex:1 1 100%;box-sizing:border-box;background:#FFF6E5;border:2px solid #1B2340;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px">
-<div style="font-size:13px;line-height:1.45;color:#3A4266">Amounts are in today's money (inflation is added for you). It starts at the Today $/mo above, then switches on the years you add. Use $0 to end it.</div>
+<button aria-label="{{r.moreAria}}" aria-expanded="{{r.isOpen}}" onClick="{{r.onToggleRow}}" style="width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;font-size:20px;font-weight:800;padding:0;line-height:1;color:#1B2340">{{r.moreIcon}}</button></div>
+</div>
+<sc-if value="{{r.hasTags}}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;font-weight:700;color:#3A4266;padding-left:54px">{{r.tags}}</div></sc-if>
+<sc-if value="{{r.isOpen}}" hint-placeholder-val="{{ false }}"><div style="background:#FFF6E5;border:2px solid #1B2340;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:column;gap:6px"><div style="font-weight:800;font-size:12px;color:#3A4266;text-transform:uppercase;letter-spacing:0.4px">Type</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.typeOpts}}" as="o" hint-placeholder-count="2"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div></div>
+<sc-if value="{{r.showBy}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:6px"><div style="font-weight:800;font-size:12px;color:#3A4266;text-transform:uppercase;letter-spacing:0.4px">Who pays</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.byOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div></div></sc-if>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="font-weight:800;font-size:12px;color:#3A4266;text-transform:uppercase;letter-spacing:0.4px">How often</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.freqOpts}}" as="o" hint-placeholder-count="6"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end"><label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px">{{r.amtLbl}}<input type="number" min="0" step="10" aria-label="{{r.amtAria}}" value="{{r.amtV}}" onChange="{{r.onAmtT}}" style="width:150px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<sc-if value="{{r.showDue}}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px">Next due date<input type="date" aria-label="{{r.dueAria}}" value="{{r.dueV}}" onChange="{{r.onDue}}" style="width:180px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label></sc-if></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="font-weight:800;font-size:12px;color:#3A4266;text-transform:uppercase;letter-spacing:0.4px">Paid from account</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.acctOpts}}" as="o" hint-placeholder-count="4"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="font-weight:800;font-size:12px;color:#3A4266;text-transform:uppercase;letter-spacing:0.4px">How it is paid</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.viaOpts}}" as="o" hint-placeholder-count="4"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><div style="font-weight:800;font-size:12px;color:#3A4266;text-transform:uppercase;letter-spacing:0.4px">Changes over time</div>
+<div style="font-size:13px;line-height:1.45;color:#3A4266">Starts at the Today amount, then switches on the years you add (today's money, inflation added for you). Use $0 to end it.</div>
 <sc-for list="{{r.steps}}" as="s" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
 <label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">From year<input type="number" min="2000" max="2100" step="1" aria-label="{{s.yAria}}" value="{{s.y}}" onChange="{{s.onY}}" style="width:96px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
-<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Then $/mo<input type="number" min="0" step="10" aria-label="{{s.vAria}}" value="{{s.v}}" onChange="{{s.onV}}" style="width:110px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
-<button aria-label="Remove this change" onClick="{{s.onDel}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:18px;color:#1B2340">×</button>
-</div></sc-for>
+<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Then $/mo<input type="number" min="0" step="10" aria-label="{{s.vAria}}" value="{{s.v}}" onChange="{{s.onV}}" style="width:110px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<button aria-label="Remove this change" onClick="{{s.onDel}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:18px;color:#1B2340">×</button></div></sc-for>
 <div><button onClick="{{r.onAddStep}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">+ Add a change</button></div>
-<label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px;max-width:340px">Yearly rise, % (blank = just inflation, {{cfInf}}%)<input type="number" min="0" max="30" step="0.5" placeholder="{{cfInf}}" aria-label="{{r.riseAria}}" value="{{r.rise}}" onChange="{{r.onRise}}" style="width:110px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
-</div></sc-if>
-<sc-if value="{{r.openT}}" hint-placeholder-val="{{ false }}"><div style="flex:1 1 100%;box-sizing:border-box;background:#FFF6E5;border:2px solid #1B2340;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px">
-<div style="font-weight:800;font-size:13px">How often does it come out?</div>
-<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.freqOpts}}" as="o" hint-placeholder-count="6"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div>
-<label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px;max-width:320px">{{r.amtLbl}}<input type="number" min="0" step="10" aria-label="{{r.amtAria}}" value="{{r.amtV}}" onChange="{{r.onAmtT}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
-<sc-if value="{{r.showDue}}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px;max-width:320px">Next due date<input type="date" aria-label="{{r.dueAria}}" value="{{r.dueV}}" onChange="{{r.onDue}}" style="width:180px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label></sc-if>
-<div style="font-weight:800;font-size:13px">Which account pays it?</div>
-<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.acctOpts}}" as="o" hint-placeholder-count="4"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div>
-<div style="font-weight:800;font-size:13px">How is it paid?</div>
-<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.viaOpts}}" as="o" hint-placeholder-count="4"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div>
+<label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px;max-width:340px">Yearly rise, % (blank = just inflation, {{cfInf}}%)<input type="number" min="0" max="30" step="0.5" placeholder="{{cfInf}}" aria-label="{{r.riseAria}}" value="{{r.rise}}" onChange="{{r.onRise}}" style="width:110px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label></div>
+<div><button aria-label="{{r.delAria}}" onClick="{{r.onDelete}}" style="min-height:44px;border:2px solid #C23A26;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#C23A26">Remove this cost</button></div>
 </div></sc-if>
 </div>
 </sc-for>
 <div><button onClick="{{g.onAdd}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ Add a cost</button></div>
+</sc-if>
 </div>
 </sc-for>
 </div>
@@ -376,8 +380,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </section>
 
 <!-- BILLS AND ACCOUNTS -->
-<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Bills and accounts</h2>
+<section id="sec-bills" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0"><button aria-expanded="{{open_bills}}" onClick="{{tog_bills}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Bills and accounts</span><span aria-hidden="true" style="font-size:22px">{{chev_bills}}</span></button></h2>
+<sc-if value="{{shut_bills}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_bills}}</p></sc-if>
+<sc-if value="{{open_bills}}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Which account pays what, and what to move into each one. On each cost line above, tap <b>Account and timing</b> to say how often it is paid, from which account and how. Yearly bills are smoothed into a monthly amount. Showing {{billYear}} (use the year slider in the side-by-side table).</p>
 <sc-for list="{{billCards}}" as="b" hint-placeholder-count="3"><div style="border:2px solid #1B2340;border-radius:14px;padding:12px 14px;background:#FFF6E5;display:flex;flex-direction:column;gap:6px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">{{b.name}} <span style="font-size:13px;font-weight:800;color:#3A4266">{{b.n}}</span></span><span style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-weight:800;font-size:13px;background:#FFE9A8;border:2px solid #1B2340;border-radius:999px;padding:2px 12px">{{b.moS}} a month</span><span style="font-weight:800;font-size:13px;background:#D6F0E2;border:2px solid #1B2340;border-radius:999px;padding:2px 12px">{{b.foS}} a fortnight</span></span></div>
@@ -392,11 +398,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <h3 style="margin:6px 0 0;font-family:'Fredoka',sans-serif;font-size:22px">Your accounts</h3>
 <sc-for list="{{acctRows}}" as="a" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:flex-end"><input type="text" aria-label="{{a.aria}}" value="{{a.name}}" onChange="{{a.onName}}" style="flex:1 1 220px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:18px;color:#1B2340">×</button></div></sc-for>
 <div><button onClick="{{onAddAcct}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ Add an account</button></div>
+</sc-if>
 </section>
 
 <!-- SIDE BY SIDE -->
-<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Income and spending, side by side</h2>
+<section id="sec-sbs" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0"><button aria-expanded="{{open_sbs}}" onClick="{{tog_sbs}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Income and spending, side by side</span><span aria-hidden="true" style="font-size:22px">{{chev_sbs}}</span></button></h2>
+<sc-if value="{{shut_sbs}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_sbs}}</p></sc-if>
+<sc-if value="{{open_sbs}}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Who brings in what, and who pays for what. On each cost line above, tap <b>Paid by</b> to give it to one of you. <b>Both</b> splits it 50/50. Slide to see a future year.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px">
 <label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px">Your name<input type="text" aria-label="Your name" value="{{nameA}}" onChange="{{onNameA}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
@@ -412,11 +421,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-if value="{{coupleOn}}" hint-placeholder-val="{{ true }}"><label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px">{{nameB}}: real take-home, $ a month<input type="number" min="0" step="100" placeholder="{{takeBPh}}" aria-label="Partner's real take-home pay, dollars a month" value="{{takeBV}}" onChange="{{onTakeB}}" style="width:190px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label></sc-if>
 </div>
 <p style="margin:0;font-size:13px;color:#3A4266;line-height:1.45">{{cfEstS}} {{sbsPeakNote}}</p>
+</sc-if>
 </section>
 
 <!-- INHERITANCE -->
-<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Expected inheritance</h2>
+<section id="sec-inh" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0"><button aria-expanded="{{open_inh}}" onClick="{{tog_inh}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Expected inheritance</span><span aria-hidden="true" style="font-size:22px">{{chev_inh}}</span></button></h2>
+<sc-if value="{{shut_inh}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_inh}}</p></sc-if>
+<sc-if value="{{open_inh}}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Money or property you might receive one day. Use today's dollars, after any tax or selling costs. Put in the <b>total</b> estate and how many people share it, and the plan counts your share. Give their age and we guess the year from a life table, with an earlier and a later case. "How sure" is your honest chance of it arriving: only that share counts, so 50 means half.</p>
 <sc-for list="{{inhRows}}" as="n" hint-placeholder-count="1"><div style="display:flex;flex-direction:column;gap:10px;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;background:#FFF6E5">
 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
@@ -440,11 +452,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{inhScen}}" as="s" hint-placeholder-count="4"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:14px;font-weight:700;border:2px solid #1B2340;border-radius:10px;padding:8px 12px"><span style="flex:1 1 240px">{{s.label}}</span><span style="flex:1 1 240px;color:#3A4266">{{s.text}}</span></div></sc-for>
 </div></sc-if>
 <p style="margin:0;font-size:13px;color:#3A4266;line-height:1.45">Timing is a rough guess from approximate Australian life-table averages for the age and sex you give, with the earlier and later cases about 7 years either side. Nobody can know when. Inheritances are not taxed in Australia, but a property you inherit and later sell can trigger capital gains tax, so enter it after that. Money that arrives after you retire is added to your savings that year, and it counts towards the Age Pension assets test.</p>
+</sc-if>
 </section>
 
 <!-- WORKING YEARS CHECK -->
-<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Your working years: can you afford them?</h2>
+<section id="sec-work" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0"><button aria-expanded="{{open_work}}" onClick="{{tog_work}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Your working years: can you afford them?</span><span aria-hidden="true" style="font-size:22px">{{chev_work}}</span></button></h2>
+<sc-if value="{{shut_work}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_work}}</p></sc-if>
+<sc-if value="{{open_work}}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Costs are not flat. School fees step up, loans end, kids leave home. Use <b>Changes over time</b> on any line above, then check each year here against your take-home pay.</p>
 <p style="margin:0;font-size:13px;color:#3A4266;line-height:1.45">Take-home pay comes from the side-by-side table above (estimated, or the real figures you type there).</p>
 <div role="img" aria-label="{{cfAria}}" style="position:relative;height:200px;display:flex;align-items:flex-end;gap:3px;padding:0 4px;background:#FFF6E5;border:2px solid #1B2340;border-radius:12px">
@@ -456,10 +471,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700"><span><span style="display:inline-block;width:12px;height:12px;background:#1B2340;border-radius:3px"></span> Your costs</span><span><span style="display:inline-block;width:12px;height:12px;background:#7ED9B5;border-radius:3px"></span> What you put away</span><span><span style="display:inline-block;width:12px;height:12px;background:#C23A26;border-radius:3px"></span> A year you are short</span></div>
 <p style="margin:0;font-size:15px;line-height:1.5;font-weight:700">{{cfVerdict}}</p>
 <p style="margin:0;font-size:13px;color:#3A4266;line-height:1.45">{{cfPeakS}} Money left after your costs and top-up is treated as spent, not saved. Loan repayment lines count until you retire, so set a change to $0 in the year a loan ends.</p>
+</sc-if>
 </section>
 
 <!-- COMPARE -->
-<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<section id="sec-compare" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Compare your what-ifs</h2>
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Tap a row to switch to that what-if.</p>
 <div style="display:flex;flex-direction:column;gap:10px">
@@ -635,7 +651,7 @@ class Component extends DCLogic {
       sh: { who: 'single', home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, openTime: null, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
+      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
     };
   }
 
@@ -1003,8 +1019,14 @@ class Component extends DCLogic {
     const costGroups = CATS.map((cat) => {
       const rows = costs.filter((c) => c.cat === cat[0]);
       return {
-        title: cat[1], nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c) => ({ tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
+        title: cat[1], isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
+        rows: rows.map((c) => ({ isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
+        kindIcon: c.kind === 'nice' ? '🎉' : '🔒',
+        typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
+        byOpts: [['both', 'Both'], ['a', nameA], ['b', nameB]].map((t) => ({ label: t[1], pressed: (c.by || 'both') === t[0], bg: (c.by || 'both') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { by: t[0] }) })),
+        tags: [(c.freq && c.freq !== 'm') ? fr(c)[1] : '', acctName(c.acct), c.via || '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
+        hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
+        tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
         freqOpts: FREQ.map((f) => ({ label: f[1], pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         acctOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ label: a.name, pressed: (c.acct || '') === a.id, bg: (c.acct || '') === a.id ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { acct: a.id }) })),
         viaOpts: [''].concat(METHODS).map((m) => ({ label: m || 'Not set', pressed: (c.via || '') === m, bg: (c.via || '') === m ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { via: m }) })),
@@ -1167,6 +1189,13 @@ class Component extends DCLogic {
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 50, fromAge: 70, sex: 'f', timing: 'exp' }])),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
+      ...(() => {
+        const so = s.secOpen || {}, o = {};
+        const sums = { bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
+        ['bills', 'sbs', 'inh', 'work'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
+        o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['work', 'Working years'], ['compare', 'Compare']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
+        return o;
+      })(),
       hasDebts: (sh.debts || []).length > 0, loanNote,
       cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
       cfPeakS: 'Your costs peak in ' + cfPeak.y + ' at about ' + money(cfPeak.sp) + ' a month (today\'s dollars).',
