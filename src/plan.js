@@ -4,7 +4,7 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], mode: 'plan', crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
       showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
@@ -254,6 +254,7 @@ class Component extends DCLogic {
   }
 
   calc(sh, sc, withTrace, light) {
+    if (sh && sh.mode === 'retired' && sc) sc = Object.assign({}, sc, { retire: sh.age });
     sh = this.withMods(this.withProps(sc && sc.ov ? Object.assign({}, sh, sc.ov) : sh), sc);
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
     const real = (n) => (1 + n) / (1 + INF) - 1;
@@ -429,6 +430,8 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state, sh = this.withProps(s.sh);
     const act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
+    const modeNow = sh.mode === 'retired' || sh.mode === 'costs' ? sh.mode : 'plan';
+    if (modeNow === 'retired') act.retire = sh.age;
     const r = this.calc(sh, act);
     const YEL = '#FFC83D', WHITE = '#FFFFFF';
     const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
@@ -1158,16 +1161,17 @@ class Component extends DCLogic {
     debtRows.forEach((row, k) => Object.assign(row, calcFor(debts[k])));
     const addDebt = () => setDebts((ds) => ds.concat([{ id: 'n' + Date.now(), name: 'New loan', bal: 0, rate: 6, pay: 0 }]));
     const sliders2All = [
-      mkSl('age', 'age', sh.who === 'couple' ? 'How old are you now? (the older of you)' : 'How old are you now?', 25, 66, 1, yrs, sh.who === 'couple' ? 'Your retire-at age below is yours. We assume you both stop work together.' : '', sh),
+      mkSl('age', 'age', sh.who === 'couple' ? 'How old are you now? (the older of you)' : 'How old are you now?', modeNow === 'retired' ? 50 : 25, modeNow === 'retired' ? 90 : 66, 1, yrs, sh.who === 'couple' ? 'Your retire-at age below is yours. We assume you both stop work together.' : '', sh),
       mkSl('salary', 'salary', 'What do you earn a year (before tax, with bonus)?', 30000, 400000, 5000, money, 'Your employer pays 12% of this into super (on up to $270,830).', sh),
-      ...(sh.who === 'couple' ? [mkSl('age2', 'age2', 'How old is your partner?', 20, 70, 1, yrs, 'Their Age Pension starts at 67, which may be later than yours.', sh), mkSl('salary2', 'salary2', 'What does your partner earn (before tax, with bonus)?', 0, 400000, 5000, money, '', sh)] : []),
+      ...(sh.who === 'couple' ? [mkSl('age2', 'age2', 'How old is your partner?', modeNow === 'retired' ? 50 : 20, modeNow === 'retired' ? 90 : 70, 1, yrs, 'Their Age Pension starts at 67, which may be later than yours.', sh), mkSl('salary2', 'salary2', 'What does your partner earn (before tax, with bonus)?', 0, 400000, 5000, money, '', sh)] : []),
       mkSl('sup', 'sup', 'Super balance', 0, 1500000, 5000, money, '', sh),
       mkSl('shares', 'shares', 'Shares and investments', 0, 1000000, 5000, money, '', sh),
       mkSl('cash', 'cash', 'Savings in the bank', 0, 1500000, 5000, money, '', sh),
       mkSl('bank', 'bank', 'Interest on your savings', 0, 7, 0.25, pc, 'Savings rates have been roughly 3.5% to 5% lately. We assume inflation of 2.5%, so cash only just beats it.', sh)
     ];
     const coupleP = sh.who === 'couple';
-    const sliders2 = coupleP ? sliders2All.filter((x) => !['age', 'salary', 'age2', 'salary2', 'sup'].includes(x.key)) : sliders2All;
+    const hideKeys = modeNow === 'costs' ? ['sup', 'shares', 'cash', 'bank'] : modeNow === 'retired' ? ['salary', 'salary2'] : [];
+    const sliders2 = (coupleP ? sliders2All.filter((x) => !['age', 'salary', 'age2', 'salary2', 'sup'].includes(x.key)) : sliders2All).filter((x) => hideKeys.indexOf(x.key) < 0);
     const shE = Object.assign({}, sh, ovAct);
     const supB = Math.min(shE.sup, Math.max(0, shE.supB || 0)), supA = shE.sup - supB;
     const bsupB = Math.min(sh.sup, Math.max(0, sh.supB || 0)), bsupA = sh.sup - bsupB;
@@ -1242,7 +1246,15 @@ class Component extends DCLogic {
       mkSl('propG', 'propG', 'Expected price growth', 0, 8, 0.5, pc, 'A year, before inflation. Long-run average is often quoted at 5% to 6%; we start lower to be safe.', sh)
     ] : [];
 
+    const heroTr = labAct.tr.trace, heroEnd = heroTr.ok ? endOf(labAct) : 0;
+    const heroKicker = modeNow === 'retired' ? 'HOW LONG YOUR MONEY LASTS' : 'YOUR EARLIEST SOMEDAY';
+    const heroHeadline = modeNow === 'retired' ? (heroTr.ok ? 'Lasts to 95' : 'Runs out at ' + heroTr.dep) : headline;
+    const heroDate = modeNow === 'retired' ? (heroTr.ok ? 'You would still have about ' + short(heroEnd) + ' at 95 while spending about ' + money(spend / 52) + ' a week (today\'s dollars).' : (heroTr.dep - sh.age >= 1 ? 'That is about ' + (heroTr.dep - sh.age) + (heroTr.dep - sh.age === 1 ? ' year' : ' years') + ' from now, spending about ' + money(spend / 52) + ' a week. Trim costs or try a what-if.' : 'At about ' + money(spend / 52) + ' a week, what you hold today would not cover your spending. Check your balances, trim costs, or try a what-if.')) : dateLine;
+    const costsTakeMo = cf.takeYr / 12, costsLeft = costsTakeMo - nowMo - act.extra * 52 / 12;
+    const MODES = [['plan', 'Planning my retirement', 'I am still working. When can I stop, and what should I do?'], ['retired', 'I am already retired', 'Will my money last, and what can I spend?'], ['costs', 'Just managing costs', 'Where does the money go, who pays what, and where can I trim?']];
     return {
+      modeAttr: modeNow, modeOpts: MODES.map((m) => ({ label: m[1], sub: m[2], pressed: modeNow === m[0], bg: modeNow === m[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.updSh({ mode: m[0] }) })), whoLabel: modeNow === 'retired' ? 'Who is retired?' : modeNow === 'costs' ? 'Who is in the household?' : 'Who\'s retiring?', showGoal: modeNow !== 'costs',
+      heroKicker, costsTake: money(costsTakeMo), costsSpend: money(nowMo), costsLeft: money(Math.abs(costsLeft)), costsLeftLbl: costsLeft >= 0 ? 'Left over each month' : 'Short each month', costsLeftBg: costsLeft >= 0 ? '#C9F2E1' : '#FFB3A8', costsYr: money(Math.abs(costsLeft) * 12) + ' a year, ' + money(Math.abs(costsLeft) * 12 / 52) + ' a week', costsTrims: trimItems.slice(0, 3).map((t) => ({ name: t.name, text: t.text })), costsHasTrims: trimItems.length > 0, costsBills: comingUp.length + (comingUp.length === 1 ? ' bill' : ' bills') + ' due in the next 12 months',
       saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }, () => { if (!s.showBackup) { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }),
       saveTitle: (() => { if (s.storage === 'blocked') return 'Auto-save is blocked here. Tap to copy a backup code.'; if (s.storage !== 'ok') return 'Checking saving...'; if (!s.savedMs) return s.savedAt ? 'Loaded from this browser. Tap for backup and restore.' : 'Auto-saves in this browser as you go. Tap for backup and restore.'; const m = Math.floor((Date.now() - s.savedMs) / 60000); return 'Saved in this browser ' + (m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : 'over an hour ago') + '. Tap for backup and restore.'; })(), saveCls: s.storage === 'ok' ? 'savepulse' : '',
       backupJson: JSON.stringify(this.payload()), importText: s.importText, msg: s.msg,
@@ -1274,9 +1286,9 @@ class Component extends DCLogic {
         optSc('tier', 'comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car', { price: money(tiers.comfy / 52) + ' a week' }),
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
       ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
-      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
+      sliders1: modeNow !== 'plan' ? [] : [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
       propListOn: !!rawSh.hasProp, propRows, addPropRow, propSummary,
-      sliders2, sliders2b, pairRows, hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
+      sliders2, sliders2b, pairRows: pairRows.filter((r) => modeNow === 'costs' ? r.label !== 'Super balance' : modeNow === 'retired' ? r.label.indexOf('Pay a year') !== 0 : true), hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
       sliders4: [
         mkSl('inf', 'inf', 'Everyday inflation', 1, 6, 0.25, pc, 'How fast prices rise each year. The Reserve Bank aims for 2% to 3%. Higher means you need a bigger pot.', sh),
         mkSl('drift', 'drift', 'How your spending changes after 75', -3, 1, 0.25, pc, 'Most studies find retirees spend less as they get older (travel and fun slow down). ASFA budgets for 85+ are 4% to 6% lower. Push it up if you expect rising costs.', sh)
@@ -1299,13 +1311,17 @@ class Component extends DCLogic {
         const sums = { prop: propSumTxt, lab: s.scenarios.length + ' what-ifs. Baseline: ' + baseSc.name + ' (earliest ' + (labBase.full.earliest === null ? 'not by 75' : 'age ' + labBase.full.earliest) + '). Viewing: ' + act.name + '.', bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
         ['lab', 'bills', 'sbs', 'inh', 'work', 'prop'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
         o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['prop', 'Property'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
-        const step = Math.min(9, Math.max(1, Number(s.step) || 1)), wiz = s.wiz !== false;
+        const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        const wiz = s.wiz !== false, step0 = Math.min(9, Math.max(1, Number(s.step) || 1));
+        const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
         const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Property', 'Investment property'], ['Inherit', 'Expected inheritance'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
+        const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
+        const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
-        o.wizSteps = WS.map((w, i) => ({ n: String(i + 1), label: w[0], go: () => this.goStep(i + 1), cur: i + 1 === step ? 'step' : 'false', cls: i + 1 === step ? 'wcur' : '', bg: i + 1 === step ? '#FFC83D' : (i + 1 < step ? '#C9F0DD' : '#fff'), nbg: i + 1 === step ? '#fff' : (i + 1 < step ? '#7ED9B5' : '#FFF6E5') }));
-        o.wizTitle = 'Step ' + step + ' of 9: ' + WS[step - 1][1];
-        o.hasPrev = step > 1; o.hasNext = step < 9; o.prevLabel = step > 1 ? WS[step - 2][0] : ''; o.nextLabel = step < 9 ? WS[step][0] : '';
-        o.onPrev = () => this.goStep(step - 1); o.onNext = () => this.goStep(step + 1); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
+        o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#C9F0DD' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5') }));
+        o.wizTitle = 'Step ' + (vi + 1) + ' of ' + VIS.length + ': ' + (modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]);
+        o.hasPrev = vi > 0; o.hasNext = vi < VIS.length - 1; o.prevLabel = vi > 0 ? lab(VIS[vi - 1]) : ''; o.nextLabel = vi < VIS.length - 1 ? lab(VIS[vi + 1]) : '';
+        o.onPrev = () => this.goStep(VIS[Math.max(0, vi - 1)]); o.onNext = () => this.goStep(VIS[Math.min(VIS.length - 1, vi + 1)]); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
         return o;
       })(),
       hasDebts: (sh.debts || []).length > 0, debtSummary: (() => { const ds = sh.debts || []; if (!ds.length) return 'No loans yet. Add one if you owe anything.'; const tb = ds.reduce((a, d) => a + (d.bal || 0), 0), tp = ds.reduce((a, d) => a + (d.pay || 0), 0); return 'You owe about ' + money(tb) + ' across ' + ds.length + (ds.length === 1 ? ' loan' : ' loans') + ', paying about ' + money(tp) + ' a month.'; })(), loanNote,
@@ -1316,7 +1332,7 @@ class Component extends DCLogic {
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
       cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''),
       costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
-      headline, dateLine, fc: flowChart, fcBars: flowChart.bars, fcDots: flowChart.dots, fcMarks: flowChart.marks, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
+      headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcBars: flowChart.bars, fcDots: flowChart.dots, fcMarks: flowChart.marks, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
     };

@@ -68,6 +68,10 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 @media (prefers-reduced-motion:reduce){{.savepulse{{animation:none}}}}
 @media (max-width:560px){{.tbname{{display:none}}}}
 input[type=range]:disabled{{opacity:.45;cursor:not-allowed}}
+[data-wiz][data-mode="retired"] .m-lever{{display:none!important}}
+[data-wiz][data-mode="costs"] .rcol>*:not(.m-cost){{display:none!important}}
+[data-wiz]:not([data-mode="costs"]) .m-cost{{display:none!important}}
+[data-wiz][data-mode="costs"] .m-quest,[data-wiz][data-mode="costs"] .hchips{{display:none!important}}
 .rfreq{{display:flex;gap:3px;flex:1 1 100%}}.rfreq button{{min-height:44px;min-width:30px;padding:0 2px;border:2px solid #1B2340;border-radius:10px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}}
 @media (min-width:980px){{.rfreq{{flex:0 0 196px}}}}
 @media (max-width:620px){{.rbx{{display:contents!important}}.rbx>button{{order:1}}.rfreq{{order:2}}.rbx>label{{order:3;flex:1 1 28%;min-width:0}}.rbx input{{width:100%!important;min-width:0}}}}

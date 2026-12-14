@@ -2,7 +2,7 @@
 .chdr{display:none}.rlab{display:block}.rtags{flex:1 1 100%;font-size:12px;font-weight:700;color:#3A4266;line-height:1.3}.rtags:empty{display:none}
 @media (min-width:980px){.chdr{display:flex}.rlab{display:none}.rtags{display:block!important;flex:0 0 190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div data-wiz="{{wizAttr}}" data-step="{{stepAttr}}" style="font-family:'Nunito',system-ui,sans-serif;color:#1B2340;background:#FFF6E5;padding:28px 36px 48px;box-sizing:border-box">
+<div data-wiz="{{wizAttr}}" data-step="{{stepAttr}}" data-mode="{{modeAttr}}" style="font-family:'Nunito',system-ui,sans-serif;color:#1B2340;background:#FFF6E5;padding:28px 36px 48px;box-sizing:border-box">
 <div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:26px">
 
 <div id="topbar" aria-label="Scenario bar" style="position:sticky;top:6px;z-index:30;background:#FFF6E5;border:2px solid #1B2340;border-radius:16px;box-shadow:3px 3px 0 #1B2340;padding:8px 12px;display:flex;flex-direction:column;gap:6px">
@@ -69,11 +69,18 @@
 <!-- LEFT: controls -->
 <div data-s="1 2 3 4 7" style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px">
 
+<section data-s="1" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
+<span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">First, what are you here for?</span>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
+<sc-for list="{{modeOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;text-align:left;background:{{o.bg}};color:#1B2340;cursor:pointer;display:flex;flex-direction:column;gap:4px"><span style="font-family:'Fredoka',sans-serif;font-size:20px;font-weight:600">{{o.label}}</span><span style="font-size:13px;font-weight:600;line-height:1.35;color:#3A4266">{{o.sub}}</span></button></sc-for>
+</div>
+</section>
+
 <section data-s="1" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
 <div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FF7A66;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">1</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What do you want?</h2></div>
 
 <div style="display:flex;flex-direction:column;gap:8px">
-<span style="font-weight:800;font-size:15px">Who's retiring?</span>
+<span style="font-weight:800;font-size:15px">{{whoLabel}}</span>
 <div style="display:flex;flex-wrap:wrap;gap:10px">
 <sc-for list="{{whoOpts}}" as="o" hint-placeholder-count="2">
 <button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}</button>
@@ -90,14 +97,14 @@
 </div>
 </div>
 
-<div style="display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{showGoal}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px">
 <span style="font-weight:800;font-size:15px">What does a good week look like? <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px;vertical-align:middle">WHAT-IF</span></span>
 <div style="display:flex;flex-wrap:wrap;gap:10px">
 <sc-for list="{{tierOpts}}" as="o" hint-placeholder-count="3">
 <button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 160px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:22px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Fredoka',sans-serif;font-size:17px;font-weight:600">{{o.price}}</span><span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35;margin-top:2px">{{o.sub}}</span></button>
 </sc-for>
 </div>
-</div>
+</div></sc-if>
 
 <sc-if value="{{coupleOn}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:800;font-size:15px">What do we call you?</span><div style="display:flex;flex-wrap:wrap;gap:12px"><label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px">Your name<input type="text" aria-label="Your name" value="{{nameA}}" onChange="{{onNameA}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label><label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px">Partner's name<input type="text" aria-label="Partner's name" value="{{nameB}}" onChange="{{onNameB}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label></div></div></sc-if>
 <sc-for list="{{sliders1}}" as="sl" hint-placeholder-count="1">
@@ -322,10 +329,19 @@
 </div>
 
 <!-- RIGHT: results -->
-<div data-s="1 2 3 4 7 9" style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div class="rcol" data-s="1 2 3 4 7 9" style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<section class="m-cost" style="display:flex;flex-direction:column;gap:12px;background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px">
+<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">YOUR MONTH AT A GLANCE</span>
+<div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Take-home pay</span><span>{{costsTake}}</span></div>
+<div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Your costs</span><span>{{costsSpend}}</span></div>
+<div style="display:flex;flex-direction:column;gap:2px;background:{{costsLeftBg}};color:#1B2340;border-radius:14px;padding:12px 14px"><span style="font-weight:800;font-size:13px;letter-spacing:1px">{{costsLeftLbl}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:40px;line-height:1.1">{{costsLeft}}</span><span style="font-size:14px;font-weight:700">{{costsYr}}</span></div>
+<span style="font-size:14px;font-weight:700;color:#C9CEE6">{{costsBills}}</span>
+<sc-if value="{{costsHasTrims}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:800;font-size:13px;letter-spacing:1px;color:#C9CEE6">BIGGEST PLACES TO TRIM</span><sc-for list="{{costsTrims}}" as="t" hint-placeholder-count="3"><div style="font-size:14px;line-height:1.4"><b>{{t.name}}.</b> {{t.text}}</div></sc-for></div></sc-if>
+</section>
+
 
 <section style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:26px;display:flex;flex-direction:column;gap:14px">
-<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{scLabel}}: YOUR EARLIEST SOMEDAY</span>
+<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{scLabel}}: {{heroKicker}}</span>
 <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:58px;line-height:1;color:#FFC83D">{{headline}}</div>
 <div style="font-size:19px;font-weight:700">{{dateLine}}</div>
 
@@ -395,7 +411,7 @@
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pieceNote}}</span>
 </section>
 
-<section style="display:flex;flex-direction:column;gap:14px">
+<section class="m-lever" style="display:flex;flex-direction:column;gap:14px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Three ways to get there sooner</h2>
 <sc-for list="{{levers}}" as="l" hint-placeholder-count="3">
 <div style="background:{{l.bg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:18px 20px;display:flex;flex-direction:column;gap:4px">
@@ -715,7 +731,7 @@
 </section>
 
 <!-- QUESTS -->
-<section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
+<section class="m-quest" data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Your quests: what to do, and by when</h2><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{doneCount}} of {{questTotal}} done</span></div>
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Based on the what-if you're looking at. Tick them off as you go. Dates are worked out from today and the Australian financial year (ends 30 June).</p>
 <div style="display:flex;flex-direction:column;gap:12px">
