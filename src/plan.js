@@ -930,6 +930,15 @@ class Component extends DCLogic {
     const dupSc = () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: (act.name + ' copy').slice(0, 30), ov: Object.assign({}, act.ov || {}), mods: (act.mods || []).map((m, k) => Object.assign({}, m, { id: qid('x' + k) })) })]), active: id, nextId: id + 1 }); };
     const resetSc = () => this.updSc(Object.assign({}, baseSc, { id: act.id, name: act.name, mods: [], ov: {} }));
     const delSc = () => { if (baseIsAct) return; if (typeof window !== 'undefined' && window.confirm && !window.confirm('Delete the scenario "' + act.name + '"? Your baseline is not touched.')) return; this.set({ scenarios: s.scenarios.filter((x) => x.id !== act.id), active: baseSc.id, scQ: null, scOpen: false }); };
+    const makeBase = () => {
+      if (baseIsAct) return;
+      if (typeof window !== 'undefined' && window.confirm && !window.confirm('Make "' + act.name + '" your baseline? Its changes become your main plan, and "' + baseSc.name + '" stays as a scenario you can compare against.')) return;
+      const ov = act.ov || {}, keys = Object.keys(ov);
+      const nsh = Object.assign({}, s.sh, ov);
+      const others = s.scenarios.filter((x) => x.id !== act.id).map((x) => { const o2 = Object.assign({}, x.ov || {}); keys.forEach((k) => { if (!(k in o2)) o2[k] = s.sh[k]; }); return Object.assign({}, x, { ov: o2 }); });
+      const promoted = Object.assign({}, act, { ov: {} });
+      this.set({ sh: nsh, scenarios: [promoted].concat(others), active: promoted.id, scQ: null, scOpen: false });
+    };
     const hdrOpen = s.hdrOpen == null ? (typeof window === 'undefined' || window.innerWidth >= 700) : s.hdrOpen;
     const hdr = (() => {
       const cmp = !baseIsAct, diffM = cmp && mode === 'diff';
@@ -1177,7 +1186,7 @@ class Component extends DCLogic {
       addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [] })]), active: id, nextId: id + 1 }); },
       scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? act.name : scQraw,
       onScInput: (e) => this.set({ scQ: e.target.value, scOpen: true }), onScFocus: (e) => { this.set({ scOpen: true, scQ: null }); try { e.target.select(); } catch (x) { /* ignore */ } }, onScClick: () => { if (!s.scOpen) this.set({ scOpen: true }); }, onScBlur: () => { setTimeout(() => this.set({ scOpen: false, scQ: null }), 180); }, onScKey,
-      scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 110, hdrNoteOn: baseIsAct, hdr, hdrChips,
+      scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, onMakeBase: makeBase, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 110, hdrNoteOn: baseIsAct, hdr, hdrChips,
       ...propLab,
       scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
       canDelete: s.scenarios.length > 1,
