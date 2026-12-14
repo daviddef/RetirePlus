@@ -1622,7 +1622,7 @@ class Component extends DCLogic {
     };
     const costGroups = CATS.map((cat) => {
       const rows0 = costs.filter((c) => c.cat === cat[0]);
-      const sortBy = (s.catSort || {})[cat[0]] || 'mine';
+      const sortBy = (s.catSort || {})[cat[0]] || 'az';
       const rows = sortBy === 'az' ? rows0.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' })) : sortBy === 'big' ? rows0.slice().sort((a, b) => (b.now || 0) - (a.now || 0)) : rows0;
       const dids = rows.map((c) => c.id);
       return {
