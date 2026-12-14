@@ -7,7 +7,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
+      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
     };
   }
 
@@ -44,7 +44,62 @@ class Component extends DCLogic {
     ];
   }
 
+  installShort() {
+    if (typeof document === 'undefined' || window.__shortOn) return;
+    window.__shortOn = true;
+    const fmt = (v) => { const n = Number(v); if (!isFinite(n)) return null; const a = Math.abs(n), sg = n < 0 ? '-' : ''; if (a >= 1e6) return sg + '$' + String(+(a / 1e6).toFixed(a >= 1e7 ? 1 : 2)) + 'M'; if (a >= 1e4) return sg + '$' + Math.round(a / 1e3) + 'K'; return null; };
+    const NUM = /^-?\d+(\.\d+)?$/;
+    const show = (el) => {
+      if (document.activeElement === el) return;
+      const v = el.value;
+      if (v === '') { delete el.dataset.raw; return; }
+      if (NUM.test(v)) { el.dataset.raw = v; const f = fmt(v); if (f) el.value = f; }
+    };
+    const all = () => { document.querySelectorAll('input.mny').forEach(show); };
+    document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) { if (el.dataset.raw !== undefined && !NUM.test(el.value)) el.value = el.dataset.raw; setTimeout(() => { try { el.select(); } catch (x) {} }, 0); } });
+    document.addEventListener('focusout', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) show(el); });
+    document.addEventListener('input', (e) => {
+      const el = e.target; if (!el || !el.classList || !el.classList.contains('mny')) return;
+      let v = el.value; const m = /^\s*\$?\s*(-?[\d,]*\.?\d+)\s*([kKmM])\s*$/.exec(v);
+      if (m) v = String(Math.round(parseFloat(m[1].replace(/,/g, '')) * (/[kK]/.test(m[2]) ? 1e3 : 1e6))); else v = v.replace(/[^0-9.\-]/g, '');
+      if (v !== el.value) el.value = v;
+    }, true);
+    let q = false; const later = () => { if (q) return; q = true; (window.requestAnimationFrame || setTimeout)(() => { q = false; all(); }); };
+    try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (x) {}
+    setInterval(all, 500); all();
+  }
+
+  loadUi() {
+    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) this.setState({ wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)) }); } catch (e) {}
+  }
+
+  saveUi() {
+    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1 })); } catch (e) {}
+  }
+
+  stepOpens(n) {
+    const so = Object.assign({}, this.state.secOpen || {});
+    (({ 4: ['prop'], 5: ['inh'], 6: ['bills', 'sbs', 'work'], 8: ['lab'] })[n] || []).forEach((k) => { so[k] = true; });
+    return so;
+  }
+
+  goStep(n) {
+    n = Math.max(1, Math.min(9, n));
+    this.setState({ step: n, secOpen: this.stepOpens(n) }, () => {
+      this.saveUi();
+      try {
+        const bar = document.getElementById('wizbar'), sb = document.querySelector('[aria-label="Scenario bar"]');
+        if (bar) window.scrollTo({ top: Math.max(0, bar.getBoundingClientRect().top + (window.pageYOffset || 0) - (sb ? sb.offsetHeight : 0) - 10), behavior: 'smooth' });
+      } catch (e) {}
+    });
+  }
+
+  setWiz(v) {
+    this.setState(v ? { wiz: true, secOpen: this.stepOpens(this.state.step || 1) } : { wiz: false }, () => this.saveUi());
+  }
+
   componentDidMount() {
+    this.installShort(); this.loadUi();
     const KEY = 'someday-plan-v1';
     try {
       const raw = window.localStorage.getItem(KEY);
@@ -1160,6 +1215,13 @@ class Component extends DCLogic {
         const sums = { prop: propSumTxt, lab: s.scenarios.length + ' what-ifs. Baseline: ' + baseSc.name + ' (earliest ' + (labBase.full.earliest === null ? 'not by 75' : 'age ' + labBase.full.earliest) + '). Viewing: ' + act.name + '.', bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
         ['lab', 'bills', 'sbs', 'inh', 'work', 'prop'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
         o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['prop', 'Property'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
+        const step = Math.min(9, Math.max(1, Number(s.step) || 1)), wiz = s.wiz !== false;
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Property', 'Investment property'], ['Inherit', 'Expected inheritance'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
+        o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
+        o.wizSteps = WS.map((w, i) => ({ n: String(i + 1), label: w[0], go: () => this.goStep(i + 1), cur: i + 1 === step ? 'step' : 'false', cls: i + 1 === step ? 'wcur' : '', bg: i + 1 === step ? '#FFC83D' : (i + 1 < step ? '#C9F0DD' : '#fff'), nbg: i + 1 === step ? '#fff' : (i + 1 < step ? '#7ED9B5' : '#FFF6E5') }));
+        o.wizTitle = 'Step ' + step + ' of 9: ' + WS[step - 1][1];
+        o.hasPrev = step > 1; o.hasNext = step < 9; o.prevLabel = step > 1 ? WS[step - 2][0] : ''; o.nextLabel = step < 9 ? WS[step][0] : '';
+        o.onPrev = () => this.goStep(step - 1); o.onNext = () => this.goStep(step + 1); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
         return o;
       })(),
       hasDebts: (sh.debts || []).length > 0, debtSummary: (() => { const ds = sh.debts || []; if (!ds.length) return 'No loans yet. Add one if you owe anything.'; const tb = ds.reduce((a, d) => a + (d.bal || 0), 0), tp = ds.reduce((a, d) => a + (d.pay || 0), 0); return 'You owe about ' + money(tb) + ' across ' + ds.length + (ds.length === 1 ? ' loan' : ' loans') + ', paying about ' + money(tp) + ' a month.'; })(), loanNote,

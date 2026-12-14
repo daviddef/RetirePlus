@@ -100,3 +100,8 @@ The "Investment property" section lets you model a purchase you are only thinkin
 - **Everything is in today's dollars.** Rates and growth are real (above inflation) where the form says so.
 - **Not modelled:** state stamp duty tables (enter it inside buying costs %), lenders mortgage insurance, land tax thresholds, the Age Pension assets test on the property, offset accounts, and tax-rate changes. The 2026-27 tax rates were not checked against the ATO.
 - **General information only:** this is an illustration, not financial or tax advice.
+
+## Step-by-step view and short amounts
+
+- **Steps:** The page can be used one step at a time (Goals, Have, Owe, Property, Inherit, Costs, Plan, What-ifs, Results) with a stepper, Back and Next buttons, and a "Show everything on one page" switch. The choice and current step are remembered in your browser only.
+- **Short amounts:** Large dollar boxes show a short form such as $374K or $1.2M when you are not editing them. Tap one to see and edit the exact number. You can also type 374k or 1.2m.

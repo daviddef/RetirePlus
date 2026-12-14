@@ -47,6 +47,20 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 .lcell b{{font-family:'Fredoka',sans-serif;font-size:16px}}
 .lcell span{{font-size:11px;font-weight:800;letter-spacing:.4px;color:#3A4266}}
 .lchip{{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:#fff;font-weight:800;font-size:12px;color:#1B2340}}
+.wsteps{{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}}
+.wsteps button{{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px 2px 4px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}}
+.wn{{width:30px;height:30px;border-radius:50%;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-size:15px;font-weight:700}}
+@media (max-width:700px){{.wsteps .wl{{display:none}}.wsteps button.wcur .wl{{display:inline}}}}
+[data-wiz="1"] [data-s]{{display:none!important}}
+[data-wiz="1"][data-step="1"] [data-s~="1"]{{display:flex!important}}
+[data-wiz="1"][data-step="2"] [data-s~="2"]{{display:flex!important}}
+[data-wiz="1"][data-step="3"] [data-s~="3"]{{display:flex!important}}
+[data-wiz="1"][data-step="4"] [data-s~="4"]{{display:flex!important}}
+[data-wiz="1"][data-step="5"] [data-s~="5"]{{display:flex!important}}
+[data-wiz="1"][data-step="6"] [data-s~="6"]{{display:flex!important}}
+[data-wiz="1"][data-step="7"] [data-s~="7"]{{display:flex!important}}
+[data-wiz="1"][data-step="8"] [data-s~="8"]{{display:flex!important}}
+[data-wiz="1"][data-step="9"] [data-s~="9"]{{display:flex!important}}
 a{{color:#1B2340}}a:hover{{color:#B3361F}}
 button:focus-visible,input:focus-visible,textarea:focus-visible{{outline:3px solid #1B2340;outline-offset:2px}}
 </style>
