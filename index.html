@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Someday: a simple, fun Australian retirement planner</title>
+<meta name="description" content="Work out when you can retire, what you need, and what to do about it. Super, shares, savings, the Age Pension and your own costs. Saves privately in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF6E5}
+button{font-family:inherit;cursor:pointer}
+input[type=range]{accent-color:#1B2340;width:100%;height:28px;margin:0}
+a{color:#1B2340}a:hover{color:#B3361F}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #1B2340;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>This planner needs JavaScript to run. Nothing is sent anywhere: your plan stays in your browser.</noscript>
+<script type="text/x-template" id="tpl">
+<div style="font-family:'Nunito',system-ui,sans-serif;color:#1B2340;background:#FFF6E5;padding:28px 36px 48px;box-sizing:border-box">
+<div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:26px">
+
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+<div style="display:flex;align-items:center;gap:12px">
+<svg width="48" height="56" viewBox="0 0 48 56" aria-hidden="true"><path d="M24 3C12 3 4 22 4 35c0 11 9 18 20 18s20-7 20-18C44 22 36 3 24 3z" fill="#FFC83D" stroke="#1B2340" stroke-width="3"/><circle cx="17" cy="33" r="2.6" fill="#1B2340"/><circle cx="31" cy="33" r="2.6" fill="#1B2340"/><path d="M17 41q7 6 14 0" fill="none" stroke="#1B2340" stroke-width="3" stroke-linecap="round"/></svg>
+<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:38px;letter-spacing:-0.5px">Someday</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<span style="font-weight:700;font-size:14px;color:#3A4266">{{saveStatus}}</span>
+<button onClick="{{toggleBackup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">Backup and restore</button>
+</div>
+</div>
+
+<sc-if value="{{showBackup}}" hint-placeholder-val="{{ false }}">
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">Your plan, saved</h2>
+<p style="margin:0;font-size:15px;line-height:1.5;color:#3A4266">Your plan saves itself in this browser as you go (on this computer only, and it disappears if you clear site data). To keep a safe copy or move to another device, copy this backup code somewhere safe.</p>
+<label for="bk" style="font-weight:800;font-size:14px">Backup code</label>
+<textarea id="bk" readonly rows="4" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:10px;font-family:monospace;font-size:12px" value="{{backupJson}}"></textarea>
+<label for="rs" style="font-weight:800;font-size:14px">Restore from a backup code</label>
+<textarea id="rs" rows="3" placeholder="Paste a backup code here" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:10px;font-family:monospace;font-size:12px" value="{{importText}}" onChange="{{onImportText}}"></textarea>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<button onClick="{{restore}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340">Restore</button>
+<button onClick="{{startOver}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#fff;font-weight:800;font-size:15px;color:#1B2340">Start over with the example</button>
+<span style="font-weight:700;font-size:14px">{{msg}}</span>
+</div>
+</section>
+</sc-if>
+
+<div style="display:flex;flex-direction:column;gap:10px;max-width:820px">
+<h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:700;font-size:48px;line-height:1.1">Let's work out when you get to stop working.</h1>
+<p style="margin:0;font-size:19px;line-height:1.5;color:#3A4266">Say what you want, say what you've got, and we'll show you the date, the gap, and exactly what to do about it. Everything is in today's dollars, per week, like real life.</p>
+</div>
+
+<!-- WHAT-IFS -->
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Your what-ifs</h2><span style="font-size:15px;color:#3A4266;font-weight:600">Try different versions of your plan and compare. Settings tagged <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span> change per what-if. Everything else is shared.</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<sc-for list="{{scenTabs}}" as="t" hint-placeholder-count="2">
+<button aria-pressed="{{t.pressed}}" onClick="{{t.onClick}}" style="min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:8px 18px;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{t.bg}}">{{t.name}}</button>
+</sc-for>
+<button onClick="{{addScenario}}" style="min-height:48px;border:2px dashed #1B2340;border-radius:14px;padding:8px 18px;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:#FFF6E5">+ New what-if (copy this one)</button>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<label for="scname" style="font-weight:800;font-size:15px">Name this what-if</label>
+<input id="scname" type="text" maxlength="30" value="{{scName}}" onChange="{{renameScenario}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:6px 12px;font-family:'Nunito',sans-serif;font-size:16px;font-weight:700;color:#1B2340;flex:1 1 220px;max-width:340px">
+<sc-if value="{{canDelete}}" hint-placeholder-val="{{ true }}"><button onClick="{{deleteScenario}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">Delete this what-if</button></sc-if>
+</div>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+
+<!-- LEFT: controls -->
+<div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px">
+
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FF7A66;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">1</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What do you want?</h2></div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:800;font-size:15px">Who's retiring?</span>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{whoOpts}}" as="o" hint-placeholder-count="2">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:800;font-size:15px">Your home situation</span>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{homeOpts}}" as="o" hint-placeholder-count="2">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266">{{o.sub}}</span></button>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:800;font-size:15px">What does a good week look like? <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px;vertical-align:middle">WHAT-IF</span></span>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{tierOpts}}" as="o" hint-placeholder-count="3">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 160px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:22px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Fredoka',sans-serif;font-size:17px;font-weight:600">{{o.price}}</span><span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35;margin-top:2px">{{o.sub}}</span></button>
+</sc-for>
+</div>
+</div>
+
+<sc-for list="{{sliders1}}" as="sl" hint-placeholder-count="1">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}} <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px;vertical-align:middle">WHAT-IF</span></label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#7ED9B5;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">2</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What have you got?</h2></div>
+<p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Ballpark is fine. Check your super balance in myGov or your fund's app. Couples: enter your combined totals for balances. Your own home isn't counted here.</p>
+<sc-for list="{{sliders2}}" as="sl" hint-placeholder-count="6">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#C9F2E1;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+
+<div style="display:flex;flex-direction:column;gap:10px;border-top:2px dashed #1B2340;padding-top:16px">
+<span style="font-weight:800;font-size:15px">Loans you still owe (not counting an investment property)</span>
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">We run each loan forward with your repayments. Whatever is still owing when you retire comes off your savings.</span>
+<sc-for list="{{debtRows}}" as="d" hint-placeholder-count="2">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;border-top:1px solid #D9D3C3;padding-top:8px">
+<input type="text" aria-label="{{d.nameAria}}" value="{{d.name}}" onChange="{{d.onName}}" style="flex:3 1 200px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340">
+<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Owing $<input type="number" min="0" step="1000" aria-label="{{d.balAria}}" value="{{d.bal}}" onChange="{{d.onBal}}" style="width:110px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Rate %<input type="number" min="0" step="0.1" aria-label="{{d.rateAria}}" value="{{d.rate}}" onChange="{{d.onRate}}" style="width:76px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Repay $/mo<input type="number" min="0" step="50" aria-label="{{d.payAria}}" value="{{d.pay}}" onChange="{{d.onPay}}" style="width:100px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<button aria-label="{{d.delAria}}" onClick="{{d.onDelete}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#1B2340" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>
+</div>
+</sc-for>
+<div><button onClick="{{addDebt}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ Add a loan</button></div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px;border-top:2px dashed #1B2340;padding-top:16px">
+<span style="font-weight:800;font-size:15px">Do you own an investment property?</span>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{propOpts}}" as="o" hint-placeholder-count="2">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+<sc-for list="{{sliders2b}}" as="sl" hint-placeholder-count="0">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#C9F2E1;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#8CC9FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">3</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What are you doing about it?</h2><span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span></div>
+<sc-for list="{{sliders3}}" as="sl" hint-placeholder-count="1">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#CFE8FF;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:800;font-size:15px">How brave is your money?</span>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{riskOpts}}" as="o" hint-placeholder-count="3">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35">{{o.sub}}</span></button>
+</sc-for>
+</div>
+</div>
+<sc-for list="{{sellOpts}}" as="o" hint-placeholder-count="0">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35">{{o.sub}}</span></button>
+</sc-for>
+</section>
+
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FFC83D;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">4</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What will the world be like?</h2></div>
+<p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Prices keep rising, but spending usually eases as you age, and later life can bring aged care costs. These dials make the plan tougher or kinder. They are the same in every what-if.</p>
+<sc-for list="{{sliders4}}" as="sl" hint-placeholder-count="2">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:800;font-size:15px">Plan for aged care later in life?</span>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{agedOpts}}" as="o" hint-placeholder-count="2">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 170px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35">{{o.sub}}</span></button>
+</sc-for>
+</div>
+</div>
+<sc-for list="{{sliders5}}" as="sl" hint-placeholder-count="0">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+
+<!-- RIGHT: results -->
+<div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:24px">
+
+<section style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:26px;display:flex;flex-direction:column;gap:14px">
+<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{scLabel}}: YOUR EARLIEST SOMEDAY</span>
+<div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:58px;line-height:1;color:#FFC83D">{{headline}}</div>
+<div style="font-size:19px;font-weight:700">{{dateLine}}</div>
+
+<svg viewBox="0 0 360 150" role="img" aria-label="A sun rising over the horizon: the higher it is, the closer you are to your goal" style="width:100%;height:auto;border-radius:14px;background:#8CC9FF;border:2px solid #FFF6E5">
+<circle cx="180" cy="{{sunY}}" r="34" fill="#FFC83D" stroke="#FFF6E5" stroke-width="3"/>
+<ellipse cx="70" cy="30" rx="30" ry="10" fill="#FFF6E5"/><ellipse cx="92" cy="24" rx="20" ry="9" fill="#FFF6E5"/>
+<ellipse cx="290" cy="46" rx="26" ry="8" fill="#FFF6E5"/>
+<path d="M0 118Q90 92 180 112T360 102V150H0z" fill="#7ED9B5" stroke="#1B2340" stroke-width="3"/>
+</svg>
+
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="background:#FFC83D;color:#1B2340;font-family:'Fredoka',sans-serif;font-weight:700;font-size:17px;border-radius:999px;padding:4px 14px">{{levelName}}</span><span style="font-weight:700;font-size:16px">{{pct}}% of the way to your goal at {{ra}}</span></div>
+
+<div style="height:22px;background:#3A4266;border-radius:999px;overflow:hidden"><div style="height:100%;width:{{pct}}%;background:#FFC83D;border-radius:999px"></div></div>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:700"><span>{{haveS}} you'll have</span><span style="color:#C9CEE6">{{needS}} you'll need</span></div>
+<p style="margin:0;font-size:16px;line-height:1.5;color:#E7E9F5">{{status}}</p>
+
+<div style="background:#FFF6E5;color:#1B2340;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px">
+<span style="font-weight:800;font-size:13px;letter-spacing:1.2px;color:#3A4266">YOUR SOMEDAY PAY</span>
+<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;line-height:1.1">{{weekly}} <span style="font-size:18px;font-weight:600">a week in today's dollars</span></span>
+<span style="font-size:14px;line-height:1.45;font-weight:800">{{futureLine}}</span>
+<span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{pensionLine}}</span>
+</div>
+</section>
+
+<section style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">What your nest egg looks like at {{ra}}</h2>
+<div style="display:flex;height:30px;border:2px solid #1B2340;border-radius:10px;overflow:hidden;background:#EEE8D8">
+<sc-for list="{{pieces}}" as="p" hint-placeholder-count="4"><div style="height:100%;width:{{p.w}}%;background:{{p.color}}"></div></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{pieces}}" as="p" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700"><span style="flex:none;width:16px;height:16px;border-radius:4px;border:2px solid #1B2340;background:{{p.color}}"></span><span style="flex:1 1 auto">{{p.label}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px">{{p.val}}</span></div>
+</sc-for>
+</div>
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pieceNote}}</span>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Three ways to get there sooner</h2>
+<sc-for list="{{levers}}" as="l" hint-placeholder-count="3">
+<div style="background:{{l.bg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:18px 20px;display:flex;flex-direction:column;gap:4px">
+<span style="font-weight:800;font-size:13px;letter-spacing:1.2px">{{l.kicker}}</span>
+<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;line-height:1.15">{{l.big}}</span>
+<span style="font-size:15px;line-height:1.45;font-weight:600">{{l.text}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</div>
+
+<!-- YOUR REAL COSTS -->
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FF7A66;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">5</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Your real costs: where could you trim?</h2></div>
+<p style="margin:0;font-size:15px;line-height:1.5;color:#3A4266;max-width:900px">Your own budget, line by line. For each cost, put what it is <b>today</b> and what it will be <b>in retirement</b> (loans, school fees and work costs can drop to zero). Tap "Must have" or "Nice to have" to flip it. Everything saves in this browser. Your what-ifs can trim these costs, and "My numbers" in step 1 turns them into your dream week.</p>
+
+<div style="display:flex;flex-wrap:wrap;gap:14px">
+<div style="flex:1 1 220px;background:#FFE08A;border:2px solid #1B2340;border-radius:14px;padding:12px 16px"><span style="display:block;font-weight:800;font-size:12px;letter-spacing:1.2px">TODAY</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px">{{nowS}}</span> <span style="font-weight:700;font-size:14px">a month</span><span style="display:block;font-size:13px;font-weight:700;color:#3A4266">{{nowYrS}} a year</span></div>
+<div style="flex:1 1 220px;background:#C9F2E1;border:2px solid #1B2340;border-radius:14px;padding:12px 16px"><span style="display:block;font-weight:800;font-size:12px;letter-spacing:1.2px">IN RETIREMENT (AFTER YOUR TRIMS)</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px">{{retMoS}}</span> <span style="font-weight:700;font-size:14px">a month</span><span style="display:block;font-size:13px;font-weight:700;color:#3A4266">{{retWkS}} a week · {{retYrS}} a year · trims save {{trimSaveS}} a year</span></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+<sc-if value="{{notUsingMine}}" hint-placeholder-val="{{ true }}"><button onClick="{{useMine}}" style="min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:8px 18px;background:#FFC83D;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340">Use my numbers as my dream week</button></sc-if>
+<sc-if value="{{usingMine}}" hint-placeholder-val="{{ false }}"><span style="font-weight:800;font-size:15px;background:#7ED9B5;border:2px solid #1B2340;border-radius:999px;padding:6px 14px">Your dream week is now built from your own costs</span></sc-if>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px">
+<div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:14px">
+<h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Try trimming <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px;vertical-align:middle">WHAT-IF</span></h3>
+<sc-for list="{{sliders6}}" as="sl" hint-placeholder-count="2">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+</div>
+<div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px">
+<h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Your biggest trim targets</h3>
+<sc-for list="{{trimItems}}" as="ti" hint-placeholder-count="3">
+<div style="border:2px solid #1B2340;border-radius:14px;padding:10px 14px;background:#FFF6E5"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px">{{ti.name}}</span><span style="font-weight:800;font-size:12px;border:2px solid #1B2340;border-radius:999px;padding:0 8px;background:#fff">{{ti.kind}}</span></div><span style="font-size:14px;line-height:1.45;font-weight:600;color:#2D3558">{{ti.text}}</span></div>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<sc-for list="{{costGroups}}" as="g" hint-placeholder-count="3">
+<div style="border:2px solid #1B2340;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">{{g.title}}</h3><span style="font-weight:800;font-size:14px;color:#3A4266">Today {{g.nowS}} a month · Retirement {{g.retS}} a month</span></div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #D9D3C3;padding-top:8px">
+<input type="text" aria-label="{{r.nameAria}}" value="{{r.name}}" onChange="{{r.onName}}" style="flex:3 1 220px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340">
+<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Today $/mo<input type="number" min="0" step="10" aria-label="{{r.nowAria}}" value="{{r.now}}" onChange="{{r.onNow}}" style="width:100px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Retired $/mo<input type="number" min="0" step="10" aria-label="{{r.retAria}}" value="{{r.ret}}" onChange="{{r.onRet}}" style="width:100px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
+<button aria-label="{{r.kindAria}}" onClick="{{r.onKind}}" style="min-height:44px;min-width:112px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{r.kindBg}};font-weight:800;font-size:13px;color:#1B2340">{{r.kind}}</button>
+<button aria-label="{{r.delAria}}" onClick="{{r.onDelete}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#1B2340" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>
+</div>
+</sc-for>
+<div><button onClick="{{g.onAdd}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ Add a cost</button></div>
+</div>
+</sc-for>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.5;color:#3A4266">Starting amounts are examples only. Replace them with your own (loans, kids' costs and work costs often drop to zero in retirement, and private health insurance often starts, so check that line). Property income and costs are not here, because properties are handled in step 2. Loans you still owe go in step 2.</p>
+</section>
+
+<!-- COMPARE -->
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Compare your what-ifs</h2>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Tap a row to switch to that what-if.</p>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{compare}}" as="c" hint-placeholder-count="2">
+<button aria-pressed="{{c.pressed}}" onClick="{{c.onClick}}" style="display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;text-align:left;border:2px solid #1B2340;border-radius:14px;padding:12px 16px;background:{{c.bg}};color:#1B2340;width:100%;box-sizing:border-box;min-height:48px">
+<span style="flex:1 1 200px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">{{c.name}}</span>
+<span style="flex:1 1 130px;font-weight:700;font-size:15px">Retire at {{c.retire}}<br><span style="font-size:13px;color:#3A4266">Earliest: {{c.earliest}}</span></span>
+<span style="flex:1 1 110px;font-weight:700;font-size:15px">{{c.pct}}% ready<br><span style="font-size:13px;color:#3A4266">{{c.gap}}</span></span>
+<span style="flex:1 1 130px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{c.weekly}} a week (today's $)</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<!-- QUESTS -->
+<section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Your quests: what to do, and by when</h2><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{doneCount}} of {{questTotal}} done</span></div>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Based on the what-if you're looking at. Tick them off as you go. Dates are worked out from today and the Australian financial year (ends 30 June).</p>
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{quests}}" as="q" hint-placeholder-count="6">
+<div style="display:flex;gap:14px;align-items:flex-start;border:2px solid #1B2340;border-radius:16px;padding:14px 16px;background:{{q.bg}}">
+<button aria-pressed="{{q.done}}" aria-label="{{q.aria}}" onClick="{{q.toggle}}" style="flex:none;width:44px;height:44px;border-radius:12px;border:2px solid #1B2340;background:{{q.boxBg}};display:flex;align-items:center;justify-content:center;padding:0">
+<sc-if value="{{q.done}}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" fill="none" stroke="#1B2340" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></sc-if>
+</button>
+<div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:21px;text-decoration:{{q.deco}}">{{q.title}}</span><span style="font-weight:800;font-size:13px;background:#FFC83D;border:2px solid #1B2340;border-radius:999px;padding:1px 10px">By {{q.due}}</span></div>
+<span style="font-size:15px;line-height:1.5;color:#2D3558;font-weight:600">{{q.why}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<p style="margin:0;font-size:13px;line-height:1.55;color:#3A4266;max-width:900px">General information only, not financial advice. Numbers are in today's dollars and use simple assumptions: inflation and spending after 75 as you set them, optional aged care costs, savings interest and property growth as you set them, super and shares return by your "brave" setting, the Age Pension uses the assets test only, and the plan runs to age 95. Rates and thresholds are from ASFA, the ATO and Services Australia, 2026-27. See the Research board for sources and what still needs double-checking.</p>
+</div>
+</div>
+
+</script>
+<script>
+/* Tiny template runtime: renders {{holes}}, sc-for, sc-if and on* handlers, then patches the DOM in place
+   (so typing in inputs and dragging sliders keep their focus). */
+(function () {
+  var tplDoc = new DOMParser().parseFromString('<!doctype html><body>' + document.getElementById('tpl').textContent, 'text/html');
+  var tplRoot = tplDoc.body;
+
+  function lookup(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    var parts = path.split('.'), v = scope[parts[0]];
+    for (var i = 1; i < parts.length && v != null; i++) v = v[parts[i]];
+    return v;
+  }
+  var WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  function raw(str, scope) { var m = WHOLE.exec(str); return m ? lookup(m[1], scope) : str; }
+  function interp(str, scope) {
+    var m = WHOLE.exec(str);
+    if (m) return lookup(m[1], scope);
+    return str.replace(/\{\{([^}]+)\}\}/g, function (_, p) { var v = lookup(p, scope); return v == null ? '' : String(v); });
+  }
+  function bindOn(el) {
+    el.__bound = el.__bound || {};
+    Object.keys(el.__on || {}).forEach(function (ev) {
+      if (el.__bound[ev]) return;
+      el.__bound[ev] = true;
+      el.addEventListener(ev, function (e) { if (el.__on && el.__on[ev]) el.__on[ev](e); });
+    });
+  }
+  function renderChildren(node, scope, parent) {
+    node.childNodes.forEach(function (c) { renderNode(c, scope, parent); });
+  }
+  function renderNode(node, scope, parent) {
+    if (node.nodeType === 3) {
+      parent.appendChild(document.createTextNode(node.data.replace(/\{\{([^}]+)\}\}/g, function (_, p) { var v = lookup(p, scope); return v == null ? '' : String(v); })));
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    var tag = node.localName;
+    if (tag === 'sc-for') {
+      var list = raw(node.getAttribute('list'), scope) || [], as = node.getAttribute('as');
+      list.forEach(function (item, i) { var s = Object.create(scope); s[as] = item; s.$index = i; renderChildren(node, s, parent); });
+      return;
+    }
+    if (tag === 'sc-if') { if (raw(node.getAttribute('value'), scope)) renderChildren(node, scope, parent); return; }
+    if (tag === 'helmet') return;
+    var el = document.createElementNS(node.namespaceURI, node.localName);
+    var on = {}, valueAttr, hasValue = false, isField = tag === 'input' || tag === 'textarea';
+    Array.prototype.forEach.call(node.attributes, function (a) {
+      var n = a.name;
+      if (n.indexOf('hint-') === 0) return;
+      if (/^on[a-z]+$/.test(n)) {
+        var ev = n.slice(2), fn = raw(a.value, scope);
+        if (typeof fn === 'function') { if (ev === 'change' && isField) ev = 'input'; on[ev] = fn; }
+        return;
+      }
+      var v = interp(a.value, scope);
+      if (n === 'value' && isField) { valueAttr = v; hasValue = true; return; }
+      if (v == null) return;
+      el.setAttribute(n, String(v));
+    });
+    el.__on = on; bindOn(el);
+    if (hasValue) { el.__value = valueAttr == null ? '' : String(valueAttr); el.value = el.__value; }
+    renderChildren(node, scope, el);
+    parent.appendChild(el);
+  }
+  function syncAttrs(o, n) {
+    Array.prototype.slice.call(o.attributes).forEach(function (a) { if (!n.hasAttribute(a.name)) o.removeAttribute(a.name); });
+    Array.prototype.forEach.call(n.attributes, function (a) { if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); });
+    o.__on = n.__on; bindOn(o);
+    if ('__value' in n) {
+      o.__value = n.__value;
+      if (o.value !== n.__value && (document.activeElement !== o || o.type === 'range')) o.value = n.__value;
+    }
+  }
+  function patch(oldNode, newNode) {
+    var oc = Array.prototype.slice.call(oldNode.childNodes), nc = Array.prototype.slice.call(newNode.childNodes);
+    for (var i = 0; i < nc.length; i++) {
+      var o = oc[i], n = nc[i];
+      if (!o) { oldNode.appendChild(n); continue; }
+      if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { oldNode.replaceChild(n, o); continue; }
+      if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; continue; }
+      syncAttrs(o, n);
+      patch(o, n);
+    }
+    for (var j = oc.length - 1; j >= nc.length; j--) oldNode.removeChild(oc[j]);
+  }
+
+  function DCLogic(props) { this.props = props || {}; }
+  DCLogic.prototype.setState = function (p, cb) {
+    var patchObj = typeof p === 'function' ? p(this.state) : p;
+    this.state = Object.assign({}, this.state, patchObj);
+    schedule(cb);
+  };
+  DCLogic.prototype.forceUpdate = function () { schedule(); };
+
+  var inst, rootEl, queued = false, cbs = [];
+  function schedule(cb) {
+    if (cb) cbs.push(cb);
+    if (queued) return;
+    queued = true;
+    Promise.resolve().then(flush);
+  }
+  function flush() {
+    queued = false;
+    var vals = inst.renderVals();
+    var frag = document.createElement('div');
+    renderChildren(tplRoot, vals, frag);
+    patch(rootEl, frag);
+    var run = cbs; cbs = [];
+    run.forEach(function (f) { f(); });
+  }
+  window.RetirePlus = {
+    start: function (Component) {
+      rootEl = document.getElementById('app');
+      inst = new Component({});
+      flush();
+      if (inst.componentDidMount) inst.componentDidMount();
+    },
+    DCLogic: DCLogic
+  };
+})();
+
+</script>
+<script>
+var DCLogic = window.RetirePlus.DCLogic;
+class Component extends DCLogic {
+  state = this.freshState();
+
+  freshState() {
+    const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
+    return {
+      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 85000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
+      active: 1, nextId: 3, done: {},
+      showBackup: false, importText: '', msg: '', storage: '', savedAt: ''
+    };
+  }
+
+  defaultDebts() {
+    return [{ id: 'd1', name: 'Home loan', bal: 300000, rate: 6, pay: 2500 }];
+  }
+
+  defaultCosts() {
+    const L = (id, cat, name, now, ret, kind) => ({ id, cat, name, now, ret: ret === null ? now : ret, kind });
+    return [
+      L('h1', 'home', 'Rates, power, water and upkeep', 700, null, 'must'),
+      L('h2', 'home', 'Home and contents insurance', 120, null, 'must'),
+      L('l1', 'loans', 'Home loan repayments', 2500, 0, 'must'),
+      L('l2', 'loans', 'Other loan or card repayments', 300, 0, 'must'),
+      L('c1', 'cars', 'Fuel', 200, 120, 'must'),
+      L('c2', 'cars', 'Car servicing and repairs', 100, null, 'must'),
+      L('c3', 'cars', 'Car insurance', 90, null, 'must'),
+      L('c4', 'cars', 'Registration and licence', 75, null, 'must'),
+      L('e1', 'ess', 'Food and groceries', 600, null, 'must'),
+      L('e2', 'ess', 'Phone and internet', 140, null, 'must'),
+      L('e3', 'ess', 'Health costs and gap fees', 100, null, 'must'),
+      L('e4', 'ess', 'Private health insurance', 0, 250, 'must'),
+      L('e5', 'ess', 'Entertainment and eating out', 350, null, 'nice'),
+      L('e6', 'ess', 'Travel and holidays', 500, null, 'nice'),
+      L('e7', 'ess', 'Gifts', 100, null, 'nice'),
+      L('i1', 'indiv', 'Pocket money and clothing', 300, null, 'nice'),
+      L('s1', 'subs', 'Streaming and music', 40, null, 'nice'),
+      L('s2', 'subs', 'Gym or club memberships', 60, null, 'nice'),
+      L('s3', 'subs', 'Work software and memberships', 50, 0, 'nice')
+    ];
+  }
+
+  componentDidMount() {
+    const KEY = 'someday-plan-v1';
+    try {
+      const raw = window.localStorage.getItem(KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.sh && Array.isArray(p.scenarios) && p.scenarios.length) {
+          const act = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
+          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: p.scenarios, active: act, nextId: p.nextId || 100, done: p.done || {}, storage: 'ok', savedAt: 'earlier', msg: '' });
+          return;
+        }
+      }
+      window.localStorage.setItem(KEY + '-test', '1'); window.localStorage.removeItem(KEY + '-test');
+      this.setState({ storage: 'ok' });
+    } catch (e) { this.setState({ storage: 'blocked' }); }
+  }
+
+  payload() { const s = this.state; return { v: 1, sh: s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }; }
+  persist() {
+    try {
+      window.localStorage.setItem('someday-plan-v1', JSON.stringify(this.payload()));
+      this.setState({ storage: 'ok', savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
+    } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
+  }
+  set(patch) { this.setState(patch, () => this.persist()); }
+  updSh(patch) { this.set({ sh: Object.assign({}, this.state.sh, patch) }); }
+  updSc(patch) { const id = this.state.active; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id ? Object.assign({}, x, patch) : x) }); }
+
+  // The whole money model for one what-if
+  calc(sh, sc) {
+    const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
+    const real = (n) => (1 + n) / (1 + INF) - 1;
+    const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
+    const rc = real(sh.bank / 100), g = real(sh.propG / 100), y = sh.propY / 100;
+    const couple = sh.who === 'couple';
+    const tiers = { cosy: couple ? 52690 : 36548, comfy: couple ? 78998 : 56166 };
+    tiers.fancy = Math.round(tiers.comfy * 1.5 / 100) * 100;
+    let mineYr = 0; const tN = (sc.trimNice || 0) / 100, tM = (sc.trimMust || 0) / 100;
+    (sh.costs || []).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)); });
+    tiers.mine = Math.round(mineYr);
+    const spend = tiers[sc.tier] || tiers.comfy;
+    const BDF = 25159, MTMAX = 37056, MTLIFE = 88935, DAP = sh.room * 0.0843, living = couple ? 0.6 : 0.25;
+    const maxP = couple ? 48516 : 32180;
+    const thr = sh.home ? (couple ? 499000 : 333000) : (couple ? 766000 : 600000);
+    const nP = couple ? 2 : 1;
+    const penN = (A, k) => Math.max(0, Math.min(maxP / nP, maxP / nP - 0.078 / nP * (A - thr))) * k;
+    const pen = (A) => penN(A, nP);
+    const elig = (a) => (a >= 67 ? 1 : 0) + (couple && (sh.age2 || 0) + (a - sh.age) >= 67 ? 1 : 0);
+    const hp = sh.hasProp, pv0 = hp ? sh.pv : 0, loan0 = hp ? Math.min(sh.loan, sh.pv) : 0;
+    const ra = Math.max(sc.retire, sh.age);
+    const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
+    const at = (r, extra) => {
+      let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
+      for (let a = sh.age; a < r; a++) {
+        const rent = pv * y - LOANR * loan;
+        cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp; pv *= 1 + g; loan /= 1 + INF;
+      }
+      let add = 0;
+      if (sc.sell && hp) { add = pv * 0.95 - loan; pv = 0; loan = 0; }
+      let debt = 0;
+      (sh.debts || []).forEach((d) => { let B = d.bal; const mo = Math.round((r - sh.age) * 12); for (let m = 0; m < mo && B > 0; m++) B = B * (1 + d.rate / 1200) - d.pay; debt += Math.max(0, B); });
+      debt /= Math.pow(1 + INF, r - sh.age);
+      const gross = cash + shares + sup + add;
+      const liq = gross - debt;
+      const rL = gross > 0 ? (cash * rc + (shares + sup + add) * R) / gross : R;
+      return { cash, shares, sup, add, pv, loan, liq, rL, debt };
+    };
+    const lasts = (L, r, sp, st) => {
+      let mtLeft = MTLIFE;
+      for (let a = r, t = 0; a < END; a++, t++) {
+        const pvt = st.pv * Math.pow(1 + g, t), lt = st.loan / Math.pow(1 + INF, t);
+        const rent = pvt * y - LOANR * lt;
+        const pn = pen(L + pvt - lt), pf = Math.min(1, pn / maxP);
+        const p = penN(L + pvt - lt, elig(a));
+        let spt = sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1);
+        if (sh.care === 'home' && a >= sh.careAge) spt += 16250 - 13437 * pf;
+        else if (sh.care === 'facility' && a >= sh.careAge && a < sh.careAge + sh.careYears) { const mt = Math.min(MTMAX * (1 - pf), mtLeft); mtLeft -= mt; spt = spt * living + BDF + mt + DAP; }
+        L = (L - (spt - p - rent)) * (1 + st.rL);
+        if (L < 0) return false;
+      }
+      return true;
+    };
+    const need = (r, sp, st) => { let lo = 0, hi = 9e6; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (lasts(m, r, sp, st)) hi = m; else lo = m; } return hi; };
+
+    const st = at(ra, sc.extra);
+    const have = st.liq;
+    const needA = need(ra, spend, st);
+    const pct = Math.max(0, Math.min(100, Math.round(have / needA * 100)));
+    let earliest = null;
+    for (let a = Math.max(60, sh.age); a <= 75; a++) { const x = at(a, sc.extra); if (x.liq >= need(a, spend, x)) { earliest = a; break; } }
+
+    let extraTotal = 0, extraNull = false;
+    if (have < needA) {
+      if (at(ra, 5000).liq < needA) extraNull = true;
+      else { let lo = sc.extra, hi = 5000; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (at(ra, m).liq >= needA) hi = m; else lo = m; } extraTotal = Math.ceil(hi / 5) * 5; }
+    }
+    let maxSp; { let lo = 5000, hi = 250000; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (lasts(have, ra, m, st)) lo = m; else hi = m; } maxSp = lo; }
+    const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
+    const equity = Math.max(0, st.pv - st.loan);
+    const penAtRet = pen(have + equity);
+    return { needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp };
+  }
+
+  renderVals() {
+    const s = this.state, sh = s.sh;
+    const act = Object.assign({ trimNice: 0, trimMust: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
+    const r = this.calc(sh, act);
+    const YEL = '#FFC83D', WHITE = '#FFFFFF';
+    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+    const now = new Date();
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const addDays = (d, n) => { const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
+    const fmtD = (d) => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+    const { ra, have, needA, pct, earliest, spend, tiers } = r;
+
+    const headline = earliest === null ? 'Not by 75 (yet)' : 'Retire at ' + earliest;
+    const dateLine = earliest === null ? 'Try the three levers below. Small changes add up fast.' : (earliest <= sh.age ? "That's right now. Enjoy it!" : "That's around " + MONTHS[now.getMonth()] + ' ' + (now.getFullYear() + earliest - sh.age) + '.');
+    const levelName = pct >= 100 ? 'Sorted' : pct >= 75 ? 'Nearly there' : pct >= 50 ? 'Cruising' : pct >= 25 ? 'Sprouting' : 'Seedling';
+    const status = have >= needA ? 'On track! At ' + ra + " you'd have about " + short(have) + ' in savings and super against the ' + short(needA) + ' you need.' : 'At ' + ra + " you'd be about " + short(needA - have) + ' short. Here is how to close the gap.';
+    const futYear = now.getFullYear() + ra - sh.age;
+    const futureLine = ra === sh.age ? '' : 'In ' + futYear + ' dollars that is about ' + money(spend / 52 * r.ff) + ' a week, because prices will have risen about ' + Math.round((r.ff - 1) * 100) + '% by then.' + ' We also assume your spending ' + (sh.drift < 0 ? 'eases by ' : sh.drift > 0 ? 'rises by ' : 'stays level, ') + (sh.drift !== 0 ? Math.abs(sh.drift) + '% a year ' : '') + 'after 75' + (sh.care === 'home' ? ', plus care at home from ' + sh.careAge + '.' : sh.care === 'facility' ? ', plus ' + sh.careYears + (sh.careYears === 1 ? ' year' : ' years') + ' in an aged care home from ' + sh.careAge + '.' : ', with no aged care.');
+    const pensionLine = r.penAtRet > 0 ? 'Of that, the Age Pension could cover roughly ' + money(r.penAtRet / 52) + ' a week from age 67. The rest comes from your own savings' + (sh.hasProp && !act.sell ? ' and rent.' : '.') : "At this level you probably wouldn't get the Age Pension, so your own savings do the heavy lifting.";
+
+    const levers = [
+      { kicker: 'SAVE A BIT MORE', bg: '#FFB3A8',
+        big: have >= needA ? 'Nothing needed' : r.extraNull ? 'A big ask' : '+' + money(r.extraTotal - act.extra) + ' a week',
+        text: have >= needA ? 'You already hit your target. Extra savings would just pull your date forward.' : r.extraNull ? 'The gap is large for this age. Try the other two levers first.' : 'That makes your total top-up ' + money(r.extraTotal) + " a week, on top of your employer's 12%." },
+      { kicker: 'WORK A LITTLE LONGER', bg: '#C9F2E1',
+        big: earliest === null ? 'Past 75' : 'Age ' + earliest,
+        text: earliest === null ? "Working to 75 still isn't enough at this lifestyle. Try the others." : earliest < ra ? 'You could stop ' + (ra - earliest) + (ra - earliest === 1 ? ' year' : ' years') + ' earlier than planned.' : earliest === ra ? 'Right on your target. Nicely done.' : 'Work ' + (earliest - ra) + (earliest - ra === 1 ? ' more year' : ' more years') + ' and the sums work.' },
+      { kicker: 'SPEND A LITTLE SMARTER', bg: '#CFE8FF',
+        big: money(r.maxSp / 52) + ' a week',
+        text: "That's " + r.tierName + ' living at ' + ra + (r.maxSp >= spend ? ', which is more than you asked for.' : ', a touch under your dream week.') }
+    ];
+
+    const mkSl = (field, key, label, min, max, step, fmt, hint, target) => ({ key, label, min, max, step, value: target[field], display: fmt(target[field]), hint: hint || '', onChange: (e) => (target === sh ? this.updSh({ [field]: Number(e.target.value) }) : this.updSc({ [field]: Number(e.target.value) })) });
+    const yrs = (n) => n + ' yrs old', retAge = (n) => 'Age ' + n, pc = (n) => n.toFixed(2).replace(/0$/, '') + '%';
+    const optSh = (field, id, label, sub) => ({ label, sub: sub || '', pressed: sh[field] === id, bg: sh[field] === id ? YEL : WHITE, onClick: () => this.updSh({ [field]: id }) });
+    const optSc = (field, id, label, sub, extra) => Object.assign({ label, sub: sub || '', pressed: act[field] === id, bg: act[field] === id ? YEL : WHITE, onClick: () => this.updSc({ [field]: id }) }, extra || {});
+
+    // nest egg pieces
+    const st = r.st;
+    const raw = [
+      { label: 'Super', v: st.sup, color: '#8CC9FF' },
+      { label: 'Shares and investments' + (st.add > 0 ? ' (incl. property sale)' : ''), v: st.shares + Math.max(0, st.add), color: '#FFC83D' },
+      { label: 'Savings in the bank', v: st.cash, color: '#7ED9B5' },
+      { label: 'Investment property (what you own after the loan)', v: r.equity, color: '#FF7A66' }
+    ].filter((p) => p.v > 1000);
+    const tot = raw.reduce((a, p) => a + p.v, 0) || 1;
+    const pieces = raw.map((p) => ({ label: p.label, val: short(p.v), w: Math.round(p.v / tot * 1000) / 10, color: p.color }));
+    const debtNote = st.debt > 1000 ? 'After paying off about ' + short(st.debt) + " of loans still owing at " + ra + ' (in today\'s dollars), your total comes to ' + short(have) + '. ' : '';
+    const pieceNote = debtNote + (sh.hasProp && !act.sell ? 'Property is counted for the Age Pension, and its rent (after costs and loan interest) helps pay your weekly bills. It is not part of the "you\'ll have" figure above.' : 'Your own home is left out, as the Age Pension does.');
+
+    // quests (for the active what-if)
+    const eofy = new Date(now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear(), 5, 30);
+    const empBefore = Math.min(sh.salary, 270830) * 0.12, room = Math.max(0, 32500 - empBefore);
+    const penDue = sh.age >= 67 ? now : addDays(new Date(now.getFullYear() + (67 - sh.age), now.getMonth(), now.getDate()), -91);
+    const topUp = have >= needA ? act.extra : (r.extraNull ? act.extra : r.extraTotal);
+    const qdef = [
+      { id: 'lost', title: 'Hunt down lost and doubled-up super', due: addDays(now, 14), why: 'About 4 million Australians have two or more super accounts, and lost super averages around $41,000. It takes ten minutes in myGov, and merging stops you paying two sets of fees.' },
+      { id: 'sg', title: 'Check your boss is paying the full 12%', due: addDays(now, 30), why: "Payday Super started on 1 July 2026, so employers must pay within 7 days of payday. Compare a payslip with your fund's latest deposits." },
+      { id: 'weekly', title: have >= needA ? 'Keep your auto-savings going' : 'Set up your top-up of ' + money(topUp) + ' a week', due: addDays(now, 30), why: have >= needA ? 'You are on track at your current rate. Automating it means you never have to think about it.' : 'Do it through your fund (after-tax) or ask payroll to salary-sacrifice, so it happens before you can spend it.' },
+      { id: 'cash', title: 'Make your savings work harder', due: addDays(now, 21), why: 'You assumed ' + sh.bank.toFixed(2).replace(/0$/, '') + '% on your ' + money(sh.cash) + ' of savings. Compare it with a high-interest savings or offset account. Every 1% extra on that is about ' + money(sh.cash / 100) + ' a year.' },
+      { id: 'eofy', title: 'Use your tax-time super top-up room', due: eofy, why: "This year's before-tax cap is $32,500. Your employer's 12% uses about " + money(empBefore) + ', leaving up to ' + money(room) + ' of room. Extra goes in taxed at 15% instead of your normal rate. Check your fund first.' },
+      { id: 'pension', title: 'Book your Age Pension check', due: penDue, why: 'You can claim up to 13 weeks before Age Pension age (67). Based on this what-if, it could be worth about ' + money(r.penAtRet / 52) + ' a week at the start.' },
+      sh.hasProp
+        ? { id: 'prop', title: 'Decide the plan for your investment property', due: addDays(now, 90), why: 'Keep it for the rent, or sell at retirement and invest the money? Flip the "sell" switch in step 3 to see both. Selling can trigger capital gains tax, so get that checked before you decide.' }
+        : (sh.age >= 50 && sh.home
+          ? { id: 'downsize', title: 'Think about downsizing', due: addDays(now, 365), why: 'From 55 you can put up to $300,000 each (so $600,000 for a couple) from selling a home you have owned 10+ years into super. It can reduce your Age Pension, so look before you leap.' }
+          : { id: 'mix', title: "Peek at your fund's fees and investment mix", due: addDays(now, 60), why: 'It is the big quiet lever. Try the "How brave is your money?" setting and watch your date move.' })
+    ];
+    const quests = qdef.map((q) => { const d = !!s.done[q.id]; return { title: q.title, why: q.why, due: fmtD(q.due), done: d, aria: (d ? 'Mark not done: ' : 'Mark done: ') + q.title, bg: d ? '#E9F8F0' : WHITE, boxBg: d ? '#7ED9B5' : WHITE, deco: d ? 'line-through' : 'none', toggle: () => this.set({ done: Object.assign({}, s.done, { [q.id]: !d }) }) }; });
+
+    // what-if compare
+    const compare = s.scenarios.map((sc) => {
+      const c = sc.id === act.id ? r : this.calc(sh, sc);
+      const on = sc.id === act.id;
+      return { name: sc.name, retire: c.ra, earliest: c.earliest === null ? 'not by 75' : 'age ' + c.earliest, pct: c.pct, gap: c.have >= c.needA ? 'On track' : short(c.needA - c.have) + ' short', weekly: money(c.spend / 52), pressed: on, bg: on ? '#FFE08A' : WHITE, onClick: () => this.set({ active: sc.id }) };
+    });
+
+    const storageText = s.storage === 'ok' ? (s.savedAt ? 'Saved in this browser (' + s.savedAt + ')' : 'Auto-saves in this browser as you go') : s.storage === 'blocked' ? "Auto-save is blocked here. Use Backup and restore." : 'Checking saving...';
+
+
+    // Your real costs
+    const costs = sh.costs || [];
+    const CATS = [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions']];
+    const setCosts = (fn) => this.updSh({ costs: fn(costs) });
+    const updCost = (id, patch) => setCosts((cs) => cs.map((c) => c.id === id ? Object.assign({}, c, patch) : c));
+    const num = (e) => Math.max(0, Number(e.target.value) || 0);
+    const costGroups = CATS.map((cat) => {
+      const rows = costs.filter((c) => c.cat === cat[0]);
+      return {
+        title: cat[1], nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
+        rows: rows.map((c) => ({ name: c.name, now: c.now, ret: c.ret, nameAria: 'Name of this cost', nowAria: 'Today, dollars a month: ' + c.name, retAria: 'In retirement, dollars a month: ' + c.name, kind: c.kind === 'nice' ? 'Nice to have' : 'Must have', kindBg: c.kind === 'nice' ? '#FFE08A' : '#CFE8FF', kindAria: 'Change type, now ' + (c.kind === 'nice' ? 'nice to have' : 'must have') + ': ' + c.name, delAria: 'Delete ' + c.name, onName: (e) => updCost(c.id, { name: e.target.value.slice(0, 80) }), onNow: (e) => updCost(c.id, { now: num(e) }), onRet: (e) => updCost(c.id, { ret: num(e) }), onKind: () => updCost(c.id, { kind: c.kind === 'nice' ? 'must' : 'nice' }), onDelete: () => setCosts((cs) => cs.filter((x) => x.id !== c.id)) })),
+        onAdd: () => setCosts((cs) => cs.concat([{ id: 'n' + Date.now(), cat: cat[0], name: 'New cost', now: 0, ret: 0, kind: 'must' }]))
+      };
+    });
+    const nowMo = costs.reduce((a, c) => a + c.now, 0), retMoRaw = costs.reduce((a, c) => a + c.ret, 0);
+    const retYrTrim = tiers.mine, retYrRaw = retMoRaw * 12;
+    const baseSp = retYrTrim;
+    const needBase = baseSp > 0 ? r.needFor(baseSp) : 0;
+    const trimItems = costs.filter((c) => c.ret > 0).map((c) => ({ c, yr: c.ret * 12 * (1 - (c.kind === 'nice' ? act.trimNice : act.trimMust) / 100) })).filter((x) => x.yr > 0).sort((a, b) => b.yr - a.yr).slice(0, 6).map((x) => ({ name: x.c.name, kind: x.c.kind === 'nice' ? 'Nice to have' : 'Must have', text: 'Halve it: saves ' + money(x.yr / 2) + ' a year in retirement and the pot you need falls by about ' + short(needBase - r.needFor(baseSp - x.yr / 2)) + '.' }));
+    const sliders6 = [
+      mkSl('trimNice', 'trimNice', 'Trim all your nice-to-haves by', 0, 100, 5, (n) => n + '%', 'Applies to every line marked "Nice to have", in retirement.', act),
+      mkSl('trimMust', 'trimMust', 'Trim your must-haves by', 0, 30, 5, (n) => n + '%', 'Shop around on insurance, phone, power and so on.', act)
+    ];
+    const useMine = () => this.updSc({ tier: 'mine' });
+
+
+    const debts = sh.debts || [];
+    const setDebts = (fn) => this.updSh({ debts: fn(debts) });
+    const updDebt = (id, patch) => setDebts((ds) => ds.map((d) => d.id === id ? Object.assign({}, d, patch) : d));
+    const debtRows = debts.map((d) => ({ name: d.name, bal: d.bal, rate: d.rate, pay: d.pay, nameAria: 'Name of this loan', balAria: 'Amount still owing: ' + d.name, rateAria: 'Interest rate percent: ' + d.name, payAria: 'Repayment dollars a month: ' + d.name, delAria: 'Delete ' + d.name,
+      onName: (e) => updDebt(d.id, { name: e.target.value.slice(0, 60) }), onBal: (e) => updDebt(d.id, { bal: num(e) }), onRate: (e) => updDebt(d.id, { rate: num(e) }), onPay: (e) => updDebt(d.id, { pay: num(e) }), onDelete: () => setDebts((ds) => ds.filter((x) => x.id !== d.id)) }));
+    const addDebt = () => setDebts((ds) => ds.concat([{ id: 'n' + Date.now(), name: 'New loan', bal: 0, rate: 6, pay: 0 }]));
+    const sliders2 = [
+      mkSl('age', 'age', sh.who === 'couple' ? 'How old are you now? (the older of you)' : 'How old are you now?', 25, 66, 1, yrs, sh.who === 'couple' ? 'Your retire-at age below is yours. We assume you both stop work together.' : '', sh),
+      mkSl('salary', 'salary', 'What do you earn a year (before tax, with bonus)?', 30000, 400000, 5000, money, 'Your employer pays 12% of this into super (on up to $270,830).', sh),
+      ...(sh.who === 'couple' ? [mkSl('age2', 'age2', 'How old is your partner?', 20, 70, 1, yrs, 'Their Age Pension starts at 67, which may be later than yours.', sh), mkSl('salary2', 'salary2', 'What does your partner earn (before tax, with bonus)?', 0, 400000, 5000, money, '', sh)] : []),
+      mkSl('sup', 'sup', 'Super balance', 0, 1500000, 5000, money, '', sh),
+      mkSl('shares', 'shares', 'Shares and investments', 0, 1000000, 5000, money, '', sh),
+      mkSl('cash', 'cash', 'Savings in the bank', 0, 1500000, 5000, money, '', sh),
+      mkSl('bank', 'bank', 'Interest on your savings', 0, 7, 0.25, pc, 'Savings rates have been roughly 3.5% to 5% lately. We assume inflation of 2.5%, so cash only just beats it.', sh)
+    ];
+    const sliders2b = sh.hasProp ? [
+      mkSl('pv', 'pv', 'What is the property worth?', 100000, 3000000, 10000, money, '', sh),
+      mkSl('loan', 'loan', 'How much do you still owe on it?', 0, 2000000, 10000, money, 'We assume interest-only at 6%.', sh),
+      mkSl('propY', 'propY', 'Rent you keep after costs', 0, 8, 0.5, pc, 'A year, as a % of its value, after rates, agent fees, insurance and repairs. 2% to 4% is common.', sh),
+      mkSl('propG', 'propG', 'Expected price growth', 0, 8, 0.5, pc, 'A year, before inflation. Long-run average is often quoted at 5% to 6%; we start lower to be safe.', sh)
+    ] : [];
+
+    return {
+      saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }),
+      backupJson: JSON.stringify(this.payload()), importText: s.importText, msg: s.msg,
+      onImportText: (e) => this.setState({ importText: e.target.value }),
+      restore: () => {
+        try {
+          const p = JSON.parse(s.importText);
+          if (!p || !p.sh || !Array.isArray(p.scenarios) || !p.scenarios.length) throw new Error('bad');
+          const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
+          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: p.scenarios, active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
+        } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
+      },
+      startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
+      scenTabs: s.scenarios.map((sc) => ({ name: sc.name, pressed: sc.id === act.id, bg: sc.id === act.id ? YEL : WHITE, onClick: () => this.set({ active: sc.id }) })),
+      addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: 'What-if ' + (s.scenarios.length + 1) })]), active: id, nextId: id + 1 }); },
+      scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
+      canDelete: s.scenarios.length > 1,
+      deleteScenario: () => { const rest = s.scenarios.filter((x) => x.id !== act.id); this.set({ scenarios: rest, active: rest[0].id }); },
+      scLabel: act.name.toUpperCase(),
+      whoOpts: [optSh('who', 'single', 'Just me'), optSh('who', 'couple', 'Me + partner')],
+      homeOpts: [optSh('home', true, 'I own my home', 'Not counted in the pension asset test'), optSh('home', false, 'I rent', 'Costs more, so the budget is higher')],
+      propOpts: [optSh('hasProp', true, 'Yes, I do'), optSh('hasProp', false, 'No')],
+      tierOpts: [
+        optSc('tier', 'cosy', 'Cosy', 'Bills paid, a few treats, no big holidays', { price: money(tiers.cosy / 52) + ' a week' }),
+        optSc('tier', 'comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car', { price: money(tiers.comfy / 52) + ' a week' }),
+        optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
+      ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
+      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 60, 72, 1, retAge, 'You can usually get into your super from 60 once you have stopped working.', act)],
+      sliders2, sliders2b,
+      sliders4: [
+        mkSl('inf', 'inf', 'Everyday inflation', 1, 6, 0.25, pc, 'How fast prices rise each year. The Reserve Bank aims for 2% to 3%. Higher means you need a bigger pot.', sh),
+        mkSl('drift', 'drift', 'How your spending changes after 75', -3, 1, 0.25, pc, 'Most studies find retirees spend less as they get older (travel and fun slow down). ASFA budgets for 85+ are 4% to 6% lower. Push it up if you expect rising costs.', sh)
+      ],
+      agedOpts: [optSh('care', 'none', 'No care budget', 'Stay healthy and at home'), optSh('care', 'home', 'Care at home', 'Help at home from your chosen age (Support at Home fees)'), optSh('care', 'facility', 'An aged care home', 'A stay in a home: daily fees plus your room')],
+      sliders5: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might you need care?', 75, 92, 1, retAge, 'Most people who use residential care start in their 80s.', sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would you stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []),
+      sliders3: [mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)],
+      riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
+      sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
+      debtRows, addDebt, hasDebts: debts.length > 0,
+      costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
+      headline, dateLine, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
+      weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
+      doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
+    };
+  }
+}
+
+window.RetirePlus.start(Component);
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# Research notes (Australia, December 2026)
+
+Figures gathered by web search on 14 December 2026. Several change on 1 July, 20 March and 20 September, so re-check against the linked primary sources before relying on them. "Check" means sources disagreed or only a summary was found.
+
+## Super
+| Item | Value | Confidence | Source |
+|---|---|---|---|
+| Super guarantee | 12% of pay up to $270,830 | Solid | [ATO caps](https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps) |
+| Payday Super | From 1 July 2026, paid within 7 days of payday | Solid | [CPA Australia](https://www.cpaaustralia.com.au/public-practice/inpractice/accounting-finance-and-regulation/how-2026-27-super-changes-affect-you-clients) |
+| Before-tax cap | $32,500 | Solid | ATO caps |
+| After-tax cap | $130,000 (bring-forward up to $390,000 under $1.84m) | Solid | ATO caps |
+| Transfer balance cap | $2.1m | Solid | [Morningstar](https://www.morningstar.com.au/retirement/key-changes-202627-super-thresholds) |
+| Division 296 | From 1 July 2026: extra 15% on earnings for balances $3m to $10m, extra 25% above $10m; realised earnings | Check | [ATO](https://www.ato.gov.au/businesses-and-organisations/business-bulletins-newsroom/be-ready-for-new-tax-on-large-and-very-large-super-balances) |
+| Preservation age / downsizer | 60 / from 55, up to $300,000 each | Solid | [ATO downsizer](https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/how-to-save-more-in-your-super/downsizer-super-contributions) |
+
+## Age Pension (rates from 20 September 2026)
+| Item | Value | Confidence | Source |
+|---|---|---|---|
+| Age Pension age | 67 | Solid | [Services Australia](https://www.servicesaustralia.gov.au/assets-test-for-age-pension?context=22526) |
+| Maximum, single / couple | $1,237.70 / $1,866.00 a fortnight (couple combined) | Solid | [Payment rates](https://www.servicesaustralia.gov.au/some-payment-rates-are-increasing-20-september-2026) |
+| Assets test, full pension below | Homeowner $333,000 single / $499,000 couple; non-homeowner $600,000 / $766,000 | Solid | Services Australia |
+| Reduction | $3 a fortnight per $1,000 over the limit | Solid | Services Australia |
+| Income test free area | $226 single / $396 couple a fortnight, 50 cents per dollar over | Check | [Income test](https://www.servicesaustralia.gov.au/income-test-for-age-pension) |
+
+## What retirement costs (ASFA, June quarter 2026)
+Comfortable about $56,166 single / $78,998 couple a year; modest about $36,548 / $52,690. At 85+, comfortable is about $53,964 / $74,484. Confidence: Check. Source: [MoneySmart / ASFA](https://moneysmart.gov.au/glossary/asfa-retirement-standard).
+
+## Later life
+| Item | Value | Confidence | Source |
+|---|---|---|---|
+| Spending falls with age | Studies suggest yes (one estimate: about 37% lower by 85+ for a median couple); snapshots of different people, so treat with caution | Check | [Milliman](https://au.milliman.com/insight/Analysis-Retirees-spending-falls-faster-than-expected-into-old-age) |
+| Care-home stay | Average about 30 months for people who have left; median about 18.8 months (2023-24) | Check | [GEN Aged Care Data](https://gen-agedcaredata.gov.au/Topics/People-leaving-aged-care) |
+| Basic daily fee | About $66.80 a day (1 July 2026); app uses $25,159 a year | Check | [Dept of Health](https://www.health.gov.au/sites/default/files/2026-07/schedule-of-fees-and-charges-for-residential-care.pdf) |
+| Means-tested care fee | Up to about $35,910 a year ($37,056 later), lifetime cap about $86,185 ($88,935 later) | Check | [Dept of Health](https://www.health.gov.au/our-work/residential-aged-care/charging/means-tested-fees) |
+| Accommodation | Refundable deposit up to about $750,000, or daily payment = room price x 8.43% (to 30 Sept 2026) | Check | [BIR and MPIR](https://www.health.gov.au/sites/default/files/2026-06/base-interest-rate-bir-and-maximum-permissible-interest-rate-mpir-for-residential-aged-care.pdf) |
+| Support at Home | Clinical 0%; personal care fully funded from 1 Oct 2026; independence 5% to 50%; everyday living 17.5% to 80%; lifetime cap about $140,653 | Check | [Dept of Health](https://www.health.gov.au/resources/publications/schedule-of-contributions-for-support-at-home-services) |
+
+## Real-life facts
+About $18.9b of super is lost or ATO-held across 7.3m accounts; about 4 million people have two or more accounts ([ATO](https://www.ato.gov.au/about-ato/research-and-statistics/in-detail/super-statistics/super-accounts-data/super-data-lost-unclaimed-multiple-accounts-and-consolidations/)). Life expectancy at birth about 81.3 (men) / 85.3 (women) ([ABS](https://www.abs.gov.au/statistics/people/population/life-expectancy/2023-2025)).
+
+## What the model simplifies
+- Age Pension uses the assets test only; the income test can bite first for some people.
+- One steady return for super and shares (4.5%, 6% or 7% before inflation); savings use your own rate; inflation is adjustable (default 2.5%).
+- Salary is held flat after inflation. Pension and limits are assumed to keep up with prices.
+- Couples: both stop work together at the older partner's chosen age; each partner's pension starts at their own 67. Earliest-date search starts at 60.
+- Loans are run month by month at a fixed rate; the balance at retirement comes off your savings.
+- Investment property: price growth, rent after costs, an interest-only loan at 6%, optional sale with 5% selling costs. No capital gains tax.
+- Aged care: care at home (scaled by pension level, assumed $25,000 a year of services) or a care-home stay (basic fee, means-tested fee, daily room payment). Not modelled: non-clinical care contribution, refundable deposits as cash flow, supported rooms for people with few assets.

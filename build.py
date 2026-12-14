@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Builds index.html from src/ (template + runtime + plan logic). Run: python3 build.py"""
+import pathlib
+root = pathlib.Path(__file__).parent
+src = root / 'src'
+tpl = (src / 'template.html').read_text()
+runtime = (src / 'runtime.js').read_text()
+plan = (src / 'plan.js').read_text()
+assert '</script' not in tpl and '</script' not in plan
+html = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Someday: a simple, fun Australian retirement planner</title>
+<meta name="description" content="Work out when you can retire, what you need, and what to do about it. Super, shares, savings, the Age Pension and your own costs. Saves privately in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{{margin:0;background:#FFF6E5}}
+button{{font-family:inherit;cursor:pointer}}
+input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
+a{{color:#1B2340}}a:hover{{color:#B3361F}}
+button:focus-visible,input:focus-visible,textarea:focus-visible{{outline:3px solid #1B2340;outline-offset:2px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>This planner needs JavaScript to run. Nothing is sent anywhere: your plan stays in your browser.</noscript>
+<script type="text/x-template" id="tpl">
+{tpl}
+</script>
+<script>
+{runtime}
+</script>
+<script>
+var DCLogic = window.RetirePlus.DCLogic;
+{plan}
+window.RetirePlus.start(Component);
+</script>
+</body>
+</html>
+'''
+(root / 'index.html').write_text(html)
+print('built index.html', len(html), 'bytes')

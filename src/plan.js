@@ -1,0 +1,320 @@
+class Component extends DCLogic {
+  state = this.freshState();
+
+  freshState() {
+    const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
+    return {
+      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 85000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
+      active: 1, nextId: 3, done: {},
+      showBackup: false, importText: '', msg: '', storage: '', savedAt: ''
+    };
+  }
+
+  defaultDebts() {
+    return [{ id: 'd1', name: 'Home loan', bal: 300000, rate: 6, pay: 2500 }];
+  }
+
+  defaultCosts() {
+    const L = (id, cat, name, now, ret, kind) => ({ id, cat, name, now, ret: ret === null ? now : ret, kind });
+    return [
+      L('h1', 'home', 'Rates, power, water and upkeep', 700, null, 'must'),
+      L('h2', 'home', 'Home and contents insurance', 120, null, 'must'),
+      L('l1', 'loans', 'Home loan repayments', 2500, 0, 'must'),
+      L('l2', 'loans', 'Other loan or card repayments', 300, 0, 'must'),
+      L('c1', 'cars', 'Fuel', 200, 120, 'must'),
+      L('c2', 'cars', 'Car servicing and repairs', 100, null, 'must'),
+      L('c3', 'cars', 'Car insurance', 90, null, 'must'),
+      L('c4', 'cars', 'Registration and licence', 75, null, 'must'),
+      L('e1', 'ess', 'Food and groceries', 600, null, 'must'),
+      L('e2', 'ess', 'Phone and internet', 140, null, 'must'),
+      L('e3', 'ess', 'Health costs and gap fees', 100, null, 'must'),
+      L('e4', 'ess', 'Private health insurance', 0, 250, 'must'),
+      L('e5', 'ess', 'Entertainment and eating out', 350, null, 'nice'),
+      L('e6', 'ess', 'Travel and holidays', 500, null, 'nice'),
+      L('e7', 'ess', 'Gifts', 100, null, 'nice'),
+      L('i1', 'indiv', 'Pocket money and clothing', 300, null, 'nice'),
+      L('s1', 'subs', 'Streaming and music', 40, null, 'nice'),
+      L('s2', 'subs', 'Gym or club memberships', 60, null, 'nice'),
+      L('s3', 'subs', 'Work software and memberships', 50, 0, 'nice')
+    ];
+  }
+
+  componentDidMount() {
+    const KEY = 'someday-plan-v1';
+    try {
+      const raw = window.localStorage.getItem(KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.sh && Array.isArray(p.scenarios) && p.scenarios.length) {
+          const act = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
+          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: p.scenarios, active: act, nextId: p.nextId || 100, done: p.done || {}, storage: 'ok', savedAt: 'earlier', msg: '' });
+          return;
+        }
+      }
+      window.localStorage.setItem(KEY + '-test', '1'); window.localStorage.removeItem(KEY + '-test');
+      this.setState({ storage: 'ok' });
+    } catch (e) { this.setState({ storage: 'blocked' }); }
+  }
+
+  payload() { const s = this.state; return { v: 1, sh: s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }; }
+  persist() {
+    try {
+      window.localStorage.setItem('someday-plan-v1', JSON.stringify(this.payload()));
+      this.setState({ storage: 'ok', savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
+    } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
+  }
+  set(patch) { this.setState(patch, () => this.persist()); }
+  updSh(patch) { this.set({ sh: Object.assign({}, this.state.sh, patch) }); }
+  updSc(patch) { const id = this.state.active; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id ? Object.assign({}, x, patch) : x) }); }
+
+  // The whole money model for one what-if
+  calc(sh, sc) {
+    const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
+    const real = (n) => (1 + n) / (1 + INF) - 1;
+    const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
+    const rc = real(sh.bank / 100), g = real(sh.propG / 100), y = sh.propY / 100;
+    const couple = sh.who === 'couple';
+    const tiers = { cosy: couple ? 52690 : 36548, comfy: couple ? 78998 : 56166 };
+    tiers.fancy = Math.round(tiers.comfy * 1.5 / 100) * 100;
+    let mineYr = 0; const tN = (sc.trimNice || 0) / 100, tM = (sc.trimMust || 0) / 100;
+    (sh.costs || []).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)); });
+    tiers.mine = Math.round(mineYr);
+    const spend = tiers[sc.tier] || tiers.comfy;
+    const BDF = 25159, MTMAX = 37056, MTLIFE = 88935, DAP = sh.room * 0.0843, living = couple ? 0.6 : 0.25;
+    const maxP = couple ? 48516 : 32180;
+    const thr = sh.home ? (couple ? 499000 : 333000) : (couple ? 766000 : 600000);
+    const nP = couple ? 2 : 1;
+    const penN = (A, k) => Math.max(0, Math.min(maxP / nP, maxP / nP - 0.078 / nP * (A - thr))) * k;
+    const pen = (A) => penN(A, nP);
+    const elig = (a) => (a >= 67 ? 1 : 0) + (couple && (sh.age2 || 0) + (a - sh.age) >= 67 ? 1 : 0);
+    const hp = sh.hasProp, pv0 = hp ? sh.pv : 0, loan0 = hp ? Math.min(sh.loan, sh.pv) : 0;
+    const ra = Math.max(sc.retire, sh.age);
+    const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
+    const at = (r, extra) => {
+      let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
+      for (let a = sh.age; a < r; a++) {
+        const rent = pv * y - LOANR * loan;
+        cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp; pv *= 1 + g; loan /= 1 + INF;
+      }
+      let add = 0;
+      if (sc.sell && hp) { add = pv * 0.95 - loan; pv = 0; loan = 0; }
+      let debt = 0;
+      (sh.debts || []).forEach((d) => { let B = d.bal; const mo = Math.round((r - sh.age) * 12); for (let m = 0; m < mo && B > 0; m++) B = B * (1 + d.rate / 1200) - d.pay; debt += Math.max(0, B); });
+      debt /= Math.pow(1 + INF, r - sh.age);
+      const gross = cash + shares + sup + add;
+      const liq = gross - debt;
+      const rL = gross > 0 ? (cash * rc + (shares + sup + add) * R) / gross : R;
+      return { cash, shares, sup, add, pv, loan, liq, rL, debt };
+    };
+    const lasts = (L, r, sp, st) => {
+      let mtLeft = MTLIFE;
+      for (let a = r, t = 0; a < END; a++, t++) {
+        const pvt = st.pv * Math.pow(1 + g, t), lt = st.loan / Math.pow(1 + INF, t);
+        const rent = pvt * y - LOANR * lt;
+        const pn = pen(L + pvt - lt), pf = Math.min(1, pn / maxP);
+        const p = penN(L + pvt - lt, elig(a));
+        let spt = sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1);
+        if (sh.care === 'home' && a >= sh.careAge) spt += 16250 - 13437 * pf;
+        else if (sh.care === 'facility' && a >= sh.careAge && a < sh.careAge + sh.careYears) { const mt = Math.min(MTMAX * (1 - pf), mtLeft); mtLeft -= mt; spt = spt * living + BDF + mt + DAP; }
+        L = (L - (spt - p - rent)) * (1 + st.rL);
+        if (L < 0) return false;
+      }
+      return true;
+    };
+    const need = (r, sp, st) => { let lo = 0, hi = 9e6; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (lasts(m, r, sp, st)) hi = m; else lo = m; } return hi; };
+
+    const st = at(ra, sc.extra);
+    const have = st.liq;
+    const needA = need(ra, spend, st);
+    const pct = Math.max(0, Math.min(100, Math.round(have / needA * 100)));
+    let earliest = null;
+    for (let a = Math.max(60, sh.age); a <= 75; a++) { const x = at(a, sc.extra); if (x.liq >= need(a, spend, x)) { earliest = a; break; } }
+
+    let extraTotal = 0, extraNull = false;
+    if (have < needA) {
+      if (at(ra, 5000).liq < needA) extraNull = true;
+      else { let lo = sc.extra, hi = 5000; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (at(ra, m).liq >= needA) hi = m; else lo = m; } extraTotal = Math.ceil(hi / 5) * 5; }
+    }
+    let maxSp; { let lo = 5000, hi = 250000; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (lasts(have, ra, m, st)) lo = m; else hi = m; } maxSp = lo; }
+    const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
+    const equity = Math.max(0, st.pv - st.loan);
+    const penAtRet = pen(have + equity);
+    return { needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp };
+  }
+
+  renderVals() {
+    const s = this.state, sh = s.sh;
+    const act = Object.assign({ trimNice: 0, trimMust: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
+    const r = this.calc(sh, act);
+    const YEL = '#FFC83D', WHITE = '#FFFFFF';
+    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+    const now = new Date();
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const addDays = (d, n) => { const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
+    const fmtD = (d) => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+    const { ra, have, needA, pct, earliest, spend, tiers } = r;
+
+    const headline = earliest === null ? 'Not by 75 (yet)' : 'Retire at ' + earliest;
+    const dateLine = earliest === null ? 'Try the three levers below. Small changes add up fast.' : (earliest <= sh.age ? "That's right now. Enjoy it!" : "That's around " + MONTHS[now.getMonth()] + ' ' + (now.getFullYear() + earliest - sh.age) + '.');
+    const levelName = pct >= 100 ? 'Sorted' : pct >= 75 ? 'Nearly there' : pct >= 50 ? 'Cruising' : pct >= 25 ? 'Sprouting' : 'Seedling';
+    const status = have >= needA ? 'On track! At ' + ra + " you'd have about " + short(have) + ' in savings and super against the ' + short(needA) + ' you need.' : 'At ' + ra + " you'd be about " + short(needA - have) + ' short. Here is how to close the gap.';
+    const futYear = now.getFullYear() + ra - sh.age;
+    const futureLine = ra === sh.age ? '' : 'In ' + futYear + ' dollars that is about ' + money(spend / 52 * r.ff) + ' a week, because prices will have risen about ' + Math.round((r.ff - 1) * 100) + '% by then.' + ' We also assume your spending ' + (sh.drift < 0 ? 'eases by ' : sh.drift > 0 ? 'rises by ' : 'stays level, ') + (sh.drift !== 0 ? Math.abs(sh.drift) + '% a year ' : '') + 'after 75' + (sh.care === 'home' ? ', plus care at home from ' + sh.careAge + '.' : sh.care === 'facility' ? ', plus ' + sh.careYears + (sh.careYears === 1 ? ' year' : ' years') + ' in an aged care home from ' + sh.careAge + '.' : ', with no aged care.');
+    const pensionLine = r.penAtRet > 0 ? 'Of that, the Age Pension could cover roughly ' + money(r.penAtRet / 52) + ' a week from age 67. The rest comes from your own savings' + (sh.hasProp && !act.sell ? ' and rent.' : '.') : "At this level you probably wouldn't get the Age Pension, so your own savings do the heavy lifting.";
+
+    const levers = [
+      { kicker: 'SAVE A BIT MORE', bg: '#FFB3A8',
+        big: have >= needA ? 'Nothing needed' : r.extraNull ? 'A big ask' : '+' + money(r.extraTotal - act.extra) + ' a week',
+        text: have >= needA ? 'You already hit your target. Extra savings would just pull your date forward.' : r.extraNull ? 'The gap is large for this age. Try the other two levers first.' : 'That makes your total top-up ' + money(r.extraTotal) + " a week, on top of your employer's 12%." },
+      { kicker: 'WORK A LITTLE LONGER', bg: '#C9F2E1',
+        big: earliest === null ? 'Past 75' : 'Age ' + earliest,
+        text: earliest === null ? "Working to 75 still isn't enough at this lifestyle. Try the others." : earliest < ra ? 'You could stop ' + (ra - earliest) + (ra - earliest === 1 ? ' year' : ' years') + ' earlier than planned.' : earliest === ra ? 'Right on your target. Nicely done.' : 'Work ' + (earliest - ra) + (earliest - ra === 1 ? ' more year' : ' more years') + ' and the sums work.' },
+      { kicker: 'SPEND A LITTLE SMARTER', bg: '#CFE8FF',
+        big: money(r.maxSp / 52) + ' a week',
+        text: "That's " + r.tierName + ' living at ' + ra + (r.maxSp >= spend ? ', which is more than you asked for.' : ', a touch under your dream week.') }
+    ];
+
+    const mkSl = (field, key, label, min, max, step, fmt, hint, target) => ({ key, label, min, max, step, value: target[field], display: fmt(target[field]), hint: hint || '', onChange: (e) => (target === sh ? this.updSh({ [field]: Number(e.target.value) }) : this.updSc({ [field]: Number(e.target.value) })) });
+    const yrs = (n) => n + ' yrs old', retAge = (n) => 'Age ' + n, pc = (n) => n.toFixed(2).replace(/0$/, '') + '%';
+    const optSh = (field, id, label, sub) => ({ label, sub: sub || '', pressed: sh[field] === id, bg: sh[field] === id ? YEL : WHITE, onClick: () => this.updSh({ [field]: id }) });
+    const optSc = (field, id, label, sub, extra) => Object.assign({ label, sub: sub || '', pressed: act[field] === id, bg: act[field] === id ? YEL : WHITE, onClick: () => this.updSc({ [field]: id }) }, extra || {});
+
+    // nest egg pieces
+    const st = r.st;
+    const raw = [
+      { label: 'Super', v: st.sup, color: '#8CC9FF' },
+      { label: 'Shares and investments' + (st.add > 0 ? ' (incl. property sale)' : ''), v: st.shares + Math.max(0, st.add), color: '#FFC83D' },
+      { label: 'Savings in the bank', v: st.cash, color: '#7ED9B5' },
+      { label: 'Investment property (what you own after the loan)', v: r.equity, color: '#FF7A66' }
+    ].filter((p) => p.v > 1000);
+    const tot = raw.reduce((a, p) => a + p.v, 0) || 1;
+    const pieces = raw.map((p) => ({ label: p.label, val: short(p.v), w: Math.round(p.v / tot * 1000) / 10, color: p.color }));
+    const debtNote = st.debt > 1000 ? 'After paying off about ' + short(st.debt) + " of loans still owing at " + ra + ' (in today\'s dollars), your total comes to ' + short(have) + '. ' : '';
+    const pieceNote = debtNote + (sh.hasProp && !act.sell ? 'Property is counted for the Age Pension, and its rent (after costs and loan interest) helps pay your weekly bills. It is not part of the "you\'ll have" figure above.' : 'Your own home is left out, as the Age Pension does.');
+
+    // quests (for the active what-if)
+    const eofy = new Date(now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear(), 5, 30);
+    const empBefore = Math.min(sh.salary, 270830) * 0.12, room = Math.max(0, 32500 - empBefore);
+    const penDue = sh.age >= 67 ? now : addDays(new Date(now.getFullYear() + (67 - sh.age), now.getMonth(), now.getDate()), -91);
+    const topUp = have >= needA ? act.extra : (r.extraNull ? act.extra : r.extraTotal);
+    const qdef = [
+      { id: 'lost', title: 'Hunt down lost and doubled-up super', due: addDays(now, 14), why: 'About 4 million Australians have two or more super accounts, and lost super averages around $41,000. It takes ten minutes in myGov, and merging stops you paying two sets of fees.' },
+      { id: 'sg', title: 'Check your boss is paying the full 12%', due: addDays(now, 30), why: "Payday Super started on 1 July 2026, so employers must pay within 7 days of payday. Compare a payslip with your fund's latest deposits." },
+      { id: 'weekly', title: have >= needA ? 'Keep your auto-savings going' : 'Set up your top-up of ' + money(topUp) + ' a week', due: addDays(now, 30), why: have >= needA ? 'You are on track at your current rate. Automating it means you never have to think about it.' : 'Do it through your fund (after-tax) or ask payroll to salary-sacrifice, so it happens before you can spend it.' },
+      { id: 'cash', title: 'Make your savings work harder', due: addDays(now, 21), why: 'You assumed ' + sh.bank.toFixed(2).replace(/0$/, '') + '% on your ' + money(sh.cash) + ' of savings. Compare it with a high-interest savings or offset account. Every 1% extra on that is about ' + money(sh.cash / 100) + ' a year.' },
+      { id: 'eofy', title: 'Use your tax-time super top-up room', due: eofy, why: "This year's before-tax cap is $32,500. Your employer's 12% uses about " + money(empBefore) + ', leaving up to ' + money(room) + ' of room. Extra goes in taxed at 15% instead of your normal rate. Check your fund first.' },
+      { id: 'pension', title: 'Book your Age Pension check', due: penDue, why: 'You can claim up to 13 weeks before Age Pension age (67). Based on this what-if, it could be worth about ' + money(r.penAtRet / 52) + ' a week at the start.' },
+      sh.hasProp
+        ? { id: 'prop', title: 'Decide the plan for your investment property', due: addDays(now, 90), why: 'Keep it for the rent, or sell at retirement and invest the money? Flip the "sell" switch in step 3 to see both. Selling can trigger capital gains tax, so get that checked before you decide.' }
+        : (sh.age >= 50 && sh.home
+          ? { id: 'downsize', title: 'Think about downsizing', due: addDays(now, 365), why: 'From 55 you can put up to $300,000 each (so $600,000 for a couple) from selling a home you have owned 10+ years into super. It can reduce your Age Pension, so look before you leap.' }
+          : { id: 'mix', title: "Peek at your fund's fees and investment mix", due: addDays(now, 60), why: 'It is the big quiet lever. Try the "How brave is your money?" setting and watch your date move.' })
+    ];
+    const quests = qdef.map((q) => { const d = !!s.done[q.id]; return { title: q.title, why: q.why, due: fmtD(q.due), done: d, aria: (d ? 'Mark not done: ' : 'Mark done: ') + q.title, bg: d ? '#E9F8F0' : WHITE, boxBg: d ? '#7ED9B5' : WHITE, deco: d ? 'line-through' : 'none', toggle: () => this.set({ done: Object.assign({}, s.done, { [q.id]: !d }) }) }; });
+
+    // what-if compare
+    const compare = s.scenarios.map((sc) => {
+      const c = sc.id === act.id ? r : this.calc(sh, sc);
+      const on = sc.id === act.id;
+      return { name: sc.name, retire: c.ra, earliest: c.earliest === null ? 'not by 75' : 'age ' + c.earliest, pct: c.pct, gap: c.have >= c.needA ? 'On track' : short(c.needA - c.have) + ' short', weekly: money(c.spend / 52), pressed: on, bg: on ? '#FFE08A' : WHITE, onClick: () => this.set({ active: sc.id }) };
+    });
+
+    const storageText = s.storage === 'ok' ? (s.savedAt ? 'Saved in this browser (' + s.savedAt + ')' : 'Auto-saves in this browser as you go') : s.storage === 'blocked' ? "Auto-save is blocked here. Use Backup and restore." : 'Checking saving...';
+
+
+    // Your real costs
+    const costs = sh.costs || [];
+    const CATS = [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions']];
+    const setCosts = (fn) => this.updSh({ costs: fn(costs) });
+    const updCost = (id, patch) => setCosts((cs) => cs.map((c) => c.id === id ? Object.assign({}, c, patch) : c));
+    const num = (e) => Math.max(0, Number(e.target.value) || 0);
+    const costGroups = CATS.map((cat) => {
+      const rows = costs.filter((c) => c.cat === cat[0]);
+      return {
+        title: cat[1], nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
+        rows: rows.map((c) => ({ name: c.name, now: c.now, ret: c.ret, nameAria: 'Name of this cost', nowAria: 'Today, dollars a month: ' + c.name, retAria: 'In retirement, dollars a month: ' + c.name, kind: c.kind === 'nice' ? 'Nice to have' : 'Must have', kindBg: c.kind === 'nice' ? '#FFE08A' : '#CFE8FF', kindAria: 'Change type, now ' + (c.kind === 'nice' ? 'nice to have' : 'must have') + ': ' + c.name, delAria: 'Delete ' + c.name, onName: (e) => updCost(c.id, { name: e.target.value.slice(0, 80) }), onNow: (e) => updCost(c.id, { now: num(e) }), onRet: (e) => updCost(c.id, { ret: num(e) }), onKind: () => updCost(c.id, { kind: c.kind === 'nice' ? 'must' : 'nice' }), onDelete: () => setCosts((cs) => cs.filter((x) => x.id !== c.id)) })),
+        onAdd: () => setCosts((cs) => cs.concat([{ id: 'n' + Date.now(), cat: cat[0], name: 'New cost', now: 0, ret: 0, kind: 'must' }]))
+      };
+    });
+    const nowMo = costs.reduce((a, c) => a + c.now, 0), retMoRaw = costs.reduce((a, c) => a + c.ret, 0);
+    const retYrTrim = tiers.mine, retYrRaw = retMoRaw * 12;
+    const baseSp = retYrTrim;
+    const needBase = baseSp > 0 ? r.needFor(baseSp) : 0;
+    const trimItems = costs.filter((c) => c.ret > 0).map((c) => ({ c, yr: c.ret * 12 * (1 - (c.kind === 'nice' ? act.trimNice : act.trimMust) / 100) })).filter((x) => x.yr > 0).sort((a, b) => b.yr - a.yr).slice(0, 6).map((x) => ({ name: x.c.name, kind: x.c.kind === 'nice' ? 'Nice to have' : 'Must have', text: 'Halve it: saves ' + money(x.yr / 2) + ' a year in retirement and the pot you need falls by about ' + short(needBase - r.needFor(baseSp - x.yr / 2)) + '.' }));
+    const sliders6 = [
+      mkSl('trimNice', 'trimNice', 'Trim all your nice-to-haves by', 0, 100, 5, (n) => n + '%', 'Applies to every line marked "Nice to have", in retirement.', act),
+      mkSl('trimMust', 'trimMust', 'Trim your must-haves by', 0, 30, 5, (n) => n + '%', 'Shop around on insurance, phone, power and so on.', act)
+    ];
+    const useMine = () => this.updSc({ tier: 'mine' });
+
+
+    const debts = sh.debts || [];
+    const setDebts = (fn) => this.updSh({ debts: fn(debts) });
+    const updDebt = (id, patch) => setDebts((ds) => ds.map((d) => d.id === id ? Object.assign({}, d, patch) : d));
+    const debtRows = debts.map((d) => ({ name: d.name, bal: d.bal, rate: d.rate, pay: d.pay, nameAria: 'Name of this loan', balAria: 'Amount still owing: ' + d.name, rateAria: 'Interest rate percent: ' + d.name, payAria: 'Repayment dollars a month: ' + d.name, delAria: 'Delete ' + d.name,
+      onName: (e) => updDebt(d.id, { name: e.target.value.slice(0, 60) }), onBal: (e) => updDebt(d.id, { bal: num(e) }), onRate: (e) => updDebt(d.id, { rate: num(e) }), onPay: (e) => updDebt(d.id, { pay: num(e) }), onDelete: () => setDebts((ds) => ds.filter((x) => x.id !== d.id)) }));
+    const addDebt = () => setDebts((ds) => ds.concat([{ id: 'n' + Date.now(), name: 'New loan', bal: 0, rate: 6, pay: 0 }]));
+    const sliders2 = [
+      mkSl('age', 'age', sh.who === 'couple' ? 'How old are you now? (the older of you)' : 'How old are you now?', 25, 66, 1, yrs, sh.who === 'couple' ? 'Your retire-at age below is yours. We assume you both stop work together.' : '', sh),
+      mkSl('salary', 'salary', 'What do you earn a year (before tax, with bonus)?', 30000, 400000, 5000, money, 'Your employer pays 12% of this into super (on up to $270,830).', sh),
+      ...(sh.who === 'couple' ? [mkSl('age2', 'age2', 'How old is your partner?', 20, 70, 1, yrs, 'Their Age Pension starts at 67, which may be later than yours.', sh), mkSl('salary2', 'salary2', 'What does your partner earn (before tax, with bonus)?', 0, 400000, 5000, money, '', sh)] : []),
+      mkSl('sup', 'sup', 'Super balance', 0, 1500000, 5000, money, '', sh),
+      mkSl('shares', 'shares', 'Shares and investments', 0, 1000000, 5000, money, '', sh),
+      mkSl('cash', 'cash', 'Savings in the bank', 0, 1500000, 5000, money, '', sh),
+      mkSl('bank', 'bank', 'Interest on your savings', 0, 7, 0.25, pc, 'Savings rates have been roughly 3.5% to 5% lately. We assume inflation of 2.5%, so cash only just beats it.', sh)
+    ];
+    const sliders2b = sh.hasProp ? [
+      mkSl('pv', 'pv', 'What is the property worth?', 100000, 3000000, 10000, money, '', sh),
+      mkSl('loan', 'loan', 'How much do you still owe on it?', 0, 2000000, 10000, money, 'We assume interest-only at 6%.', sh),
+      mkSl('propY', 'propY', 'Rent you keep after costs', 0, 8, 0.5, pc, 'A year, as a % of its value, after rates, agent fees, insurance and repairs. 2% to 4% is common.', sh),
+      mkSl('propG', 'propG', 'Expected price growth', 0, 8, 0.5, pc, 'A year, before inflation. Long-run average is often quoted at 5% to 6%; we start lower to be safe.', sh)
+    ] : [];
+
+    return {
+      saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }),
+      backupJson: JSON.stringify(this.payload()), importText: s.importText, msg: s.msg,
+      onImportText: (e) => this.setState({ importText: e.target.value }),
+      restore: () => {
+        try {
+          const p = JSON.parse(s.importText);
+          if (!p || !p.sh || !Array.isArray(p.scenarios) || !p.scenarios.length) throw new Error('bad');
+          const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
+          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: p.scenarios, active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
+        } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
+      },
+      startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
+      scenTabs: s.scenarios.map((sc) => ({ name: sc.name, pressed: sc.id === act.id, bg: sc.id === act.id ? YEL : WHITE, onClick: () => this.set({ active: sc.id }) })),
+      addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: 'What-if ' + (s.scenarios.length + 1) })]), active: id, nextId: id + 1 }); },
+      scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
+      canDelete: s.scenarios.length > 1,
+      deleteScenario: () => { const rest = s.scenarios.filter((x) => x.id !== act.id); this.set({ scenarios: rest, active: rest[0].id }); },
+      scLabel: act.name.toUpperCase(),
+      whoOpts: [optSh('who', 'single', 'Just me'), optSh('who', 'couple', 'Me + partner')],
+      homeOpts: [optSh('home', true, 'I own my home', 'Not counted in the pension asset test'), optSh('home', false, 'I rent', 'Costs more, so the budget is higher')],
+      propOpts: [optSh('hasProp', true, 'Yes, I do'), optSh('hasProp', false, 'No')],
+      tierOpts: [
+        optSc('tier', 'cosy', 'Cosy', 'Bills paid, a few treats, no big holidays', { price: money(tiers.cosy / 52) + ' a week' }),
+        optSc('tier', 'comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car', { price: money(tiers.comfy / 52) + ' a week' }),
+        optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
+      ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
+      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 60, 72, 1, retAge, 'You can usually get into your super from 60 once you have stopped working.', act)],
+      sliders2, sliders2b,
+      sliders4: [
+        mkSl('inf', 'inf', 'Everyday inflation', 1, 6, 0.25, pc, 'How fast prices rise each year. The Reserve Bank aims for 2% to 3%. Higher means you need a bigger pot.', sh),
+        mkSl('drift', 'drift', 'How your spending changes after 75', -3, 1, 0.25, pc, 'Most studies find retirees spend less as they get older (travel and fun slow down). ASFA budgets for 85+ are 4% to 6% lower. Push it up if you expect rising costs.', sh)
+      ],
+      agedOpts: [optSh('care', 'none', 'No care budget', 'Stay healthy and at home'), optSh('care', 'home', 'Care at home', 'Help at home from your chosen age (Support at Home fees)'), optSh('care', 'facility', 'An aged care home', 'A stay in a home: daily fees plus your room')],
+      sliders5: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might you need care?', 75, 92, 1, retAge, 'Most people who use residential care start in their 80s.', sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would you stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []),
+      sliders3: [mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)],
+      riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
+      sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
+      debtRows, addDebt, hasDebts: debts.length > 0,
+      costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
+      headline, dateLine, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
+      weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
+      doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
+    };
+  }
+}
