@@ -4,7 +4,7 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 85000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 85000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
       showBackup: false, importText: '', msg: '', storage: '', savedAt: ''
@@ -69,7 +69,7 @@ class Component extends DCLogic {
   updSc(patch) { const id = this.state.active; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id ? Object.assign({}, x, patch) : x) }); }
 
   // The whole money model for one what-if
-  calc(sh, sc) {
+  calc(sh, sc, withTrace) {
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
     const real = (n) => (1 + n) / (1 + INF) - 1;
     const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
@@ -105,11 +105,15 @@ class Component extends DCLogic {
       const gross = cash + shares + sup + add;
       const liq = gross - debt;
       const rL = gross > 0 ? (cash * rc + (shares + sup + add) * R) / gross : R;
-      return { cash, shares, sup, add, pv, loan, liq, rL, debt };
+      return { cash, shares, sup, add, pv, loan, liq, rL, debt, w: gross > 0 ? Math.min(1, (shares + sup + Math.max(0, add)) / gross) : 1 };
     };
-    const lasts = (L, r, sp, st) => {
-      let mtLeft = MTLIFE;
+    const run = (L, r, sp, st, crash, collect) => {
+      let mtLeft = MTLIFE; const bal = [];
+      const cp = (sh.crashPct || 0) / 100, cy = sh.crashYear || 0, rec = sh.crashRec || 0;
+      const bump = rec > 0 && cp > 0 && cp < 1 ? Math.pow(1 / (1 - cp), 1 / rec) - 1 : 0;
       for (let a = r, t = 0; a < END; a++, t++) {
+        if (collect) bal.push(Math.max(0, L));
+        if (crash && t === cy) L -= L * st.w * cp;
         const pvt = st.pv * Math.pow(1 + g, t), lt = st.loan / Math.pow(1 + INF, t);
         const rent = pvt * y - LOANR * lt;
         const pn = pen(L + pvt - lt), pf = Math.min(1, pn / maxP);
@@ -118,10 +122,13 @@ class Component extends DCLogic {
         if (sh.care === 'home' && a >= sh.careAge) spt += 16250 - 13437 * pf;
         else if (sh.care === 'facility' && a >= sh.careAge && a < sh.careAge + sh.careYears) { const mt = Math.min(MTMAX * (1 - pf), mtLeft); mtLeft -= mt; spt = spt * living + BDF + mt + DAP; }
         L = (L - (spt - p - rent)) * (1 + st.rL);
-        if (L < 0) return false;
+        if (crash && rec > 0 && t >= cy && t < cy + rec) L += L * st.w * bump;
+        if (L < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
       }
-      return true;
+      if (collect) bal.push(Math.max(0, L));
+      return { ok: true, bal, dep: null };
     };
+    const lasts = (L, r, sp, st) => run(L, r, sp, st, sh.crashOn, false).ok;
     const need = (r, sp, st) => { let lo = 0, hi = 9e6; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (lasts(m, r, sp, st)) hi = m; else lo = m; } return hi; };
 
     const st = at(ra, sc.extra);
@@ -140,7 +147,7 @@ class Component extends DCLogic {
     const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
-    return { needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp };
+    return { trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp };
   }
 
   renderVals() {
@@ -223,6 +230,28 @@ class Component extends DCLogic {
 
     const storageText = s.storage === 'ok' ? (s.savedAt ? 'Saved in this browser (' + s.savedAt + ')' : 'Auto-saves in this browser as you go') : s.storage === 'blocked' ? "Auto-save is blocked here. Use Backup and restore." : 'Checking saving...';
 
+
+
+    // Crash test
+    const shN = Object.assign({}, sh, { crashOn: false }), shY = Object.assign({}, sh, { crashOn: true });
+    const cN = this.calc(shN, act, true), cY = this.calc(shY, act, true);
+    const maxV = Math.max(1, ...cN.trace.bal, ...cY.trace.bal);
+    const pts = (bal) => bal.map((v, i) => (22 + i / Math.max(1, bal.length - 1) * 328).toFixed(1) + ',' + (140 - v / maxV * 118).toFixed(1)).join(' ');
+    const endTxt = (c) => c.trace.ok ? 'Lasts to 95 with about ' + short(c.trace.bal[c.trace.bal.length - 1]) + ' left' : 'Runs out at age ' + c.trace.dep;
+    const eaTxt = (c) => c.earliest === null ? 'not by 75' : 'age ' + c.earliest;
+    const crashCards = [
+      { title: 'Normal markets', bg: '#C9F2E1', big: endTxt(cN), l2: 'Pot needed at ' + cN.ra + ': ' + short(cN.needA), l3: 'Earliest retirement: ' + eaTxt(cN) },
+      { title: 'After a ' + sh.crashPct + '% crash', bg: cY.trace.ok ? '#FFE08A' : '#FFB3A8', big: endTxt(cY), l2: 'Pot needed at ' + cY.ra + ': ' + short(cY.needA), l3: 'Earliest retirement: ' + eaTxt(cY) }
+    ];
+    const crashWhen = sh.crashYear === 0 ? 'in your first year of retirement' : sh.crashYear + (sh.crashYear === 1 ? ' year' : ' years') + ' after you retire';
+    const crashVerdict = cY.trace.ok
+      ? (cN.needA > 0 && cY.needA > cN.needA * 1.05 ? 'You would get through a ' + sh.crashPct + '% fall ' + crashWhen + ', but with a thinner cushion: you would need ' + short(cY.needA - cN.needA) + ' more to be fully safe.' : 'You would get through a ' + sh.crashPct + '% fall ' + crashWhen + ' without trouble.')
+      : 'A ' + sh.crashPct + '% fall ' + crashWhen + ' would break this plan: the money runs out at ' + cY.trace.dep + '. To be safe you would need about ' + short(cY.needA - cY.have) + ' more at ' + cY.ra + ', or to work longer' + (cY.earliest === null ? '.' : ' (earliest safe age ' + cY.earliest + ').');
+    const crashSliders = [
+      mkSl('crashPct', 'crashPct', 'How far do markets fall?', 10, 60, 5, (n) => n + '%', 'Shares and super fall by this much. Savings in the bank do not. Big falls so far: about 50% in 2008, 35% in 2020.', sh),
+      mkSl('crashYear', 'crashYear', 'When does it hit?', 0, 10, 1, (n) => n === 0 ? 'On day one' : n + (n === 1 ? ' yr after' : ' yrs after'), 'Years after you retire. Early is the worst time, because you are selling while prices are low.', sh),
+      mkSl('crashRec', 'crashRec', 'How fast do markets bounce back?', 0, 10, 1, (n) => n === 0 ? 'Never' : n + (n === 1 ? ' year' : ' years'), 'Markets have usually recovered within a few years, but not always. "Never" is the harshest test.', sh)
+    ];
 
     // Your real costs
     const costs = sh.costs || [];
@@ -311,6 +340,7 @@ class Component extends DCLogic {
       riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
       debtRows, addDebt, hasDebts: debts.length > 0,
+      crashSliders, crashCards, crashVerdict, crashOpts: [optSh('crashOn', false, 'Just show me the test'), optSh('crashOn', true, 'Use it in my main result')], crashPoints1: pts(cN.trace.bal), crashPoints2: pts(cY.trace.bal), crashMax: short(maxV), crashAge0: 'Age ' + cN.ra, crashAria: 'Chart of your savings from age ' + cN.ra + ' to 95. Normal markets: ' + endTxt(cN) + '. After a ' + sh.crashPct + '% crash: ' + endTxt(cY) + '.',
       costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
       headline, dateLine, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
