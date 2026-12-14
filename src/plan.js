@@ -261,12 +261,12 @@ class Component extends DCLogic {
     const pensionLine = r.penAtRet > 0 ? 'Of that, the Age Pension could cover roughly ' + money(r.penAtRet / 52) + ' a week from age 67. The rest comes from your own savings' + (sh.hasProp && !act.sell ? ' and rent.' : '.') : "At this level you probably wouldn't get the Age Pension, so your own savings do the heavy lifting.";
 
     const levers = [
-      { kicker: 'SAVE A BIT MORE', bg: '#FFB3A8',
-        big: have >= needA ? 'Nothing needed' : r.extraNull ? 'A big ask' : '+' + money(r.extraTotal - act.extra) + ' a week',
-        text: have >= needA ? 'You already hit your target. Extra savings would just pull your date forward.' : r.extraNull ? 'The gap is large for this age. Try the other two levers first.' : 'That makes your total top-up ' + money(r.extraTotal) + " a week, on top of your employer's 12%." },
-      { kicker: 'WORK A LITTLE LONGER', bg: '#C9F2E1',
-        big: earliest === null ? 'Past 75' : 'Age ' + earliest,
-        text: earliest === null ? "Working to 75 still isn't enough at this lifestyle. Try the others." : earliest < ra ? 'You could stop ' + (ra - earliest) + (ra - earliest === 1 ? ' year' : ' years') + ' earlier than planned.' : earliest === ra ? 'Right on your target. Nicely done.' : 'Work ' + (earliest - ra) + (earliest - ra === 1 ? ' more year' : ' more years') + ' and the sums work.' },
+      { kicker: have >= needA ? 'YOU CAN ALREADY RETIRE BY' : 'SAVE A BIT MORE', bg: '#FFB3A8',
+        big: have >= needA ? 'Age ' + (earliest === null ? ra : earliest) : r.extraNull ? 'A big ask' : '+' + money(r.extraTotal - act.extra) + ' a week',
+        text: have >= needA ? ((earliest === null ? ra : earliest) <= sh.age ? 'That is right now. ' : "That's around " + MONTHS[now.getMonth()] + ' ' + (now.getFullYear() + (earliest === null ? ra : earliest) - sh.age) + '. ') + (earliest !== null && earliest < ra ? 'It is ' + (ra - earliest) + (ra - earliest === 1 ? ' year' : ' years') + ' sooner than the age you picked (' + ra + '). Saving more would bring it forward further.' : 'It matches the age you picked (' + ra + '). Saving more would bring it forward.') : r.extraNull ? 'The gap is large for this age. Try the other two levers first.' : 'That makes your total top-up ' + money(r.extraTotal) + " a week, on top of your employer's 12%." },
+      { kicker: have >= needA ? 'YOUR CUSHION AT ' + ra : 'WORK A LITTLE LONGER', bg: '#C9F2E1',
+        big: have >= needA ? short(have - needA) + ' ahead' : earliest === null ? 'Past 75' : 'Age ' + earliest,
+        text: have >= needA ? 'At ' + ra + ' you would hold about ' + short(have) + ' against the ' + short(needA) + ' you need. Working a bit longer only adds to that cushion.' : earliest === null ? "Working to 75 still isn't enough at this lifestyle. Try the others." : earliest < ra ? 'You could stop ' + (ra - earliest) + (ra - earliest === 1 ? ' year' : ' years') + ' earlier than planned.' : earliest === ra ? 'Right on your target. Nicely done.' : 'Work ' + (earliest - ra) + (earliest - ra === 1 ? ' more year' : ' more years') + ' and the sums work.' },
       { kicker: 'SPEND A LITTLE SMARTER', bg: '#CFE8FF',
         big: money(r.maxSp / 52) + ' a week',
         text: "That's " + r.tierName + ' living at ' + ra + (r.maxSp >= spend ? ', which is more than you asked for.' : ', a touch under your dream week.') }
