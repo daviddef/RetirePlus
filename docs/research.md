@@ -53,3 +53,13 @@ About $18.9b of super is lost or ATO-held across 7.3m accounts; about 4 million 
 - Loans are run month by month at a fixed rate; the balance at retirement comes off your savings.
 - Investment property: price growth, rent after costs, an interest-only loan at 6%, optional sale with 5% selling costs. No capital gains tax.
 - Aged care: care at home (scaled by pension level, assumed $25,000 a year of services) or a care-home stay (basic fee, means-tested fee, daily room payment). Not modelled: non-clinical care contribution, refundable deposits as cash flow, supported rooms for people with few assets.
+
+## What-if changes (how they work)
+
+Each what-if is the base plan plus a stack of switchable changes:
+
+- **Inheritance**: leave individual inheritances out, or move their timing earlier, expected or later.
+- **Cost change**: make a cost group (or one line) a percentage cheaper or dearer from a chosen year. Savings before retirement only help if "Save what is left over each year" is above 0%.
+- **Move or downsize**: in a chosen year, sell for a price less selling costs, buy for a price, and change running costs. The chosen loan is cleared from the sale; the balance still owing is worked out from its repayments (principal plus interest).
+
+Each card shows its own effect by recalculating with that change switched off. Not modelled: stamp duty on the purchase, capital gains tax, and the effect of sale proceeds on the Age Pension assets test.

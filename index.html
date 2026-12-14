@@ -60,19 +60,45 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <nav aria-label="Jump to a section" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">Jump to</span><sc-for list="{{navItems}}" as="n" hint-placeholder-count="6"><button onClick="{{n.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">{{n.label}}</button></sc-for></nav>
 
+<div aria-label="Your what-ifs at a glance" style="position:sticky;top:0;z-index:20;background:#FFF6E5;border:2px solid #1B2340;border-radius:16px;box-shadow:3px 3px 0 #1B2340;padding:8px 10px;display:flex;gap:8px;overflow-x:auto">
+<sc-for list="{{liveBar}}" as="b" hint-placeholder-count="3">
+<button aria-pressed="{{b.pressed}}" onClick="{{b.onClick}}" style="flex:1 0 190px;max-width:320px;text-align:left;min-height:56px;border:2px solid #1B2340;border-radius:12px;padding:6px 10px;background:{{b.bg}};color:#1B2340;display:flex;flex-direction:column;gap:1px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px;line-height:1.15">{{b.name}}</span><span style="font-weight:800;font-size:13px">{{b.line}}</span><span style="font-weight:800;font-size:12px;color:{{b.dc}}">{{b.delta}}</span></button>
+</sc-for>
+</div>
+
 <!-- WHAT-IFS -->
 <section style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:14px">
 <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Your what-ifs</h2><span style="font-size:15px;color:#3A4266;font-weight:600">Try different versions of your plan and compare. Settings tagged <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span> change per what-if. Everything else is shared.</span></div>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-<sc-for list="{{scenTabs}}" as="t" hint-placeholder-count="2">
-<button aria-pressed="{{t.pressed}}" onClick="{{t.onClick}}" style="min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:8px 18px;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{t.bg}}">{{t.name}}</button>
-</sc-for>
 <button onClick="{{addScenario}}" style="min-height:48px;border:2px dashed #1B2340;border-radius:14px;padding:8px 18px;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:#FFF6E5">+ New what-if (copy this one)</button>
 </div>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
 <label for="scname" style="font-weight:800;font-size:15px">Name this what-if</label>
 <input id="scname" type="text" maxlength="30" value="{{scName}}" onChange="{{renameScenario}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:6px 12px;font-family:'Nunito',sans-serif;font-size:16px;font-weight:700;color:#1B2340;flex:1 1 220px;max-width:340px">
 <sc-if value="{{canDelete}}" hint-placeholder-val="{{ true }}"><button onClick="{{deleteScenario}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">Delete this what-if</button></sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;border-top:2px dashed #C9C2AD;padding-top:12px">
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Changes in this what-if</h3><span style="font-size:14px;font-weight:600;color:#3A4266">Switch a change on or off and watch the bar at the top update.</span></div>
+<sc-if value="{{noMods}}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;font-weight:700;color:#3A4266">No changes yet. Add one to try "no inheritance", "cheaper school" or "downsize".</div></sc-if>
+<sc-for list="{{modCards}}" as="m" hint-placeholder-count="1">
+<div style="display:flex;flex-direction:column;gap:10px;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;background:{{m.bg}}">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<button aria-pressed="{{m.on}}" aria-label="{{m.swAria}}" onClick="{{m.onToggle}}" style="min-height:44px;min-width:72px;border:2px solid #1B2340;border-radius:999px;background:{{m.swBg}};font-weight:800;font-size:14px;color:#1B2340">{{m.swText}}</button>
+<span style="font-family:'Fredoka',sans-serif;font-size:19px;font-weight:600;flex:1 1 160px">{{m.title}}</span>
+<button aria-label="{{m.delAria}}" onClick="{{m.onDel}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:18px;color:#1B2340">×</button>
+</div>
+<div style="font-size:13px;font-weight:700;color:#3A4266;line-height:1.45">{{m.summary}}</div>
+<sc-if value="{{m.isInh}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{m.inhOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{m.timeOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div></div></sc-if>
+<sc-if value="{{m.isCost}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{m.catOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div><sc-if value="{{m.hasLines}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{m.lineOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div></sc-if><div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end"><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">% cheaper (minus for dearer)<input type="number" step="5" aria-label="% cheaper (minus for dearer)" value="{{m.pct}}" onChange="{{m.onPct}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;text-align:right"></label><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">From year<input type="number" step="1" aria-label="From year" value="{{m.from}}" onChange="{{m.onFrom}}" style="width:96px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;text-align:right"></label></div><sc-if value="{{m.showSaveHint}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;font-weight:700;color:#3A4266">Savings before you retire only count if you save what is left over each year. <button onClick="{{m.onSave}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:#FFC83D;font-weight:800;font-size:13px;color:#1B2340">Save half of what is left over</button></div></sc-if></div></sc-if>
+<sc-if value="{{m.isMove}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end"><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Year<input type="number" step="1" aria-label="Year" value="{{m.y}}" onChange="{{m.onY}}" style="width:96px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;text-align:right"></label><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Sell your home for $<input type="number" step="50000" aria-label="Sell your home for $" value="{{m.sale}}" onChange="{{m.onSale}}" style="width:130px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;text-align:right"></label><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Selling costs %<input type="number" step="0.5" aria-label="Selling costs %" value="{{m.sellPct}}" onChange="{{m.onSellPct}}" style="width:104px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;text-align:right"></label><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Buy for $<input type="number" step="50000" aria-label="Buy for $" value="{{m.buy}}" onChange="{{m.onBuy}}" style="width:130px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;text-align:right"></label><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px">Running costs $/month (minus = cheaper)<input type="number" step="50" aria-label="Running costs $/month (minus = cheaper)" value="{{m.delta}}" onChange="{{m.onDelta}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;text-align:right"></label></div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{m.debtOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340">{{o.label}}</button></sc-for></div></div></sc-if>
+<div style="background:#FFF1C9;border-radius:10px;padding:6px 10px;font-weight:800;font-size:14px;color:#1B2340">{{m.effect}}</div>
+</div>
+</sc-for>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<button onClick="{{addInh}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:12px;padding:6px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ Inheritance</button>
+<button onClick="{{addCost}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:12px;padding:6px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ Cost change</button>
+<button onClick="{{addMove}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:12px;padding:6px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ Move or downsize</button>
+</div>
 </div>
 </section>
 
@@ -782,8 +808,50 @@ class Component extends DCLogic {
     return YR0 + Math.max(1, Math.round(end - x.fromAge));
   }
 
+
+  // A what-if is the base plan plus a stack of switchable changes (inheritance on/off, cost changes, a move to a cheaper home)
+  withMods(sh, sc) {
+    const mods = (sc.mods || []).filter((m) => m && m.on !== false);
+    if (!mods.length) return sh;
+    const YR0 = new Date().getFullYear();
+    const retYear = YR0 + Math.max(sc.retire, sh.age) - sh.age;
+    let inh = (sh.inherit || []).slice(), costs = (sh.costs || []).slice();
+    const moves = [];
+    const scaleLine = (c, f, from) => {
+      const cc = Object.assign({}, c);
+      const steps = (c.steps || []).filter((s) => s && isFinite(s.y)).map((s) => ({ y: s.y, v: s.v }));
+      let vAt = c.now || 0; steps.slice().sort((p, q) => p.y - q.y).forEach((s) => { if (s.y <= from) vAt = s.v || 0; });
+      if (from <= YR0) cc.now = (c.now || 0) * f;
+      const ns = steps.map((s) => s.y >= from ? { y: s.y, v: (s.v || 0) * f } : s);
+      if (from > YR0 && !ns.some((s) => s.y === from)) ns.push({ y: from, v: vAt * f });
+      cc.steps = ns;
+      if (c.freq === 'once') { const dy = c.due ? Number(String(c.due).slice(0, 4)) : 0; if (dy >= from) cc.amt = (c.amt || 0) * f; }
+      if (from <= retYear) cc.ret = (c.ret || 0) * f;
+      return cc;
+    };
+    mods.forEach((m) => {
+      if (m.type === 'inh') {
+        inh = inh.filter((x) => !(m.off || {})[x.id]).map((x) => (m.timing && m.timing !== 'keep') ? Object.assign({}, x, { timing: m.timing }) : x);
+      } else if (m.type === 'cost') {
+        const f = 1 - (Number(m.pct) || 0) / 100, from = Number(m.from) || YR0;
+        costs = costs.map((c) => (c.cat === m.cat && (!m.line || m.line === c.id)) || m.cat === 'all' ? scaleLine(c, f, from) : c);
+      } else if (m.type === 'move') moves.push(m);
+    });
+    return Object.assign({}, sh, { inherit: inh, costs, __moves: moves });
+  }
+
+  // Cached calc: the same inputs give the same answer, so repeat renders are cheap
+  calcC(sh, sc, wt, light) {
+    const k = JSON.stringify([sh, sc, wt ? 1 : 0, light ? 1 : 0]);
+    const m = this._cc || (this._cc = new Map());
+    let v = m.get(k);
+    if (!v) { if (m.size > 160) m.clear(); v = this.calc(sh, sc, wt, light); m.set(k, v); }
+    return v;
+  }
+
   // The whole money model for one what-if
   calc(sh, sc, withTrace, light) {
+    sh = this.withMods(sh, sc);
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
     const real = (n) => (1 + n) / (1 + INF) - 1;
     const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
@@ -818,6 +886,14 @@ class Component extends DCLogic {
     };
     const inhMap = {};
     (sh.inherit || []).forEach((x) => { const v = (x.amount || 0) / Math.max(1, x.split || 1) * Math.min(100, Math.max(0, x.sure === undefined || x.sure === null || x.sure === '' ? 100 : x.sure)) / 100; if (v > 0) { const ag = sh.age + Math.max(0, this.inhYear(x) - YR0); inhMap[ag] = (inhMap[ag] || 0) + v; } });
+    // A move to a cheaper home: cash from the sale lands in your pot, running costs change from that year
+    const mvList = (sh.__moves || []).map((m) => { const yv = Math.round(Number(m.y) || YR0); const ag = sh.age + Math.max(0, yv - YR0); const net = (Number(m.sale) || 0) * (1 - (Number(m.sellPct) || 0) / 100) - (Number(m.buy) || 0); const pd = (sh.debts || []).find((d) => d.id === m.payoff); return { m, age: ag, year: yv, net, delta: Number(m.delta) || 0, payoff: pd ? pd.id : '', stopPay: pd ? pd.pay : 0 }; });
+    const mvAdj = (a) => mvList.reduce((t, q) => t + (a >= q.age ? q.delta * 12 : 0), 0);
+    mvList.forEach((q) => {
+      inhMap[q.age] = (inhMap[q.age] || 0) + q.net;
+      const stp = [{ y: q.year, v: q.delta - q.stopPay }];
+      costLines.push({ c: { id: 'mv' + q.m.id, cat: 'home', name: 'Housing change', now: 0, ret: 0, kind: 'must', freq: 'm', steps: stp }, st: stp, gr: 0 });
+    });
     let mineYr = 0; const tN = (sc.trimNice || 0) / 100, tM = (sc.trimMust || 0) / 100;
     (sh.costs || []).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     tiers.mine = Math.round(mineYr);
@@ -832,13 +908,15 @@ class Component extends DCLogic {
     const hp = sh.hasProp, pv0 = hp ? sh.pv : 0, loan0 = hp ? Math.min(sh.loan, sh.pv) : 0;
     const ra = Math.max(sc.retire, sh.age);
     const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
+    const svShare = Math.max(0, Math.min(100, Number(sc.saveLeft) || 0)) / 100;
     const at = (r, extra, ov0, rec) => {
       const ov = ov0 === undefined ? (sc.payExtra || 0) : ov0;
       let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
       // Loans month by month. Extra repayments go to the highest rate first; money freed when a loan clears rolls on.
-      const ds = (sh.debts || []).map((d) => ({ B: d.bal, rate: d.rate / 1200, pay: d.pay })).sort((p, q) => q.rate - p.rate);
-      const ovY = [];
+      const ds = (sh.debts || []).map((d) => ({ id: d.id, B: d.bal, rate: d.rate / 1200, pay: d.pay })).sort((p, q) => q.rate - p.rate);
+      const ovY = [], payoffAt = {};
       for (let m = 0, mo = Math.round((r - sh.age) * 12); m < mo; m++) {
+        mvList.forEach((q) => { if (q.payoff && m === Math.round((q.age - sh.age) * 12)) { const dd = ds.find((x) => x.id === q.payoff); if (dd && dd.B > 0) { payoffAt[q.age] = (payoffAt[q.age] || 0) + dd.B / Math.pow(1 + INF, m / 12); dd.B = 0; dd.pay = 0; } } });
         let freed = 0, used = 0;
         ds.forEach((d) => { if (d.B > 0) { d.B *= 1 + d.rate; const p = Math.min(d.pay, d.B); d.B -= p; freed += d.pay - p; } else freed += d.pay; });
         let pool = ov + freed;
@@ -849,9 +927,10 @@ class Component extends DCLogic {
         const rent = pv * y - LOANR * loan;
         cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp; pv *= 1 + g; loan /= 1 + INF;
         const net = takeYr - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0);
-        if (rec) rec.push({ age: a, pay: takeYr, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0), draw: Math.max(0, -net), left: Math.max(0, net), inh: inhMap[a] || 0 });
+        const svd = net > 0 ? net * svShare : 0; if (svd > 0) shares += svd;
+        if (rec) rec.push({ age: a, pay: takeYr, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0) + svd, draw: Math.max(0, -net), left: Math.max(0, net) - svd, inh: inhMap[a] || 0 });
         if (net < 0) { cash += net; if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
-        cash += inhMap[a] || 0;
+        { cash += (inhMap[a] || 0) - (payoffAt[a] || 0); if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
       }
       let add = 0;
       if (sc.sell && hp) { add = pv * 0.95 - loan; pv = 0; loan = 0; }
@@ -878,15 +957,16 @@ class Component extends DCLogic {
         if (two) {
           // Before 60 super is locked: spending has to come from money outside super
           if (crash && t === cy) { O -= O * st.wO * cp; S -= S * cp; }
-          if (rows) rows.push({ age: a, spend: sp + Math.max(0, -rent), pen: 0, rent: Math.max(0, rent), draw: Math.max(0, sp + Math.max(0, -rent) - Math.max(0, rent)), inh: inhMap[a] || 0 });
-          O = (O - (sp - rent)) * (1 + st.rO); S *= 1 + R;
+          const spA = Math.max(0, sp + mvAdj(a));
+          if (rows) rows.push({ age: a, spend: spA + Math.max(0, -rent), pen: 0, rent: Math.max(0, rent), draw: Math.max(0, spA + Math.max(0, -rent) - Math.max(0, rent)), inh: inhMap[a] || 0 });
+          O = (O - (spA - rent)) * (1 + st.rO); S *= 1 + R;
           if (crash && rec > 0 && t >= cy && t < cy + rec) { O += O * st.wO * bump; S += S * bump; }
           if (O < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
           continue;
         }
         const pn = pen(L + pvt - lt), pf = Math.min(1, pn / maxP);
         const p = penN(L + pvt - lt, elig(a));
-        let spt = sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1);
+        let spt = Math.max(0, sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1) + mvAdj(a));
         if (sh.care === 'home' && a >= sh.careAge) spt += 16250 - 13437 * pf;
         else if (sh.care === 'facility' && a >= sh.careAge && a < sh.careAge + sh.careYears) { const mt = Math.min(MTMAX * (1 - pf), mtLeft); mtLeft -= mt; spt = spt * living + BDF + mt + DAP; }
         if (rows) rows.push({ age: a, spend: spt + Math.max(0, -rent), pen: p, rent: Math.max(0, rent), draw: Math.max(0, spt + Math.max(0, -rent) - p - Math.max(0, rent)), inh: inhMap[a] || 0 });
@@ -1019,7 +1099,7 @@ class Component extends DCLogic {
 
     // what-if compare
     const compare = s.scenarios.map((sc) => {
-      const c = sc.id === act.id ? r : this.calc(sh, sc);
+      const c = sc.id === act.id ? r : this.calcC(sh, sc);
       const on = sc.id === act.id;
       return { name: sc.name, retire: c.ra, earliest: c.earliest === null ? 'not by 75' : 'age ' + c.earliest, pct: c.pct, gap: c.have >= c.needA ? 'On track' : c.needA >= 8.9e6 ? 'Super locked until 60' : short(c.needA - c.have) + ' short', weekly: money(c.spend / 52), pressed: on, bg: on ? '#FFE08A' : WHITE, onClick: () => this.set({ active: sc.id }) };
     });
@@ -1234,6 +1314,82 @@ class Component extends DCLogic {
     const noInh = inh.length ? this.calc(Object.assign({}, sh, { inherit: [] }), act, false, true) : r;
     const eaOf = (c) => c.earliest === null ? 'not by 75' : 'age ' + c.earliest;
 
+    // What-if changes: switchable cards, each with its own effect
+    const mods = act.mods || [];
+    const setMods = (fn) => this.updSc({ mods: fn(mods) });
+    const updMod = (id, patch) => setMods((l) => l.map((m) => m.id === id ? Object.assign({}, m, patch) : m));
+    const nS = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+    const MCATS = [['all', 'All costs'], ['home', 'Home'], ['loans', 'Loans'], ['kids', 'Kids'], ['cars', 'Cars'], ['ess', 'Everyday'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions']];
+    const retYr = YR0 + Math.max(act.retire, sh.age) - sh.age;
+    const chip = (label, on, fn) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#FFFFFF', onClick: fn });
+    const withMod = (id, on) => Object.assign({}, act, { mods: mods.map((m) => m.id === id ? Object.assign({}, m, { on }) : m) });
+    const yrsTxt = (d) => d + (d === 1 ? ' year ' : ' years ');
+    const effOf = (m) => {
+      const a = this.calcC(sh, withMod(m.id, true), false, true), b = this.calcC(sh, withMod(m.id, false), false, true);
+      const ea = a.earliest, eb = b.earliest; let t;
+      if (ea !== null && eb !== null && ea !== eb) t = 'retire ' + yrsTxt(Math.abs(eb - ea)) + (ea < eb ? 'sooner' : 'later');
+      else if (ea !== null && eb === null) t = 'makes retiring at ' + ea + ' possible';
+      else if (ea === null && eb !== null) t = 'puts every retirement age out of reach';
+      else t = 'no change to your earliest age';
+      if (a.needA < 8.9e6 && b.needA < 8.9e6) { const dc = (a.have - a.needA) - (b.have - b.needA); if (Math.abs(dc) >= 1000) t += ', ' + (dc >= 0 ? '+' : '−') + short(Math.abs(dc)) + ' ahead at ' + a.ra; }
+      return (m.on !== false ? 'This change alone: ' : 'If you switch it on: ') + t;
+    };
+    const homeDebt = (sh.debts || []).find((d) => /home|mortgage/i.test(d.name || '')) || (sh.debts || [])[0];
+    const balAfter = (d, months) => { let B = d.bal || 0; const i = (d.rate || 0) / 1200; for (let k = 0; k < months && B > 0; k++) B = Math.max(0, B * (1 + i) - (d.pay || 0)); return B; };
+    const modCards = mods.map((m) => {
+      const on = m.on !== false;
+      const o = { on, bg: on ? '#FFFFFF' : '#EFE9D8', swText: on ? 'ON' : 'OFF', swBg: on ? '#7ED9B5' : '#FFFFFF', swAria: (on ? 'Switch off this change' : 'Switch on this change'), delAria: 'Remove this change',
+        onToggle: () => updMod(m.id, { on: !on }), onDel: () => setMods((l) => l.filter((x) => x.id !== m.id)),
+        isInh: m.type === 'inh', isCost: m.type === 'cost', isMove: m.type === 'move', title: '', summary: '', inhOpts: [], timeOpts: [], catOpts: [], lineOpts: [], debtOpts: [], hasLines: false,
+        pct: '', from: '', y: '', sale: '', sellPct: '', buy: '', delta: '', showSaveHint: false, onSave: () => this.updSc({ saveLeft: 50 }), effect: effOf(m) };
+      if (m.type === 'inh') {
+        const items = sh.inherit || [], offm = m.off || {};
+        o.title = 'Inheritance';
+        o.inhOpts = items.map((x) => chip(x.name + (offm[x.id] ? ' · left out' : ' · counted'), !offm[x.id], () => updMod(m.id, { off: Object.assign({}, offm, { [x.id]: !offm[x.id] }) })));
+        o.timeOpts = [['keep', 'As planned'], ['early', 'Earlier'], ['exp', 'Expected'], ['late', 'Later']].map((t) => chip(t[1], (m.timing || 'keep') === t[0], () => updMod(m.id, { timing: t[0] })));
+        const left = items.filter((x) => offm[x.id]).length;
+        o.summary = items.length ? (items.length - left) + ' counted, ' + left + ' left out. Tap a name to leave it out of this what-if.' : 'You have no inheritances yet. Add them in the Expected inheritance section.';
+      } else if (m.type === 'cost') {
+        const cat = m.cat || 'all', lines = (sh.costs || []).filter((c) => c.cat === cat), p = Number(m.pct) || 0;
+        const cn = (MCATS.find((c) => c[0] === cat) || ['', 'Costs'])[1], ln = (lines.find((c) => c.id === m.line) || {}).name;
+        o.title = 'Cost change'; o.pct = m.pct; o.from = m.from; o.hasLines = cat !== 'all';
+        o.catOpts = MCATS.map((c) => chip(c[1], cat === c[0], () => updMod(m.id, { cat: c[0], line: '' })));
+        o.lineOpts = cat === 'all' ? [] : [chip('Whole group', !m.line, () => updMod(m.id, { line: '' }))].concat(lines.map((c) => chip(c.name, m.line === c.id, () => updMod(m.id, { line: c.id }))));
+        o.summary = (cat === 'all' ? 'All costs' : cn + (ln ? ' › ' + ln : '')) + (p >= 0 ? ' ' + p + '% cheaper' : ' ' + (-p) + '% dearer') + ' from ' + (Number(m.from) || YR0) + '.';
+        o.showSaveHint = on && (act.saveLeft || 0) === 0 && (Number(m.from) || YR0) < retYr;
+      } else if (m.type === 'move') {
+        const dbt = (sh.debts || []).find((d) => d.id === m.payoff), yv = Math.round(Number(m.y) || YR0), yrs = Math.max(0, yv - YR0);
+        const owing = dbt ? balAfter(dbt, yrs * 12) : 0, owingR = owing / Math.pow(1 + sh.inf / 100, yrs);
+        const net = (Number(m.sale) || 0) * (1 - (Number(m.sellPct) || 0) / 100) - (Number(m.buy) || 0) - owingR, dl = Number(m.delta) || 0;
+        o.title = 'Move or downsize'; o.y = m.y; o.sale = m.sale; o.sellPct = m.sellPct; o.buy = m.buy; o.delta = m.delta;
+        o.debtOpts = [chip('No loan to clear', !m.payoff, () => updMod(m.id, { payoff: '' }))].concat((sh.debts || []).map((d) => chip(d.name, m.payoff === d.id, () => updMod(m.id, { payoff: d.id }))));
+        o.summary = 'In ' + yv + ' (you would be ' + (sh.age + yrs) + '): sell for ' + money(m.sale || 0) + ' less ' + (m.sellPct || 0) + '% selling costs, buy for ' + money(m.buy || 0) + (dbt ? ', and clear the ' + dbt.name + ' (about ' + money(owing) + ' still owing then, worked out from your repayments of principal plus interest)' : '') + '. That frees about ' + money(net) + ' in today\'s dollars, and running costs ' + (dl < 0 ? money(-dl) + ' a month cheaper' : dl > 0 ? money(dl) + ' a month dearer' : 'stay the same') + '.';
+      }
+      o.onPct = (e) => updMod(m.id, { pct: nS(e) }); o.onFrom = (e) => updMod(m.id, { from: Math.round(nS(e)) });
+      o.onY = (e) => updMod(m.id, { y: Math.round(nS(e)) }); o.onSale = (e) => updMod(m.id, { sale: nS(e) }); o.onSellPct = (e) => updMod(m.id, { sellPct: nS(e) }); o.onBuy = (e) => updMod(m.id, { buy: nS(e) }); o.onDelta = (e) => updMod(m.id, { delta: nS(e) });
+      o.aria = o.title;
+      return o;
+    });
+    const newId = () => 'm' + Date.now() + Math.floor(Math.random() * 1000);
+    const addInh = () => { const off = {}; (sh.inherit || []).forEach((x) => { off[x.id] = true; }); setMods((l) => l.concat([{ id: newId(), type: 'inh', on: true, off, timing: 'keep' }])); };
+    const addCost = () => setMods((l) => l.concat([{ id: newId(), type: 'cost', on: true, cat: 'kids', line: '', pct: 20, from: YR0 + 1 }]));
+    const addMove = () => setMods((l) => l.concat([{ id: newId(), type: 'move', on: true, y: Math.max(YR0, retYr), sale: 1200000, sellPct: 3, buy: 800000, delta: -500, payoff: homeDebt ? homeDebt.id : '' }]));
+
+    // Live bar: every what-if at a glance, against the first one
+    const liveFull = (sc) => sc.id === act.id ? r : this.calcC(sh, sc);
+    const liveBase = liveFull(s.scenarios[0]);
+    const liveBar = s.scenarios.map((sc, i) => {
+      const c = liveFull(sc), ea = c.earliest, eb = liveBase.earliest, nm = (sc.mods || []).filter((m) => m.on !== false).length;
+      let delta = '', dc = '#3A4266';
+      if (i === 0) delta = 'Your starting point';
+      else if (ea !== null && eb !== null && ea !== eb) { delta = yrsTxt(Math.abs(eb - ea)) + (ea < eb ? 'sooner' : 'later') + ' than ' + s.scenarios[0].name; dc = ea < eb ? '#157A55' : '#B3261E'; }
+      else if (ea === null && eb !== null) { delta = 'out of reach'; dc = '#B3261E'; }
+      else if (ea !== null && eb === null) { delta = 'now reachable'; dc = '#157A55'; }
+      else delta = 'same date as ' + s.scenarios[0].name;
+      const on = sc.id === act.id;
+      return { name: sc.name + (nm ? ' · ' + nm + (nm === 1 ? ' change' : ' changes') : ''), line: 'Earliest ' + (ea === null ? 'not by 75' : ea) + ' · ' + money(c.spend / 52) + ' a week', delta, dc, pressed: on, bg: on ? '#FFE08A' : '#FFFFFF', onClick: () => this.set({ active: sc.id }) };
+    });
+
     // Bills by account, and what is coming up
     const fort = (n) => n * 12 / 26;
     const lineText = (c) => c.freq === 'once' ? money(c.amt || 0) + ' once' : money(amtOf(c)) + ' ' + fr(c)[1].toLowerCase();
@@ -1332,7 +1488,7 @@ class Component extends DCLogic {
       ],
       agedOpts: [optSh('care', 'none', 'No care budget', 'Stay healthy and at home'), optSh('care', 'home', 'Care at home', 'Help at home from your chosen age (Support at Home fees)'), optSh('care', 'facility', 'An aged care home', 'A stay in a home: daily fees plus your room')],
       sliders5: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might you need care?', 75, 92, 1, retAge, 'Most people who use residential care start in their 80s.', sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would you stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []),
-      sliders3: [].concat([mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
+      sliders3: [].concat([mkSl('saveLeft', 'saveLeft', 'Save what is left over each year', 0, 100, 5, (n) => n + '%', 'Money left after your costs in the working years. At 0% it is treated as spent. Raise it to see cheaper years (like lower school fees) turn into savings.', act), mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
       riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
       debtRows, addDebt, hasDebts: debts.length > 0,
@@ -1341,7 +1497,7 @@ class Component extends DCLogic {
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
-      inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
+      modCards, noMods: mods.length === 0, addInh, addCost, addMove, liveBar, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       ...(() => {
         const so = s.secOpen || {}, o = {};
