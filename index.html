@@ -1160,14 +1160,16 @@ class Component extends DCLogic {
       const cM = sh.crashOn ? cY : cN, byAge = {};
       (cM.preRows || []).forEach((q) => { byAge[q.age] = { age: q.age, pay: q.pay, rent: q.rent, pen: 0, draw: q.draw, cost: q.cost, save: q.save + q.rent, left: q.left, inh: q.inh }; });
       (cM.rows || []).forEach((q) => { byAge[q.age] = { age: q.age, pay: 0, rent: q.rent, pen: q.pen, draw: q.draw, cost: q.spend, save: 0, left: Math.max(0, q.pen + q.rent + q.draw - q.spend), inh: q.inh }; });
+      const lastR = (cM.rows || []).slice(-1)[0];
+      if (!cM.trace.ok && lastR) for (let a = lastR.age + 1; a <= 95; a++) byAge[a] = { age: a, pay: 0, rent: lastR.rent, pen: lastR.pen, draw: 0, cost: lastR.spend, save: 0, left: 0, gap: Math.max(0, lastR.spend - lastR.rent - lastR.pen), inh: 0 };
       const A0 = sh.age, A1 = 95, ages = []; for (let a = A0; a <= A1; a++) ages.push(a);
       const yrs = ages.map((a) => byAge[a] || null);
-      const totIn = (q) => q.pay + q.rent + q.pen + q.draw, totOut = (q) => q.cost + q.save + q.left;
+      const totIn = (q) => q.pay + q.rent + q.pen + q.draw + (q.gap || 0), totOut = (q) => q.cost + q.save + q.left;
       const maxIn = Math.max(1, ...yrs.map((q) => q ? totIn(q) : 0)), maxOut = Math.max(1, ...yrs.map((q) => q ? totOut(q) : 0));
       const YT = 16, YB = 196, ppd = (YB - YT) / (maxIn + maxOut), yZ = YT + maxIn * ppd;
       const XL = 14, XR = 346, bw = (XR - XL) / ages.length, f1 = (n) => n.toFixed(1);
-      const INC = [['pay', 'Pay (after tax)', '#2E9E78'], ['rent', 'Rent', '#4F8FE0'], ['pen', 'Age Pension', '#8E6BD8'], ['draw', 'From your savings and super', '#F2C14E']];
-      const OUT = [['cost', 'Living costs, loans and care', '#E0765A'], ['save', 'Saved or paid off loans', '#1B2340'], ['left', 'Spare cash', '#B8BFDD']];
+      const INC = [['pay', 'Pay (after tax)', '#2E9E78'], ['rent', 'Rent', '#4F8FE0'], ['pen', 'Age Pension', '#8E6BD8'], ['draw', 'From your savings and super', '#F2C14E'], ['gap', 'Not covered: the money has run out', '#E8A7B0']];
+      const OUT = [['cost', 'Living costs, loans and care', '#E0765A'], ['save', 'Saved or paid off loans', '#4A5BB0'], ['left', 'Spare cash', '#B8BFDD']];
       const bars = [], dots = [];
       yrs.forEach((q, i) => {
         if (!q) return; const x = XL + i * bw;
@@ -1183,18 +1185,18 @@ class Component extends DCLogic {
         const clash = used.some((u) => Math.abs(u - x) < 38); if (clash && !keep) return; if (!clash) used.push(x);
         marks.push({ x: f1(x), label: clash ? '' : label, anchor: x < 36 ? 'start' : x > 324 ? 'end' : 'middle', stroke, w, dash });
       };
-      addMark(A0, 'now ' + A0, 'none', '1', ''); addMark(cM.ra, 'retire ' + cM.ra, '#1B2340', '2', '', false); addMark(A1, String(A1), 'none', '1', '');
+      addMark(cM.ra, 'retire ' + cM.ra, '#1B2340', '2', '', true); addMark(A0, 'now ' + A0, 'none', '1', ''); addMark(A1, String(A1), 'none', '1', '');
       addMark(60, '60', '#9AA0BF', '1.5', '2 3', true); addMark(67, '67', '#9AA0BF', '1.5', '2 3', true);
       const wk = (n) => money(n / 52), yr = (n) => short(n);
       const mkRows = (defs, q) => q ? defs.map((k) => ({ label: k[1], fill: k[2], wk: wk(q[k[0]]), yr: yr(q[k[0]]), has: q[k[0]] > 0.5 })).filter((r) => r.has) : [];
       const inRows = mkRows(INC, sq), outRows = mkRows(OUT, sq);
       const tr = cM.trace, gone = !tr.ok && tr.dep !== null && selAge > tr.dep;
       const total = sq ? totIn(sq) : 0;
-      const head = gone ? 'The money has run out by ' + selAge + '.' : sq ? 'At ' + selAge + ' you spend about ' + wk(totOut(sq) - sq.left) + ' a week and bring in about ' + wk(sq.pay + sq.rent + sq.pen) + ' a week' + (sq.draw > 0.5 ? ', so ' + wk(sq.draw) + ' a week comes out of your savings and super.' : '.') : '';
+      const head = gone ? 'The money has run out by ' + selAge + '. About ' + wk(sq ? sq.gap || 0 : 0) + ' a week of costs would not be covered, before any Age Pension from 67.' : sq ? 'At ' + selAge + ' you spend about ' + wk(totOut(sq) - sq.left) + ' a week and bring in about ' + wk(sq.pay + sq.rent + sq.pen) + ' a week' + (sq.draw > 0.5 ? ', so ' + wk(sq.draw) + ' a week comes out of your savings and super.' : '.') : '';
       const inhNote = sq && sq.inh ? 'An inheritance of about ' + short(sq.inh) + ' arrives this year and goes into your pot.' : '';
       const peakIn = Math.max(...yrs.map((q) => q ? totIn(q) : 0));
       const caption = 'Each bar is one year. Above the line is money coming in, below is money going out. Before you retire it is your pay against your costs; after, it is your costs against the Age Pension, rent and your own savings.' + (tr.ok ? '' : ' Your money runs out at ' + tr.dep + '.');
-      return { bars, dots, marks, zeroY: f1(yZ), sel, selAge, selMin: A0, selMax: A1, onSel: (e) => this.setState({ cfAge: Number(e.target.value) }), inRows, outRows, head, inhNote, hasInh: !!inhNote, caption, hasInRows: inRows.length > 0, legendIn: INC.map((k) => ({ label: k[1], fill: k[2] })), legendOut: OUT.map((k) => ({ label: k[1], fill: k[2] })) };
+      return { bars, dots, marks, zeroY: f1(yZ), sel, selAge, selMin: A0, selMax: A1, onSel: (e) => this.setState({ cfAge: Number(e.target.value) }), inRows, outRows, head, inhNote, hasInh: !!inhNote, caption, hasInRows: inRows.length > 0, legendIn: INC.filter((k) => k[0] !== 'gap' || yrs.some((q) => q && q.gap > 0)).map((k) => ({ label: k[1], fill: k[2] })), legendOut: OUT.map((k) => ({ label: k[1], fill: k[2] })) };
     })();
     const crashCards = [
       { title: 'Normal markets', bg: '#C9F2E1', big: endTxt(cN), l2: 'Pot needed at ' + cN.ra + ': ' + short(cN.needA), l3: 'Earliest retirement: ' + eaTxt(cN) },
