@@ -884,6 +884,54 @@ class Component extends DCLogic {
     const updDebt = (id, patch) => setDebts((ds) => ds.map((d) => d.id === id ? Object.assign({}, d, patch) : d));
     const debtRows = debts.map((d) => ({ name: d.name, bal: d.bal, rate: d.rate, pay: d.pay, nameAria: 'Name of this loan', balAria: 'Amount still owing: ' + d.name, rateAria: 'Interest rate percent: ' + d.name, payAria: 'Repayment dollars a month: ' + d.name, delAria: 'Delete ' + d.name,
       onName: (e) => updDebt(d.id, { name: e.target.value.slice(0, 60) }), onBal: (e) => updDebt(d.id, { bal: num(e) }), onRate: (e) => updDebt(d.id, { rate: num(e) }), onPay: (e) => updDebt(d.id, { pay: num(e) }), onDelete: () => setDebts((ds) => ds.filter((x) => x.id !== d.id)) }));
+    const monthYear = (n) => { const d = new Date(); d.setMonth(d.getMonth() + n); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear(); };
+    const spanTxt = (n) => { const y = Math.floor(n / 12), m = n % 12; return (y ? y + (y === 1 ? ' year' : ' years') : '') + (y && m ? ' ' : '') + (m ? m + (m === 1 ? ' month' : ' months') : '') || '0 months'; };
+    const loanRun = (bal, rate, pay, mRet) => {
+      const i = rate / 1200; let b = bal, interest = 0, n = 0, balRet = bal > 0 ? null : 0;
+      if (mRet === 0 && balRet === null) balRet = bal;
+      for (; n < 1200 && b > 0.005; n++) {
+        const it = b * i; interest += it; b = b + it - Math.min(pay, b + it);
+        if (n + 1 === mRet) balRet = b;
+        if (pay <= it && n > 600) break;
+      }
+      const cleared = b <= 0.005;
+      return { n: cleared ? n : null, interest, balRet: balRet === null ? (cleared ? 0 : b) : balRet };
+    };
+    const calcFor = (d) => {
+      const lc = (s.lcalc || {})[d.id] || {};
+      const open = !!lc.open, lump = Math.max(0, Number(lc.lump) || 0), extra = Math.max(0, Number(lc.extra) || 0);
+      const setLc = (patch) => this.set({ lcalc: Object.assign({}, s.lcalc || {}, { [d.id]: Object.assign({}, lc, patch) }) });
+      const out = { calcOpen: open, calcBtn: open ? 'Hide loan calculator' : 'Loan calculator', onCalcToggle: () => setLc({ open: !open }), calcStats: [], calcRes: [], hasRes: false, lumpV: lump || '', extraV: extra || '', onLump: (e) => setLc({ lump: num(e) }), onExtra: (e) => setLc({ extra: num(e) }), lumpAria: 'One-off payment now: ' + d.name, extraAria: 'Extra each month: ' + d.name, chips: [], calcNote: '' };
+      if (!open) return out;
+      const mRet = Math.max(0, Math.round((act.retire - sh.age) * 12));
+      const cur = loanRun(d.bal, d.rate, d.pay, mRet);
+      const i = d.rate / 1200, need = mRet > 0 && d.bal > 0 ? (i > 0 ? d.bal * i / (1 - Math.pow(1 + i, -mRet)) : d.bal / mRet) : 0;
+      out.calcStats = [
+        { k: 'PAID OFF', v: d.bal <= 0 ? 'Nothing owing' : cur.n === null ? 'Not at this repayment' : spanTxt(cur.n) + ' (' + monthYear(cur.n) + ')' },
+        { k: 'INTEREST STILL TO PAY', v: cur.n === null ? (d.rate > 0 ? 'Keeps growing' : 'None, it is interest free') : money(cur.interest) },
+        { k: 'OWING AT AGE ' + act.retire, v: d.bal <= 0 || cur.balRet < 1 ? 'Cleared by then' : money(cur.balRet) },
+        { k: 'TO CLEAR IT BY THEN', v: d.bal <= 0 ? '' : mRet === 0 ? 'You are there' : money(need) + ' a month' }
+      ];
+      out.chips = [10000, 50000, 100000].filter((v) => v < d.bal).map((v) => ({ label: money(v), onClick: () => setLc({ lump: v }) })).concat(d.bal > 0 ? [{ label: 'Clear it: ' + money(d.bal), onClick: () => setLc({ lump: Math.round(d.bal) }) }] : []);
+      if (lump > 0 || extra > 0) {
+        const lumpU = Math.min(lump, d.bal), nb = Math.max(0, d.bal - lumpU), np = d.pay + extra;
+        const nw = loanRun(nb, d.rate, np, mRet);
+        const fromCash = Math.min(lumpU, sh.cash || 0), fromShares = Math.min(lumpU - fromCash, sh.shares || 0), uncovered = lumpU - fromCash - fromShares;
+        const shM = Object.assign({}, sh, { debts: debts.map((x) => x.id === d.id ? Object.assign({}, x, { bal: nb, pay: np }) : x), cash: (sh.cash || 0) - fromCash, shares: (sh.shares || 0) - fromShares });
+        const cc = uncovered > 0 ? null : this.calcC(shM, act);
+        const dn = cur.n !== null && nw.n !== null ? cur.n - nw.n : null;
+        out.hasRes = true;
+        out.calcRes = [
+          { k: 'NEW PAYOFF', v: nb <= 0 ? 'Cleared now' : nw.n === null ? 'Not at this repayment' : spanTxt(nw.n) + ' (' + monthYear(nw.n) + ')' },
+          { k: 'SOONER BY', v: dn === null ? (cur.n === null && nw.n !== null ? 'Now it clears' : '') : (nb <= 0 ? spanTxt(cur.n) : spanTxt(dn)) },
+          { k: 'INTEREST SAVED', v: cur.n === null ? (nw.n === null ? '' : 'It stops growing') : money(Math.max(0, cur.interest - (nw.n === null ? cur.interest : nw.interest))) },
+          { k: 'YOUR EARLIEST RETIREMENT', v: cc === null ? 'Not enough cash and shares' : cc.earliest === r.earliest ? (r.earliest === null ? 'Not by 75, same' : 'Age ' + r.earliest + ', same') : (cc.earliest === null ? 'Not by 75' : 'Age ' + cc.earliest) + (r.earliest === null ? '' : ' (was ' + r.earliest + ')') }
+        ];
+        out.calcNote = (lump > d.bal ? 'That is more than you owe on this loan, so only ' + money(d.bal) + ' is used. ' : '') + (uncovered > 0 ? 'The payment is more than your cash and shares together, so the effect on your retirement date is not worked out. ' : fromShares > 0 ? 'It uses all your savings in the bank, then ' + money(fromShares) + ' from shares. ' : lumpU > 0 ? 'It comes out of your savings in the bank. ' : '') + (uncovered > 0 ? '' : 'Taking money out of savings or shares also lowers what you have to retire on, and the earliest age above already counts that.');
+      }
+      return out;
+    };
+    debtRows.forEach((row, k) => Object.assign(row, calcFor(debts[k])));
     const addDebt = () => setDebts((ds) => ds.concat([{ id: 'n' + Date.now(), name: 'New loan', bal: 0, rate: 6, pay: 0 }]));
     const sliders2All = [
       mkSl('age', 'age', sh.who === 'couple' ? 'How old are you now? (the older of you)' : 'How old are you now?', 25, 66, 1, yrs, sh.who === 'couple' ? 'Your retire-at age below is yours. We assume you both stop work together.' : '', sh),

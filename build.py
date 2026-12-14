@@ -39,6 +39,14 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 .lc{{display:flex;flex-direction:column;gap:2px;min-width:0}}
 .lcap{{display:none;font-size:11px;font-weight:800}}
 @media (max-width:620px){{.lhead{{display:none}}.lrow{{grid-template-columns:1.5fr .8fr 1.1fr}}.lrow>.lname{{grid-column:1/3;grid-row:1}}.lrow>.ldel{{grid-column:3;grid-row:1;justify-self:end;width:44px}}.lcap{{display:block}}}}
+.lcalc{{padding:4px 0 10px}}
+.lcb{{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340}}
+.lpanel{{margin-top:8px;background:#F4F9F6;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}}
+.lgrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}}
+.lcell{{background:#fff;border:2px solid #1B2340;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:1px}}
+.lcell b{{font-family:'Fredoka',sans-serif;font-size:16px}}
+.lcell span{{font-size:11px;font-weight:800;letter-spacing:.4px;color:#3A4266}}
+.lchip{{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:#fff;font-weight:800;font-size:12px;color:#1B2340}}
 a{{color:#1B2340}}a:hover{{color:#B3361F}}
 button:focus-visible,input:focus-visible,textarea:focus-visible{{outline:3px solid #1B2340;outline-offset:2px}}
 </style>
