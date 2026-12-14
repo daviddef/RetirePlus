@@ -20,6 +20,19 @@ html = f'''<!doctype html>
 body{{margin:0;background:#FFF6E5}}
 button{{font-family:inherit;cursor:pointer}}
 input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
+.dvw{{position:relative;height:28px}}
+.dvw .tr{{position:absolute;left:0;right:0;top:10px;height:8px;border-radius:99px;background:#E4DDC8;z-index:0}}
+.dvw .db{{position:absolute;top:8px;height:12px;border-radius:99px;opacity:.9;z-index:1}}
+.dvw .bt{{position:absolute;top:2px;width:4px;height:24px;margin-left:-2px;border-radius:2px;background:#1B2340;z-index:1}}
+.dvw input[type=range]{{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;z-index:2}}
+.dvw input[type=range]::-webkit-slider-runnable-track{{background:transparent;height:28px;border:0}}
+.dvw input[type=range]::-moz-range-track{{background:transparent;height:28px;border:0}}
+.dvw input[type=range]::-webkit-slider-thumb{{-webkit-appearance:none;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #1B2340;margin-top:2px;box-shadow:0 1px 0 #1B2340}}
+.dvw input[type=range]::-moz-range-thumb{{box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #1B2340}}
+.dvn{{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;font-weight:700;color:#3A4266}}
+.dvn button{{min-height:32px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:#fff;font-weight:800;font-size:12px;color:#1B2340}}
+.scx{{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;border:0;background:transparent;padding:8px 12px;text-align:left;color:#1B2340;font-family:inherit;border-top:1px solid #E4DDC8}}
+.scx:hover{{background:#FFF1C9}}
 a{{color:#1B2340}}a:hover{{color:#B3361F}}
 button:focus-visible,input:focus-visible,textarea:focus-visible{{outline:3px solid #1B2340;outline-offset:2px}}
 </style>

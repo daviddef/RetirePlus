@@ -11,6 +11,19 @@
 body{margin:0;background:#FFF6E5}
 button{font-family:inherit;cursor:pointer}
 input[type=range]{accent-color:#1B2340;width:100%;height:28px;margin:0}
+.dvw{position:relative;height:28px}
+.dvw .tr{position:absolute;left:0;right:0;top:10px;height:8px;border-radius:99px;background:#E4DDC8;z-index:0}
+.dvw .db{position:absolute;top:8px;height:12px;border-radius:99px;opacity:.9;z-index:1}
+.dvw .bt{position:absolute;top:2px;width:4px;height:24px;margin-left:-2px;border-radius:2px;background:#1B2340;z-index:1}
+.dvw input[type=range]{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;z-index:2}
+.dvw input[type=range]::-webkit-slider-runnable-track{background:transparent;height:28px;border:0}
+.dvw input[type=range]::-moz-range-track{background:transparent;height:28px;border:0}
+.dvw input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #1B2340;margin-top:2px;box-shadow:0 1px 0 #1B2340}
+.dvw input[type=range]::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #1B2340}
+.dvn{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;font-weight:700;color:#3A4266}
+.dvn button{min-height:32px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:#fff;font-weight:800;font-size:12px;color:#1B2340}
+.scx{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;border:0;background:transparent;padding:8px 12px;text-align:left;color:#1B2340;font-family:inherit;border-top:1px solid #E4DDC8}
+.scx:hover{background:#FFF1C9}
 a{color:#1B2340}a:hover{color:#B3361F}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #1B2340;outline-offset:2px}
 </style>
@@ -60,11 +73,43 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <nav aria-label="Jump to a section" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">Jump to</span><sc-for list="{{navItems}}" as="n" hint-placeholder-count="6"><button onClick="{{n.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">{{n.label}}</button></sc-for></nav>
 
-<sc-if value="{{hasLiveBar}}" hint-placeholder-val="{{ true }}"><div aria-label="Your what-ifs at a glance" style="position:sticky;top:0;z-index:20;background:#FFF6E5;border:2px solid #1B2340;border-radius:999px;box-shadow:2px 2px 0 #1B2340;padding:5px 8px;display:flex;gap:6px;overflow-x:auto;align-items:center">
-<sc-for list="{{liveBar}}" as="b" hint-placeholder-count="3">
-<button aria-pressed="{{b.pressed}}" onClick="{{b.onClick}}" style="flex:0 0 auto;min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:{{b.bg}};color:#1B2340;display:flex;gap:8px;align-items:center;white-space:nowrap"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">{{b.name}}</span><span style="font-weight:800;font-size:12px;color:{{b.dc}}">{{b.short}}</span></button>
-</sc-for>
+<div aria-label="Scenario bar" style="position:sticky;top:0;z-index:30;background:#FFF6E5;border:2px solid #1B2340;border-radius:18px;box-shadow:3px 3px 0 #1B2340;padding:8px 10px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center">
+<span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">Scenario</span>
+<div style="position:relative;flex:1 1 240px;min-width:200px;max-width:380px">
+<input type="text" role="combobox" aria-expanded="{{scOpen}}" aria-label="Choose or create a scenario" placeholder="Search or create a scenario" value="{{scInputV}}" onChange="{{onScInput}}" onFocus="{{onScFocus}}" onClick="{{onScClick}}" onBlur="{{onScBlur}}" onKeyDown="{{onScKey}}" style="width:100%;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:4px 34px 4px 12px;font-family:'Fredoka',sans-serif;font-size:16px;font-weight:600;color:#1B2340;background:#fff">
+<span aria-hidden="true" style="position:absolute;right:12px;top:12px;font-size:14px;pointer-events:none">▾</span>
+<sc-if value="{{scOpen}}"><div role="listbox" style="position:absolute;left:0;right:0;top:50px;z-index:40;background:#fff;border:2px solid #1B2340;border-radius:14px;box-shadow:4px 4px 0 #1B2340;max-height:360px;overflow:auto">
+<div style="padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#3A4266">YOUR SCENARIOS</div>
+<sc-for list="{{scList}}" as="o" hint-placeholder-count="3"><button class="scx" role="option" aria-selected="{{o.on}}" onMouseDown="{{o.onPick}}" style="background:{{o.bg}}"><span style="width:12px;height:12px;border-radius:50%;background:{{o.col}};border:2px solid #1B2340;flex:0 0 auto"></span><span style="flex:1 1 auto;display:flex;flex-direction:column"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">{{o.name}}</span><span style="font-size:12px;font-weight:700;color:#3A4266">{{o.note}}</span></span><sc-if value="{{o.hasTag}}"><span style="font-size:10px;font-weight:800;letter-spacing:1px;background:#1B2340;color:#FFF6E5;border-radius:999px;padding:1px 8px">BASELINE</span></sc-if></button></sc-for>
+<sc-if value="{{hasIdeas}}"><div style="padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#3A4266;border-top:2px solid #E4DDC8">START FROM AN IDEA</div></sc-if>
+<sc-for list="{{scIdeas}}" as="o" hint-placeholder-count="2"><button class="scx" role="option" onMouseDown="{{o.onPick}}"><span style="flex:1 1 auto;font-weight:800;font-size:14px">+ {{o.label}}</span></button></sc-for>
+<sc-if value="{{scCanCreate}}"><button class="scx" role="option" onMouseDown="{{onCreate}}" style="background:#FFF1C9"><span style="flex:1 1 auto;font-weight:800;font-size:14px">{{scCreateLabel}}</span></button></sc-if>
+<sc-if value="{{scNothing}}"><div style="padding:12px;font-size:13px;font-weight:700;color:#3A4266">Nothing matches. Type a name to create a scenario.</div></sc-if>
 </div></sc-if>
+</div>
+<input type="text" maxlength="30" aria-label="Scenario name" value="{{scName}}" onChange="{{renameScenario}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:4px 10px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;color:#1B2340">
+<button onClick="{{onDup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Duplicate</button>
+<sc-if value="{{scIsCmp}}"><button onClick="{{onResetSc}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Clear all changes</button><button onClick="{{onDelSc}}" style="min-height:44px;border:2px solid #B3261E;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#B3261E">Delete</button></sc-if>
+<span style="flex:1 1 auto"></span>
+<button aria-expanded="{{hdrOpen}}" onClick="{{onHdrToggle}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">{{hdrToggleText}}</button>
+</div>
+<sc-if value="{{hdrOpen}}"><div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><sc-for list="{{hdrChips}}" as="c" hint-placeholder-count="3"><span style="display:flex;gap:6px;align-items:baseline;border:2px solid #1B2340;border-radius:12px;padding:2px 10px;background:#fff"><span style="font-size:11px;font-weight:800;letter-spacing:.5px;color:#3A4266">{{c.title}}</span><b style="font-family:'Fredoka',sans-serif;font-size:15px;color:{{c.color}}">{{c.big}}</b><span style="font-size:12px;font-weight:700;color:#3A4266">{{c.sub}}</span></span></sc-for>
+<span style="flex:1 1 auto"></span><sc-for list="{{labModeOpts}}" as="o" hint-placeholder-count="2"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:{{o.bg}};font-weight:800;font-size:12px;color:#1B2340">{{o.label}}</button></sc-for></div>
+<div style="position:relative">
+<svg viewBox="0 0 1000 120" preserveAspectRatio="none" role="img" aria-label="{{hdr.aria}}" style="display:block;width:100%;height:{{hdrH}}px;background:#fff;border:2px solid #1B2340;border-radius:12px">
+<sc-for list="{{hdr.area}}" as="a" hint-placeholder-count="0"><polygon points="{{a.pts}}" fill="{{a.fill}}" fill-opacity="0.25"/></sc-for>
+<sc-if value="{{hdr.showZero}}" hint-placeholder-val="{{ true }}"><line x1="0" y1="{{hdr.zeroY}}" x2="1000" y2="{{hdr.zeroY}}" stroke="#9AA0BF" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/></sc-if>
+<sc-for list="{{hdr.marks}}" as="m" hint-placeholder-count="2"><line x1="{{m.x1}}" y1="4" x2="{{m.x1}}" y2="116" stroke="{{m.color}}" stroke-width="1.5" stroke-dasharray="{{m.dash}}" vector-effect="non-scaling-stroke"/></sc-for>
+<sc-for list="{{hdr.lines}}" as="l" hint-placeholder-count="2"><polyline points="{{l.pts}}" fill="none" stroke="{{l.color}}" stroke-width="{{l.w}}" stroke-dasharray="{{l.dash}}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></sc-for>
+</svg>
+<span style="position:absolute;left:8px;top:4px;font-size:11px;font-weight:800;color:#3A4266">{{hdr.topLbl}}</span>
+</div>
+<div style="position:relative;height:16px;font-size:11px;font-weight:800;color:#1B2340"><sc-for list="{{hdr.ticks}}" as="k" hint-placeholder-count="4"><span style="{{k.style}}">{{k.label}}</span></sc-for></div>
+<sc-if value="{{hdrNoteOn}}"><div style="font-size:12px;font-weight:700;color:#3A4266;line-height:1.35">{{hdr.note}}</div></sc-if>
+</div></sc-if>
+</div>
 
 
 
@@ -107,7 +152,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{sliders1}}" as="sl" hint-placeholder-count="1">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}} <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px;vertical-align:middle">WHAT-IF</span></label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -120,8 +165,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{pairRows}}" as="pr" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:8px">
 <div style="font-weight:800;font-size:16px">{{pr.label}}</div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px">
-<div style="background:#EAF3FF;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800;font-size:14px">{{pairNameA}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#fff;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{pr.a.display}}</span></div><input type="range" aria-label="{{pr.ariaA}}" min="{{pr.a.min}}" max="{{pr.a.max}}" step="{{pr.a.step}}" value="{{pr.a.value}}" onChange="{{pr.a.onChange}}"></div>
-<div style="background:#FFEAF1;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800;font-size:14px">{{pairNameB}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#fff;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{pr.b.display}}</span></div><input type="range" aria-label="{{pr.ariaB}}" min="{{pr.b.min}}" max="{{pr.b.max}}" step="{{pr.b.step}}" value="{{pr.b.value}}" onChange="{{pr.b.onChange}}"></div>
+<div style="background:#EAF3FF;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800;font-size:14px">{{pairNameA}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#fff;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{pr.a.display}}</span></div><div class="dvw"><div class="tr"></div><sc-if value="{{pr.a.devOn}}"><div class="db" style="{{pr.a.devStyle}}"></div></sc-if><sc-if value="{{pr.a.dv}}"><div class="bt" style="{{pr.a.bStyle}}"></div></sc-if><input type="range" aria-label="{{pr.ariaA}}" min="{{pr.a.min}}" max="{{pr.a.max}}" step="{{pr.a.step}}" value="{{pr.a.value}}" onChange="{{pr.a.onChange}}"></div><sc-if value="{{pr.a.devOn}}"><div class="dvn"><span>Baseline: <b>{{pr.a.baseTxt}}</b></span><button onClick="{{pr.a.onReset}}">Back to baseline</button></div></sc-if></div>
+<div style="background:#FFEAF1;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800;font-size:14px">{{pairNameB}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#fff;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{pr.b.display}}</span></div><div class="dvw"><div class="tr"></div><sc-if value="{{pr.b.devOn}}"><div class="db" style="{{pr.b.devStyle}}"></div></sc-if><sc-if value="{{pr.b.dv}}"><div class="bt" style="{{pr.b.bStyle}}"></div></sc-if><input type="range" aria-label="{{pr.ariaB}}" min="{{pr.b.min}}" max="{{pr.b.max}}" step="{{pr.b.step}}" value="{{pr.b.value}}" onChange="{{pr.b.onChange}}"></div><sc-if value="{{pr.b.devOn}}"><div class="dvn"><span>Baseline: <b>{{pr.b.baseTxt}}</b></span><button onClick="{{pr.b.onReset}}">Back to baseline</button></div></sc-if></div>
 </div>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pr.hint}}</span>
 </div></sc-for>
@@ -129,7 +174,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{sliders2}}" as="sl" hint-placeholder-count="6">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#C9F2E1;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -176,7 +221,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{sliders3}}" as="sl" hint-placeholder-count="1">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#CFE8FF;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -200,7 +245,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{sliders4}}" as="sl" hint-placeholder-count="2">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -215,7 +260,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{sliders5}}" as="sl" hint-placeholder-count="0">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -312,7 +357,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{crashSliders}}" as="sl" hint-placeholder-count="3">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;background:#FFB3A8;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -362,7 +407,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{sliders6}}" as="sl" hint-placeholder-count="2">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -544,7 +589,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-if value="{{canDelete}}" hint-placeholder-val="{{ true }}"><button onClick="{{deleteScenario}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">Delete this what-if</button></sc-if>
 </div>
 <div style="display:flex;flex-direction:column;gap:12px;border-top:2px dashed #C9C2AD;padding-top:12px">
-<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">How it moves from your baseline</h3><span style="font-size:14px;font-weight:600;color:#3A4266">Drag a slider or switch a change below and watch the numbers and the chart.</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">How it moves from your baseline</h3><span style="font-size:14px;font-weight:600;color:#3A4266">Pick a scenario in the bar at the top, then drag any slider in sections 1 to 5: the baseline stays as a tick and the scenario moves away from it. Or switch a change below.</span></div>
 <sc-if value="{{labIsBase}}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;font-weight:700;color:#3A4266">You are looking at your baseline. Tap one of the scenarios above, or add one, to see how it moves away from this.</div></sc-if>
 <sc-if value="{{labNotBase}}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
 <sc-for list="{{labDelta}}" as="t" hint-placeholder-count="3"><div style="border:2px solid #1B2340;border-radius:14px;padding:10px 12px;background:#FFF6E5;display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#3A4266">{{t.title}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;line-height:1.1;color:#1B2340">{{t.big}}</span><span style="font-weight:800;font-size:13px;color:{{t.color}}">{{t.sub}}</span></div></sc-for>
@@ -554,7 +599,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-for list="{{labSliders}}" as="sl" hint-placeholder-count="3">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:14px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:12px;color:#3A4266;font-weight:600;line-height:1.35">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -907,7 +952,7 @@ class Component extends DCLogic {
 
   // The whole money model for one what-if
   calc(sh, sc, withTrace, light) {
-    sh = this.withMods(this.withProps(sh), sc);
+    sh = this.withMods(this.withProps(sc && sc.ov ? Object.assign({}, sh, sc.ov) : sh), sc);
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
     const real = (n) => (1 + n) / (1 + INF) - 1;
     const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
@@ -1115,7 +1160,31 @@ class Component extends DCLogic {
         text: "That's " + r.tierName + ' living at ' + ra + (r.maxSp >= spend ? ', which is more than you asked for.' : ', a touch under your dream week.') }
     ];
 
-    const mkSl = (field, key, label, min, max, step, fmt, hint, target) => ({ key, label, min, max, step, value: target[field], display: fmt(target[field]), hint: hint || '', onChange: (e) => (target === sh ? this.updSh({ [field]: Number(e.target.value) }) : this.updSc({ [field]: Number(e.target.value) })) });
+    const baseSc0 = s.scenarios[0], cmpOn = act.id !== baseSc0.id, ovAct = cmpOn ? (act.ov || {}) : {};
+    const OVK = ['salary', 'salary2', 'sup', 'supB', 'shares', 'cash', 'bank', 'inf', 'drift'];
+    const DEVCOL = '#FF8F70';
+    const setF = (patch) => {
+      if (!cmpOn) { this.updSh(patch); return; }
+      const o = Object.assign({}, act.ov || {}, patch);
+      Object.keys(patch).forEach((k) => { if (o[k] == null || o[k] === sh[k]) delete o[k]; });
+      this.updSc({ ov: o });
+    };
+    const noDev = { dv: false, devOn: false, devStyle: '', bStyle: '', baseTxt: '' };
+    const dev = (val, base, min, max, fmt) => {
+      if (!cmpOn) return noDev;
+      const span = Math.max(1e-9, max - min), cl = (x) => Math.max(0, Math.min(1, (x - min) / span));
+      const bp = cl(base), vp = cl(val), lo = Math.min(bp, vp), hi = Math.max(bp, vp), WD = '(100% - 24px)';
+      return { dv: true, devOn: Math.abs(val - base) > 1e-9, devStyle: 'left:calc(12px + ' + WD + ' * ' + lo + ');width:calc(' + WD + ' * ' + (hi - lo) + ');background:' + DEVCOL, bStyle: 'left:calc(12px + ' + WD + ' * ' + bp + ')', baseTxt: fmt(base) };
+    };
+    const mkSl = (field, key, label, min, max, step, fmt, hint, target) => {
+      const isSh = target === sh, ovK = isSh && OVK.indexOf(field) >= 0;
+      const base = isSh ? sh[field] : (baseSc0[field] != null ? baseSc0[field] : 0);
+      const val = ovK && field in ovAct ? ovAct[field] : target[field];
+      const d = (ovK || !isSh) ? dev(val, base, min, max, fmt) : noDev;
+      return Object.assign({ key, label, min, max, step, value: val, display: fmt(val), hint: hint || '',
+        onChange: (e) => { const v = Number(e.target.value); if (ovK) setF({ [field]: v }); else if (isSh) this.updSh({ [field]: v }); else this.updSc({ [field]: v }); } }, d,
+        { onReset: () => { if (ovK) setF({ [field]: base }); else this.updSc({ [field]: base }); } });
+    };
     const yrs = (n) => n + ' yrs old', retAge = (n) => 'Age ' + n, pc = (n) => n.toFixed(2).replace(/0$/, '') + '%';
     const optSh = (field, id, label, sub) => ({ label, sub: sub || '', pressed: sh[field] === id, bg: sh[field] === id ? YEL : WHITE, onClick: () => this.updSh({ [field]: id }) });
     const optSc = (field, id, label, sub, extra) => Object.assign({ label, sub: sub || '', pressed: act[field] === id, bg: act[field] === id ? YEL : WHITE, onClick: () => this.updSc({ [field]: id }) }, extra || {});
@@ -1511,9 +1580,7 @@ class Component extends DCLogic {
       ];
     })();
     const labHint = !baseIsAct && (sh.saveLeft || 0) === 0 && (labAct.sc.mods || []).some((m) => m.on !== false && (m.type === 'cost' || m.type === 'spend'));
-    const labSliders = [mkSl('retire', 'labretire', 'Retire at', 50, 72, 1, retAge, '', act), mkSl('extra', 'labextra', 'Extra you put away each week', 0, 1000, 10, money, '', act)]
-      .concat((sh.debts || []).length ? [mkSl('payExtra', 'labpay', 'Extra on your loans each month', 0, 15000, 250, money, '', act)] : [])
-      .concat([Object.assign(mkSl('saveLeft', 'labsave', 'Save what is left over each year (applies to every scenario)', 0, 100, 5, (n) => n + '%', 'Money left after your costs in the working years. At 0% it is treated as spent, so cheaper years only help if you raise this.', sh), { value: sh.saveLeft || 0, display: (sh.saveLeft || 0) + '%' })]);
+    const labSliders = [].concat([Object.assign(mkSl('saveLeft', 'labsave', 'Save what is left over each year (applies to every scenario)', 0, 100, 5, (n) => n + '%', 'Money left after your costs in the working years. At 0% it is treated as spent, so cheaper years only help if you raise this.', sh), { value: sh.saveLeft || 0, display: (sh.saveLeft || 0) + '%' })]);
     const mode = s.ovMode === 'diff' ? 'diff' : 'pot';
     const labModeOpts = [['pot', 'Your pot'], ['diff', 'Difference from baseline']].map((t) => chip(t[1], mode === t[0], () => this.set({ ovMode: t[0] })));
     const shown = labs.filter((l) => l.i === 0 || l.sc.id === act.id || !hid[l.sc.id]);
@@ -1534,6 +1601,52 @@ class Component extends DCLogic {
       return { lines, areas, dots, ticks, zeroY: f1(Y(0)), showZero: vmin < 0 || mode === 'diff', topLbl: mode === 'diff' ? sgn(vmax / 1.06, short) : short(vmax / 1.06), aria: 'Chart of your pot from today to 95 for the baseline and ' + (shown.length - 1) + ' scenario' + (shown.length === 2 ? '' : 's') + (mode === 'diff' ? ', as a difference from the baseline' : '') };
     })();
     const labLegend = shown.map((l) => ({ name: (l.i === 0 ? 'Baseline: ' : '') + l.sc.name, color: l.col, dash: l.i === 0, end: mode === 'diff' ? (l.i === 0 ? 'zero line' : sgn(endOf(l) - endOf(labBase), short) + ' at 95') : endTxt2(l) }));
+
+    // Scenario bar: pick or create a scenario, with a full-width chart against the baseline
+    const scQraw = s.scQ == null ? null : String(s.scQ);
+    const scq = (scQraw || '').trim().toLowerCase();
+    const scNew = (scQraw || '').trim().slice(0, 30);
+    const pickSc = (id) => this.set({ active: id, scQ: null, scOpen: false });
+    const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const scList = s.scenarios.map((sc, i) => ({ id: sc.id, name: sc.name, hasTag: i === 0, note: i === 0 ? 'Your starting point' : dTxt(labs[i]), col: labs[i].col, on: sc.id === act.id, bg: sc.id === act.id ? '#FFE08A' : '#FFFFFF', onPick: (e) => { stop(e); pickSc(sc.id); } })).filter((o) => !scq || o.name.toLowerCase().indexOf(scq) >= 0);
+    const scIdeas = quickAdd.filter((it) => !scq || it.label.toLowerCase().indexOf(scq) >= 0).map((it) => ({ label: it.label, onPick: (e) => { stop(e); it.onClick(); this.set({ scQ: null, scOpen: false }); } }));
+    const scCanCreate = !!scNew && !s.scenarios.some((x) => x.name.toLowerCase() === scNew.toLowerCase());
+    const createSc = (e) => { stop(e); addScen(scNew, [], { ov: {} }); this.set({ scQ: null, scOpen: false }); };
+    const onScKey = (e) => {
+      if (e.key === 'Escape') { this.set({ scOpen: false, scQ: null }); if (e.target && e.target.blur) e.target.blur(); return; }
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const exact = s.scenarios.find((x) => x.name.toLowerCase() === scNew.toLowerCase());
+      if (exact) pickSc(exact.id); else if (scq && scList.length) scList[0].onPick(); else if (scq && scIdeas.length && !scCanCreate) scIdeas[0].onPick(); else if (scCanCreate) createSc(); else this.set({ scOpen: false, scQ: null });
+    };
+    const dupSc = () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: (act.name + ' copy').slice(0, 30), ov: Object.assign({}, act.ov || {}), mods: (act.mods || []).map((m, k) => Object.assign({}, m, { id: qid('x' + k) })) })]), active: id, nextId: id + 1 }); };
+    const resetSc = () => this.updSc(Object.assign({}, baseSc, { id: act.id, name: act.name, mods: [], ov: {} }));
+    const delSc = () => { if (baseIsAct) return; if (typeof window !== 'undefined' && window.confirm && !window.confirm('Delete the scenario "' + act.name + '"? Your baseline is not touched.')) return; this.set({ scenarios: s.scenarios.filter((x) => x.id !== act.id), active: baseSc.id, scQ: null, scOpen: false }); };
+    const hdrOpen = s.hdrOpen == null ? (typeof window === 'undefined' || window.innerWidth >= 700) : s.hdrOpen;
+    const hdr = (() => {
+      const cmp = !baseIsAct, diffM = cmp && mode === 'diff';
+      const sB = labBase.ser, sA = labAct.ser, n = sB.length;
+      const pB = diffM ? sB.map(() => 0) : sB, pA = cmp ? (diffM ? sA.map((v, k) => v - sB[k]) : sA) : null;
+      const all = [0].concat(pB, pA || []);
+      let vmax = Math.max.apply(null, all), vmin = Math.min.apply(null, all); if (vmax - vmin < 1) vmax = vmin + 1;
+      const pad = (vmax - vmin) * 0.07; vmax += pad; if (vmin < 0) vmin -= pad;
+      const W = 1000, T = 10, B = 112, f1 = (x) => x.toFixed(1);
+      const X = (k) => k / Math.max(1, n - 1) * W, Y = (v) => B - (v - vmin) / (vmax - vmin) * (B - T);
+      const pts = (arr) => arr.map((v, k) => f1(X(k)) + ',' + f1(Y(v))).join(' ');
+      const xa = (a) => (a - A0l) / Math.max(1, A1l - A0l);
+      const lines = [{ pts: pts(pB), color: '#1B2340', w: '2.5', dash: '7 5' }].concat(pA ? [{ pts: pts(pA), color: labAct.col, w: '3.5', dash: '' }] : []);
+      const area = pA ? [{ pts: pA.map((v, k) => f1(X(k)) + ',' + f1(Y(v))).concat(pB.map((v, k) => f1(X(k)) + ',' + f1(Y(v))).reverse()).join(' '), fill: labAct.col }] : [];
+      const marks = [{ x: xa(labBase.tr.ra), color: '#1B2340', dash: '4 4' }].concat(pA ? [{ x: xa(labAct.tr.ra), color: labAct.col, dash: '' }] : []).filter((m) => m.x >= 0 && m.x <= 1).map((m) => ({ x1: f1(m.x * W), color: m.color, dash: m.dash }));
+      const tk = [[A0l, 'now ' + A0l], [60, 'super opens 60'], [67, 'pension 67'], [A1l, String(A1l)]].filter((t, k, arr) => t[0] >= A0l && t[0] <= A1l && arr.findIndex((u) => u[0] === t[0]) === k);
+      const ticks = tk.map((t, k) => { const p = xa(t[0]) * 100; const tf = k === 0 ? '0' : (k === tk.length - 1 ? '-100%' : '-50%'); return { label: t[1], style: 'position:absolute;top:0;left:' + p.toFixed(1) + '%;transform:translateX(' + tf + ');white-space:nowrap' }; });
+      return { lines, area, marks, ticks, showZero: vmin < 0 || diffM, zeroY: f1(Y(0)), topLbl: diffM ? sgn(vmax - pad, short) : short(vmax - pad),
+        aria: cmp ? 'Chart of your pot from today to 95: ' + labAct.sc.name + ' against the baseline' : 'Chart of your baseline pot from today to 95',
+        note: cmp ? 'Dashed dark line is ' + baseSc.name + ' (the baseline). The solid line is ' + labAct.sc.name + '. The shaded gap is how far it has moved. Vertical lines mark retirement. Today\'s dollars.' : 'This is your baseline. Choose or create a scenario above, then drag any slider: the baseline tick stays put and the scenario moves away from it.' };
+    })();
+    const hdrChips = baseIsAct ? [
+      { title: 'EARLIEST RETIREMENT', big: labBase.full.earliest === null ? 'Not by 75' : 'Age ' + labBase.full.earliest, sub: '', color: '#1B2340' },
+      { title: 'POT AT 95', big: labBase.tr.trace.ok ? short(endOf(labBase)) : 'Runs out at ' + labBase.tr.trace.dep, sub: '', color: '#1B2340' }
+    ] : labDelta.map((t) => ({ title: t.title.toUpperCase(), big: t.big, sub: String(t.sub).replace(/ than baseline.*$/, '').replace(/ vs baseline$/, '').replace(/^money now lasts to 95$/, 'now lasts to 95'), color: t.color }));
 
     // Bills by account, and what is coming up
     const fort = (n) => n * 12 / 26;
@@ -1583,13 +1696,15 @@ class Component extends DCLogic {
     ];
     const coupleP = sh.who === 'couple';
     const sliders2 = coupleP ? sliders2All.filter((x) => !['age', 'salary', 'age2', 'salary2', 'sup'].includes(x.key)) : sliders2All;
-    const supB = Math.min(sh.sup, Math.max(0, sh.supB || 0)), supA = sh.sup - supB;
-    const supSl = (id, val, fn) => ({ key: id, label: '', min: 0, max: 1500000, step: 5000, value: val, display: money(val), hint: '', onChange: (e) => fn(Number(e.target.value)) });
+    const shE = Object.assign({}, sh, ovAct);
+    const supB = Math.min(shE.sup, Math.max(0, shE.supB || 0)), supA = shE.sup - supB;
+    const bsupB = Math.min(sh.sup, Math.max(0, sh.supB || 0)), bsupA = sh.sup - bsupB;
+    const supSl = (id, val, bval, fn) => Object.assign({ key: id, label: '', min: 0, max: 1500000, step: 5000, value: val, display: money(val), hint: '', onChange: (e) => fn(Number(e.target.value)) }, dev(val, bval, 0, 1500000, money), { onReset: () => fn(bval) });
     const byKey = {}; sliders2All.forEach((x) => { byKey[x.key] = x; });
     const pairRows = coupleP ? [
       { label: 'How old?', hint: 'Your retire-at age is shared: we assume you both stop work together. Super opens at 60 (we use the older of you).', a: byKey.age, b: byKey.age2 },
       { label: 'Pay a year (before tax, with bonus)', hint: 'Employers pay 12% of this into super (on up to $270,830 each).', a: byKey.salary, b: byKey.salary2 },
-      { label: 'Super balance', hint: 'Put in each person\'s own super. The plan adds the two together, which is now ' + money(sh.sup) + '.', a: supSl('supA', supA, (v) => this.updSh({ sup: v + supB })), b: supSl('supB', supB, (v) => this.updSh({ supB: v, sup: supA + v })) }
+      { label: 'Super balance', hint: 'Put in each person\'s own super. The plan adds the two together, which is now ' + money(shE.sup) + '.', a: supSl('supA', supA, bsupA, (v) => setF({ sup: v + supB })), b: supSl('supB', supB, bsupB, (v) => setF({ supB: v, sup: supA + v })) }
     ].map((r) => Object.assign(r, { ariaA: nameA + ': ' + r.label, ariaB: nameB + ': ' + r.label })) : [];
     const rawSh = s.state ? s.state.sh : this.state.sh;
     const props = Array.isArray(rawSh.props) ? rawSh.props : (rawSh.hasProp ? [{ id: 'p1', name: 'Investment property', pv: rawSh.pv, loan: rawSh.loan, propY: rawSh.propY, propG: rawSh.propG }] : []);
@@ -1623,6 +1738,9 @@ class Component extends DCLogic {
       startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
       scenTabs: s.scenarios.map((sc) => ({ name: sc.name, pressed: sc.id === act.id, bg: sc.id === act.id ? YEL : WHITE, onClick: () => this.set({ active: sc.id }) })),
       addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [] })]), active: id, nextId: id + 1 }); },
+      scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? act.name : scQraw,
+      onScInput: (e) => this.set({ scQ: e.target.value, scOpen: true }), onScFocus: (e) => { this.set({ scOpen: true, scQ: null }); try { e.target.select(); } catch (x) { /* ignore */ } }, onScClick: () => { if (!s.scOpen) this.set({ scOpen: true }); }, onScBlur: () => { setTimeout(() => this.set({ scOpen: false, scQ: null }), 180); }, onScKey,
+      scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 78, hdrNoteOn: baseIsAct, hdr, hdrChips,
       scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
       canDelete: s.scenarios.length > 1,
       deleteScenario: () => { const rest = s.scenarios.filter((x) => x.id !== act.id); this.set({ scenarios: rest, active: rest[0].id }); },
@@ -1635,7 +1753,7 @@ class Component extends DCLogic {
         optSc('tier', 'comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car', { price: money(tiers.comfy / 52) + ' a week' }),
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
       ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
-      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up. Same dial as in the Scenario lab.', act)],
+      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
       propListOn: !!rawSh.hasProp, propRows, addPropRow, propSummary,
       sliders2, sliders2b, pairRows, hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
       sliders4: [
@@ -1644,7 +1762,7 @@ class Component extends DCLogic {
       ],
       agedOpts: [optSh('care', 'none', 'No care budget', 'Stay healthy and at home'), optSh('care', 'home', 'Care at home', 'Help at home from your chosen age (Support at Home fees)'), optSh('care', 'facility', 'An aged care home', 'A stay in a home: daily fees plus your room')],
       sliders5: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might you need care?', 75, 92, 1, retAge, 'Most people who use residential care start in their 80s.', sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would you stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []),
-      sliders3: [].concat([mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar. Same dial as in the Scenario lab.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
+      sliders3: [].concat([mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
       riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
       debtRows, addDebt, hasDebts: debts.length > 0,

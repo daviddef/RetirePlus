@@ -81,3 +81,10 @@ The first what-if is the **baseline**. Every other what-if starts as a copy of i
 - Loans are interest-only at 6%, as for a single property.
 - The scenario "One more investment property" adds one on top of what you already own. "No investment property" removes them all.
 - Not modelled: per-property selling dates, capital gains tax, stamp duty.
+
+## Scenario bar and dual-track sliders
+
+- A sticky bar at the top picks a scenario from a searchable list, or creates one by typing a name.
+- With a scenario selected, every slider keeps a tick at the baseline value and draws a coloured bar out to the scenario value. Changes go to the scenario only; "Back to baseline" resets one slider, "Clear all changes" resets the scenario.
+- Scenario overrides cover pay, super, shares, savings, savings interest, inflation, later-life spending, retire age, weekly top-up and loan paydown. Ages, names and costs stay shared.
+- The strip chart compares the scenario pot with the baseline, or shows the difference.

@@ -39,11 +39,43 @@
 
 <nav aria-label="Jump to a section" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">Jump to</span><sc-for list="{{navItems}}" as="n" hint-placeholder-count="6"><button onClick="{{n.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">{{n.label}}</button></sc-for></nav>
 
-<sc-if value="{{hasLiveBar}}" hint-placeholder-val="{{ true }}"><div aria-label="Your what-ifs at a glance" style="position:sticky;top:0;z-index:20;background:#FFF6E5;border:2px solid #1B2340;border-radius:999px;box-shadow:2px 2px 0 #1B2340;padding:5px 8px;display:flex;gap:6px;overflow-x:auto;align-items:center">
-<sc-for list="{{liveBar}}" as="b" hint-placeholder-count="3">
-<button aria-pressed="{{b.pressed}}" onClick="{{b.onClick}}" style="flex:0 0 auto;min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:{{b.bg}};color:#1B2340;display:flex;gap:8px;align-items:center;white-space:nowrap"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">{{b.name}}</span><span style="font-weight:800;font-size:12px;color:{{b.dc}}">{{b.short}}</span></button>
-</sc-for>
+<div aria-label="Scenario bar" style="position:sticky;top:0;z-index:30;background:#FFF6E5;border:2px solid #1B2340;border-radius:18px;box-shadow:3px 3px 0 #1B2340;padding:8px 10px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center">
+<span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">Scenario</span>
+<div style="position:relative;flex:1 1 240px;min-width:200px;max-width:380px">
+<input type="text" role="combobox" aria-expanded="{{scOpen}}" aria-label="Choose or create a scenario" placeholder="Search or create a scenario" value="{{scInputV}}" onChange="{{onScInput}}" onFocus="{{onScFocus}}" onClick="{{onScClick}}" onBlur="{{onScBlur}}" onKeyDown="{{onScKey}}" style="width:100%;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:4px 34px 4px 12px;font-family:'Fredoka',sans-serif;font-size:16px;font-weight:600;color:#1B2340;background:#fff">
+<span aria-hidden="true" style="position:absolute;right:12px;top:12px;font-size:14px;pointer-events:none">▾</span>
+<sc-if value="{{scOpen}}"><div role="listbox" style="position:absolute;left:0;right:0;top:50px;z-index:40;background:#fff;border:2px solid #1B2340;border-radius:14px;box-shadow:4px 4px 0 #1B2340;max-height:360px;overflow:auto">
+<div style="padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#3A4266">YOUR SCENARIOS</div>
+<sc-for list="{{scList}}" as="o" hint-placeholder-count="3"><button class="scx" role="option" aria-selected="{{o.on}}" onMouseDown="{{o.onPick}}" style="background:{{o.bg}}"><span style="width:12px;height:12px;border-radius:50%;background:{{o.col}};border:2px solid #1B2340;flex:0 0 auto"></span><span style="flex:1 1 auto;display:flex;flex-direction:column"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px">{{o.name}}</span><span style="font-size:12px;font-weight:700;color:#3A4266">{{o.note}}</span></span><sc-if value="{{o.hasTag}}"><span style="font-size:10px;font-weight:800;letter-spacing:1px;background:#1B2340;color:#FFF6E5;border-radius:999px;padding:1px 8px">BASELINE</span></sc-if></button></sc-for>
+<sc-if value="{{hasIdeas}}"><div style="padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:#3A4266;border-top:2px solid #E4DDC8">START FROM AN IDEA</div></sc-if>
+<sc-for list="{{scIdeas}}" as="o" hint-placeholder-count="2"><button class="scx" role="option" onMouseDown="{{o.onPick}}"><span style="flex:1 1 auto;font-weight:800;font-size:14px">+ {{o.label}}</span></button></sc-for>
+<sc-if value="{{scCanCreate}}"><button class="scx" role="option" onMouseDown="{{onCreate}}" style="background:#FFF1C9"><span style="flex:1 1 auto;font-weight:800;font-size:14px">{{scCreateLabel}}</span></button></sc-if>
+<sc-if value="{{scNothing}}"><div style="padding:12px;font-size:13px;font-weight:700;color:#3A4266">Nothing matches. Type a name to create a scenario.</div></sc-if>
 </div></sc-if>
+</div>
+<input type="text" maxlength="30" aria-label="Scenario name" value="{{scName}}" onChange="{{renameScenario}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:4px 10px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;color:#1B2340">
+<button onClick="{{onDup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Duplicate</button>
+<sc-if value="{{scIsCmp}}"><button onClick="{{onResetSc}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Clear all changes</button><button onClick="{{onDelSc}}" style="min-height:44px;border:2px solid #B3261E;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#B3261E">Delete</button></sc-if>
+<span style="flex:1 1 auto"></span>
+<button aria-expanded="{{hdrOpen}}" onClick="{{onHdrToggle}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">{{hdrToggleText}}</button>
+</div>
+<sc-if value="{{hdrOpen}}"><div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><sc-for list="{{hdrChips}}" as="c" hint-placeholder-count="3"><span style="display:flex;gap:6px;align-items:baseline;border:2px solid #1B2340;border-radius:12px;padding:2px 10px;background:#fff"><span style="font-size:11px;font-weight:800;letter-spacing:.5px;color:#3A4266">{{c.title}}</span><b style="font-family:'Fredoka',sans-serif;font-size:15px;color:{{c.color}}">{{c.big}}</b><span style="font-size:12px;font-weight:700;color:#3A4266">{{c.sub}}</span></span></sc-for>
+<span style="flex:1 1 auto"></span><sc-for list="{{labModeOpts}}" as="o" hint-placeholder-count="2"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:{{o.bg}};font-weight:800;font-size:12px;color:#1B2340">{{o.label}}</button></sc-for></div>
+<div style="position:relative">
+<svg viewBox="0 0 1000 120" preserveAspectRatio="none" role="img" aria-label="{{hdr.aria}}" style="display:block;width:100%;height:{{hdrH}}px;background:#fff;border:2px solid #1B2340;border-radius:12px">
+<sc-for list="{{hdr.area}}" as="a" hint-placeholder-count="0"><polygon points="{{a.pts}}" fill="{{a.fill}}" fill-opacity="0.25"/></sc-for>
+<sc-if value="{{hdr.showZero}}" hint-placeholder-val="{{ true }}"><line x1="0" y1="{{hdr.zeroY}}" x2="1000" y2="{{hdr.zeroY}}" stroke="#9AA0BF" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/></sc-if>
+<sc-for list="{{hdr.marks}}" as="m" hint-placeholder-count="2"><line x1="{{m.x1}}" y1="4" x2="{{m.x1}}" y2="116" stroke="{{m.color}}" stroke-width="1.5" stroke-dasharray="{{m.dash}}" vector-effect="non-scaling-stroke"/></sc-for>
+<sc-for list="{{hdr.lines}}" as="l" hint-placeholder-count="2"><polyline points="{{l.pts}}" fill="none" stroke="{{l.color}}" stroke-width="{{l.w}}" stroke-dasharray="{{l.dash}}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></sc-for>
+</svg>
+<span style="position:absolute;left:8px;top:4px;font-size:11px;font-weight:800;color:#3A4266">{{hdr.topLbl}}</span>
+</div>
+<div style="position:relative;height:16px;font-size:11px;font-weight:800;color:#1B2340"><sc-for list="{{hdr.ticks}}" as="k" hint-placeholder-count="4"><span style="{{k.style}}">{{k.label}}</span></sc-for></div>
+<sc-if value="{{hdrNoteOn}}"><div style="font-size:12px;font-weight:700;color:#3A4266;line-height:1.35">{{hdr.note}}</div></sc-if>
+</div></sc-if>
+</div>
 
 
 
@@ -86,7 +118,7 @@
 <sc-for list="{{sliders1}}" as="sl" hint-placeholder-count="1">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}} <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px;vertical-align:middle">WHAT-IF</span></label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -99,8 +131,8 @@
 <sc-for list="{{pairRows}}" as="pr" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:8px">
 <div style="font-weight:800;font-size:16px">{{pr.label}}</div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px">
-<div style="background:#EAF3FF;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800;font-size:14px">{{pairNameA}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#fff;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{pr.a.display}}</span></div><input type="range" aria-label="{{pr.ariaA}}" min="{{pr.a.min}}" max="{{pr.a.max}}" step="{{pr.a.step}}" value="{{pr.a.value}}" onChange="{{pr.a.onChange}}"></div>
-<div style="background:#FFEAF1;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800;font-size:14px">{{pairNameB}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#fff;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{pr.b.display}}</span></div><input type="range" aria-label="{{pr.ariaB}}" min="{{pr.b.min}}" max="{{pr.b.max}}" step="{{pr.b.step}}" value="{{pr.b.value}}" onChange="{{pr.b.onChange}}"></div>
+<div style="background:#EAF3FF;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800;font-size:14px">{{pairNameA}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#fff;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{pr.a.display}}</span></div><div class="dvw"><div class="tr"></div><sc-if value="{{pr.a.devOn}}"><div class="db" style="{{pr.a.devStyle}}"></div></sc-if><sc-if value="{{pr.a.dv}}"><div class="bt" style="{{pr.a.bStyle}}"></div></sc-if><input type="range" aria-label="{{pr.ariaA}}" min="{{pr.a.min}}" max="{{pr.a.max}}" step="{{pr.a.step}}" value="{{pr.a.value}}" onChange="{{pr.a.onChange}}"></div><sc-if value="{{pr.a.devOn}}"><div class="dvn"><span>Baseline: <b>{{pr.a.baseTxt}}</b></span><button onClick="{{pr.a.onReset}}">Back to baseline</button></div></sc-if></div>
+<div style="background:#FFEAF1;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800;font-size:14px">{{pairNameB}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#fff;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{pr.b.display}}</span></div><div class="dvw"><div class="tr"></div><sc-if value="{{pr.b.devOn}}"><div class="db" style="{{pr.b.devStyle}}"></div></sc-if><sc-if value="{{pr.b.dv}}"><div class="bt" style="{{pr.b.bStyle}}"></div></sc-if><input type="range" aria-label="{{pr.ariaB}}" min="{{pr.b.min}}" max="{{pr.b.max}}" step="{{pr.b.step}}" value="{{pr.b.value}}" onChange="{{pr.b.onChange}}"></div><sc-if value="{{pr.b.devOn}}"><div class="dvn"><span>Baseline: <b>{{pr.b.baseTxt}}</b></span><button onClick="{{pr.b.onReset}}">Back to baseline</button></div></sc-if></div>
 </div>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pr.hint}}</span>
 </div></sc-for>
@@ -108,7 +140,7 @@
 <sc-for list="{{sliders2}}" as="sl" hint-placeholder-count="6">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#C9F2E1;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -155,7 +187,7 @@
 <sc-for list="{{sliders3}}" as="sl" hint-placeholder-count="1">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#CFE8FF;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -179,7 +211,7 @@
 <sc-for list="{{sliders4}}" as="sl" hint-placeholder-count="2">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -194,7 +226,7 @@
 <sc-for list="{{sliders5}}" as="sl" hint-placeholder-count="0">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -291,7 +323,7 @@
 <sc-for list="{{crashSliders}}" as="sl" hint-placeholder-count="3">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;background:#FFB3A8;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -341,7 +373,7 @@
 <sc-for list="{{sliders6}}" as="sl" hint-placeholder-count="2">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
@@ -523,7 +555,7 @@
 <sc-if value="{{canDelete}}" hint-placeholder-val="{{ true }}"><button onClick="{{deleteScenario}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">Delete this what-if</button></sc-if>
 </div>
 <div style="display:flex;flex-direction:column;gap:12px;border-top:2px dashed #C9C2AD;padding-top:12px">
-<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">How it moves from your baseline</h3><span style="font-size:14px;font-weight:600;color:#3A4266">Drag a slider or switch a change below and watch the numbers and the chart.</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">How it moves from your baseline</h3><span style="font-size:14px;font-weight:600;color:#3A4266">Pick a scenario in the bar at the top, then drag any slider in sections 1 to 5: the baseline stays as a tick and the scenario moves away from it. Or switch a change below.</span></div>
 <sc-if value="{{labIsBase}}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;font-weight:700;color:#3A4266">You are looking at your baseline. Tap one of the scenarios above, or add one, to see how it moves away from this.</div></sc-if>
 <sc-if value="{{labNotBase}}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
 <sc-for list="{{labDelta}}" as="t" hint-placeholder-count="3"><div style="border:2px solid #1B2340;border-radius:14px;padding:10px 12px;background:#FFF6E5;display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#3A4266">{{t.title}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;line-height:1.1;color:#1B2340">{{t.big}}</span><span style="font-weight:800;font-size:13px;color:{{t.color}}">{{t.sub}}</span></div></sc-for>
@@ -533,7 +565,7 @@
 <sc-for list="{{labSliders}}" as="sl" hint-placeholder-count="3">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:14px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}">
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:12px;color:#3A4266;font-weight:600;line-height:1.35">{{sl.hint}}</span>
 </div>
 </sc-for>

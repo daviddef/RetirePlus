@@ -152,7 +152,7 @@ class Component extends DCLogic {
 
   // The whole money model for one what-if
   calc(sh, sc, withTrace, light) {
-    sh = this.withMods(this.withProps(sh), sc);
+    sh = this.withMods(this.withProps(sc && sc.ov ? Object.assign({}, sh, sc.ov) : sh), sc);
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
     const real = (n) => (1 + n) / (1 + INF) - 1;
     const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
@@ -360,7 +360,31 @@ class Component extends DCLogic {
         text: "That's " + r.tierName + ' living at ' + ra + (r.maxSp >= spend ? ', which is more than you asked for.' : ', a touch under your dream week.') }
     ];
 
-    const mkSl = (field, key, label, min, max, step, fmt, hint, target) => ({ key, label, min, max, step, value: target[field], display: fmt(target[field]), hint: hint || '', onChange: (e) => (target === sh ? this.updSh({ [field]: Number(e.target.value) }) : this.updSc({ [field]: Number(e.target.value) })) });
+    const baseSc0 = s.scenarios[0], cmpOn = act.id !== baseSc0.id, ovAct = cmpOn ? (act.ov || {}) : {};
+    const OVK = ['salary', 'salary2', 'sup', 'supB', 'shares', 'cash', 'bank', 'inf', 'drift'];
+    const DEVCOL = '#FF8F70';
+    const setF = (patch) => {
+      if (!cmpOn) { this.updSh(patch); return; }
+      const o = Object.assign({}, act.ov || {}, patch);
+      Object.keys(patch).forEach((k) => { if (o[k] == null || o[k] === sh[k]) delete o[k]; });
+      this.updSc({ ov: o });
+    };
+    const noDev = { dv: false, devOn: false, devStyle: '', bStyle: '', baseTxt: '' };
+    const dev = (val, base, min, max, fmt) => {
+      if (!cmpOn) return noDev;
+      const span = Math.max(1e-9, max - min), cl = (x) => Math.max(0, Math.min(1, (x - min) / span));
+      const bp = cl(base), vp = cl(val), lo = Math.min(bp, vp), hi = Math.max(bp, vp), WD = '(100% - 24px)';
+      return { dv: true, devOn: Math.abs(val - base) > 1e-9, devStyle: 'left:calc(12px + ' + WD + ' * ' + lo + ');width:calc(' + WD + ' * ' + (hi - lo) + ');background:' + DEVCOL, bStyle: 'left:calc(12px + ' + WD + ' * ' + bp + ')', baseTxt: fmt(base) };
+    };
+    const mkSl = (field, key, label, min, max, step, fmt, hint, target) => {
+      const isSh = target === sh, ovK = isSh && OVK.indexOf(field) >= 0;
+      const base = isSh ? sh[field] : (baseSc0[field] != null ? baseSc0[field] : 0);
+      const val = ovK && field in ovAct ? ovAct[field] : target[field];
+      const d = (ovK || !isSh) ? dev(val, base, min, max, fmt) : noDev;
+      return Object.assign({ key, label, min, max, step, value: val, display: fmt(val), hint: hint || '',
+        onChange: (e) => { const v = Number(e.target.value); if (ovK) setF({ [field]: v }); else if (isSh) this.updSh({ [field]: v }); else this.updSc({ [field]: v }); } }, d,
+        { onReset: () => { if (ovK) setF({ [field]: base }); else this.updSc({ [field]: base }); } });
+    };
     const yrs = (n) => n + ' yrs old', retAge = (n) => 'Age ' + n, pc = (n) => n.toFixed(2).replace(/0$/, '') + '%';
     const optSh = (field, id, label, sub) => ({ label, sub: sub || '', pressed: sh[field] === id, bg: sh[field] === id ? YEL : WHITE, onClick: () => this.updSh({ [field]: id }) });
     const optSc = (field, id, label, sub, extra) => Object.assign({ label, sub: sub || '', pressed: act[field] === id, bg: act[field] === id ? YEL : WHITE, onClick: () => this.updSc({ [field]: id }) }, extra || {});
@@ -756,9 +780,7 @@ class Component extends DCLogic {
       ];
     })();
     const labHint = !baseIsAct && (sh.saveLeft || 0) === 0 && (labAct.sc.mods || []).some((m) => m.on !== false && (m.type === 'cost' || m.type === 'spend'));
-    const labSliders = [mkSl('retire', 'labretire', 'Retire at', 50, 72, 1, retAge, '', act), mkSl('extra', 'labextra', 'Extra you put away each week', 0, 1000, 10, money, '', act)]
-      .concat((sh.debts || []).length ? [mkSl('payExtra', 'labpay', 'Extra on your loans each month', 0, 15000, 250, money, '', act)] : [])
-      .concat([Object.assign(mkSl('saveLeft', 'labsave', 'Save what is left over each year (applies to every scenario)', 0, 100, 5, (n) => n + '%', 'Money left after your costs in the working years. At 0% it is treated as spent, so cheaper years only help if you raise this.', sh), { value: sh.saveLeft || 0, display: (sh.saveLeft || 0) + '%' })]);
+    const labSliders = [].concat([Object.assign(mkSl('saveLeft', 'labsave', 'Save what is left over each year (applies to every scenario)', 0, 100, 5, (n) => n + '%', 'Money left after your costs in the working years. At 0% it is treated as spent, so cheaper years only help if you raise this.', sh), { value: sh.saveLeft || 0, display: (sh.saveLeft || 0) + '%' })]);
     const mode = s.ovMode === 'diff' ? 'diff' : 'pot';
     const labModeOpts = [['pot', 'Your pot'], ['diff', 'Difference from baseline']].map((t) => chip(t[1], mode === t[0], () => this.set({ ovMode: t[0] })));
     const shown = labs.filter((l) => l.i === 0 || l.sc.id === act.id || !hid[l.sc.id]);
@@ -779,6 +801,52 @@ class Component extends DCLogic {
       return { lines, areas, dots, ticks, zeroY: f1(Y(0)), showZero: vmin < 0 || mode === 'diff', topLbl: mode === 'diff' ? sgn(vmax / 1.06, short) : short(vmax / 1.06), aria: 'Chart of your pot from today to 95 for the baseline and ' + (shown.length - 1) + ' scenario' + (shown.length === 2 ? '' : 's') + (mode === 'diff' ? ', as a difference from the baseline' : '') };
     })();
     const labLegend = shown.map((l) => ({ name: (l.i === 0 ? 'Baseline: ' : '') + l.sc.name, color: l.col, dash: l.i === 0, end: mode === 'diff' ? (l.i === 0 ? 'zero line' : sgn(endOf(l) - endOf(labBase), short) + ' at 95') : endTxt2(l) }));
+
+    // Scenario bar: pick or create a scenario, with a full-width chart against the baseline
+    const scQraw = s.scQ == null ? null : String(s.scQ);
+    const scq = (scQraw || '').trim().toLowerCase();
+    const scNew = (scQraw || '').trim().slice(0, 30);
+    const pickSc = (id) => this.set({ active: id, scQ: null, scOpen: false });
+    const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const scList = s.scenarios.map((sc, i) => ({ id: sc.id, name: sc.name, hasTag: i === 0, note: i === 0 ? 'Your starting point' : dTxt(labs[i]), col: labs[i].col, on: sc.id === act.id, bg: sc.id === act.id ? '#FFE08A' : '#FFFFFF', onPick: (e) => { stop(e); pickSc(sc.id); } })).filter((o) => !scq || o.name.toLowerCase().indexOf(scq) >= 0);
+    const scIdeas = quickAdd.filter((it) => !scq || it.label.toLowerCase().indexOf(scq) >= 0).map((it) => ({ label: it.label, onPick: (e) => { stop(e); it.onClick(); this.set({ scQ: null, scOpen: false }); } }));
+    const scCanCreate = !!scNew && !s.scenarios.some((x) => x.name.toLowerCase() === scNew.toLowerCase());
+    const createSc = (e) => { stop(e); addScen(scNew, [], { ov: {} }); this.set({ scQ: null, scOpen: false }); };
+    const onScKey = (e) => {
+      if (e.key === 'Escape') { this.set({ scOpen: false, scQ: null }); if (e.target && e.target.blur) e.target.blur(); return; }
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const exact = s.scenarios.find((x) => x.name.toLowerCase() === scNew.toLowerCase());
+      if (exact) pickSc(exact.id); else if (scq && scList.length) scList[0].onPick(); else if (scq && scIdeas.length && !scCanCreate) scIdeas[0].onPick(); else if (scCanCreate) createSc(); else this.set({ scOpen: false, scQ: null });
+    };
+    const dupSc = () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: (act.name + ' copy').slice(0, 30), ov: Object.assign({}, act.ov || {}), mods: (act.mods || []).map((m, k) => Object.assign({}, m, { id: qid('x' + k) })) })]), active: id, nextId: id + 1 }); };
+    const resetSc = () => this.updSc(Object.assign({}, baseSc, { id: act.id, name: act.name, mods: [], ov: {} }));
+    const delSc = () => { if (baseIsAct) return; if (typeof window !== 'undefined' && window.confirm && !window.confirm('Delete the scenario "' + act.name + '"? Your baseline is not touched.')) return; this.set({ scenarios: s.scenarios.filter((x) => x.id !== act.id), active: baseSc.id, scQ: null, scOpen: false }); };
+    const hdrOpen = s.hdrOpen == null ? (typeof window === 'undefined' || window.innerWidth >= 700) : s.hdrOpen;
+    const hdr = (() => {
+      const cmp = !baseIsAct, diffM = cmp && mode === 'diff';
+      const sB = labBase.ser, sA = labAct.ser, n = sB.length;
+      const pB = diffM ? sB.map(() => 0) : sB, pA = cmp ? (diffM ? sA.map((v, k) => v - sB[k]) : sA) : null;
+      const all = [0].concat(pB, pA || []);
+      let vmax = Math.max.apply(null, all), vmin = Math.min.apply(null, all); if (vmax - vmin < 1) vmax = vmin + 1;
+      const pad = (vmax - vmin) * 0.07; vmax += pad; if (vmin < 0) vmin -= pad;
+      const W = 1000, T = 10, B = 112, f1 = (x) => x.toFixed(1);
+      const X = (k) => k / Math.max(1, n - 1) * W, Y = (v) => B - (v - vmin) / (vmax - vmin) * (B - T);
+      const pts = (arr) => arr.map((v, k) => f1(X(k)) + ',' + f1(Y(v))).join(' ');
+      const xa = (a) => (a - A0l) / Math.max(1, A1l - A0l);
+      const lines = [{ pts: pts(pB), color: '#1B2340', w: '2.5', dash: '7 5' }].concat(pA ? [{ pts: pts(pA), color: labAct.col, w: '3.5', dash: '' }] : []);
+      const area = pA ? [{ pts: pA.map((v, k) => f1(X(k)) + ',' + f1(Y(v))).concat(pB.map((v, k) => f1(X(k)) + ',' + f1(Y(v))).reverse()).join(' '), fill: labAct.col }] : [];
+      const marks = [{ x: xa(labBase.tr.ra), color: '#1B2340', dash: '4 4' }].concat(pA ? [{ x: xa(labAct.tr.ra), color: labAct.col, dash: '' }] : []).filter((m) => m.x >= 0 && m.x <= 1).map((m) => ({ x1: f1(m.x * W), color: m.color, dash: m.dash }));
+      const tk = [[A0l, 'now ' + A0l], [60, 'super opens 60'], [67, 'pension 67'], [A1l, String(A1l)]].filter((t, k, arr) => t[0] >= A0l && t[0] <= A1l && arr.findIndex((u) => u[0] === t[0]) === k);
+      const ticks = tk.map((t, k) => { const p = xa(t[0]) * 100; const tf = k === 0 ? '0' : (k === tk.length - 1 ? '-100%' : '-50%'); return { label: t[1], style: 'position:absolute;top:0;left:' + p.toFixed(1) + '%;transform:translateX(' + tf + ');white-space:nowrap' }; });
+      return { lines, area, marks, ticks, showZero: vmin < 0 || diffM, zeroY: f1(Y(0)), topLbl: diffM ? sgn(vmax - pad, short) : short(vmax - pad),
+        aria: cmp ? 'Chart of your pot from today to 95: ' + labAct.sc.name + ' against the baseline' : 'Chart of your baseline pot from today to 95',
+        note: cmp ? 'Dashed dark line is ' + baseSc.name + ' (the baseline). The solid line is ' + labAct.sc.name + '. The shaded gap is how far it has moved. Vertical lines mark retirement. Today\'s dollars.' : 'This is your baseline. Choose or create a scenario above, then drag any slider: the baseline tick stays put and the scenario moves away from it.' };
+    })();
+    const hdrChips = baseIsAct ? [
+      { title: 'EARLIEST RETIREMENT', big: labBase.full.earliest === null ? 'Not by 75' : 'Age ' + labBase.full.earliest, sub: '', color: '#1B2340' },
+      { title: 'POT AT 95', big: labBase.tr.trace.ok ? short(endOf(labBase)) : 'Runs out at ' + labBase.tr.trace.dep, sub: '', color: '#1B2340' }
+    ] : labDelta.map((t) => ({ title: t.title.toUpperCase(), big: t.big, sub: String(t.sub).replace(/ than baseline.*$/, '').replace(/ vs baseline$/, '').replace(/^money now lasts to 95$/, 'now lasts to 95'), color: t.color }));
 
     // Bills by account, and what is coming up
     const fort = (n) => n * 12 / 26;
@@ -828,13 +896,15 @@ class Component extends DCLogic {
     ];
     const coupleP = sh.who === 'couple';
     const sliders2 = coupleP ? sliders2All.filter((x) => !['age', 'salary', 'age2', 'salary2', 'sup'].includes(x.key)) : sliders2All;
-    const supB = Math.min(sh.sup, Math.max(0, sh.supB || 0)), supA = sh.sup - supB;
-    const supSl = (id, val, fn) => ({ key: id, label: '', min: 0, max: 1500000, step: 5000, value: val, display: money(val), hint: '', onChange: (e) => fn(Number(e.target.value)) });
+    const shE = Object.assign({}, sh, ovAct);
+    const supB = Math.min(shE.sup, Math.max(0, shE.supB || 0)), supA = shE.sup - supB;
+    const bsupB = Math.min(sh.sup, Math.max(0, sh.supB || 0)), bsupA = sh.sup - bsupB;
+    const supSl = (id, val, bval, fn) => Object.assign({ key: id, label: '', min: 0, max: 1500000, step: 5000, value: val, display: money(val), hint: '', onChange: (e) => fn(Number(e.target.value)) }, dev(val, bval, 0, 1500000, money), { onReset: () => fn(bval) });
     const byKey = {}; sliders2All.forEach((x) => { byKey[x.key] = x; });
     const pairRows = coupleP ? [
       { label: 'How old?', hint: 'Your retire-at age is shared: we assume you both stop work together. Super opens at 60 (we use the older of you).', a: byKey.age, b: byKey.age2 },
       { label: 'Pay a year (before tax, with bonus)', hint: 'Employers pay 12% of this into super (on up to $270,830 each).', a: byKey.salary, b: byKey.salary2 },
-      { label: 'Super balance', hint: 'Put in each person\'s own super. The plan adds the two together, which is now ' + money(sh.sup) + '.', a: supSl('supA', supA, (v) => this.updSh({ sup: v + supB })), b: supSl('supB', supB, (v) => this.updSh({ supB: v, sup: supA + v })) }
+      { label: 'Super balance', hint: 'Put in each person\'s own super. The plan adds the two together, which is now ' + money(shE.sup) + '.', a: supSl('supA', supA, bsupA, (v) => setF({ sup: v + supB })), b: supSl('supB', supB, bsupB, (v) => setF({ supB: v, sup: supA + v })) }
     ].map((r) => Object.assign(r, { ariaA: nameA + ': ' + r.label, ariaB: nameB + ': ' + r.label })) : [];
     const rawSh = s.state ? s.state.sh : this.state.sh;
     const props = Array.isArray(rawSh.props) ? rawSh.props : (rawSh.hasProp ? [{ id: 'p1', name: 'Investment property', pv: rawSh.pv, loan: rawSh.loan, propY: rawSh.propY, propG: rawSh.propG }] : []);
@@ -868,6 +938,9 @@ class Component extends DCLogic {
       startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
       scenTabs: s.scenarios.map((sc) => ({ name: sc.name, pressed: sc.id === act.id, bg: sc.id === act.id ? YEL : WHITE, onClick: () => this.set({ active: sc.id }) })),
       addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [] })]), active: id, nextId: id + 1 }); },
+      scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? act.name : scQraw,
+      onScInput: (e) => this.set({ scQ: e.target.value, scOpen: true }), onScFocus: (e) => { this.set({ scOpen: true, scQ: null }); try { e.target.select(); } catch (x) { /* ignore */ } }, onScClick: () => { if (!s.scOpen) this.set({ scOpen: true }); }, onScBlur: () => { setTimeout(() => this.set({ scOpen: false, scQ: null }), 180); }, onScKey,
+      scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 78, hdrNoteOn: baseIsAct, hdr, hdrChips,
       scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
       canDelete: s.scenarios.length > 1,
       deleteScenario: () => { const rest = s.scenarios.filter((x) => x.id !== act.id); this.set({ scenarios: rest, active: rest[0].id }); },
@@ -880,7 +953,7 @@ class Component extends DCLogic {
         optSc('tier', 'comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car', { price: money(tiers.comfy / 52) + ' a week' }),
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
       ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
-      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up. Same dial as in the Scenario lab.', act)],
+      sliders1: [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
       propListOn: !!rawSh.hasProp, propRows, addPropRow, propSummary,
       sliders2, sliders2b, pairRows, hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
       sliders4: [
@@ -889,7 +962,7 @@ class Component extends DCLogic {
       ],
       agedOpts: [optSh('care', 'none', 'No care budget', 'Stay healthy and at home'), optSh('care', 'home', 'Care at home', 'Help at home from your chosen age (Support at Home fees)'), optSh('care', 'facility', 'An aged care home', 'A stay in a home: daily fees plus your room')],
       sliders5: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might you need care?', 75, 92, 1, retAge, 'Most people who use residential care start in their 80s.', sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would you stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []),
-      sliders3: [].concat([mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar. Same dial as in the Scenario lab.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
+      sliders3: [].concat([mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
       riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
       debtRows, addDebt, hasDebts: debts.length > 0,
