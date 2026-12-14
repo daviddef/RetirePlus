@@ -4,10 +4,10 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 85000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, importText: '', msg: '', storage: '', savedAt: ''
+      showBackup: false, openCost: null, importText: '', msg: '', storage: '', savedAt: ''
     };
   }
 
@@ -21,7 +21,7 @@ class Component extends DCLogic {
       L('h1', 'home', 'Rates, power, water and upkeep', 700, null, 'must'),
       L('h2', 'home', 'Home and contents insurance', 120, null, 'must'),
       L('l1', 'loans', 'Home loan repayments', 2500, 0, 'must'),
-      L('l2', 'loans', 'Other loan or card repayments', 300, 0, 'must'),
+      L('l2', 'loans', 'Other loan or card repayments', 150, 0, 'must'),
       L('c1', 'cars', 'Fuel', 200, 120, 'must'),
       L('c2', 'cars', 'Car servicing and repairs', 100, null, 'must'),
       L('c3', 'cars', 'Car insurance', 90, null, 'must'),
@@ -31,7 +31,7 @@ class Component extends DCLogic {
       L('e3', 'ess', 'Health costs and gap fees', 100, null, 'must'),
       L('e4', 'ess', 'Private health insurance', 0, 250, 'must'),
       L('e5', 'ess', 'Entertainment and eating out', 350, null, 'nice'),
-      L('e6', 'ess', 'Travel and holidays', 500, null, 'nice'),
+      L('e6', 'ess', 'Travel and holidays', 400, null, 'nice'),
       L('e7', 'ess', 'Gifts', 100, null, 'nice'),
       L('i1', 'indiv', 'Pocket money and clothing', 300, null, 'nice'),
       L('s1', 'subs', 'Streaming and music', 40, null, 'nice'),
@@ -77,8 +77,20 @@ class Component extends DCLogic {
     const couple = sh.who === 'couple';
     const tiers = { cosy: couple ? 52690 : 36548, comfy: couple ? 78998 : 56166 };
     tiers.fancy = Math.round(tiers.comfy * 1.5 / 100) * 100;
+    // Costs that change over time, plus a rough take-home pay for the working years
+    const YR0 = new Date().getFullYear();
+    const lineGr = (c) => (c.rise === null || c.rise === undefined || c.rise === '') ? 0 : real(Number(c.rise) / 100);
+    const taxEst = (s) => { s = s || 0; let t = 0; if (s > 18200) t += (Math.min(s, 45000) - 18200) * 0.15; if (s > 45000) t += (Math.min(s, 135000) - 45000) * 0.30; if (s > 135000) t += (Math.min(s, 190000) - 135000) * 0.37; if (s > 190000) t += (s - 190000) * 0.45; if (s > 26000) t += s * 0.02; return t; };
+    const takeEstYr = Math.max(0, sh.salary - taxEst(sh.salary)) + (couple ? Math.max(0, (sh.salary2 || 0) - taxEst(sh.salary2 || 0)) : 0);
+    const takeYr = sh.takeHome > 0 ? sh.takeHome * 12 : takeEstYr;
+    const costLines = (sh.costs || []).map((c) => ({ c, st: (c.steps || []).filter((s) => s && isFinite(s.y)).slice().sort((p, q) => p.y - q.y), gr: lineGr(c) }));
+    const spendCache = [];
+    const spendAt = (t) => {
+      if (spendCache[t] === undefined) spendCache[t] = costLines.reduce((a, L) => { let v = L.c.now || 0; L.st.forEach((s) => { if (s.y <= YR0 + t) v = s.v || 0; }); return a + v * Math.pow(1 + L.gr, t); }, 0);
+      return spendCache[t];
+    };
     let mineYr = 0; const tN = (sc.trimNice || 0) / 100, tM = (sc.trimMust || 0) / 100;
-    (sh.costs || []).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)); });
+    (sh.costs || []).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     tiers.mine = Math.round(mineYr);
     const spend = tiers[sc.tier] || tiers.comfy;
     const BDF = 25159, MTMAX = 37056, MTLIFE = 88935, DAP = sh.room * 0.0843, living = couple ? 0.6 : 0.25;
@@ -93,9 +105,11 @@ class Component extends DCLogic {
     const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
     const at = (r, extra) => {
       let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
-      for (let a = sh.age; a < r; a++) {
+      for (let a = sh.age, t = 0; a < r; a++, t++) {
         const rent = pv * y - LOANR * loan;
         cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp; pv *= 1 + g; loan /= 1 + INF;
+        const net = takeYr - spendAt(t) * 12 - extra * 52;
+        if (net < 0) { cash += net; if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
       }
       let add = 0;
       if (sc.sell && hp) { add = pv * 0.95 - loan; pv = 0; loan = 0; }
@@ -147,7 +161,7 @@ class Component extends DCLogic {
     const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
-    return { trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp };
+    return { trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, cf: { takeYr, takeEstYr, spendAt, YR0 } };
   }
 
   renderVals() {
@@ -259,11 +273,16 @@ class Component extends DCLogic {
     const setCosts = (fn) => this.updSh({ costs: fn(costs) });
     const updCost = (id, patch) => setCosts((cs) => cs.map((c) => c.id === id ? Object.assign({}, c, patch) : c));
     const num = (e) => Math.max(0, Number(e.target.value) || 0);
+    const YR0 = r.cf.YR0;
+    const hasChg = (c) => (c.steps || []).length > 0 || (c.rise !== null && c.rise !== undefined && c.rise !== '');
+    const chgLabel = (c) => (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes') + ((c.rise !== null && c.rise !== undefined && c.rise !== '') ? ' + rise' : '')) : (hasChg(c) ? 'Rises ' + c.rise + '% a year' : 'Changes over time');
+    const stepSum = (c) => 'Starts at ' + money(c.now) + ' a month, then ' + (c.steps || []).slice().sort((a, b) => a.y - b.y).map((x) => 'from ' + x.y + ' it is ' + money(x.v)).join(', ') + '.';
+    const setStep = (c, i, patch) => updCost(c.id, { steps: (c.steps || []).map((x, k) => k === i ? Object.assign({}, x, patch) : x) });
     const costGroups = CATS.map((cat) => {
       const rows = costs.filter((c) => c.cat === cat[0]);
       return {
         title: cat[1], nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c) => ({ name: c.name, now: c.now, ret: c.ret, nameAria: 'Name of this cost', nowAria: 'Today, dollars a month: ' + c.name, retAria: 'In retirement, dollars a month: ' + c.name, kind: c.kind === 'nice' ? 'Nice to have' : 'Must have', kindBg: c.kind === 'nice' ? '#FFE08A' : '#CFE8FF', kindAria: 'Change type, now ' + (c.kind === 'nice' ? 'nice to have' : 'must have') + ': ' + c.name, delAria: 'Delete ' + c.name, onName: (e) => updCost(c.id, { name: e.target.value.slice(0, 80) }), onNow: (e) => updCost(c.id, { now: num(e) }), onRet: (e) => updCost(c.id, { ret: num(e) }), onKind: () => updCost(c.id, { kind: c.kind === 'nice' ? 'must' : 'nice' }), onDelete: () => setCosts((cs) => cs.filter((x) => x.id !== c.id)) })),
+        rows: rows.map((c) => ({ chg: chgLabel(c), chgBg: hasChg(c) ? '#CFF5E3' : '#FFFFFF', chgAria: 'When does this change? ' + c.name, open: s.openCost === c.id, onToggle: () => this.setState({ openCost: s.openCost === c.id ? null : c.id }), hasSum: (c.steps || []).length > 0, sum: stepSum(c), steps: (c.steps || []).map((st, i) => ({ y: st.y, v: st.v, yAria: 'Year the change starts: ' + c.name, vAria: 'New dollars a month: ' + c.name, onY: (e) => setStep(c, i, { y: Math.round(Number(e.target.value)) || 0 }), onV: (e) => setStep(c, i, { v: num(e) }), onDel: () => updCost(c.id, { steps: (c.steps || []).filter((x, k) => k !== i) }) })), noSteps: (c.steps || []).length === 0, onAddStep: () => updCost(c.id, { steps: (c.steps || []).concat([{ y: YR0 + 1, v: c.now }]) }), rise: c.rise === null || c.rise === undefined ? '' : c.rise, riseAria: 'Yearly rise percent: ' + c.name, onRise: (e) => updCost(c.id, { rise: e.target.value === '' ? null : Number(e.target.value) }), name: c.name, now: c.now, ret: c.ret, nameAria: 'Name of this cost', nowAria: 'Today, dollars a month: ' + c.name, retAria: 'In retirement, dollars a month: ' + c.name, kind: c.kind === 'nice' ? 'Nice to have' : 'Must have', kindBg: c.kind === 'nice' ? '#FFE08A' : '#CFE8FF', kindAria: 'Change type, now ' + (c.kind === 'nice' ? 'nice to have' : 'must have') + ': ' + c.name, delAria: 'Delete ' + c.name, onName: (e) => updCost(c.id, { name: e.target.value.slice(0, 80) }), onNow: (e) => updCost(c.id, { now: num(e) }), onRet: (e) => updCost(c.id, { ret: num(e) }), onKind: () => updCost(c.id, { kind: c.kind === 'nice' ? 'must' : 'nice' }), onDelete: () => setCosts((cs) => cs.filter((x) => x.id !== c.id)) })),
         onAdd: () => setCosts((cs) => cs.concat([{ id: 'n' + Date.now(), cat: cat[0], name: 'New cost', now: 0, ret: 0, kind: 'must' }]))
       };
     });
@@ -277,6 +296,19 @@ class Component extends DCLogic {
       mkSl('trimMust', 'trimMust', 'Trim your must-haves by', 0, 30, 5, (n) => n + '%', 'Shop around on insurance, phone, power and so on.', act)
     ];
     const useMine = () => this.updSc({ tier: 'mine' });
+
+    // Working years: money in vs money out, year by year
+    const cf = r.cf, nY = Math.max(1, Math.min(35, r.ra - sh.age));
+    const takeMo = cf.takeYr / 12, saveMo = act.extra * 52 / 12;
+    const cfRows = [];
+    for (let t = 0; t < nY; t++) { const sp = cf.spendAt(t); cfRows.push({ t, y: cf.YR0 + t, sp, left: takeMo - sp - saveMo }); }
+    const cfMax = Math.max(1, takeMo, ...cfRows.map((x) => x.sp + saveMo)) * 1.08;
+    const cfBars = cfRows.map((x) => ({ tot: Math.max(1, (x.sp + saveMo) / cfMax * 100), spPct: (x.sp + saveMo) > 0 ? x.sp / (x.sp + saveMo) * 100 : 100, color: x.left < 0 ? '#C23A26' : '#1B2340', tip: x.y + ': costs ' + money(x.sp) + ' a month' + (saveMo > 0 ? ', saving ' + money(saveMo) : '') + ', ' + (x.left < 0 ? 'short by ' + money(-x.left) : money(x.left) + ' spare') }));
+    const cfShort = cfRows.filter((x) => x.left < 0), cfTight = cfRows.reduce((m, x) => x.left < m.left ? x : m, cfRows[0]);
+    const cfVerdict = cfShort.length
+      ? 'From ' + cfShort[0].y + ' to ' + cfShort[cfShort.length - 1].y + ' your costs' + (saveMo > 0 ? ' and top-up' : '') + ' are more than your take-home pay, by up to ' + money(-cfTight.left) + ' a month in ' + cfTight.y + '. The plan pays that gap out of your savings, and the results above already include it.'
+      : 'You are never short. Your tightest year is ' + cfTight.y + ', with about ' + money(cfTight.left) + ' a month spare.';
+    const cfPeak = cfRows.reduce((m, x) => x.sp > m.sp ? x : m, cfRows[0]);
 
 
     const debts = sh.debts || [];
@@ -341,6 +373,12 @@ class Component extends DCLogic {
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
       debtRows, addDebt, hasDebts: debts.length > 0,
       crashSliders, crashCards, crashVerdict, crashOpts: [optSh('crashOn', false, 'Just show me the test'), optSh('crashOn', true, 'Use it in my main result')], crashPoints1: pts(cN.trace.bal), crashPoints2: pts(cY.trace.bal), crashMax: short(maxV), crashAge0: 'Age ' + cN.ra, crashAria: 'Chart of your savings from age ' + cN.ra + ' to 95. Normal markets: ' + endTxt(cN) + '. After a ' + sh.crashPct + '% crash: ' + endTxt(cY) + '.',
+      cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
+      cfPeakS: 'Your costs peak in ' + cfPeak.y + ' at about ' + money(cfPeak.sp) + ' a month (today\'s dollars).',
+      cfEstS: 'Estimate: ' + money(cf.takeEstYr / 12) + ' a month, worked out from your pay using 2026-27 tax rates and the Medicare levy. Type your real take-home to replace it (bonuses, salary sacrifice and offsets can change it a lot).',
+      cfPlace: money(cf.takeEstYr / 12), cfTakeVal: sh.takeHome > 0 ? sh.takeHome : '', onTake: (e) => this.updSh({ takeHome: Number(e.target.value) > 0 ? Number(e.target.value) : null }),
+      cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
+      cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''),
       costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
       headline, dateLine, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,

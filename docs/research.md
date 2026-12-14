@@ -39,6 +39,7 @@ Comfortable about $56,166 single / $78,998 couple a year; modest about $36,548 /
 About $18.9b of super is lost or ATO-held across 7.3m accounts; about 4 million people have two or more accounts ([ATO](https://www.ato.gov.au/about-ato/research-and-statistics/in-detail/super-statistics/super-accounts-data/super-data-lost-unclaimed-multiple-accounts-and-consolidations/)). Life expectancy at birth about 81.3 (men) / 85.3 (women) ([ABS](https://www.abs.gov.au/statistics/people/population/life-expectancy/2023-2025)).
 
 ## What the model simplifies
+- Working years: cost lines can change on dated steps and rise faster than inflation. Take-home pay is a rough estimate from 2026-27 resident tax rates (15% to $45k, then 30%, 37%, 45%) plus the 2% Medicare levy, with no offsets, salary sacrifice or HELP (unverified, check). Years where costs plus your top-up exceed take-home are drawn from cash, then shares; any money left over is treated as spent, not saved.
 - Age Pension uses the assets test only; the income test can bite first for some people.
 - One steady return for super and shares (4.5%, 6% or 7% before inflation); savings use your own rate; inflation is adjustable (default 2.5%).
 - Salary is held flat after inflation. Pension and limits are assumed to keep up with prices.
