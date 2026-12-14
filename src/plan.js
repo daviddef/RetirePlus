@@ -70,11 +70,11 @@ class Component extends DCLogic {
   }
 
   loadUi() {
-    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) this.setState({ wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)) }); } catch (e) {}
+    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) this.setState({ wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {} }); } catch (e) {}
   }
 
   saveUi() {
-    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1 })); } catch (e) {}
+    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {} })); } catch (e) {}
   }
 
   stepOpens(n) {
@@ -672,11 +672,23 @@ class Component extends DCLogic {
     const chgLabel = (c) => (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes') + ((c.rise !== null && c.rise !== undefined && c.rise !== '') ? ' + rise' : '')) : (hasChg(c) ? 'Rises ' + c.rise + '% a year' : 'Changes over time');
     const stepSum = (c) => 'Starts at ' + money(c.now) + ' a month, then ' + (c.steps || []).slice().sort((a, b) => a.y - b.y).map((x) => 'from ' + x.y + ' it is ' + money(x.v)).join(', ') + '.';
     const setStep = (c, i, patch) => updCost(c.id, { steps: (c.steps || []).map((x, k) => k === i ? Object.assign({}, x, patch) : x) });
+    const moveRow = (cat, ids, i, d) => {
+      const j = i + d; if (j < 0 || j >= ids.length) return;
+      const o = ids.slice(), t = o[i]; o[i] = o[j]; o[j] = t;
+      const byId = {}; costs.forEach((c) => { byId[c.id] = c; });
+      let k = 0;
+      this.updSh({ costs: costs.map((c) => (c.cat === cat ? byId[o[k++]] : c)) });
+      this.setState({ catSort: Object.assign({}, s.catSort, { [cat]: 'mine' }) }, () => this.saveUi());
+    };
     const costGroups = CATS.map((cat) => {
-      const rows = costs.filter((c) => c.cat === cat[0]);
+      const rows0 = costs.filter((c) => c.cat === cat[0]);
+      const sortBy = (s.catSort || {})[cat[0]] || 'mine';
+      const rows = sortBy === 'az' ? rows0.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' })) : sortBy === 'big' ? rows0.slice().sort((a, b) => (b.now || 0) - (a.now || 0)) : rows0;
+      const dids = rows.map((c) => c.id);
       return {
+        sortOpts: [['mine', 'My order', 'Drag-free: use the move buttons in each cost'], ['az', 'A to Z', 'Alphabetical'], ['big', 'Biggest first', 'Largest monthly cost first']].map((o) => ({ label: o[1], title: o[2], pressed: sortBy === o[0], bg: sortBy === o[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.setState({ catSort: Object.assign({}, s.catSort, { [cat[0]]: o[0] }) }, () => this.saveUi()) })),
         title: cat[1], isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c) => ({ isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
+        rows: rows.map((c, ci) => ({ canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
         kindIcon: c.kind === 'nice' ? '🎉' : '🔒',
         typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
         byOpts: [['both', 'Both'], ['a', nameA], ['b', nameB]].map((t) => ({ label: t[1], pressed: (c.by || 'both') === t[0], bg: (c.by || 'both') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { by: t[0] }) })),
