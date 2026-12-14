@@ -4,7 +4,7 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
       showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: ''
@@ -94,6 +94,8 @@ class Component extends DCLogic {
 
   // A what-if is the base plan plus a stack of switchable changes (inheritance on/off, cost changes, a move to a cheaper home)
   withMods(sh, sc) {
+    const dm = (sc.mods || []).filter((m) => m && m.on !== false && m.type === 'deal');
+    if (dm.length && Array.isArray(sh.deals)) sh = Object.assign({}, sh, { deals: sh.deals.map((d) => dm.some((m) => m.dealId === d.id) ? Object.assign({}, d, { on: true }) : d) });
     const mods = (sc.mods || []).filter((m) => m && m.on !== false);
     if (!mods.length) return sh;
     const YR0 = new Date().getFullYear();
@@ -151,6 +153,51 @@ class Component extends DCLogic {
   }
 
   // The whole money model for one what-if
+  dealSim(d, sh, ra) {
+    const INF = sh.inf / 100, T = Math.max(2, 95 - sh.age);
+    const n0 = (v, dflt) => (v === undefined || v === null || v === '' || !isFinite(Number(v))) ? dflt : Number(v);
+    const G = n0(d.growth, 4) / 100, nom = (t) => Math.pow(1 + INF, t);
+    const buyT = Math.max(0, Math.min(T - 1, Math.round(n0(d.buyIn, 0))));
+    const price = Math.max(0, n0(d.price, 0)), lvr = Math.max(0, Math.min(100, 100 - n0(d.dep, 20))) / 100;
+    const P0 = price * nom(buyT), loan0 = P0 * lvr, buyCost = P0 * Math.max(0, n0(d.buyCostPct, 5)) / 100;
+    const upfrontNom = P0 - loan0 + buyCost;
+    const hold = Math.max(1, Math.round(n0(d.hold, 10)));
+    let sellT = null;
+    if (d.exit === 'years') sellT = buyT + hold; else if (d.exit === 'retire') sellT = Math.max(buyT + 1, ra - sh.age);
+    if (sellT !== null && sellT >= T) sellT = null;
+    const endT = sellT === null ? T : sellT;
+    const i = n0(d.rate, 6) / 1200, pi = d.ptype === 'pi', nMon = Math.max(12, Math.round(n0(d.term, 30) * 12)), extra = Math.max(0, n0(d.extra, 0));
+    const pmt = pi ? (i > 0 ? loan0 * i / (1 - Math.pow(1 + i, -nMon)) : loan0 / nMon) : 0;
+    const realG = (1 + G) / (1 + INF) - 1, rentG = n0(d.rentG, 0) / 100, tax = Math.max(0, Math.min(60, n0(d.tax, 0))) / 100;
+    const fixedYr = ['cRates', 'cIns', 'cRep', 'cStrata', 'cLand', 'cOther'].reduce((a, k) => a + Math.max(0, n0(d[k], 0)), 0);
+    const rentWk = Math.max(0, n0(d.rent, 0)), vac = Math.max(0, Math.min(52, n0(d.vac, 0))), mg = Math.max(0, n0(d.mgmt, 0)) / 100, depr = Math.max(0, n0(d.depr, 0));
+    let loan = loan0, cum = -upfrontNom / nom(buyT);
+    const cf = new Array(T + 1).fill(0), rows = [];
+    for (let t = buyT; t < endT; t++) {
+      const k = t - buyT; let intYr = 0, prinYr = 0;
+      for (let m = 0; m < 12 && loan > 0.005; m++) {
+        const it = loan * i; let pay = pi ? pmt + extra : it + extra; pay = Math.min(pay, loan + it);
+        intYr += it; prinYr += pay - it; loan = Math.max(0, loan - (pay - it));
+      }
+      const f = 1 / nom(t + 0.5), fe = 1 / nom(t + 1);
+      const rent = rentWk * (52 - vac) * Math.pow(1 + rentG, k), mgmtC = rent * mg;
+      const interest = intYr * f, principal = prinYr * f;
+      const pre = rent - mgmtC - fixedYr - interest - principal;
+      const taxAmt = tax * (rent - mgmtC - fixedYr - interest - depr);
+      const net = pre - taxAmt; cf[t] = net; cum += net;
+      const value = price * Math.pow(1 + realG, k + 1), loanReal = loan * fe;
+      rows.push({ t, k: k + 1, rent, mgmt: mgmtC, fixed: fixedYr, interest, principal, tax: taxAmt, pre, net, loan: loanReal, value, equity: value - loanReal, cum });
+    }
+    let saleNet = 0, sale = null;
+    if (sellT !== null) {
+      const held = sellT - buyT, Psell = P0 * Math.pow(1 + G, held), costs = Psell * Math.max(0, n0(d.sellPct, 3)) / 100;
+      const gain = Psell - costs - (P0 + buyCost), cgt = gain > 0 ? gain * (held >= 1 ? 0.5 : 1) * tax : 0;
+      const netN = Psell - costs - loan - cgt; saleNet = netN / nom(sellT);
+      sale = { price: Psell / nom(sellT), costs: costs / nom(sellT), loan: loan / nom(sellT), cgt: cgt / nom(sellT), net: saleNet, gain: gain / nom(sellT) };
+    }
+    return { buyT, sellT, upfront: upfrontNom / nom(buyT), saleNet, sale, cf, rows, fixedYr, loan0: loan0 / nom(buyT), T };
+  }
+
   calc(sh, sc, withTrace, light) {
     sh = this.withMods(this.withProps(sc && sc.ov ? Object.assign({}, sh, sc.ov) : sh), sc);
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
@@ -208,6 +255,9 @@ class Component extends DCLogic {
     const elig = (a) => (a >= 67 ? 1 : 0) + (couple && (sh.age2 || 0) + (a - sh.age) >= 67 ? 1 : 0);
     const hp = sh.hasProp, pv0 = hp ? sh.pv : 0, loan0 = hp ? Math.min(sh.loan, sh.pv) : 0;
     const ra = Math.max(sc.retire, sh.age);
+    const dealList = (sh.deals || []).filter((d) => d && d.on).map((d) => this.dealSim(d, sh, ra));
+    dealList.forEach((q) => { const ab = sh.age + q.buyT; inhMap[ab] = (inhMap[ab] || 0) - q.upfront; if (q.sellT !== null) { const as = sh.age + q.sellT; inhMap[as] = (inhMap[as] || 0) + q.saleNet; } });
+    const dealCF = (t) => { let v = 0; for (let k = 0; k < dealList.length; k++) v += dealList[k].cf[t] || 0; return v; };
     const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
     const svShare = Math.max(0, Math.min(100, Number(sh.saveLeft) || 0)) / 100;
     const at = (r, extra, ov0, rec) => {
@@ -225,7 +275,7 @@ class Component extends DCLogic {
         const yi = Math.floor(m / 12); ovY[yi] = (ovY[yi] || 0) + Math.max(0, used - freed);
       }
       for (let a = sh.age, t = 0; a < r; a++, t++) {
-        const rent = pv * y - LOANR * loan;
+        const rent = pv * y - LOANR * loan + dealCF(t);
         cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp; pv *= 1 + g; loan /= 1 + INF;
         const net = takeYr - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0);
         const svd = net > 0 ? net * svShare : 0; if (svd > 0) shares += svd;
@@ -254,7 +304,7 @@ class Component extends DCLogic {
         if (collect) bal.push(Math.max(0, two ? O + S : L));
         if (!two && crash && t === cy) L -= L * st.w * cp;
         const pvt = st.pv * Math.pow(1 + g, t), lt = st.loan / Math.pow(1 + INF, t);
-        const rent = pvt * y - LOANR * lt;
+        const rent = pvt * y - LOANR * lt + dealCF(a - sh.age);
         if (two) {
           // Before 60 super is locked: spending has to come from money outside super
           if (crash && t === cy) { O -= O * st.wO * cp; S -= S * cp; }
@@ -697,6 +747,9 @@ class Component extends DCLogic {
         o.isProp = true; o.title = 'Investment property'; o.showPropFields = add; o.pv = m.pv; o.loanV = m.loan; o.yieldV = m.propY; o.growV = m.propG;
         o.propOpts = [chip(sh.hasProp ? 'Take them all out' : 'Take it out', !add, () => updMod(m.id, { mode: 'remove' })), chip('Add one', add, () => updMod(m.id, { mode: 'add', pv: m.pv || 700000, loan: m.loan || 350000, propY: isFinite(Number(m.propY)) ? m.propY : 3, propG: isFinite(Number(m.propG)) ? m.propG : 4.5 }))];
         o.summary = add ? (sh.hasProp ? 'On top of what you already own: one more worth ' : 'As if you owned one today: worth ') + money(m.pv || 0) + ', with ' + money(m.loan || 0) + ' owing. Its rent helps pay your bills and it counts for the Age Pension.' : (sh.hasProp ? 'Your investment property is taken out of this scenario.' : 'You have no investment property in the baseline, so this changes nothing.');
+      } else if (m.type === 'deal') {
+        const dd = (sh.deals || []).find((x) => x.id === m.dealId);
+        o.title = 'Buy an investment property'; o.summary = dd ? dd.name + ': ' + money(dd.price || 0) + ' in ' + (YR0 + Math.round(Number(dd.buyIn) || 0)) + '. Change its details in the Investment property section.' : 'That purchase idea has been deleted.';
       } else if (m.type === 'spend') {
         o.isSpend = true; o.title = 'Extra spend'; o.name = m.name; o.amt = m.amt; o.y = m.y; o.monthly = m.monthly;
         o.summary = (m.name || 'Extra spend') + ': ' + money(m.amt || 0) + ' once in ' + (Number(m.y) || YR0) + (Number(m.monthly) ? ', then ' + money(m.monthly) + ' a month more' : '') + '. Use a minus for a saving.';
@@ -748,7 +801,7 @@ class Component extends DCLogic {
     const potDelta = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return sgn(endOf(l) - endOf(labBase), short) + ' at 95'; if (!a.ok && !b.ok) { const d = a.dep - b.dep; return d === 0 ? 'money runs out the same year' : 'money lasts ' + yrsTxt(Math.abs(d)) + (d > 0 ? 'longer' : 'shorter'); } return a.ok ? 'money now lasts to 95' : 'money runs out at ' + a.dep; };
     const potSign = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return Math.sign(Math.round((endOf(l) - endOf(labBase)) / 1000)); if (!a.ok && !b.ok) return Math.sign(a.dep - b.dep); return a.ok ? 1 : -1; };
     const endTxt2 = (l) => l.tr.trace.ok ? short(endOf(l)) + ' left at 95' : 'runs out at ' + l.tr.trace.dep;
-    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : (m.name || 'Extra spend');
+    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : (m.name || 'Extra spend');
     const labCards = labs.map((l) => {
       const on = l.sc.id === act.id, sm = (l.sc.mods || []).filter((m) => m.on !== false), wd = (l.full.spend - labBase.full.spend) / 52;
       return { isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, color: l.col, active: on, cardStyle: 'display:flex;flex-direction:column;gap:6px;border:2px solid #1B2340;border-left:10px solid ' + l.col + ';border-radius:14px;padding:10px 12px;background:' + (on ? '#FFE08A' : '#FFFFFF') + ';box-shadow:' + (on ? '3px 3px 0 #1B2340' : 'none'),
@@ -768,7 +821,7 @@ class Component extends DCLogic {
       { label: 'No car', onClick: () => addScen('No car', [{ id: qid('c'), type: 'cost', on: true, cat: 'cars', line: '', pct: 100, from: YR0 + 1 }]) },
       { label: 'New car', onClick: () => addScen('New car', [{ id: qid('s'), type: 'spend', on: true, name: 'New car', amt: 45000, y: YR0 + 1, monthly: 0, cat: 'cars' }]) },
       { label: 'Downsize', onClick: () => addScen('Downsize', [{ id: qid('d'), type: 'move', on: true, y: Math.max(YR0, YR0 + Math.max(baseSc.retire, sh.age) - sh.age), sale: 1200000, sellPct: 3, buy: 800000, delta: -500, payoff: homeDebt ? homeDebt.id : '' }]) }
-    ].concat((sh.inherit || []).length ? [{ label: 'No inheritance', onClick: () => addScen('No inheritance', [{ id: qid('i'), type: 'inh', on: true, off: offAll, timing: 'keep' }]) }] : [],
+    ].concat((sh.deals || []).map((dd) => ({ label: 'Buy: ' + dd.name, onClick: () => addScen('Buy ' + dd.name, [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id }]) }))).concat((sh.inherit || []).length ? [{ label: 'No inheritance', onClick: () => addScen('No inheritance', [{ id: qid('i'), type: 'inh', on: true, off: offAll, timing: 'keep' }]) }] : [],
       [{ label: 'Retire 3 years earlier', onClick: () => addScen('Retire at ' + Math.max(50, baseSc.retire - 3), [], { retire: Math.max(50, baseSc.retire - 3) }) }, { label: 'Retire 3 years later', onClick: () => addScen('Retire at ' + Math.min(72, baseSc.retire + 3), [], { retire: Math.min(72, baseSc.retire + 3) }) }]);
     const labAct = labs.find((l) => l.sc.id === act.id) || labBase;
     const labDelta = baseIsAct ? [] : (() => {
@@ -848,6 +901,86 @@ class Component extends DCLogic {
       { title: 'POT AT 95', big: labBase.tr.trace.ok ? short(endOf(labBase)) : 'Runs out at ' + labBase.tr.trace.dep, sub: '', color: '#1B2340' }
     ] : labDelta.map((t) => ({ title: t.title.toUpperCase(), big: t.big, sub: String(t.sub).replace(/ than baseline.*$/, '').replace(/ vs baseline$/, '').replace(/^money now lasts to 95$/, 'now lasts to 95'), color: t.color }));
 
+    // Investment property lab: a purchase idea treated like a small business
+    const deals = Array.isArray(sh.deals) ? sh.deals : [];
+    const dsel = deals.find((x) => x.id === s.dealSel) || deals[0] || null;
+    const dealIdSel = dsel ? dsel.id : null;
+    const raD = Math.max(act.retire, sh.age);
+    const mkDeal = (id, name) => ({ id, name, on: false, buyIn: 1, price: 750000, dep: 20, buyCostPct: 5, rate: 6.2, ptype: 'pi', term: 30, extra: 0, rent: 600, vac: 2, mgmt: 7, cRates: 2400, cIns: 1600, cRep: 2000, cStrata: 0, cLand: 0, cOther: 0, growth: 4, rentG: 0, tax: 37, depr: 0, exit: 'keep', hold: 10, sellPct: 3 });
+    const updDeal = (patch) => this.updSh({ deals: deals.map((x) => x.id === dealIdSel ? Object.assign({}, x, patch) : x) });
+    const addDeal = (src) => { const id = 'd' + Date.now(); const nd = src ? Object.assign({}, src, { id, name: (src.name + ' copy').slice(0, 40), on: false }) : mkDeal(id, 'Investment idea ' + (deals.length + 1)); this.set({ sh: Object.assign({}, s.sh, { deals: deals.concat([nd]) }), dealSel: id }); };
+    const delDeal = () => { if (typeof window !== 'undefined' && window.confirm && !window.confirm('Delete "' + dsel.name + '"?')) return; this.set({ sh: Object.assign({}, s.sh, { deals: deals.filter((x) => x.id !== dealIdSel) }), dealSel: null, scenarios: s.scenarios.map((x) => Object.assign({}, x, { mods: (x.mods || []).filter((m) => !(m.type === 'deal' && m.dealId === dealIdSel)) })) }); };
+    const dkf = (n) => (n < 0 ? '−' : '') + money(Math.abs(n));
+    const dSl = (field, label, min, max, step, fmt, hint) => ({ key: 'd_' + field, label, min, max, step, value: dsel ? (Number(dsel[field]) || 0) : 0, display: dsel ? fmt(Number(dsel[field]) || 0) : '', hint: hint || '', onChange: (e) => updDeal({ [field]: Number(e.target.value) }), dv: false, devOn: false });
+    const propLab = (() => {
+      const o = { hasDeal: !!dsel, dealChips: deals.map((x) => ({ label: x.name + (x.on ? ' (counted)' : ''), pressed: x.id === dealIdSel, bg: x.id === dealIdSel ? '#FFC83D' : '#FFFFFF', onClick: () => this.set({ dealSel: x.id }) })), onAddDeal: () => addDeal(), noDeals: deals.length === 0 };
+      if (!dsel) return o;
+      const yr0 = new Date().getFullYear();
+      o.dealName = dsel.name; o.onDealName = (e) => updDeal({ name: e.target.value.slice(0, 40) }); o.onDealDup = () => addDeal(dsel); o.onDealDel = delDeal;
+      const pcs = (n) => n.toFixed(1).replace(/\.0$/, '') + '%';
+      o.dealA = [dSl('buyIn', 'When would you buy?', 0, 15, 1, (n) => n === 0 ? 'Now (' + yr0 + ')' : yr0 + n + ' (in ' + n + (n === 1 ? ' year)' : ' years)'), 'Years from now. The price below is in today\'s dollars, and we assume prices rise with inflation until then.'), dSl('price', 'Purchase price', 200000, 3000000, 10000, money, 'In today\'s dollars.'), dSl('dep', 'Your deposit', 5, 100, 1, (n) => n + '% (' + money((Number(dsel.price) || 0) * n / 100) + ')', 'Under 20% usually adds lenders mortgage insurance, which is not counted here.'), dSl('buyCostPct', 'Stamp duty, legals and other buying costs', 0, 10, 0.5, pcs, 'About 4% to 6% of the price, depending on the state.')];
+      o.ptypeOpts = [['pi', 'Principal and interest'], ['io', 'Interest only']].map((t) => ({ label: t[1], pressed: dsel.ptype === t[0], bg: dsel.ptype === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updDeal({ ptype: t[0] }) }));
+      o.dealB = [dSl('rate', 'Loan interest rate', 3, 10, 0.05, (n) => n.toFixed(2) + '%', 'Investment loans are often a little dearer than home loans. Fixed for the whole loan here.')].concat(dsel.ptype === 'pi' ? [dSl('term', 'Loan length', 10, 30, 1, (n) => n + ' years', '')] : []).concat([dSl('extra', 'Extra you pay off each month', 0, 5000, 50, money, 'On top of the normal repayment. It goes straight off the loan.')]);
+      o.dealC = [dSl('rent', 'Rent you charge a week', 150, 2000, 10, money, 'In today\'s dollars. We assume rent keeps up with inflation unless you change it below.'), dSl('vac', 'Weeks empty a year', 0, 10, 0.5, (n) => n + (n === 1 ? ' week' : ' weeks'), 'Between tenants, plus time to find a new one.'), dSl('mgmt', 'Agent fees', 0, 12, 0.5, pcs, 'Property manager, as a % of the rent you collect.')];
+      o.dealCosts = [['cRates', 'Council rates and water'], ['cIns', 'Landlord insurance'], ['cRep', 'Repairs and maintenance'], ['cStrata', 'Strata or body corporate'], ['cLand', 'Land tax'], ['cOther', 'Anything else']].map((c) => ({ label: c[1] + ', $ a year', aria: c[1] + ' dollars a year', value: dsel[c[0]] || '', onChange: (e) => updDeal({ [c[0]]: Math.max(0, Number(e.target.value) || 0) }) }));
+      o.dealD = [dSl('growth', 'Price growth a year', 0, 8, 0.5, pcs, 'Before inflation. Long-run averages are often quoted at 5% to 6%; 4% is a cautious start.'), dSl('rentG', 'Rent growth above inflation', -2, 3, 0.25, pcs, '0% means rent just keeps up with prices.'), dSl('tax', 'Your tax rate on extra income', 0, 47, 1, (n) => n === 0 ? 'Ignore tax' : n + '%', 'Rental profit is taxed at your rate, and a rental loss can reduce your tax. Rates for 2026-27 are assumed. Please check yours; the Medicare levy adds about 2%. Set 0 to ignore tax.'), dSl('depr', 'Tax depreciation a year', 0, 15000, 250, money, 'A tax deduction with no cash cost, for the building and fittings. A quantity surveyor can estimate it.')];
+      o.exitOpts = [['keep', 'Keep it'], ['years', 'Sell after the years below'], ['retire', 'Sell when I retire']].map((t) => ({ label: t[1], pressed: (dsel.exit || 'keep') === t[0], bg: (dsel.exit || 'keep') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updDeal({ exit: t[0] }) }));
+      o.dealE = [dSl('hold', 'Years to look at', 2, 30, 1, (n) => n + ' years', 'The results below look at what you would have if you sold after this long. It is also the sale date if you pick "Sell after the years below".'), dSl('sellPct', 'Selling costs', 0, 6, 0.25, pcs, 'Agent commission, marketing and legals.')];
+      const horizon = Math.max(1, Math.min(Math.round(Number(dsel.hold) || 10), 95 - sh.age - Math.round(Number(dsel.buyIn) || 0) - 1));
+      const ms = this.dealSim(Object.assign({}, dsel, { exit: 'years', hold: horizon }), sh, raD);
+      const r1 = ms.rows[0];
+      if (!r1) { o.dealVerdict = 'Pick a buying year that is earlier.'; o.dealStats = []; return o; }
+      const price = Number(dsel.price) || 0, rentYr = r1.rent;
+      const grossY = price > 0 ? (Number(dsel.rent) || 0) * 52 / price * 100 : 0, netY = price > 0 ? (r1.rent - r1.mgmt - r1.fixed) / price * 100 : 0;
+      const stress = this.dealSim(Object.assign({}, dsel, { rate: (Number(dsel.rate) || 0) + 2, exit: 'keep' }), sh, raD).rows[0];
+      const be = (r1.fixed + r1.interest + r1.principal) / Math.max(1, (52 - (Number(dsel.vac) || 0)) * (1 - (Number(dsel.mgmt) || 0) / 100));
+      const flows = [-ms.upfront].concat(ms.rows.map((q, k) => q.net + (k === ms.rows.length - 1 ? ms.saleNet : 0)));
+      const npv = (rt) => flows.reduce((a, v, k) => a + v / Math.pow(1 + rt, k), 0);
+      let lo = -0.9, hi = 1.5, irr = null; if (npv(lo) * npv(hi) < 0) { for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; if (npv(lo) * npv(mid) <= 0) hi = mid; else lo = mid; } irr = (lo + hi) / 2; }
+      const profit = flows.reduce((a, v) => a + v, 0), sale = ms.sale;
+      const cfM = r1.net / 12, preM = r1.pre / 12;
+      o.dealStats = [
+        { k: 'CASH YOU NEED UP FRONT', v: money(ms.upfront), sub: 'Deposit and buying costs, in today\'s dollars', c: '#1B2340' },
+        { k: 'LOAN', v: money(ms.loan0), sub: (100 - (Number(dsel.dep) || 0)) + '% of the price, first year repayments about ' + money((r1.interest + r1.principal) / 12) + ' a month', c: '#1B2340' },
+        { k: 'RENT YIELD', v: grossY.toFixed(1) + '% gross', sub: netY.toFixed(1) + '% after running costs, before the loan', c: '#1B2340' },
+        { k: 'EACH MONTH, BEFORE TAX', v: dkf(preM), sub: preM >= 0 ? 'Rent covers the property and the loan' : 'You top it up from your pay', c: preM >= 0 ? '#157A55' : '#B3261E' },
+        { k: 'EACH MONTH, AFTER TAX', v: (Number(dsel.tax) || 0) > 0 ? dkf(cfM) : 'Tax ignored', sub: (Number(dsel.tax) || 0) > 0 ? (r1.tax > 0 ? 'About ' + money(r1.tax / 12) + ' a month of tax on the profit' : 'A loss lowers your tax by about ' + money(-r1.tax / 12) + ' a month') : 'Set your tax rate below to see it', c: cfM >= 0 ? '#157A55' : '#B3261E' },
+        { k: 'RENT TO BREAK EVEN', v: money(be) + ' a week', sub: (Number(dsel.rent) || 0) >= be ? 'Your rent is above this' : 'Your rent is below this, so it costs you each month', c: (Number(dsel.rent) || 0) >= be ? '#157A55' : '#B3261E' },
+        { k: 'IF INTEREST RATES RISE 2%', v: dkf(stress.pre / 12) + ' a month', sub: 'Before tax, in the first year', c: stress.pre / 12 >= 0 ? '#157A55' : '#B3261E' },
+        { k: 'IF YOU SOLD AFTER ' + horizon + ' YEARS', v: dkf(sale.net), sub: 'In your pocket: ' + money(sale.price) + ' sale price, less ' + money(sale.costs) + ' selling costs, ' + money(sale.loan) + ' loan' + (sale.cgt > 0 ? ' and ' + money(sale.cgt) + ' capital gains tax' : ''), c: '#1B2340' },
+        { k: 'TOTAL PROFIT, ' + horizon + ' YEARS', v: dkf(profit), sub: 'All cash in and out, including the sale', c: profit >= 0 ? '#157A55' : '#B3261E' },
+        { k: 'YOUR RETURN A YEAR', v: irr === null ? 'n/a' : (irr * 100).toFixed(1) + '%', sub: 'After inflation, on the cash you put in (includes the sale)', c: irr !== null && irr > 0.02 ? '#157A55' : '#3A4266' }
+      ];
+      o.dealVerdict = (cfM >= 0 ? 'It pays for itself: about ' + money(cfM) + ' a month left over' : 'It costs you about ' + money(-cfM) + ' a month to hold') + (Number(dsel.tax) > 0 ? ' after tax' : ' (tax ignored)') + ', and needs ' + money(ms.upfront) + ' up front. If you sold after ' + horizon + ' years you would be ' + (profit >= 0 ? 'about ' + money(profit) + ' ahead' : 'about ' + money(-profit) + ' behind') + (irr === null ? '' : ', roughly ' + (irr * 100).toFixed(1) + '% a year after inflation') + '.';
+      // Retirement impact
+      const dealsWith = (on) => deals.map((x) => x.id === dealIdSel ? Object.assign({}, x, { on }) : x);
+      const cOn = this.calcC(Object.assign({}, sh, { deals: dealsWith(true) }), act), cOff = this.calcC(Object.assign({}, sh, { deals: dealsWith(false) }), act);
+      const ea = (c) => c.earliest === null ? 'Not by 75' : 'Age ' + c.earliest, cush = (c) => c.needA >= 8.9e6 ? 'Super locked' : dkf(c.have - c.needA);
+      const dEa = cOn.earliest !== null && cOff.earliest !== null ? cOff.earliest - cOn.earliest : null;
+      o.dealImpact = [
+        { k: 'EARLIEST RETIREMENT', v: ea(cOn), sub: (dEa === null ? (cOn.earliest === cOff.earliest ? 'same as without it' : cOn.earliest === null ? 'out of reach with it' : 'now reachable with it') : dEa === 0 ? 'same as without it' : Math.abs(dEa) + (Math.abs(dEa) === 1 ? ' year ' : ' years ') + (dEa > 0 ? 'sooner' : 'later') + ' than without it (' + ea(cOff) + ')'), c: dEa === null ? '#1B2340' : dEa > 0 ? '#157A55' : dEa < 0 ? '#B3261E' : '#1B2340' },
+        { k: 'CUSHION AT ' + cOn.ra, v: cush(cOn), sub: 'was ' + cush(cOff) + ' without it', c: '#1B2340' },
+        { k: 'READY AT ' + cOn.ra, v: cOn.pct + '%', sub: 'was ' + cOff.pct + '% without it', c: '#1B2340' }
+      ];
+      o.dealImpactNote = 'Worked out in the plan with this scenario\'s settings (' + act.name + '). ' + (Number(dsel.buyIn) > 0 ? 'The deposit comes out of your savings and shares in ' + (yr0 + Math.round(Number(dsel.buyIn))) + '. ' : 'The deposit comes out of your savings and shares now. ') + 'Not counted: the property in the Age Pension assets test, lenders mortgage insurance, and any change to your own home.';
+      o.dealOn = !!dsel.on; o.dealOnText = dsel.on ? 'Counted in my plan (tap to stop)' : 'Count it in my plan'; o.onDealOn = () => updDeal({ on: !dsel.on });
+      o.onDealScen = () => { addScen('Buy ' + dsel.name, [{ id: qid('b'), type: 'deal', on: true, dealId: dealIdSel }]); };
+      // chart: equity vs cash in
+      const H = ms.rows.length, ser = [{ name: 'Property equity (value minus loan)', color: '#2E9E78', w: '3.5', dash: '', pts: ms.rows.map((q) => q.equity) }, { name: 'Cash in and out so far', color: '#E8683A', w: '3', dash: '', pts: ms.rows.map((q) => q.cum) }, { name: 'Total position', color: '#1B2340', w: '2.5', dash: '7 5', pts: ms.rows.map((q) => q.equity + q.cum) }];
+      const start = [ -ms.upfront ]; // year 0 cash position
+      const all0 = [0].concat(start); ser.forEach((q) => q.pts.forEach((v) => all0.push(v)));
+      let vmax = Math.max.apply(null, all0), vmin = Math.min.apply(null, all0); if (vmax - vmin < 1) vmax = vmin + 1; const pad = (vmax - vmin) * 0.07; vmax += pad; vmin -= pad;
+      const W = 1000, TT = 10, BB = 150, XX = (k) => k / Math.max(1, H) * W, YY = (v) => BB - (v - vmin) / (vmax - vmin) * (BB - TT);
+      const lineOf = (arr, y0) => [y0].concat(arr).map((v, k) => XX(k).toFixed(1) + ',' + YY(v).toFixed(1)).join(' ');
+      o.dealChart = { lines: [{ pts: lineOf(ser[0].pts, (Number(dsel.price) || 0) * (Number(dsel.dep) || 0) / 100), color: ser[0].color, w: ser[0].w, dash: '' }, { pts: lineOf(ser[1].pts, -ms.upfront), color: ser[1].color, w: ser[1].w, dash: '' }, { pts: lineOf(ser[2].pts, (Number(dsel.price) || 0) * (Number(dsel.dep) || 0) / 100 - ms.upfront), color: ser[2].color, w: ser[2].w, dash: '7 5' }], zeroY: YY(0).toFixed(1), top: dkf(vmax - pad), bottom: dkf(vmin + pad), ticks: [0, Math.round(H / 2), H].filter((v, k, a) => a.indexOf(v) === k).map((k) => ({ label: k === 0 ? 'buy' : 'year ' + k, style: 'position:absolute;top:0;left:' + (k / Math.max(1, H) * 100).toFixed(1) + '%;transform:translateX(' + (k === 0 ? '0' : k === H ? '-100%' : '-50%') + ');white-space:nowrap' })) };
+      o.dealLegend = ser.map((q) => ({ name: q.name, color: q.color, dash: !!q.dash }));
+      o.dealRows = ms.rows.map((q) => ({ yr: String(q.k), a: money(q.rent), b: dkf(-(q.mgmt + q.fixed)), c: dkf(-(q.interest + q.principal)), d: dkf(-q.tax), e: dkf(q.net), f: money(q.value), g: money(q.equity), ec: q.net >= 0 ? '#157A55' : '#B3261E' }));
+      o.dealTableOpen = !!s.dealTable; o.onDealTable = () => this.set({ dealTable: !s.dealTable }); o.dealTableText = s.dealTable ? 'Hide year by year' : 'Show year by year';
+      o.dealNoteTax = '';
+      return o;
+    })();
+    const propsOwned = (Array.isArray(sh.props) ? sh.props : (sh.hasProp ? [{ pv: sh.pv, loan: sh.loan }] : [])).length;
+    const propSumTxt = (propsOwned ? 'You own ' + propsOwned + (propsOwned === 1 ? ' investment property' : ' investment properties') : 'No investment property owned') + '. ' + (deals.length ? deals.length + (deals.length === 1 ? ' purchase idea' : ' purchase ideas') + (deals.some((x) => x.on) ? ', ' + deals.filter((x) => x.on).length + ' counted in your plan' : ', none counted in your plan') + '.' : 'Thinking of buying one? Test it here.');
     // Bills by account, and what is coming up
     const fort = (n) => n * 12 / 26;
     const lineText = (c) => c.freq === 'once' ? money(c.amt || 0) + ' once' : money(amtOf(c)) + ' ' + fr(c)[1].toLowerCase();
@@ -989,6 +1122,7 @@ class Component extends DCLogic {
       scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? act.name : scQraw,
       onScInput: (e) => this.set({ scQ: e.target.value, scOpen: true }), onScFocus: (e) => { this.set({ scOpen: true, scQ: null }); try { e.target.select(); } catch (x) { /* ignore */ } }, onScClick: () => { if (!s.scOpen) this.set({ scOpen: true }); }, onScBlur: () => { setTimeout(() => this.set({ scOpen: false, scQ: null }), 180); }, onScKey,
       scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 78, hdrNoteOn: baseIsAct, hdr, hdrChips,
+      ...propLab,
       scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
       canDelete: s.scenarios.length > 1,
       deleteScenario: () => { const rest = s.scenarios.filter((x) => x.id !== act.id); this.set({ scenarios: rest, active: rest[0].id }); },
@@ -1023,9 +1157,9 @@ class Component extends DCLogic {
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       ...(() => {
         const so = s.secOpen || {}, o = {};
-        const sums = { lab: s.scenarios.length + ' what-ifs. Baseline: ' + baseSc.name + ' (earliest ' + (labBase.full.earliest === null ? 'not by 75' : 'age ' + labBase.full.earliest) + '). Viewing: ' + act.name + '.', bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
-        ['lab', 'bills', 'sbs', 'inh', 'work'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
-        o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
+        const sums = { prop: propSumTxt, lab: s.scenarios.length + ' what-ifs. Baseline: ' + baseSc.name + ' (earliest ' + (labBase.full.earliest === null ? 'not by 75' : 'age ' + labBase.full.earliest) + '). Viewing: ' + act.name + '.', bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
+        ['lab', 'bills', 'sbs', 'inh', 'work', 'prop'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
+        o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['prop', 'Property'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
         return o;
       })(),
       hasDebts: (sh.debts || []).length > 0, debtSummary: (() => { const ds = sh.debts || []; if (!ds.length) return 'No loans yet. Add one if you owe anything.'; const tb = ds.reduce((a, d) => a + (d.bal || 0), 0), tp = ds.reduce((a, d) => a + (d.pay || 0), 0); return 'You owe about ' + money(tb) + ' across ' + ds.length + (ds.length === 1 ? ' loan' : ' loans') + ', paying about ' + money(tp) + ' a month.'; })(), loanNote,

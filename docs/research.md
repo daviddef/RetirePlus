@@ -88,3 +88,15 @@ The first what-if is the **baseline**. Every other what-if starts as a copy of i
 - With a scenario selected, every slider keeps a tick at the baseline value and draws a coloured bar out to the scenario value. Changes go to the scenario only; "Back to baseline" resets one slider, "Clear all changes" resets the scenario.
 - Scenario overrides cover pay, super, shares, savings, savings interest, inflation, later-life spending, retire age, weekly top-up and loan paydown. Ages, names and costs stay shared.
 - The strip chart compares the scenario pot with the baseline, or shows the difference.
+
+## Investment property ideas (purchase what-if)
+
+The "Investment property" section lets you model a purchase you are only thinking about, separately from properties you already own.
+
+- **Inputs:** price (today's dollars), deposit %, buying costs %, loan rate and term, principal-and-interest or interest-only, extra monthly pay-down, weekly rent, vacancy weeks, management %, yearly running costs, price growth, rent growth above inflation, your marginal tax rate, depreciation, and whether you keep, sell after N years, or sell at retirement.
+- **Cash flow:** rent less vacancy, management and running costs, less loan interest (and principal if P&I). Tax is the marginal rate on rent minus costs, interest and depreciation, so a loss reduces your tax (negative gearing).
+- **Sale:** price after growth, less selling costs and any loan; capital gains tax on the gain with the 50% discount when held for at least a year, at your marginal rate.
+- **Retirement effect:** when "Count it in my plan" is on, the deposit and buying costs leave your savings in the purchase year, cash flow is added to income each year, and sale proceeds land in the sale year. It then compares earliest retirement age and cushion with and without it.
+- **Everything is in today's dollars.** Rates and growth are real (above inflation) where the form says so.
+- **Not modelled:** state stamp duty tables (enter it inside buying costs %), lenders mortgage insurance, land tax thresholds, the Age Pension assets test on the property, offset accounts, and tax-rate changes. The 2026-27 tax rates were not checked against the ATO.
+- **General information only:** this is an illustration, not financial or tax advice.
