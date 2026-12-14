@@ -141,7 +141,7 @@ class Component extends DCLogic {
     const hp = sh.hasProp, pv0 = hp ? sh.pv : 0, loan0 = hp ? Math.min(sh.loan, sh.pv) : 0;
     const ra = Math.max(sc.retire, sh.age);
     const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
-    const at = (r, extra, ov0) => {
+    const at = (r, extra, ov0, rec) => {
       const ov = ov0 === undefined ? (sc.payExtra || 0) : ov0;
       let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
       // Loans month by month. Extra repayments go to the highest rate first; money freed when a loan clears rolls on.
@@ -158,6 +158,7 @@ class Component extends DCLogic {
         const rent = pv * y - LOANR * loan;
         cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp; pv *= 1 + g; loan /= 1 + INF;
         const net = takeYr - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0);
+        if (rec) rec.push({ age: a, pay: takeYr, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0), draw: Math.max(0, -net), left: Math.max(0, net), inh: inhMap[a] || 0 });
         if (net < 0) { cash += net; if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
         cash += inhMap[a] || 0;
       }
@@ -171,7 +172,7 @@ class Component extends DCLogic {
       const rL = gross > 0 ? (cash * rc + (shares + sup + add) * R) / gross : R;
       return { cash, shares, sup, add, pv, loan, liq, rL, debt, out: Math.max(0, cash + shares + add - debt), f: (Math.max(0, cash + shares + add - debt) + sup) > 0 ? Math.max(0, cash + shares + add - debt) / (Math.max(0, cash + shares + add - debt) + sup) : 0, rO: (cash + shares + add) > 0 ? (cash * rc + (shares + add) * R) / (cash + shares + add) : R, wO: (cash + shares + add) > 0 ? Math.min(1, (shares + Math.max(0, add)) / (cash + shares + add)) : 1, w: gross > 0 ? Math.min(1, (shares + sup + Math.max(0, add)) / gross) : 1 };
     };
-    const run = (L, r, sp, st, crash, collect) => {
+    const run = (L, r, sp, st, crash, collect, rows) => {
       let mtLeft = MTLIFE; const bal = [];
       const PRES = 60; let two = r < PRES, O = two ? L * st.f : 0, S = two ? L - O : 0;
       const cp = (sh.crashPct || 0) / 100, cy = sh.crashYear || 0, rec = sh.crashRec || 0;
@@ -186,6 +187,7 @@ class Component extends DCLogic {
         if (two) {
           // Before 60 super is locked: spending has to come from money outside super
           if (crash && t === cy) { O -= O * st.wO * cp; S -= S * cp; }
+          if (rows) rows.push({ age: a, spend: sp + Math.max(0, -rent), pen: 0, rent: Math.max(0, rent), draw: Math.max(0, sp + Math.max(0, -rent) - Math.max(0, rent)), inh: inhMap[a] || 0 });
           O = (O - (sp - rent)) * (1 + st.rO); S *= 1 + R;
           if (crash && rec > 0 && t >= cy && t < cy + rec) { O += O * st.wO * bump; S += S * bump; }
           if (O < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
@@ -196,6 +198,7 @@ class Component extends DCLogic {
         let spt = sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1);
         if (sh.care === 'home' && a >= sh.careAge) spt += 16250 - 13437 * pf;
         else if (sh.care === 'facility' && a >= sh.careAge && a < sh.careAge + sh.careYears) { const mt = Math.min(MTMAX * (1 - pf), mtLeft); mtLeft -= mt; spt = spt * living + BDF + mt + DAP; }
+        if (rows) rows.push({ age: a, spend: spt + Math.max(0, -rent), pen: p, rent: Math.max(0, rent), draw: Math.max(0, spt + Math.max(0, -rent) - p - Math.max(0, rent)), inh: inhMap[a] || 0 });
         L = (L - (spt - p - rent)) * (1 + st.rL);
         if (crash && rec > 0 && t >= cy && t < cy + rec) L += L * st.w * bump;
         if (L < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
@@ -206,7 +209,8 @@ class Component extends DCLogic {
     const lasts = (L, r, sp, st) => run(L, r, sp, st, sh.crashOn, false).ok;
     const need = (r, sp, st) => { let lo = 0, hi = 9e6; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (lasts(m, r, sp, st)) hi = m; else lo = m; } return hi; };
 
-    const st = at(ra, sc.extra);
+    const preRows = [], postRows = [];
+    const st = at(ra, sc.extra, undefined, preRows);
     const have = st.liq;
     let loanNeed = null, loanBest = null; // extra a month on loans needed to retire at the chosen age (a grid scan, because paying too much drains savings)
     if ((sh.debts || []).length && !light) {
@@ -242,7 +246,7 @@ class Component extends DCLogic {
     const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
-    return { earlyPlans, path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
+    return { preRows, rows: postRows, earlyPlans, path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true, postRows) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
   }
 
   renderVals() {
@@ -378,6 +382,48 @@ class Component extends DCLogic {
       const potLbl = { x: f1(Math.min(318, Math.max(30, X(cM.ra)))), y: f1(Math.max(12, Y(retV) - 9)), text: short(retV) };
       const caption = (cM.ra <= A0 ? 'Your pot today' : 'Your pot builds to about ' + short(retV) + ' by ' + cM.ra) + (ok ? ', then you spend it down. It lasts to ' + A1 + ' with about ' + short(endV) + ' left.' : ', but then the money runs out at age ' + tr.dep + '.');
       return { pre: preP.join(' '), post: postP.join(' '), areaPre: area(preP), areaPost: area(postP), marks, zeroY: f1(Y(0)), showZero: vmin < 0, retX: f1(X(cM.ra)), retY: f1(Y(retV)), potLbl, depX, depY: f1(Y(0)), depLbl: !ok ? 'runs out at ' + tr.dep : '', hasDep: !ok, caption, topLbl: short(vmax / 1.08), axis: sh.who === 'couple' ? 'Age (the older of you)' : 'Your age' };
+    })();
+
+    // Money in and out, year by year (the cash-flow chart)
+    const flowChart = (() => {
+      const cM = sh.crashOn ? cY : cN, byAge = {};
+      (cM.preRows || []).forEach((q) => { byAge[q.age] = { age: q.age, pay: q.pay, rent: q.rent, pen: 0, draw: q.draw, cost: q.cost, save: q.save + q.rent, left: q.left, inh: q.inh }; });
+      (cM.rows || []).forEach((q) => { byAge[q.age] = { age: q.age, pay: 0, rent: q.rent, pen: q.pen, draw: q.draw, cost: q.spend, save: 0, left: Math.max(0, q.pen + q.rent + q.draw - q.spend), inh: q.inh }; });
+      const A0 = sh.age, A1 = 95, ages = []; for (let a = A0; a <= A1; a++) ages.push(a);
+      const yrs = ages.map((a) => byAge[a] || null);
+      const totIn = (q) => q.pay + q.rent + q.pen + q.draw, totOut = (q) => q.cost + q.save + q.left;
+      const maxIn = Math.max(1, ...yrs.map((q) => q ? totIn(q) : 0)), maxOut = Math.max(1, ...yrs.map((q) => q ? totOut(q) : 0));
+      const YT = 16, YB = 196, ppd = (YB - YT) / (maxIn + maxOut), yZ = YT + maxIn * ppd;
+      const XL = 14, XR = 346, bw = (XR - XL) / ages.length, f1 = (n) => n.toFixed(1);
+      const INC = [['pay', 'Pay (after tax)', '#2E9E78'], ['rent', 'Rent', '#4F8FE0'], ['pen', 'Age Pension', '#8E6BD8'], ['draw', 'From your savings and super', '#F2C14E']];
+      const OUT = [['cost', 'Living costs, loans and care', '#E0765A'], ['save', 'Saved or paid off loans', '#1B2340'], ['left', 'Spare cash', '#B8BFDD']];
+      const bars = [], dots = [];
+      yrs.forEach((q, i) => {
+        if (!q) return; const x = XL + i * bw;
+        let up = yZ; INC.forEach((k) => { const h = q[k[0]] * ppd; if (h > 0.2) { up -= h; bars.push({ x: f1(x), y: f1(up), w: f1(Math.max(1, bw - 1)), h: f1(h), fill: k[2] }); } });
+        let dn = yZ; OUT.forEach((k) => { const h = q[k[0]] * ppd; if (h > 0.2) { bars.push({ x: f1(x), y: f1(dn), w: f1(Math.max(1, bw - 1)), h: f1(h), fill: k[2] }); dn += h; } });
+        if (q.inh) dots.push({ x: f1(x + bw / 2), y: f1(YT - 4) });
+      });
+      const selAge = Math.min(A1, Math.max(A0, s.cfAge === undefined || s.cfAge === null ? cM.ra : s.cfAge)), sq = byAge[selAge] || null;
+      const sel = { x: f1(XL + (selAge - A0) * bw - 0.5), w: f1(bw + 1) };
+      const marks = [], used = [];
+      const addMark = (age, label, stroke, w, dash, keep) => {
+        if (age < A0 || age > A1) return; const x = XL + (age - A0) * bw + bw / 2;
+        const clash = used.some((u) => Math.abs(u - x) < 38); if (clash && !keep) return; if (!clash) used.push(x);
+        marks.push({ x: f1(x), label: clash ? '' : label, anchor: x < 36 ? 'start' : x > 324 ? 'end' : 'middle', stroke, w, dash });
+      };
+      addMark(A0, 'now ' + A0, 'none', '1', ''); addMark(cM.ra, 'retire ' + cM.ra, '#1B2340', '2', '', false); addMark(A1, String(A1), 'none', '1', '');
+      addMark(60, '60', '#9AA0BF', '1.5', '2 3', true); addMark(67, '67', '#9AA0BF', '1.5', '2 3', true);
+      const wk = (n) => money(n / 52), yr = (n) => short(n);
+      const mkRows = (defs, q) => q ? defs.map((k) => ({ label: k[1], fill: k[2], wk: wk(q[k[0]]), yr: yr(q[k[0]]), has: q[k[0]] > 0.5 })).filter((r) => r.has) : [];
+      const inRows = mkRows(INC, sq), outRows = mkRows(OUT, sq);
+      const tr = cM.trace, gone = !tr.ok && tr.dep !== null && selAge > tr.dep;
+      const total = sq ? totIn(sq) : 0;
+      const head = gone ? 'The money has run out by ' + selAge + '.' : sq ? 'At ' + selAge + ' you spend about ' + wk(totOut(sq) - sq.left) + ' a week and bring in about ' + wk(sq.pay + sq.rent + sq.pen) + ' a week' + (sq.draw > 0.5 ? ', so ' + wk(sq.draw) + ' a week comes out of your savings and super.' : '.') : '';
+      const inhNote = sq && sq.inh ? 'An inheritance of about ' + short(sq.inh) + ' arrives this year and goes into your pot.' : '';
+      const peakIn = Math.max(...yrs.map((q) => q ? totIn(q) : 0));
+      const caption = 'Each bar is one year. Above the line is money coming in, below is money going out. Before you retire it is your pay against your costs; after, it is your costs against the Age Pension, rent and your own savings.' + (tr.ok ? '' : ' Your money runs out at ' + tr.dep + '.');
+      return { bars, dots, marks, zeroY: f1(yZ), sel, selAge, selMin: A0, selMax: A1, onSel: (e) => this.setState({ cfAge: Number(e.target.value) }), inRows, outRows, head, inhNote, hasInh: !!inhNote, caption, hasInRows: inRows.length > 0, legendIn: INC.map((k) => ({ label: k[1], fill: k[2] })), legendOut: OUT.map((k) => ({ label: k[1], fill: k[2] })) };
     })();
     const crashCards = [
       { title: 'Normal markets', bg: '#C9F2E1', big: endTxt(cN), l2: 'Pot needed at ' + cN.ra + ': ' + short(cN.needA), l3: 'Earliest retirement: ' + eaTxt(cN) },
@@ -621,7 +667,7 @@ class Component extends DCLogic {
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
       cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''),
       costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
-      headline, dateLine, lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
+      headline, dateLine, fc: flowChart, fcBars: flowChart.bars, fcDots: flowChart.dots, fcMarks: flowChart.marks, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
     };
