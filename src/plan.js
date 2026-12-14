@@ -916,7 +916,7 @@ class Component extends DCLogic {
     const scNew = (scQraw || '').trim().slice(0, 30);
     const pickSc = (id) => this.set({ active: id, scQ: null, scOpen: false });
     const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
-    const scList = s.scenarios.map((sc, i) => ({ id: sc.id, name: sc.name, hasTag: i === 0, note: i === 0 ? 'Your starting point' : dTxt(labs[i]), col: labs[i].col, on: sc.id === act.id, bg: sc.id === act.id ? '#FFE08A' : '#FFFFFF', onPick: (e) => { stop(e); pickSc(sc.id); } })).filter((o) => !scq || o.name.toLowerCase().indexOf(scq) >= 0);
+    const scList = s.scenarios.map((sc, i) => ({ id: sc.id, name: sc.name, canDel: i > 0, onDel: (e) => { stop(e); if (e && e.stopPropagation) e.stopPropagation(); if (typeof window !== 'undefined' && window.confirm && !window.confirm('Delete the scenario "' + sc.name + '"? Your baseline is not touched.')) return; this.set({ scenarios: s.scenarios.filter((x) => x.id !== sc.id), active: act.id === sc.id ? s.scenarios[0].id : act.id, scQ: null, scOpen: false }); }, hasTag: i === 0, note: i === 0 ? 'Your starting point' : dTxt(labs[i]), col: labs[i].col, on: sc.id === act.id, bg: sc.id === act.id ? '#FFE08A' : '#FFFFFF', onPick: (e) => { stop(e); pickSc(sc.id); } })).filter((o) => !scq || o.name.toLowerCase().indexOf(scq) >= 0);
     const scIdeas = quickAdd.filter((it) => !scq || it.label.toLowerCase().indexOf(scq) >= 0).map((it) => ({ label: it.label, onPick: (e) => { stop(e); it.onClick(); this.set({ scQ: null, scOpen: false }); } }));
     const scCanCreate = !!scNew && !s.scenarios.some((x) => x.name.toLowerCase() === scNew.toLowerCase());
     const createSc = (e) => { stop(e); addScen(scNew, [], { ov: {} }); this.set({ scQ: null, scOpen: false }); };
@@ -1176,7 +1176,7 @@ class Component extends DCLogic {
       addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [] })]), active: id, nextId: id + 1 }); },
       scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? act.name : scQraw,
       onScInput: (e) => this.set({ scQ: e.target.value, scOpen: true }), onScFocus: (e) => { this.set({ scOpen: true, scQ: null }); try { e.target.select(); } catch (x) { /* ignore */ } }, onScClick: () => { if (!s.scOpen) this.set({ scOpen: true }); }, onScBlur: () => { setTimeout(() => this.set({ scOpen: false, scQ: null }), 180); }, onScKey,
-      scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 78, hdrNoteOn: baseIsAct, hdr, hdrChips,
+      scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 110, hdrNoteOn: baseIsAct, hdr, hdrChips,
       ...propLab,
       scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
       canDelete: s.scenarios.length > 1,

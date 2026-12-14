@@ -61,6 +61,7 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 [data-wiz="1"][data-step="7"] [data-s~="7"]{{display:flex!important}}
 [data-wiz="1"][data-step="8"] [data-s~="8"]{{display:flex!important}}
 [data-wiz="1"][data-step="9"] [data-s~="9"]{{display:flex!important}}
+@media (max-width:700px){{.hchips{{display:none!important}}}}
 a{{color:#1B2340}}a:hover{{color:#B3361F}}
 button:focus-visible,input:focus-visible,textarea:focus-visible{{outline:3px solid #1B2340;outline-offset:2px}}
 </style>
