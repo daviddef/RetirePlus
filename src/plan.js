@@ -72,8 +72,27 @@ class Component extends DCLogic {
   updSh(patch) { this.set({ sh: Object.assign({}, this.state.sh, patch) }); }
   updSc(patch) { const id = this.state.active; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id ? Object.assign({}, x, patch) : x) }); }
 
+  // Rough expected age at death by current age, from ABS-style life tables (approximate, check before relying on it)
+  lifeEnd(age, sex) {
+    const T = sex === 'm'
+      ? [[0, 81.1], [30, 81.6], [40, 82], [50, 82.8], [60, 84], [65, 85], [70, 86], [75, 87.3], [80, 89], [85, 91.4], [90, 94.4], [100, 101.5]]
+      : [[0, 85.1], [30, 85.3], [40, 85.5], [50, 85.9], [60, 86.6], [65, 87.5], [70, 88.5], [75, 89.6], [80, 90.9], [85, 92.6], [90, 95.1], [100, 102]];
+    const a = Math.max(0, Math.min(100, age || 0));
+    for (let i = 1; i < T.length; i++) if (a <= T[i][0]) { const p = T[i - 1], q = T[i]; return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]); }
+    return T[T.length - 1][1];
+  }
+
+  // The calendar year an inheritance is expected: from their age and a life table, or a year you pick
+  inhYear(x, mode) {
+    const YR0 = new Date().getFullYear();
+    const m = mode || x.timing || (x.fromAge > 0 ? 'exp' : 'year');
+    if (m === 'year' || !(x.fromAge > 0)) return Math.round(x.year || YR0 + 15);
+    const end = this.lifeEnd(x.fromAge, x.sex) + (m === 'early' ? -7 : m === 'late' ? 7 : 0);
+    return YR0 + Math.max(1, Math.round(end - x.fromAge));
+  }
+
   // The whole money model for one what-if
-  calc(sh, sc, withTrace) {
+  calc(sh, sc, withTrace, light) {
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
     const real = (n) => (1 + n) / (1 + INF) - 1;
     const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
@@ -107,7 +126,7 @@ class Component extends DCLogic {
       return { a, b };
     };
     const inhMap = {};
-    (sh.inherit || []).forEach((x) => { const v = (x.amount || 0) * Math.min(100, Math.max(0, x.sure === undefined || x.sure === null || x.sure === '' ? 100 : x.sure)) / 100; if (v > 0) { const ag = sh.age + Math.max(0, Math.round((x.year || YR0) - YR0)); inhMap[ag] = (inhMap[ag] || 0) + v; } });
+    (sh.inherit || []).forEach((x) => { const v = (x.amount || 0) / Math.max(1, x.split || 1) * Math.min(100, Math.max(0, x.sure === undefined || x.sure === null || x.sure === '' ? 100 : x.sure)) / 100; if (v > 0) { const ag = sh.age + Math.max(0, this.inhYear(x) - YR0); inhMap[ag] = (inhMap[ag] || 0) + v; } });
     let mineYr = 0; const tN = (sc.trimNice || 0) / 100, tM = (sc.trimMust || 0) / 100;
     (sh.costs || []).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     tiers.mine = Math.round(mineYr);
@@ -190,7 +209,7 @@ class Component extends DCLogic {
     const st = at(ra, sc.extra);
     const have = st.liq;
     let loanNeed = null, loanBest = null; // extra a month on loans needed to retire at the chosen age (a grid scan, because paying too much drains savings)
-    if ((sh.debts || []).length) {
+    if ((sh.debts || []).length && !light) {
       loanNeed = -1; loanBest = { o: 0, pct: 0 };
       for (let o = 0; o <= 20000; o += 250) {
         const x = at(ra, sc.extra, o), nd = need(ra, spend, x), pc = nd > 0 ? x.liq / nd : 1;
@@ -304,7 +323,7 @@ class Component extends DCLogic {
 
     // Crash test
     const shN = Object.assign({}, sh, { crashOn: false }), shY = Object.assign({}, sh, { crashOn: true });
-    const cN = this.calc(shN, act, true), cY = this.calc(shY, act, true);
+    const cN = this.calc(shN, act, true, true), cY = this.calc(shY, act, true, true);
     const maxV = Math.max(1, ...cN.trace.bal, ...cY.trace.bal);
     const pts = (bal) => bal.map((v, i) => (22 + i / Math.max(1, bal.length - 1) * 328).toFixed(1) + ',' + (140 - v / maxV * 118).toFixed(1)).join(' ');
     const endTxt = (c) => c.trace.ok ? 'Lasts to 95 with about ' + short(c.trace.bal[c.trace.bal.length - 1]) + ' left' : 'Runs out at age ' + c.trace.dep;
@@ -407,10 +426,18 @@ class Component extends DCLogic {
     const inh = sh.inherit || [];
     const setInh = (fn) => this.updSh({ inherit: fn(inh) });
     const updInh = (id, patch) => setInh((l) => l.map((x) => x.id === id ? Object.assign({}, x, patch) : x));
-    const inhRows = inh.map((x) => ({ name: x.name, amount: x.amount, year: x.year, sure: x.sure === undefined || x.sure === null ? 100 : x.sure, nameAria: 'Name of this inheritance', amtAria: 'Amount in today\'s dollars: ' + x.name, yearAria: 'Year you expect it: ' + x.name, sureAria: 'How sure, percent: ' + x.name, delAria: 'Delete ' + x.name,
-      onName: (e) => updInh(x.id, { name: e.target.value.slice(0, 60) }), onAmt: (e) => updInh(x.id, { amount: num(e) }), onYear: (e) => updInh(x.id, { year: Math.round(Number(e.target.value)) || 0 }), onSure: (e) => updInh(x.id, { sure: Math.min(100, num(e)) }), onDel: () => setInh((l) => l.filter((y) => y.id !== x.id)) }));
-    const inhExpected = inh.reduce((a, x) => a + (x.amount || 0) * (x.sure === undefined || x.sure === null ? 100 : x.sure) / 100, 0);
-    const noInh = inh.length ? this.calc(Object.assign({}, sh, { inherit: [] }), act) : r;
+    const inhNet = (x) => (x.amount || 0) / Math.max(1, x.split || 1) * (x.sure === undefined || x.sure === null ? 100 : x.sure) / 100;
+    const inhRows = inh.map((x) => {
+      const hasAge = x.fromAge > 0, mode = x.timing || (hasAge ? 'exp' : 'year'), yr = this.inhYear(x);
+      const timeOpts = [['exp', 'Expected'], ['early', 'Earlier'], ['late', 'Later'], ['year', 'Pick a year']].filter((t) => hasAge || t[0] === 'year').map((t) => ({ label: t[1], pressed: mode === t[0], bg: mode === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updInh(x.id, { timing: t[0] }) }));
+      const sexOpts = [['f', 'Female table'], ['m', 'Male table']].map((t) => ({ label: t[1], pressed: (x.sex || 'f') === t[0], bg: (x.sex || 'f') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updInh(x.id, { sex: t[0] }) }));
+      const summary = money(inhNet(x)) + ' counts in ' + yr + ' (you would be ' + (sh.age + yr - YR0) + (hasAge ? ', they would be ' + (Math.round(x.fromAge) + yr - YR0) : '') + ').' + (hasAge ? ' Earlier case ' + this.inhYear(x, 'early') + ', expected ' + this.inhYear(x, 'exp') + ', later case ' + this.inhYear(x, 'late') + '.' : '');
+      return { name: x.name, amount: x.amount, split: x.split || 1, year: x.year || '', fromAge: x.fromAge || '', sure: x.sure === undefined || x.sure === null ? 100 : x.sure, timeOpts, sexOpts, showAge: hasAge || true, showYear: mode === 'year', summary,
+        nameAria: 'Name of this inheritance', amtAria: 'Total amount in today\'s dollars: ' + x.name, splitAria: 'Shared between how many people: ' + x.name, ageAria: 'Their age now: ' + x.name, yearAria: 'Year you expect it: ' + x.name, sureAria: 'How sure, percent: ' + x.name, delAria: 'Delete ' + x.name,
+        onName: (e) => updInh(x.id, { name: e.target.value.slice(0, 60) }), onAmt: (e) => updInh(x.id, { amount: num(e) }), onSplit: (e) => updInh(x.id, { split: Math.max(1, Math.round(num(e))) }), onAge: (e) => updInh(x.id, { fromAge: Math.min(110, Math.round(num(e))) }), onYear: (e) => updInh(x.id, { year: Math.round(Number(e.target.value)) || 0 }), onSure: (e) => updInh(x.id, { sure: Math.min(100, num(e)) }), onDel: () => setInh((l) => l.filter((y) => y.id !== x.id)) };
+    });
+    const inhExpected = inh.reduce((a, x) => a + inhNet(x), 0);
+    const noInh = inh.length ? this.calc(Object.assign({}, sh, { inherit: [] }), act, false, true) : r;
     const eaOf = (c) => c.earliest === null ? 'not by 75' : 'age ' + c.earliest;
 
     // Bills by account, and what is coming up
@@ -438,7 +465,10 @@ class Component extends DCLogic {
     const comingUp = coming.map((x) => ({ date: x.d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), name: x.c.name, amt: money(amtOf(x.c)), where: [acctName(x.c.acct), x.c.via].filter(Boolean).join(' · ') || 'No account set' }));
     const undated = costs.filter((c) => ['q', 'a'].indexOf(c.freq) >= 0 && !c.due).length;
     const acctRows = accts.map((a) => ({ name: a.name, aria: 'Account name', delAria: 'Delete account ' + a.name, onName: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { name: e.target.value.slice(0, 30) }) : x) }), onDel: () => this.updSh({ accounts: accts.filter((x) => x.id !== a.id) }) }));
-    const inhVerdict = inh.length === 0 ? 'Nothing added yet. The plan assumes no inheritance, which is the safe way to plan.' : 'Counting ' + money(inhExpected) + ' of expected inheritance (after "how sure"). At ' + ra + ': ' + noInh.pct + '% ready without it (earliest ' + eaOf(noInh) + ') and ' + r.pct + '% with it (earliest ' + eaOf(r) + ').';
+    const inhAges = inh.some((x) => x.fromAge > 0);
+    const scenRow = (label, mode) => { const cc = this.calc(Object.assign({}, sh, { inherit: inh.map((x) => Object.assign({}, x, { timing: mode })) }), act, false, true); return { label, text: cc.pct + '% ready at ' + ra + ', earliest ' + eaOf(cc) + '.' }; };
+    const inhScen = inh.length && inhAges ? [{ label: 'Without any inheritance', text: noInh.pct + '% ready at ' + ra + ', earliest ' + eaOf(noInh) + '.' }, scenRow('If it arrives earlier than expected', 'early'), scenRow('If it arrives when expected', 'exp'), scenRow('If it arrives later than expected', 'late')] : [];
+    const inhVerdict = inh.length === 0 ? 'Nothing added yet. The plan assumes no inheritance, which is the safe way to plan.' : 'Counting ' + money(inhExpected) + ' of expected inheritance (after sharing and "how sure"). At ' + ra + ': ' + noInh.pct + '% ready without it (earliest ' + eaOf(noInh) + ') and ' + r.pct + '% with it (earliest ' + eaOf(r) + ').';
 
 
     const debts = sh.debts || [];
@@ -507,7 +537,7 @@ class Component extends DCLogic {
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
-      inhRows, inhVerdict, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, year: YR0 + 15, sure: 50 }])),
+      inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 50, fromAge: 70, sex: 'f', timing: 'exp' }])),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       hasDebts: (sh.debts || []).length > 0, loanNote,
       cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
