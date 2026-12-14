@@ -67,6 +67,11 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 @keyframes svp{{0%{{box-shadow:0 0 0 0 rgba(63,185,130,.85)}}70%{{box-shadow:0 0 0 11px rgba(63,185,130,0)}}100%{{box-shadow:0 0 0 0 rgba(63,185,130,0)}}}}
 @media (prefers-reduced-motion:reduce){{.savepulse{{animation:none}}}}
 @media (max-width:560px){{.tbname{{display:none}}}}
+.rfreq{{display:flex;gap:3px;flex:1 1 100%}}.rfreq button{{min-height:44px;min-width:34px;padding:0 6px;border:2px solid #1B2340;border-radius:10px;font-weight:800;font-size:12px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}}
+@media (min-width:980px){{.rfreq{{flex:0 0 214px}}}}
+@media (max-width:620px){{.rbx{{display:contents!important}}.rbx>button{{order:1}}.rfreq{{order:2}}.rbx>label{{order:3;flex:1 1 28%;min-width:0}}.rbx input{{width:100%!important;min-width:0}}}}
+@media (max-width:620px){{.rname{{flex:1 1 90px!important}}}}
+@media (max-width:560px){{[data-wiz]{{padding:14px 12px 40px!important}}}}
 a{{color:#1B2340}}a:hover{{color:#B3361F}}
 button:focus-visible,input:focus-visible,textarea:focus-visible{{outline:3px solid #1B2340;outline-offset:2px}}
 </style>

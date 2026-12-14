@@ -105,3 +105,7 @@ The "Investment property" section lets you model a purchase you are only thinkin
 
 - **Steps:** The page can be used one step at a time (Goals, Have, Owe, Property, Inherit, Costs, Plan, What-ifs, Results) with a stepper, Back and Next buttons, and a "Show everything on one page" switch. The choice and current step are remembered in your browser only.
 - **Short amounts:** Large dollar boxes show a short form such as $374K or $1.2M when you are not editing them. Tap one to see and edit the exact number. You can also type 374k or 1.2m.
+
+## Entering costs by how often you pay them
+
+Each cost row has Wk, Fn, Mo, Qtr, Yr and Once buttons. Type the amount you actually pay each time and the app works out the monthly figure (weekly x 52 / 12, fortnightly x 26 / 12, quarterly / 3, yearly / 12). Switching the buttons keeps the monthly figure the same and recalculates the amount. Due dates for yearly, quarterly and once-off bills are in the row's more options.
