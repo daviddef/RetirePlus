@@ -481,6 +481,17 @@ class Component extends DCLogic {
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
+      T('Ideas playbook', 'ideas playbook tips opportunities strategies moves what should i do save tax retire sooner', 0, [], '', { act: 'playbook', top: 1 }),
+      T('Property showdown: investment or lifestyle', 'property showdown investment lifestyle rural holiday home compare buy negative gearing', 0, [], '', { act: 'showdown' }),
+      T('Downsizer super contribution', 'downsizer downsize sell home super 300000 age 55', 0, [], '', { act: 'playbook', pid: 'downsizer' }),
+      T('Capital gains tax changes and negative gearing', 'capital gains cgt discount indexation negative gearing budget investment property new build', 0, [], '', { act: 'playbook', pid: 'cgtshake' }),
+      T('Six-year rule: renting out your old home', 'six year rule main residence rent former home cgt exemption', 0, [], '', { act: 'playbook', pid: 'sixyear' }),
+      T('Debt recycling', 'debt recycling investment loan deductible interest home loan swap', 0, [], '', { act: 'playbook', pid: 'recycle' }),
+      T('Bucket company or family trust', 'bucket company family trust company tax division 7a who should own investments', 0, [], '', { act: 'playbook', pid: 'owner' }),
+      T('Age Pension: will we get a part pension', 'age pension part pension assets test income test deeming centrelink', 0, [], '', { act: 'playbook', pid: 'agepens' }),
+      T('Land tax', 'land tax holiday home investment property exemption primary production', 0, [], '', { act: 'playbook', pid: 'landtax' }),
+      T('Hobby farm or rural property tax', 'hobby farm rural property farm loss non commercial losses primary producer', 0, [], '', { act: 'playbook', pid: 'farm' }),
+      T('Medicare levy surcharge', 'medicare levy surcharge hospital cover private health insurance mls', 0, [], '', { act: 'playbook', pid: 'mls' }),
       T('Dark mode or light mode', 'dark mode light mode theme appearance night colours', 0, [], '', { act: 'settings' }),
       T('Settings: cost groups (rename, add, remove)', 'cost groups categories category rename add remove reorder home kids cars subscriptions', 0, [], '', { act: 'settings' }),
       T('Settings: your bank accounts and saving pot', 'settings accounts bank account saving pot paid from daily direct debit rename add delete', 0, [], '', { act: 'settings' }),
@@ -566,6 +577,8 @@ class Component extends DCLogic {
     const s = this.state;
     const base = { srchOpen: false, srchQ: '', srchI: 0 };
     if (it.act === 'backup') { this.setState(Object.assign(base, { showBackup: true, msg: '' }), () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }); return; }
+    if (it.act === 'playbook') { this.setState(Object.assign(base, { pbOpen: true, pbTab: 'ideas', pbTag: 'all', pbOpenId: it.pid || '' }), () => { if (it.pid) { try { setTimeout(() => { const e = document.getElementById('pb-' + it.pid); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); } catch (x) {} } }); return; }
+    if (it.act === 'showdown') { this.setState(Object.assign(base, { pbOpen: true, pbTab: 'showdown' })); return; }
     if (it.act === 'settings') { this.setState(Object.assign(base, { settingsOpen: true })); return; }
     if (it.act === 'setup') { this.setState(base, () => this.openSetup()); return; }
     if (it.act === 'wizoff') { this.setState(base); this.setWiz(false); return; }
@@ -928,6 +941,7 @@ class Component extends DCLogic {
         if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); return; }
       }
       if (st.pick && e.key === 'Escape') { e.preventDefault(); this.closePick(); return; }
+      if (st.pbOpen && !st.settingsOpen && !st.pick && !st.bankOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ pbOpen: false }); return; }
       if (st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.closeSettings(); return; }
       if (st.bankOpen && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ bankOpen: false }); return; }
       if (st.srchOpen && !e.isComposing) {
@@ -1151,6 +1165,309 @@ class Component extends DCLogic {
         isDone: !!done[x.id], doneTxt: done[x.id] ? 'Checked ✓' : 'Mark as checked', cardBg: done[x.id] ? '#F3F0E6' : '#fff', cardOp: done[x.id] ? '0.7' : '1',
         onDone: () => this.updSh({ ideasDone: Object.assign({}, sh.ideasDone || {}, { [x.id]: !done[x.id] }) }) })),
       onAcctCopy: () => { const t = askText(); const ok = () => this.setState({ acctMsg: 'Copied. Paste it into an email or note for your tax agent.' }); const bad = () => this.setState({ acctMsg: 'Could not copy here. Select and copy the questions yourself.' }); try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, bad); } else bad(); } catch (e) { bad(); } }
+    };
+  }
+  // Ideas playbook: researched Australian tax, super, property, pension and estate ideas, plus the property showdown
+  playVals(s) {
+    const sh = s.sh, couple = sh.who === 'couple', done = sh.ideasDone || {};
+    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const sf = (n) => { n = Math.round(n); const a = Math.abs(n); return (n < 0 ? '-' : '') + '$' + (a >= 1e6 ? (a / 1e6).toFixed(2).replace(/0$/, '') + 'm' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : a); };
+    const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const holds = sh.holdings || [];
+    const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
+    const ppl = [{ n: nameA, sal: Number(sh.salary) || 0, sup: supOf('a'), age: Number(sh.age) || 0 }].concat(couple ? [{ n: nameB, sal: Number(sh.salary2) || 0, sup: supOf('b'), age: Number(sh.age2) || 0 }] : []);
+    const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+    const costs = sh.costs || [], debts = sh.debts || [];
+    const annual = (re) => costs.filter((c) => re.test(c.name || '')).reduce((t, c) => t + (Number(c.now) || 0) * 12, 0);
+    const hIds = this.homeLoanIds ? this.homeLoanIds(sh) : [];
+    const homeD = debts.filter((d) => hIds.indexOf(d.id) >= 0 && Number(d.bal) > 0);
+    const hBal = homeD.reduce((t, d) => t + (Number(d.bal) || 0), 0);
+    const hRate = hBal > 0 ? homeD.reduce((t, d) => t + (Number(d.bal) || 0) * (Number(d.rate) || 0), 0) / hBal : 0;
+    const homeV = Number((sh.legacy || {}).homeV) || 0;
+    const usable = Math.max(0, homeV * 0.8 - hBal);
+    const mTop = Math.max.apply(null, ppl.map((p) => marg(p.sal)));
+    const inc = ppl.reduce((t, p) => t + p.sal, 0), supTot = ppl.reduce((t, p) => t + p.sup, 0);
+    const outside = holds.length ? holds.filter((h) => h.kind !== 'super').reduce((t, h) => t + (Number(h.bal) || 0), 0) : (Number(sh.cash) || 0) + (Number(sh.shares) || 0);
+    const cash = Number(sh.cash) || 0, bank = Number(sh.bank) || 0;
+    const retireAge = (() => { const sc = s.scenarios.find((x) => x.id === s.active) || s.scenarios[0] || {}; return sh.mode === 'retired' ? (Number(sh.age) || 60) : (Number(sc.retire) || 65); })();
+    const yrsTo = (p, a) => Math.max(0, a - p.age);
+    const rr = ppl.map((p) => { const sg = Math.min(p.sal, 270830) * 0.12; const room = Math.max(0, 32500 - sg); return { p, sg, room, save: room * Math.max(0, marg(p.sal) - 0.15 - (p.sal + sg + room > 250000 ? 0.15 : 0)) }; });
+    const th = couple ? [210000, 246000, 328000] : [105000, 123000, 164000];
+    const P = []; const add = (o) => P.push(o);
+    // ---------------- SUPER
+    add({ id: 'fill', tag: 'Super', lvl: 'Easy win', title: 'Fill the bucket', hook: 'Your employer only fills part of the before-tax cap. Top it up and super taxes it at 15%, not 47%.',
+      how: ['The before-tax (concessional) cap is $32,500 a year in 2026-27 and employer super counts towards it.', 'Extra goes in by salary sacrifice, or as a personal contribution you claim as a deduction (tell your fund with a notice of intent first).', 'Payday Super started on 1 July 2026, so employer super now lands each payday, not each quarter.'],
+      watch: ['Income plus super contributions over $250,000 triggers Division 293: 30% instead of 15%.', 'Money is locked until you can retire (preservation age).'],
+      ask: 'Is salary sacrifice or a personal deduction better for me, and how much cap room do I really have this year?',
+      links: [['ATO: contributions caps', 'https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps'], ['ATO: how Payday Super works', 'https://www.ato.gov.au/businesses-and-organisations/super-for-employers/payday-super/about-payday-super']],
+      fact: () => { const r = rr.filter((x) => x.room >= 1000); return r.length ? r.map((x) => x.p.n + ': employer super is about ' + money(x.sg) + ', so about ' + money(x.room) + ' of room' + (x.save > 0 ? ' (about ' + money(x.save) + ' a year of tax saved)' : '')).join('. ') + '.' : 'Employer super already fills the cap for ' + list(ppl.map((p) => p.n)) + '. Nothing to add here.'; }, go: { n: 2, label: 'See your super' } });
+    add({ id: 'rewind', tag: 'Super', lvl: 'Big move', title: 'Rewind five years', hook: 'Unused before-tax cap from the last five years can be used in one go, if your balance is under $500,000.',
+      how: ['Check your total super balance at the previous 30 June. Under $500,000 means carry-forward is open.', 'A big deductible contribution in a high-income year can cut a lot of tax, for example the year you sell shares or get a bonus.', 'Amounts expire after five years, so use the oldest first.'],
+      watch: ['The $500,000 line is not indexed, so it can close on you as the balance grows.', 'You need the unused amounts from myGov (ATO online) before you contribute.'],
+      ask: 'What are my unused cap amounts by year, and is this the year to use them?',
+      links: [['ATO: contributions caps', 'https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps']],
+      fact: () => { const c = ppl.filter((p) => p.sup > 0 && p.sup < 500000); return c.length ? list(c.map((p) => p.n + ' (super about ' + money(p.sup) + ')')) + ' look' + (c.length > 1 ? '' : 's') + ' eligible on balance alone.' : ''; } });
+    add({ id: 'bring', tag: 'Super', lvl: 'Big move', title: 'The after-tax bonus round', hook: 'Up to $130,000 a year, or $390,000 in one go, of after-tax money can go into super where earnings are taxed lightly or not at all.',
+      how: ['The after-tax (non-concessional) cap is $130,000 a year in 2026-27. The bring-forward lets you use three years at once, up to $390,000.', 'Earnings inside super are taxed at up to 15%, and nothing once you are in pension phase.', 'It suits money you will not touch for years: a windfall, an inheritance, a property sale.'],
+      watch: ['There is no tax deduction going in.', 'The full bring-forward is only open if your total super balance is under about $1.84 million.', 'Contributions count towards your pension-phase limit of $2.1 million.'],
+      ask: 'Would money outside super be better kept for flexibility, and what is my total super balance for the bring-forward test?',
+      links: [['ATO: contributions caps', 'https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps']],
+      fact: () => outside >= 20000 ? 'You have about ' + money(outside) + ' in savings and shares outside super.' : '' });
+    add({ id: 'spoffset', tag: 'Super', lvl: 'Easy win', title: '$540 for helping your partner', hook: 'Put $3,000 into a low-income partner\'s super and the tax office hands back up to $540.', only: couple,
+      how: ['The offset is 18% of up to $3,000 of after-tax contributions you make to your spouse\'s super.', 'Their income must be under $40,000 (the offset shrinks from $37,000).', 'Great during parental leave, part-time years or early retirement.'],
+      watch: ['Moving money between your own accounts or splitting super does not count.', 'Their super balance must be under the pension-phase limit.'],
+      ask: 'Is my partner under the income limit this year, and should I contribute before 30 June?',
+      links: [['ATO: super related tax offsets', 'https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/superannuation-related-tax-offsets']],
+      fact: () => { const low = ppl.filter((p) => p.sal < 40000); return low.length ? low.map((p) => p.n).join(' and ') + ' earn' + (low.length > 1 ? '' : 's') + ' under $40,000, so a $3,000 top-up could earn a $540 offset.' : 'Neither of you is under $40,000 today, so no offset yet. Keep it in mind for career breaks.'; } });
+    add({ id: 'split', tag: 'Super', lvl: 'Easy win', title: 'Even-Steven super', hook: 'Move part of last year\'s before-tax contributions into your partner\'s account to balance the pair.', only: couple && ppl.length > 1,
+      how: ['Up to 85% of last year\'s before-tax contributions can be split to your spouse.', 'Balanced accounts keep both people further from the big-balance tax lines, and let the partner who retires first use their super sooner.', 'Ask your fund for the form after the year ends.'],
+      watch: ['Your spouse must be under 65 and not yet retired (once past preservation age).', 'Some funds charge a fee and splitting moves money out of the higher earner\'s account for good.'],
+      ask: 'Which of us should hold more super, given our ages and when we each want to stop?',
+      links: [['ATO: contributions caps', 'https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps']],
+      fact: () => ppl.length > 1 ? ppl[0].n + ' has about ' + money(ppl[0].sup) + ' and ' + ppl[1].n + ' about ' + money(ppl[1].sup) + ' in super today.' : '' });
+    add({ id: 'downsizer', tag: 'Super', lvl: 'Big move', title: 'The downsizer jackpot', hook: 'Sell your home at 55 or older and each of you can add up to $300,000 to super, outside every normal cap.', only: !!sh.home,
+      how: ['Each eligible person can contribute up to $300,000 from the sale, so a couple can add up to $600,000, but never more than the sale price.', 'It does not count towards your before-tax or after-tax caps, and there is no upper age limit.', 'The house usually needs to have been owned for 10 years or more. Send your fund the downsizer form before or when you contribute.'],
+      watch: ['It still counts towards your pension-phase limit of $2.1 million.', 'Adding money to super can reduce Age Pension.', 'Sources for 2026 mention Budget changes to super, so check the ATO page before relying on it.'],
+      ask: 'If we sold in the next ten years, how would a downsizer contribution fit with our other super plans?',
+      links: [['ATO: downsizer super contributions', 'https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/how-to-save-more-in-your-super/downsizer-super-contributions']],
+      fact: () => ppl.map((p) => p.n + (p.age >= 55 ? ' can use it now' : ' from 55 (in ' + (55 - p.age) + ' years)')).join(', ') + (homeV > 0 ? '. On a home worth ' + sf(homeV) + ' that could move up to ' + sf(Math.min(homeV, 300000 * ppl.length)) + ' into super.' : '.'), go: { n: 5, label: 'See the home in Legacy' } });
+    add({ id: 'pension', tag: 'Super', lvl: 'Good to know', title: 'Flip the switch at 60', hook: 'Once you are 60 and retired, super withdrawals are tax-free and the fund pays no tax on earnings in pension phase.',
+      how: ['A retirement-phase income stream is tax-free for people over 60, up to the pension-phase limit of $2.1 million each from 1 July 2026.', 'A transition-to-retirement pension lets you draw from 60 while working, but earnings can still be taxed at up to 15% until you retire.', 'Going over your limit can trigger tax on the excess earnings.'],
+      watch: ['Your personal limit is on myGov, and it can be lower if you started a pension before.', 'A transition pension has a 10% yearly maximum payment.'],
+      ask: 'When should we start a pension, and in whose name?',
+      links: [['ATO: transfer balance cap', 'https://www.ato.gov.au/transferbalancecap']],
+      fact: () => ppl.map((p) => p.n + ' turns 60 in ' + yrsTo(p, 60) + ' years').join(', ') + '. Your plan retires at ' + retireAge + '.' });
+    add({ id: 'div296', tag: 'Super', lvl: 'Good to know', title: 'The $3 million line', hook: 'Since 1 July 2026 there is extra tax on super earnings above $3 million (and again above $10 million).',
+      how: ['Division 296 is now law and started on 1 July 2026. It adds about 15% on earnings tied to the part of your balance above $3 million, and a further 10% above $10 million.', 'Each person is tested on their own balance, so evening out balances can help.', 'First assessments arrive in the second half of the 2027-28 income year.'],
+      watch: ['Sources differ on whether only realised earnings count, so check the ATO page.', 'Your estate may face tax on gains your family never receive (a Morningstar warning), so ask about estate planning if you get close.'],
+      ask: 'Could either of our balances reach $3 million by retirement, and what should we do now about it?',
+      links: [['ATO: Division 296 tax', 'https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/division-296-tax/division-296-tax-on-large-super-balances']],
+      fact: () => supTot > 0 ? ppl.map((p) => p.n + ' about ' + sf(p.sup)).join(', ') + ' in super today, so far from the line. It matters only if growth takes a balance towards $3 million.' : '' });
+    // ---------------- TAX
+    add({ id: 'forgot', tag: 'Tax', lvl: 'Easy win', title: 'Tick the forgotten boxes', hook: 'Small claims add up to a real refund, if you keep the records.',
+      how: ['Working from home: the ATO fixed rate is 70 cents an hour (2024-25 onwards) and covers power, internet, phone and stationery. Keep a log of hours.', 'Income protection insurance bought outside super, work-related courses and tools, donations to registered charities, and investment costs such as loan interest and tax-agent fees are usually deductible. Check each one.', 'Your tax agent can claim the actual-cost method if it is higher.'],
+      watch: ['Occasional email at home does not count as working from home.', 'The ATO checks copy-and-paste claims. Claim only what you can prove.'],
+      ask: 'What did I miss last year, and what records should I keep from now on?',
+      links: [['PwC tax summary: deductions', 'https://taxsummaries.pwc.com/australia/individual/deductions']],
+      fact: () => { const w = costs.filter((c) => /\(work\)|\bwork\b|business|office/i.test(c.name || '')); return w.length ? 'Your costs list ' + list(w.slice(0, 3).map((c) => c.name)) + ', which may be deductible if used for work.' : ''; }, go: { n: 6, label: 'See your costs' } });
+    add({ id: 'mls', tag: 'Tax', lvl: 'Easy win', title: 'Skip the surcharge', hook: 'Without hospital cover, higher earners pay an extra levy, and the cover usually costs less than the levy.',
+      how: ['For 2026-27 the surcharge starts above $105,000 (single) or $210,000 (family, plus $1,500 for each child after the first).', 'Tiers are 1%, 1.25% and 1.5% of income, with the top tier above $164,000 single or $328,000 family.', 'The cover needs to be hospital cover with an excess under the limit. Check your policy.'],
+      watch: ['If your employer pays for cover today, you could lose it when you retire.', 'Lifetime Health Cover loading can add to premiums if you join late.'],
+      ask: 'Is our cover enough to avoid the surcharge, and is it the cheapest cover that does?',
+      links: [['ATO: Medicare levy surcharge thresholds', 'https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates']],
+      fact: () => inc > th[0] ? 'Your income is about ' + money(inc) + ', so without hospital cover the surcharge would be about ' + money(inc * (inc > th[2] ? 0.015 : inc > th[1] ? 0.0125 : 0.01)) + ' a year.' : 'Your income is under the first threshold, so the surcharge does not bite yet.' });
+    add({ id: 'june30', tag: 'Tax', lvl: 'Easy win', title: 'The June 30 tidy-up', hook: 'Before the tax year ends, a few moves can lower this year\'s bill.',
+      how: ['Pay deductible bills early (for example a tax agent, income protection or investment loan interest) if you will claim them anyway.', 'Make personal super contributions you plan to claim, then send your fund a notice of intent before you lodge.', 'Look at your shares: sell a loser to cancel a gain, or hold a winner over 12 months before selling if the discount helps.', 'Gather donation receipts and work logs.'],
+      watch: ['Timing only helps if you really owe the cost, and the CGT rules change from 1 July 2027.', 'Do not let tax drive an investment you would not otherwise make.'],
+      ask: 'Is there a move before 30 June worth making for us this year?',
+      links: [['Treasury: Budget 2026-27 tax changes', 'https://treasury.gov.au/policy-topics/taxation/budget2026-27']],
+      fact: () => '' });
+    add({ id: 'owner', tag: 'Tax', lvl: 'Boss level', title: 'Who should own it?', hook: 'You, a family trust or a company. The right answer depends on who earns what.',
+      how: ['In your own name is simple, and franking credits can be refunded.', 'A family trust can share income among adults on lower rates. It has more admin and rules.', 'A company pays a flat rate (25% if it counts as a base rate entity), but a company that mostly earns investment income often falls into the higher 30% rate. Tax is charged again when profits are paid out.', 'Loans from a company to its owners (Division 7A) have strict rules.'],
+      watch: ['Setting up and running these costs money every year.', 'The rules suit larger, longer-term investing more than small amounts.'],
+      ask: 'At our income and investment size, would a trust or company save us tax after the running costs?',
+      links: [['ATO: changes to company tax rates', 'https://www.ato.gov.au/rates/changes-to-company-tax-rates/']],
+      fact: () => couple && ppl.every((p) => marg(p.sal) >= 0.47) ? 'Both of you are on the top rate (47% with Medicare), so splitting income between you gains little. A company or trust is the usual question.' : '' });
+    add({ id: 'cgtshake', tag: 'Tax', lvl: 'Good to know', title: 'The capital gains shake-up', hook: 'The Budget 2026-27 package changes the 50% discount and negative gearing. Read this before you buy.',
+      how: ['The 50% capital gains discount is being replaced from 1 July 2027 by one based on inflation, with a 30% minimum tax on net gains. New builds can choose the old or new way.', 'Negative gearing on residential property is being limited to new builds. For established homes bought after 7:30pm AEST on 12 May 2026, rental losses would only offset rental income or capital gains, not your pay.', 'Reports say the package passed Parliament in June 2026.'],
+      watch: ['Sources disagree on the exact cut-off wording and on how gains made before 2027 are treated. Check the final law.', 'The showdown on the next tab uses these rules as a rough guide, with a switch for the old way.'],
+      ask: 'How do the new capital gains and negative gearing rules apply to a purchase we are considering?',
+      links: [['Treasury: Budget 2026-27 tax changes', 'https://treasury.gov.au/policy-topics/taxation/budget2026-27']],
+      fact: () => (sh.deals || []).length ? 'Your purchase idea "' + sh.deals[0].name + '" would be tested against these rules.' : '', go: { act: 'showdown', label: 'Open the showdown' } });
+    // ---------------- PROPERTY
+    add({ id: 'showdown', tag: 'Property', lvl: 'Boss level', title: 'Investment or lifestyle: the showdown', hook: 'Same price, two lives. See the money and the joy side by side.',
+      how: ['An investment property is judged on rent, costs, tax and growth.', 'A lifestyle property is judged on costs, growth and the nights you really use it. If it becomes your main home, there is no capital gains tax on it.', 'Open the showdown to slide the price, rent, rate and nights and watch both change.'],
+      watch: ['Both are rough. Real purchases have more costs (stamp duty differs by state, land tax, repairs).', 'Interest rates rose three times in 2026, so test a higher rate.'],
+      ask: 'What are the real costs and tax for the property we are considering?',
+      links: [['Cotality: rental growth and yields', 'https://www.cotality.com/au/insights/articles/rental-growth-loses-momentum-as-vacancy-rates-rise']],
+      fact: () => usable > 0 ? 'About ' + sf(usable) + ' of usable equity in your home (80% of its value, less what you owe).' : '', go: { act: 'showdown', label: 'Open the showdown' } });
+    add({ id: 'sixyear', tag: 'Property', lvl: 'Good to know', title: 'The six-year rule', hook: 'Move out, rent your home, and it can still be tax-free when you sell.', only: !!sh.home,
+      how: ['You can keep treating a former home as your main residence for up to six years while you rent it out (indefinitely if you leave it empty).', 'The clock resets if you move back in.', 'Rent is taxable and negative gearing still applies, so keep records.'],
+      watch: ['Only one property can be your main residence at a time.', 'Foreign residents cannot use the main residence exemption.', 'Claiming it for another home within six years limits it.'],
+      ask: 'If we moved to a rural property and rented our home, how would we keep the exemption?',
+      links: [['ATO: treating a former home as your main residence', 'https://www.ato.gov.au/CGTformerhome']],
+      fact: () => homeV > 0 ? 'Your home (about ' + sf(homeV) + ') could be rented for up to six years while you try a new place.' : '' });
+    add({ id: 'equity', tag: 'Property', lvl: 'Big move', title: 'Your home is a deposit factory', hook: 'Equity in your home can fund the deposit and costs on your next property.',
+      how: ['Lenders typically let you borrow up to 80% of your home\'s value without extra insurance. Usable equity is that amount less what you owe.', 'Keep it clean: borrow the deposit as its own investment loan, so the interest is clearly deductible.', 'Have a buffer for rate rises and empty months.'],
+      watch: ['Cash flow is the risk, not the deposit. Test a 2% higher rate.', 'Tying loans together makes it harder to sell one property later.'],
+      ask: 'How should the loans be structured so the interest is deductible and easy to untangle?',
+      links: [['Moneysmart: switching home loans', 'https://moneysmart.gov.au/home-loans/switching-home-loans']],
+      fact: () => homeV > 0 ? 'About ' + money(usable) + ' of usable equity (80% of ' + sf(homeV) + ' less ' + sf(hBal) + ' owing).' : '', go: { n: 4, label: 'See property ideas' } });
+    add({ id: 'yield', tag: 'Property', lvl: 'Good to know', title: 'Does the rent beat the interest?', hook: 'A typical home earns about 3.7% in rent before costs, and your loan probably costs more than that.',
+      how: ['Cotality puts national gross rental yields around 3.6% to 3.7% in 2026, before rates, insurance, repairs and empty weeks.', 'When the loan costs more than the rent earns, you top up every week and rely on growth.', 'Positively geared homes are rare at normal borrowing levels.'],
+      watch: ['Yields vary by city and by house or unit. Some sources show higher figures with different methods.', 'Growth is not guaranteed. Prices softened in 2026.'],
+      ask: 'What is the weekly cash cost to us after tax, and can we carry it for ten years?',
+      links: [['Cotality: rental growth and yields', 'https://www.cotality.com/au/insights/articles/rental-growth-loses-momentum-as-vacancy-rates-rise']],
+      fact: () => hRate > 0 ? 'Every $100,000 borrowed at your ' + hRate.toFixed(2).replace(/0$/, '') + '% costs about ' + money(hRate * 1000) + ' a year in interest, against about $3,700 of rent before costs.' : '', go: { act: 'showdown', label: 'Try it in the showdown' } });
+    add({ id: 'landtax', tag: 'Property', lvl: 'Good to know', title: 'Land tax: the sneaky bill', hook: 'Your own home is usually exempt. Investment and holiday homes usually are not.',
+      how: ['Land tax is a yearly state tax on land value above a threshold, and each state has its own rules.', 'The main residence exemption generally needs you to live there. Holiday homes do not qualify, even if you use them often.', 'Farmland may be exempt if it is used for a primary production business, with conditions.'],
+      watch: ['The exemption can be lost if the business changes.', 'It is paid in addition to council rates.'],
+      ask: 'How much land tax would this property add in our state?',
+      links: [['Aussie: land tax by state', 'https://www.aussie.com.au/insights/articles/land-tax-australia-state-by-state-guide/']],
+      fact: () => '' });
+    add({ id: 'farm', tag: 'Property', lvl: 'Boss level', title: 'Hobby farm or farm business?', hook: 'A rural property that loses money does not automatically lower your tax.',
+      how: ['Losses from a hobby are ignored. A real business loss can offset other income only if you pass an income test and one of four objective tests, such as earning at least $20,000 from the activity.', 'If your adjusted taxable income is $250,000 or more, losses from the activity are quarantined and can only be used against future profit from the same activity.', 'Each activity is tested separately.'],
+      watch: ['The ATO can grant a discretion in some cases, but not to rely on.', 'A farm that is also your home still has to meet the business tests for any losses to count.'],
+      ask: 'Could the rural property count as a business, and would the loss be usable in our incomes?',
+      links: [['ATO: non-commercial losses', 'https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/losses/non-commercial-losses/what-is-a-non-commercial-loss']],
+      fact: () => { const hi = ppl.filter((p) => p.sal >= 250000); return hi.length ? list(hi.map((p) => p.n)) + ' earn' + (hi.length > 1 ? '' : 's') + ' over $250,000, so a farm loss could not offset that pay.' : ''; } });
+    add({ id: 'smsf', tag: 'Property', lvl: 'Boss level', title: 'Super-charged property', hook: 'A self-managed super fund can borrow to buy a property, with strict rules.',
+      how: ['A limited recourse loan lets the fund own one property, and the lender can only claim that property.', 'Rent and growth stay inside super, taxed lightly and tax-free in pension phase.', 'The ATO announced changes to these rules from 10 August 2026.'],
+      watch: ['Set-up, audit, loan and advice costs are high and can wipe out the gain on small balances.', 'The fund must be able to pay the loan from its own cash. Improvements are restricted.'],
+      ask: 'Is our balance big enough for this to make sense, and what does it cost every year?',
+      links: [['Moneysmart: SMSFs and property', 'https://moneysmart.gov.au/property-investment/smsfs-and-property']],
+      fact: () => supTot > 0 ? 'Your combined super is about ' + sf(supTot) + '. Advisers usually want much larger balances before this stacks up, so ask what they need.' : '' });
+    // ---------------- RETIRE
+    add({ id: 'agepens', tag: 'Retire', lvl: 'Good to know', title: 'Will you get a part pension?', hook: 'The Age Pension is tested on assets and income, and your home does not count.',
+      how: ['From 1 July 2026 a homeowner couple can hold about $499,000 of assessable assets and still get the full pension. The part-pension cut-off for a single homeowner is about $745,750 (September 2026).', 'Income is "deemed": about 1.75% on the first $66,800 for a single person (couples share a $110,600 threshold) and 3.75% above that. Rates change each March and September.', 'Pension age is 67.'],
+      watch: ['Couple figures here are partial. Use the Services Australia calculator for yours.', 'Gifting and moving money into super affect the tests.'],
+      ask: 'Using our own figures, when might we first qualify for a part pension?',
+      links: [['Services Australia: age pension income test', 'https://www.servicesaustralia.gov.au/income-test-for-age-pension']],
+      fact: () => (outside + supTot) > 500000 ? 'With about ' + sf(outside + supTot) + ' of super and savings today (before growth), you are above the full-pension limit, so a part pension is not something to count on early.' : '' });
+    add({ id: 'younger', tag: 'Retire', lvl: 'Good to know', title: 'Your age gap is a quiet advantage', hook: 'A younger partner\'s super is usually not assessed for the pension until they reach pension age.', only: couple && ppl.length > 1 && Math.abs(ppl[0].age - ppl[1].age) >= 4,
+      how: ['Super held by someone under Age Pension age is generally exempt from the assets test.', 'Moving assets between a couple is not "gifting" for the pension rules.', 'So who holds the super can matter once the older partner reaches 67.'],
+      watch: ['Rules change often and the exemption has conditions.', 'Do not move money for pension reasons alone. Check the tax, too.'],
+      ask: 'Should we hold more super in the younger partner\'s name, and for how long does that help?',
+      links: [['SuperGuide: age pension gifting rules', 'https://www.superguide.com.au/in-retirement/age-pension-gifting-rules']],
+      fact: () => { if (ppl.length < 2) return ''; const o = ppl[0].age >= ppl[1].age ? ppl[0] : ppl[1], y = o === ppl[0] ? ppl[1] : ppl[0]; return y.n + ' is ' + (o.age - y.age) + ' years younger than ' + o.n + '. When ' + o.n + ' reaches 67, ' + y.n + ' will be ' + (67 - (o.age - y.age)) + '.'; } });
+    add({ id: 'gift', tag: 'Retire', lvl: 'Good to know', title: 'Early inheritance: gift or wait?', hook: 'You can help the kids now, but the pension rules only allow small gifts.',
+      how: ['You can give away up to $10,000 a year, and no more than $30,000 over five years, without it counting against you.', 'Anything above that can still count as yours for five years.', 'Gifts between a couple are not limited.'],
+      watch: ['Giving away too much early can leave you short later.', 'It only matters if you might qualify for a pension.'],
+      ask: 'How much could we gift without hurting a pension claim?',
+      links: [['SuperGuide: age pension gifting rules', 'https://www.superguide.com.au/in-retirement/age-pension-gifting-rules']],
+      fact: () => '', go: { n: 5, label: 'See what you leave behind' } });
+    add({ id: 'seniors', tag: 'Retire', lvl: 'Good to know', title: 'The Seniors Health Card you can earn', hook: 'If you miss the pension, you may still get cheaper medicines and other perks.',
+      how: ['The Commonwealth Seniors Health Card has an income limit, and from 20 September 2026 it is $105,048 single or $168,076 combined for a couple.', 'It counts taxable income plus the deemed income on account-based pensions.', 'You need to be at Age Pension age (67).'],
+      watch: ['Limits are reviewed each September.', 'The card does not pay a pension.'],
+      ask: 'Will our retirement income stay under the card\'s limit?',
+      links: [['Services Australia: Seniors Health Card income test', 'https://www.servicesaustralia.gov.au/income-test-for-commonwealth-seniors-health-card']],
+      fact: () => '' });
+    add({ id: 'aged', tag: 'Retire', lvl: 'Good to know', title: 'Plan the last chapter', hook: 'Aged care costs are capped over a lifetime, but accommodation is extra.',
+      how: ['Support at Home contributions and the non-clinical care contribution share a lifetime cap of about $140,653 (September 2026).', 'The basic daily fee and accommodation costs are not part of that cap.', 'The My Aged Care fee estimator gives a personal figure.'],
+      watch: ['Other sources show different caps for the older means-tested care fee. Check the official page.', 'Accommodation deposits can be large.'],
+      ask: 'How much should we keep aside for care, and how would we pay for it?',
+      links: [['Department of Health: Support at Home contributions', 'https://www.health.gov.au/our-work/support-at-home/charging-for-support-at-home-services/support-at-home-participant-contributions']],
+      fact: () => 'Your plan assumes about ' + (Number(sh.careYears) || 3) + ' years of care from age ' + (Number(sh.careAge) || 85) + '.' });
+    add({ id: 'adv', tag: 'Fun', lvl: 'Easy win', title: 'Plan the adventures', hook: 'Two trips a year, a new car every ten years, a family cruise. Put them in your costs so the plan pays for them.',
+      how: ['In Costs, add a line and set "How often" to Yearly for a trip a year, or "Every N yrs" for a car or cruise.', 'Each line can start now or at retirement, and the plan spreads it as a monthly set-aside.', 'Try a what-if with and without them to see the cost to your retirement date.'],
+      watch: ['Big spends early in retirement matter most, so put the ones you really want first.'],
+      ask: 'Does our plan still work with the adventures we want?',
+      links: [],
+      fact: () => { const t = annual(/travel|holiday/i); return t > 0 ? 'You budget about ' + money(t) + ' a year for travel and holidays today.' : ''; }, go: { n: 6, label: 'Open Costs' } });
+    // ---------------- BILLS
+    add({ id: 'mort', tag: 'Bills', lvl: 'Big move', title: 'Your mortgage is a hidden investment', hook: 'Paying down a loan earns the loan\'s rate, tax-free.', only: hBal > 0,
+      how: ['Every dollar you pay off saves interest at the loan rate, and you do not pay tax on that saving.', 'To earn the same on shares you would need a return before tax that is much higher.', 'It is a guaranteed return, which no share can promise.'],
+      watch: ['Do not drain your emergency cash. Use an offset account if you want flexibility.', 'If the interest were deductible, the maths changes.'],
+      ask: 'Is paying off the loan or investing the better use of spare cash for us?',
+      links: [['Westpac: offset versus redraw', 'https://www.westpac.com.au/home-loans/next-home/offset-vs-redraw']],
+      fact: () => 'Your home loan costs ' + hRate.toFixed(2).replace(/0$/, '') + '%. At a ' + Math.round(mTop * 100) + '% tax rate, paying it down is like earning about ' + (hRate / (1 - mTop)).toFixed(1) + '% before tax.', go: { n: 3, label: 'Open What you owe' } });
+    add({ id: 'ring', tag: 'Bills', lvl: 'Easy win', title: 'The ten-minute rate call', hook: 'Ask your lender for a better rate. Many give one when you say you will switch.', only: hBal > 0,
+      how: ['Ring and ask for the retention team. Tell them what a competitor offers.', 'Compare the comparison rate, not just the headline rate. Add up break fees, discharge fees and any stamp duty or mortgage insurance before you switch.', 'The cash rate rose three times in 2026 (February, March and May), so check where you stand.'],
+      watch: ['Cashback offers often come with a higher rate. Do the sums over the whole loan.', 'A new lender will test your income and spending again.'],
+      ask: 'Does it make sense to refinance or just negotiate?',
+      links: [['Moneysmart: switching home loans', 'https://moneysmart.gov.au/home-loans/switching-home-loans']],
+      fact: () => 'Each 0.5% off your ' + sf(hBal) + ' home loan saves about ' + money(hBal * 0.005) + ' a year.', go: { n: 3, label: 'Open What you owe' } });
+    add({ id: 'offset', tag: 'Bills', lvl: 'Easy win', title: 'Park cash where it earns your loan rate', hook: 'Savings in an offset account cut interest and the saving is not taxed.', only: hBal > 0 && cash >= 10000,
+      how: ['An offset account reduces the balance interest is charged on, and you can still get at the money.', 'Redraw also saves interest, but the money may be harder to get back.', 'For an investment loan, an offset keeps the debt level for the tax deduction.'],
+      watch: ['Offset loans can have higher rates or fees.', 'Check the loan terms for your lender.'],
+      ask: 'Which cash should sit in the offset, and are the fees worth it?',
+      links: [['Westpac: offset versus redraw', 'https://www.westpac.com.au/home-loans/next-home/offset-vs-redraw']],
+      fact: () => 'Your ' + money(cash) + ' of cash saves about ' + money(Math.min(cash, hBal) * Math.max(0, hRate / 100 - (bank / 100) * (1 - mTop))) + ' a year in an offset, after the tax you would pay on bank interest.', go: { n: 3, label: 'Open What you owe' } });
+    add({ id: 'recycle', tag: 'Bills', lvl: 'Boss level', title: 'Debt recycling', hook: 'Swap home loan debt for investment debt, so the interest becomes deductible.', only: hBal > 0,
+      how: ['You pay extra off the home loan, then borrow the same amount (under a separate loan) to invest.', 'Over time, more of your debt is tax-deductible and less is not.', 'The total debt does not fall, but the after-tax cost does.'],
+      watch: ['The ATO can apply the general anti-avoidance rule to artificial arrangements (see TD 2012/1), so structure matters.', 'Your investments must earn more than the after-tax cost, and they can fall.'],
+      ask: 'Would debt recycling suit us, and how should it be set up?',
+      links: [['ATO: TD 2012/1 on loan interest', 'https://www.ato.gov.au/law/view/pdf/pbr/td2012-001.pdf']],
+      fact: () => 'On your ' + sf(hBal) + ' home loan at ' + hRate.toFixed(2).replace(/0$/, '') + '%, deductible interest would cost about ' + (hRate * (1 - mTop)).toFixed(1) + '% after tax.', go: { n: 3, label: 'Open What you owe' } });
+    add({ id: 'power', tag: 'Bills', lvl: 'Easy win', title: 'Power play', hook: 'Switching plans, or adding solar and a battery, can cut the biggest bill that moves.',
+      how: ['The 2026-27 default prices fell for many standing-offer customers. If you are on a default plan, check what the market offers.', 'The new Solar Sharer Offer is an opt-in plan with free midday power. Check the rates at other times.', 'The Cheaper Home Batteries program takes about 30% off the upfront cost for most households. Changes were announced in December 2026, so check the CER site.'],
+      watch: ['Free-power windows can be offset by higher rates at other times.', 'Battery payback depends on your usage.'],
+      ask: '',
+      links: [['Clean Energy Regulator: batteries', 'https://cer.gov.au/batteries']],
+      fact: () => { const p = annual(/electric|power|energy|\bgas\b/i); return p > 0 ? 'You budget about ' + money(p) + ' a year on power and gas. 10% off is about ' + money(p * 0.1) + '.' : ''; }, go: { n: 6, label: 'Open Costs' } });
+    add({ id: 'zombie', tag: 'Bills', lvl: 'Easy win', title: 'Hunt the zombies', hook: 'Subscriptions you forgot about keep charging. Your bank statements know.',
+      how: ['Use the bank statement check on the Costs step. It finds repeat charges and fees.', 'Tick which ones are really planned, then cancel what you do not use.', 'Re-check twice a year.'],
+      watch: ['Annual charges hide for months.'],
+      ask: '',
+      links: [],
+      fact: () => { const sub = costs.filter((c) => c.cat === 'subs').reduce((t, c) => t + (Number(c.now) || 0) * 12, 0); return sub > 0 ? 'You list about ' + money(sub) + ' a year of subscriptions.' : ''; }, go: { act: 'bank', label: 'Open the bank check' } });
+    // ---------------- ESTATE
+    add({ id: 'noinh', tag: 'Estate', lvl: 'Good to know', title: 'No inheritance tax, but two catches', hook: 'Australia has no inheritance tax, but capital gains and super can still bite.',
+      how: ['Inherited property keeps the original cost base, so capital gains tax applies when your kids sell. The main residence can be exempt if sold within about two years.', 'Super is not part of your will. A non-dependant adult child pays up to 17% on the taxable part. A spouse pays none.', 'Spending or withdrawing super after 60 is tax-free, so some people move it out before they die.'],
+      watch: ['The exact rate depends on the mix of taxed and untaxed amounts in your fund.', 'Sources for these rates were adviser commentary, so confirm with the ATO.'],
+      ask: 'How should we hold assets so the family keeps the most after tax?',
+      links: [['ATO: beneficiary of a deceased estate', 'https://www.ato.gov.au/individuals-and-families/deceased-estates/if-you-are-a-beneficiary-of-a-deceased-estate/']],
+      fact: () => supTot > 0 ? 'If your ' + sf(supTot) + ' of super today went to adult children as a taxable lump sum, tax could be around ' + sf(supTot * 0.17) + '.' : '', go: { n: 5, label: 'See Legacy' } });
+    add({ id: 'nominate', tag: 'Estate', lvl: 'Easy win', title: 'Tell your super who gets it', hook: 'Your will does not control your super. A nomination does.',
+      how: ['A binding nomination tells the fund who must be paid. Without one, the trustee decides.', 'Review it after any big change: marriage, children, a new home.', 'A testamentary trust in your will can give your kids tax benefits and protection, when set up well.'],
+      watch: ['Binding nominations lapse after three years with some funds.', 'Nominating your spouse can mean less tax today and more later.'],
+      ask: 'Is our nomination current, and would a testamentary trust help?',
+      links: [['ATO: beneficiary of a deceased estate', 'https://www.ato.gov.au/individuals-and-families/deceased-estates/if-you-are-a-beneficiary-of-a-deceased-estate/']],
+      fact: () => '', go: { n: 5, label: 'See Legacy' } });
+    // ---------------- shape
+    const TAGS = { Super: ['#D8E1FF', 'k1'], Tax: ['#FFE9A8', 'k2'], Property: ['#FFD2C7', 'k3'], Retire: ['#E7DBFF', 'k4'], Bills: ['#CFF5E3', 'k5'], Estate: ['#F9D3E6', 'k6'], Fun: ['#C7ECFF', 'k7'] };
+    const LV = { 'Easy win': '#CFF5E3', 'Big move': '#FFE08A', 'Boss level': '#FFD2C7', 'Good to know': '#D8E1FF' };
+    const all = P.filter((x) => x.only === undefined || x.only).map((x) => Object.assign({}, x, { f: (() => { try { return x.fact ? x.fact() : ''; } catch (e) { return ''; } })() }));
+    const tagsPresent = Object.keys(TAGS).filter((t) => all.some((x) => x.tag === t));
+    const cur = s.pbTag && tagsPresent.indexOf(s.pbTag) >= 0 ? s.pbTag : 'all';
+    const dk = (x) => 'pb-' + x.id;
+    const shown = all.filter((x) => cur === 'all' || x.tag === cur).map((x, i) => ({ x, i })).sort((a, b) => ((done[dk(a.x)] ? 1 : 0) - (done[dk(b.x)] ? 1 : 0)) || ((a.x.f ? 0 : 1) - (b.x.f ? 0 : 1)) || (a.i - b.i)).map((o) => o.x);
+    const go = (g) => { if (!g) return; if (g.act === 'showdown') this.setState({ pbTab: 'showdown' }); else if (g.act === 'bank') this.setState({ pbOpen: false, bankOpen: true }); else if (g.n) this.setState({ pbOpen: false }, () => this.goStep(g.n)); };
+    const open = (u) => { try { window.open(u, '_blank', 'noopener,noreferrer'); } catch (e) {} };
+    const cards = shown.map((x) => { const t = TAGS[x.tag] || ['#EEE', 'k1']; const isOpen = s.pbOpenId === x.id; const dn = !!done[dk(x)]; const o = { dom: 'pb-' + x.id, title: x.title, hook: x.hook, tag: x.tag, tagBg: t[0], lvl: x.lvl, lvlBg: LV[x.lvl] || '#EEE', fact: x.f, hasFact: !!x.f, isOpen, chev: isOpen ? '−' : '+', bg: dn ? '#F3F0E6' : '#fff', isDone: dn, doneTxt: dn ? 'Checked' : 'Mark as checked',
+      how: x.how.map((b) => ({ t: b })), watch: x.watch.map((b) => ({ t: b })), ask: x.ask || '', hasAsk: !!x.ask, links: (x.links || []).map((l) => ({ t: l[0], onOpen: () => open(l[1]) })), hasLinks: !!(x.links || []).length, hasGo: !!x.go, goLabel: x.go ? x.go.label : '', onGo: () => go(x.go),
+      onToggle: () => this.setState({ pbOpenId: isOpen ? '' : x.id }), onDone: () => this.updSh({ ideasDone: Object.assign({}, sh.ideasDone || {}, { [dk(x)]: !dn }) }) };
+      ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'].forEach((k) => { o[k] = k === t[1]; }); return o; });
+    // ---------------- property showdown
+    const sdD = { price: 1000000, dep: 20, rate: Math.min(9, Math.max(4, Math.round((hRate || 6.5) * 20) / 20)), hold: 10, growth: 4, tax: Math.round(mTop * 100), rent: 700, runI: 1.2, runL: 1.8, nights: 60, nightV: 250, estab: true, mainHome: false, rule: 'new' };
+    const sd = Object.assign({}, sdD, s.sd || {});
+    const T95 = Math.max(4, 95 - (Number(sh.age) || 47)); sd.hold = Math.max(1, Math.min(sd.hold, T95 - 2));
+    const setSd = (p) => this.setState({ sd: Object.assign({}, sd, p) });
+    const mkSd = (field, label, min, max, step, fmt) => ({ key: 'sd-' + field, label, min, max, step, value: sd[field], display: fmt(sd[field]), onChange: (e) => { const v = Number(e.target.value); if (isFinite(v)) setSd({ [field]: v }); } });
+    const pcF = (n) => (Math.round(n * 100) / 100) + '%';
+    const mkDealSd = (extra) => Object.assign({ on: true, buyIn: 0, buyCostPct: 5, ptype: 'io', term: 30, extra: 0, vac: 2, mgmt: 7, cRates: 0, cIns: 0, cRep: 0, cStrata: 0, cLand: 0, rentG: 0, depr: 0, exit: 'years', sellPct: 3, price: sd.price, dep: sd.dep, rate: sd.rate, growth: sd.growth, tax: sd.tax, hold: sd.hold, cgtRule: sd.rule === 'new' ? 'new' : 'old' }, extra);
+    const dInv = mkDealSd({ id: 'sdinv', name: 'Investment property (showdown)', rent: sd.rent, cOther: Math.round(sd.price * sd.runI / 100), ngOff: !!(sd.estab && sd.rule === 'new') });
+    const dLife = mkDealSd({ id: 'sdlife', name: 'Lifestyle property (showdown)', rent: 0, vac: 0, mgmt: 0, cOther: Math.round(sd.price * sd.runL / 100), noDeduct: true, noCgt: !!sd.mainHome });
+    const sim = (d, joy) => { const r = this.dealSim(d, sh, retireAge); const rows = r.rows || []; const last = rows.length ? rows[rows.length - 1] : null; const wk = rows.length ? rows.reduce((t, q) => t + q.net, 0) / rows.length / 52 : 0; const total = (last ? last.cum : -r.upfront) + (r.saleNet || 0); return { r, wk, total, joy, both: total + joy }; };
+    let SA = null, SB = null;
+    try { SA = sim(dInv, 0); SB = sim(dLife, sd.nights * sd.nightV * sd.hold); } catch (e) { SA = null; SB = null; }
+    const sg = (n) => (n < 0 ? '-' : '') + sf(Math.abs(n));
+    const rowsOf = (S, life) => !S ? [] : [
+      { l: 'Cash in on day one', v: sf(S.r.upfront), c: '#1B2340' },
+      { l: 'Average each week after tax', v: (S.wk >= 0 ? '+' : '-') + money(Math.abs(S.wk)), c: S.wk >= 0 ? '#1F8A5B' : '#C4452F' },
+      { l: 'Sale after ' + sd.hold + ' years', v: S.r.sale ? sf(S.r.sale.price) : '-', c: '#1B2340' },
+      { l: 'Tax on the sale', v: S.r.sale ? sf(S.r.sale.cgt) : '-', c: '#1B2340' },
+      { l: 'In your pocket after selling', v: S.r.sale ? sg(S.r.sale.net) : '-', c: '#1B2340' },
+      { l: 'Money result over ' + sd.hold + ' years', v: sg(S.total), c: S.total >= 0 ? '#1F8A5B' : '#C4452F', strong: true }].concat(life ? [{ l: 'Joy bonus (' + sd.nights + ' nights a year at ' + money(sd.nightV) + ')', v: '+' + sf(S.joy), c: '#1F8A5B' }, { l: 'Money plus joy', v: sg(S.both), c: S.both >= 0 ? '#1F8A5B' : '#C4452F', strong: true }] : []);
+    let head = '', sub = '';
+    if (SA && SB) {
+      const dM = SA.total - SB.total, dJ = SA.total - SB.both;
+      head = dM >= 0 ? 'Investment wins the money round by ' + sf(dM) : 'Lifestyle wins the money round by ' + sf(-dM);
+      sub = dJ >= 0 ? 'Even with the joy bonus, the investment is ahead by ' + sf(dJ) + '.' : 'Add the joy of using it and lifestyle is ahead by ' + sf(-dJ) + '.';
+    }
+    const maxAbs = Math.max(1, SA ? Math.abs(SA.total) : 0, SB ? Math.abs(SB.both) : 0);
+    const bar = (v) => ({ w: Math.max(3, Math.round(Math.abs(v) / maxAbs * 100)) + '%', bg: v >= 0 ? '#7ED9B5' : '#FF7A66' });
+    const tg = (label, on, fn) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#fff', onClick: fn });
+    const tryIt = (d, name) => () => { const dd = Object.assign({}, d, { buyIn: 1, id: 'sd' + Date.now() }); this.setState({ pbOpen: false }, () => this.askScen(name, [{ id: 'm' + Date.now(), type: 'deal', on: true, dealId: dd.id, deal: dd }])); };
+    return {
+      pbOpen: !!s.pbOpen, openPb: () => this.setState({ pbOpen: true, pbTab: 'ideas', srchOpen: false }), closePb: () => this.setState({ pbOpen: false }),
+      pbIdeasOn: (s.pbTab || 'ideas') === 'ideas', pbShowOn: s.pbTab === 'showdown',
+      pbTabs: [['ideas', 'Ideas (' + all.length + ')'], ['showdown', 'Property showdown']].map((t) => ({ label: t[1], pressed: (s.pbTab || 'ideas') === t[0], bg: (s.pbTab || 'ideas') === t[0] ? '#FFC83D' : '#fff', onClick: () => this.setState({ pbTab: t[0] }) })),
+      pbTags: [{ label: 'All ' + all.length, pressed: cur === 'all', bg: cur === 'all' ? '#FFC83D' : '#fff', onClick: () => this.setState({ pbTag: 'all' }) }].concat(tagsPresent.map((t) => ({ label: t + ' ' + all.filter((x) => x.tag === t).length, pressed: cur === t, bg: cur === t ? '#FFC83D' : (TAGS[t] || ['#fff'])[0], onClick: () => this.setState({ pbTag: t }) }))),
+      pbCards: cards, pbDoneN: Object.keys(done).filter((k) => k.indexOf('pb-') === 0 && done[k]).length,
+      onSurprise: () => { const pool = all.filter((x) => !done[dk(x)]); const p = pool.length ? pool[Math.floor(Math.random() * pool.length)] : all[0]; if (!p) return; this.setState({ pbTag: 'all', pbOpenId: p.id }, () => { try { setTimeout(() => { const e = document.getElementById('pb-' + p.id); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80); } catch (e) {} }); },
+      sdOk: !!(SA && SB), sdHead: head, sdSub: sub,
+      sdShared: [mkSd('price', 'Price', 300000, 3000000, 25000, (n) => sf(n)), mkSd('dep', 'Deposit', 5, 60, 1, (n) => n + '%'), mkSd('rate', 'Loan interest rate', 3, 10, 0.05, pcF), mkSd('hold', 'Years you hold it', 3, 30, 1, (n) => n + ' yrs'), mkSd('growth', 'Price growth a year', 0, 8, 0.25, pcF), mkSd('tax', 'Your tax rate on rent and gains', 0, 47, 1, (n) => n + '%')],
+      sdInvS: [mkSd('rent', 'Rent a week', 300, 1500, 10, (n) => money(n)), mkSd('runI', 'Running costs a year (rates, insurance, repairs)', 0.4, 3, 0.1, (n) => pcF(n) + ' of price')],
+      sdLifeS: [mkSd('runL', 'Running costs a year (acreage costs more)', 0.5, 4, 0.1, (n) => pcF(n) + ' of price'), mkSd('nights', 'Nights you would use it a year', 0, 200, 5, (n) => n + ' nights'), mkSd('nightV', 'What a night there is worth to you', 50, 600, 10, (n) => money(n))],
+      sdRule: [tg('Budget 2026-27 rules', sd.rule === 'new', () => setSd({ rule: 'new' })), tg('Old 50% discount', sd.rule === 'old', () => setSd({ rule: 'old' }))],
+      sdEstab: [tg('Established home', !!sd.estab, () => setSd({ estab: true })), tg('New build', !sd.estab, () => setSd({ estab: false }))],
+      sdMain: [tg('Second place', !sd.mainHome, () => setSd({ mainHome: false })), tg('Our main home', !!sd.mainHome, () => setSd({ mainHome: true }))],
+      sdA: rowsOf(SA, false), sdB: rowsOf(SB, true), sdBarA: bar(SA ? SA.total : 0), sdBarB: bar(SB ? SB.both : 0),
+      sdTryA: tryIt(dInv, 'Buy an investment property'), sdTryB: tryIt(dLife, 'Buy a lifestyle property'),
+      sdNegNote: sd.rule === 'new' ? (sd.estab ? 'Established home bought after 12 May 2026: rental losses cannot reduce your pay tax here, they are carried forward against rent and the gain. Capital gain is indexed for inflation with a 30% minimum tax.' : 'New build: rental losses can still reduce your pay tax. The gain is indexed for inflation with a 30% minimum tax (new builds may choose the better of the old and new way).') : 'Old rules: rental losses reduce your pay tax and the gain gets a 50% discount.',
+      onSdReset: () => this.setState({ sd: null })
     };
   }
   stmVals(s) {
@@ -1498,6 +1815,7 @@ class Component extends DCLogic {
     const fixedYr = ['cRates', 'cIns', 'cRep', 'cStrata', 'cLand', 'cOther'].reduce((a, k) => a + Math.max(0, n0(d[k], 0)), 0);
     const rentWk = Math.max(0, n0(d.rent, 0)), vac = Math.max(0, Math.min(52, n0(d.vac, 0))), mg = Math.max(0, n0(d.mgmt, 0)) / 100, depr = Math.max(0, n0(d.depr, 0));
     let loan = loan0, cum = -upfrontNom / nom(buyT);
+    let carry = 0;
     const cf = new Array(T + 1).fill(0), rows = [];
     for (let t = buyT; t < endT; t++) {
       const k = t - buyT; let intYr = 0, prinYr = 0;
@@ -1509,7 +1827,11 @@ class Component extends DCLogic {
       const rent = rentWk * (52 - vac) * Math.pow(1 + rentG, k), mgmtC = rent * mg;
       const interest = intYr * f, principal = prinYr * f;
       const pre = rent - mgmtC - fixedYr - interest - principal;
-      const taxAmt = tax * (rent - mgmtC - fixedYr - interest - depr);
+      const prof = rent - mgmtC - fixedYr - interest - depr;
+      let taxAmt;
+      if (d.noDeduct) taxAmt = 0;
+      else if (d.ngOff) { if (prof >= 0) { const use = Math.min(carry, prof); carry -= use; taxAmt = tax * (prof - use); } else { carry -= prof; taxAmt = 0; } }
+      else taxAmt = tax * prof;
       const net = pre - taxAmt; cf[t] = net; cum += net;
       const value = price * Math.pow(1 + realG, k + 1), loanReal = loan * fe;
       rows.push({ t, k: k + 1, rent, mgmt: mgmtC, fixed: fixedYr, interest, principal, tax: taxAmt, pre, net, loan: loanReal, value, equity: value - loanReal, cum });
@@ -1517,7 +1839,12 @@ class Component extends DCLogic {
     let saleNet = 0, sale = null;
     if (sellT !== null) {
       const held = sellT - buyT, Psell = P0 * Math.pow(1 + G, held), costs = Psell * Math.max(0, n0(d.sellPct, 3)) / 100;
-      const gain = Psell - costs - (P0 + buyCost), cgt = gain > 0 ? gain * (held >= 1 ? 0.5 : 1) * tax : 0;
+      const gain = Psell - costs - (P0 + buyCost); let cgt = 0;
+      if (!d.noCgt && gain > 0) {
+        const carryNom = d.ngOff ? carry * nom(sellT) : 0;
+        if (d.cgtRule === 'new' && held >= 1) { const idx = (P0 + buyCost) * (Math.pow(1 + INF, held) - 1); cgt = Math.max(0, gain - idx - carryNom) * Math.max(0.3, tax); }
+        else cgt = Math.max(0, gain - carryNom) * (held >= 1 ? 0.5 : 1) * tax;
+      }
       const netN = Psell - costs - loan - cgt; saleNet = netN / nom(sellT);
       sale = { price: Psell / nom(sellT), costs: costs / nom(sellT), loan: loan / nom(sellT), cgt: cgt / nom(sellT), net: saleNet, gain: gain / nom(sellT) };
     }
@@ -3149,6 +3476,7 @@ class Component extends DCLogic {
     } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
     try { Object.assign(OUT, this.stmVals(s)); } catch (e) { OUT.stmHas = false; OUT.stmMsgOn = false; OUT.stmBusy = false; }
     try { this.bankDecorate(OUT, s); } catch (e) {}
+    try { Object.assign(OUT, this.playVals(s)); } catch (e) { OUT.pbCards = []; OUT.pbOpen = false; OUT.openPb = () => {}; }
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
