@@ -423,6 +423,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:58px;line-height:1;color:#FFC83D">{{headline}}</div>
 <div style="font-size:19px;font-weight:700">{{dateLine}}</div>
 
+<div data-s="9" style="display:flex;flex-direction:column;gap:14px">
 <div role="group" aria-label="Choose a chart" style="display:flex;gap:6px"><button aria-pressed="{{viewFlows}}" onClick="{{tabFlows}}" style="min-height:40px;border:2px solid #FFF6E5;border-radius:999px;padding:2px 14px;background:{{tabFlowsBg}};color:{{tabFlowsFg}};font-weight:800;font-size:14px">Money in and out</button><button aria-pressed="{{viewPot}}" onClick="{{tabPot}}" style="min-height:40px;border:2px solid #FFF6E5;border-radius:999px;padding:2px 14px;background:{{tabPotBg}};color:{{tabPotFg}};font-weight:800;font-size:14px">Your pot</button></div>
 <sc-if value="{{viewFlows}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:10px">
 <svg viewBox="0 0 360 214" role="img" aria-label="{{fc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block">
@@ -461,6 +462,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#E7E9F5"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#D99A00;margin-right:6px;vertical-align:-1px"></span>Building up while you work</span><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#2E9E78;margin-right:6px;vertical-align:-1px"></span>Spending it down</span><span>Dotted lines: 60 super opens, 67 Age Pension</span><span>Pot = savings + shares + super, minus loans. {{lc.axis}}.</span></div>
 <p style="margin:0;font-size:15px;line-height:1.45;color:#E7E9F5">{{lc.caption}}</p>
 </div></sc-if>
+</div>
 
 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="background:#FFC83D;color:#1B2340;font-family:'Fredoka',sans-serif;font-weight:700;font-size:17px;border-radius:999px;padding:4px 14px">{{levelName}}</span><span style="font-weight:700;font-size:16px">{{pct}}% of the way to your goal at {{ra}}</span></div>
 
@@ -476,7 +478,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div>
 </section>
 
-<section style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+<section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">What your nest egg looks like at {{ra}}</h2>
 <div style="display:flex;height:30px;border:2px solid #1B2340;border-radius:10px;overflow:hidden;background:#EEE8D8">
 <sc-for list="{{pieces}}" as="p" hint-placeholder-count="4"><div style="height:100%;width:{{p.w}}%;background:{{p.color}}"></div></sc-for>
