@@ -493,11 +493,11 @@ class Component extends DCLogic {
   srchResults(q) {
     const s = this.state, sh = s.sh || {};
     const modeNow = sh.mode || 'plan';
-    const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Legacy', 'Costs', 'Plan', 'What-ifs', 'Results', 'Tax pack'];
+    const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 10, 5];
+    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Legacy', 'Costs', 'Sooner', 'What-ifs', 'Results', 'Tax pack'];
     const CATN = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
     const fmt = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
-    const tag = (st) => (st ? 'Step ' + st + ' · ' + LAB[st - 1] : '');
+    const tag = (st) => (st ? LAB[st - 1] : '');
     const items = [];
     this.srchStatic().forEach((it) => { if (it.step === 0 || VIS.indexOf(it.step) >= 0) items.push(Object.assign({}, it, { tag: tag(it.step) || 'Action' })); });
     const dyn = (o) => { if (!o.step || VIS.indexOf(o.step) >= 0) items.push(Object.assign({ dyn: 1, open: [], k: '' }, o, { tag: tag(o.step) })); };
@@ -2716,7 +2716,7 @@ class Component extends DCLogic {
     const costsTakeMo = cf.takeYr / 12, costsLeft = costsTakeMo - nowMo - act.extra * 52 / 12;
     const MODES = [['plan', 'Planning my retirement', 'I am still working. When can I stop, and what should I do?'], ['retired', 'I am already retired', 'Will my money last, and what can I spend?'], ['costs', 'Just managing costs', 'Where does the money go, who pays what, and where can I trim?']];
     const legVals = (() => {
-      const L = Object.assign({ kids: [], homeV: 0, homeG: 0, superPct: 50, taxPct: 90, costs: 2, sexA: 'f', sexB: 'f', dieAgeA: null, dieAgeB: null }, sh.legacy || {});
+      const L = Object.assign({ kids: [], homeV: 0, homeG: 0, superPct: 50, taxPct: 90, costs: 2, sexA: 'f', sexB: 'f', dieAgeA: null, dieAgeB: null, funeral: 15000 }, sh.legacy || {});
       const setL = (patch) => this.updSh({ legacy: Object.assign({}, L, patch) });
       const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       const kids = Array.isArray(L.kids) ? L.kids : [];
@@ -2732,8 +2732,8 @@ class Component extends DCLogic {
       const at = (a) => {
         const pot = potAt(a), home = Math.max(0, Number(L.homeV) || 0) * Math.pow(1 + (Number(L.homeG) || 0) / 100, a - sh.age);
         const sp = cl(Number(L.superPct) || 0, 0, 100) / 100, supV = pot * sp, oth = pot - supV;
-        const settle = (oth + home) * cl(Number(L.costs) || 0, 0, 10) / 100, taxP = cl(Number(L.taxPct) || 0, 0, 100) / 100;
-        const rows = kids.map((k) => { const x = wOf(k), sg = supV * x, st = k.dep ? 0 : sg * taxP * 0.17, ot = (oth + home - settle) * x; return { k, x, sg, st, ot, net: sg - st + ot }; });
+        const settle = (oth + home) * cl(Number(L.costs) || 0, 0, 10) / 100, fun = Math.max(0, Number(L.funeral) || 0) * (couple2 ? 2 : 1), taxP = cl(Number(L.taxPct) || 0, 0, 100) / 100;
+        const rows = kids.map((k) => { const x = wOf(k), sg = supV * x, st = k.dep ? 0 : sg * taxP * 0.17, ot = Math.max(0, oth + home - settle - fun) * x; return { k, x, sg, st, ot, net: sg - st + ot }; });
         return { pot, home, supV, oth, settle, rows, supTax: rows.reduce((t, r2) => t + r2.st, 0), net: rows.reduce((t, r2) => t + r2.net, 0), gross: pot + home };
       };
       const cur = at(dieAge);
@@ -2749,7 +2749,7 @@ class Component extends DCLogic {
         legHomeV: L.homeV > 0 ? L.homeV : '', onLegHomeV: (e) => setL({ homeV: num(e) }), legHomeG: L.homeG, onLegHomeG: (e) => setL({ homeG: Number(e.target.value) || 0 }),
         legSuperPct: L.superPct, onLegSuperPct: (e) => setL({ superPct: Number(e.target.value) }), legSuperTxt: Math.round(cl(Number(L.superPct) || 0, 0, 100)) + '% of your pot still in super',
         legTaxPct: L.taxPct, onLegTaxPct: (e) => setL({ taxPct: Number(e.target.value) }), legTaxTxt: Math.round(cl(Number(L.taxPct) || 0, 0, 100)) + '% of your super is the taxable part',
-        legCostsPct: L.costs, onLegCosts: (e) => setL({ costs: Number(e.target.value) }),
+        legFunV: L.funeral, onLegFun: (e) => setL({ funeral: Math.max(0, num(e) || 0) }), legFunNote: 'Taken off before anything reaches your beneficiaries: ' + money(Math.max(0, Number(L.funeral) || 0) * (couple2 ? 2 : 1)) + (couple2 ? ' for both of you' : '') + ', in today\'s dollars. A funeral can cost anything from a few thousand dollars to $15k or more, so get a quote or two.', legCostsPct: L.costs, onLegCosts: (e) => setL({ costs: Number(e.target.value) }),
         legKids: kids.map((k, i) => ({ name: k.name || '', pct: k.pct, depTxt: k.dep ? 'Under 18 or dependent' : 'Adult', depBg: k.dep ? '#CFF5E3' : '#FFFFFF', nameAria: 'Name of recipient ' + (i + 1), pctAria: 'Share percent, ' + (k.name || 'recipient ' + (i + 1)), depAria: 'Tap to switch between adult and under 18 or dependent: ' + (k.name || 'recipient ' + (i + 1)), delAria: 'Remove ' + (k.name || 'recipient ' + (i + 1)),
           onName: (e) => setKid(k.id, { name: e.target.value.slice(0, 40) }), onPct: (e) => setKid(k.id, { pct: Math.max(0, Number(e.target.value) || 0) }), onDep: () => setKid(k.id, { dep: !k.dep }), onDel: () => setL({ kids: kids.filter((x) => x.id !== k.id) }) })),
         onLegAddKid: () => setL({ kids: kids.concat([{ id: 'k' + Date.now(), name: 'Child ' + (kids.length + 1), pct: 50, dep: false }]) }),
@@ -2922,15 +2922,15 @@ class Component extends DCLogic {
         const sums = { prop: propSumTxt, lab: s.scenarios.length + ' what-ifs. Baseline: ' + baseSc.name + ' (earliest ' + (labBase.full.earliest === null ? 'not by 75' : 'age ' + labBase.full.earliest) + '). Viewing: ' + act.name + '.', bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
         ['lab', 'bills', 'sbs', 'inh', 'work', 'prop'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
         o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['leg', 'Legacy'], ['prop', 'Property'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
-        const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 10, 5];
         const wiz = s.wiz !== false, step0 = Math.min(10, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance and legacy'], ['Costs', 'Your real costs'], ['Plan', 'Your plan'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
-        o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#C9F0DD' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5') }));
+        o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10 }));
         const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'What may come to you, and what you leave behind.', 'What you spend now and in retirement, line by line.', 'The quickest ways to get there sooner.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.'];
         o.wizTitle = modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]; o.wizSub = modeNow === 'costs' && step === 9 ? 'Where your money goes each month.' : WSUB[step - 1]; o.wizPos = (vi + 1) + ' of ' + VIS.length;
         o.hasPrev = vi > 0; o.hasNext = vi < VIS.length - 1; o.prevLabel = vi > 0 ? lab(VIS[vi - 1]) : ''; o.nextLabel = vi < VIS.length - 1 ? lab(VIS[vi + 1]) : '';
@@ -3135,7 +3135,7 @@ class Component extends DCLogic {
       if (potLoose) tips[6].push({ h: 'Put yearly bills in a saving pot', t: potMsg, btn: potBtn, onBtn: onPot });
       add(7, levers[0].kicker.charAt(0) + levers[0].kicker.slice(1).toLowerCase() + ': ' + levers[0].big, levers[0].text);
       if (levers[2]) add(7, 'Spend a little smarter: ' + levers[2].big, levers[2].text);
-      const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Plan' };
+      const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Sooner' };
       OUT.tipsStep = (tips[s.step] || []).filter((t) => !t.hide).slice(0, s.step === 6 ? 6 : 3); OUT.showTrim = s.step === 6 || !s.wiz; OUT.hasTips = OUT.tipsStep.length > 0 || OUT.showTrim;
       OUT.trimIdeas = trimItems; OUT.trimLive = trimLive;
       OUT.trimAddOn = (act.trimNice || 0) > 0 || (act.trimMust || 0) > 0;
