@@ -372,7 +372,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
+      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
   }
 
@@ -2895,22 +2895,57 @@ class Component extends DCLogic {
       OUT.ppNote = 'A rough guide only. Usable equity is 80% of what you own in property, less what is owed. "Could afford" assumes the 20% deposit and 5% costs come from that equity, and total debt of no more than 6 times your income. Lenders also test your repayments.';
       const tips = { 2: [], 3: [], 4: [], 6: [], 7: [] };
       const add = (n, h, t) => tips[n].push({ h, t });
+      const tv = (k, d) => { const v = (s.tipVal || {})[k]; return v === undefined || v === null ? d : Number(v); };
+      const clampTv = (k, d, lo, hi) => Math.min(hi, Math.max(lo, tv(k, d)));
+      const slTip = (n, h, t, o) => tips[n].push(Object.assign({ h, t, hasSl: true, sid: 'tip-' + o.key, smin: o.min, smax: o.max, sstep: o.step, sval: o.val, sdisp: o.disp, seff: o.eff, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [o.key]: Number(e.target.value) }) }) }, o.b1 ? { btn: o.b1[0], onBtn: o.b1[1] } : {}, o.b2 ? { btn2: o.b2[0], onBtn2: o.b2[1] } : {}));
       const hp = sh.holdings || [];
       const cashNow = hp.length ? hp.filter((h) => h.kind === 'cash').reduce((t, h) => t + (Number(h.bal) || 0), 0) : (Number(sh.cash) || 0);
-      [[nm[0], Number(sh.salary) || 0]].concat(couple ? [[nm[1], Number(sh.salary2) || 0]] : []).forEach((x) => {
+      [[nm[0], Number(sh.salary) || 0]].concat(couple ? [[nm[1], Number(sh.salary2) || 0]] : []).forEach((x, xi) => {
         const room = 30000 - 0.12 * Math.min(x[1], 270830);
-        if (room >= 2000) add(2, x[0] + ': room to add to super', 'Your employer pays about ' + money(0.12 * Math.min(x[1], 270830)) + ' a year into super. The usual cap on pre-tax contributions is about $30,000, so you have about ' + money(room) + ' a year of room. Money added there is taxed at 15% instead of your normal rate. It is locked away until 60, so only add what you will not need before then.');
+        if (room >= 2000) {
+          const rm = room, mx = Math.max(1000, Math.round(rm / 100) * 100), st = mx >= 4000 ? 500 : 100, key = 'sup' + xi, v = clampTv(key, Math.min(5000, mx), 0, mx), m = (x[1] <= 18200 ? 0 : x[1] <= 45000 ? 0.15 : x[1] <= 135000 ? 0.30 : x[1] <= 190000 ? 0.37 : 0.45) + 0.02, con = x[1] + 0.12 * Math.min(x[1], 270830) > 250000 ? 0.30 : 0.15;
+          slTip(2, x[0] + ': room to add to super', 'Your employer pays about ' + money(0.12 * Math.min(x[1], 270830)) + ' a year into super, so you have about ' + money(rm) + ' a year of room under the usual cap. Locked away until 60, so only add what you will not need before then.', {
+            key, min: 0, max: mx, step: st, val: v, disp: money(v) + ' a year',
+            eff: v === 0 ? 'Drag to see what adding to super would do.' : 'After ' + Math.round(con * 100) + '% contributions tax, ' + money(v * (1 - con)) + ' lands in super. It costs about ' + money(v * (1 - m)) + ' of take-home pay, so you come out about ' + money(v * (m - con)) + ' a year ahead on tax.',
+            b1: ['Test as a what-if', () => { if (v <= 0) { this.setState({ acctMsg: 'Drag the slider first, then test it.' }); return; } const nmS = 'Extra super ' + money(v) + ' (' + x[0] + ')', ex = s.scenarios.find((z) => z.name === nmS); if (ex) { this.set({ active: ex.id }); this.goStep(8); return; } addScen(nmS, [{ id: 'm' + Date.now() + 'xs', type: 'super', on: true, amt: v, payTax: Math.round(m * 100), conTax: Math.round(con * 100) }]); this.setState({ acctMsg: 'Added the what-if "' + nmS + '". Here are the results.' }); this.goStep(8); }]
+          });
+        }
       });
-      if (cashNow >= 20000 && (sh.bank || 0) < 4.5) add(2, 'Make your savings work harder', 'Moving ' + short(cashNow) + ' from ' + (sh.bank || 0) + '% to 5% would earn about ' + money(cashNow * (0.05 - (sh.bank || 0) / 100)) + ' more a year. Compare high-interest savings accounts.');
+      if (cashNow >= 20000 && (sh.bank || 0) < 4.5) {
+        const bk = Number(sh.bank) || 0, rt = clampTv('sav', 5, 0, 6), gain = cashNow * (rt - bk) / 100;
+        slTip(2, 'Make your savings work harder', 'You hold about ' + short(cashNow) + ' in savings, earning ' + bk + '%. Compare high-interest savings accounts.', {
+          key: 'sav', min: 0, max: 6, step: 0.25, val: rt, disp: rt + '% a year',
+          eff: rt <= bk ? 'That is no better than today. Drag it up to see the difference.' : 'Earns about ' + money(gain) + ' more a year than the ' + bk + '% you have now.',
+          b1: rt > bk ? ['Use ' + rt + '% for my savings', () => { this.updSh({ bank: rt }); this.setState({ acctMsg: 'Your savings now earn ' + rt + '% in the plan. Change it any time in What have you got.' }); }] : null
+        });
+      }
       const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0);
       const hiL = dl.filter((d) => (Number(d.rate) || 0) > 0).sort((a, b) => (Number(b.rate) || 0) - (Number(a.rate) || 0))[0];
       if (hiL) {
         const r0 = loanRun(Number(hiL.bal), Number(hiL.rate), Number(hiL.pay) || 0, 0), r1 = loanRun(Number(hiL.bal), Number(hiL.rate), (Number(hiL.pay) || 0) + 200, 0);
-        if (r1.n !== null) add(3, 'Pay ' + hiL.name + ' down first', hiL.name + ' has your highest rate, ' + hiL.rate + '%. ' + (r0.n === null ? 'It is not being repaid at the moment, and an extra $200 a month would clear it in ' + spanTxt(r1.n) + '.' : 'An extra $200 a month would save about ' + short(r0.interest - r1.interest) + ' in interest and clear it ' + spanTxt(r0.n - r1.n) + ' sooner.'));
+        if (r1.n !== null) {
+          const lx = clampTv('loanx', 200, 0, 2000), l1 = loanRun(Number(hiL.bal), Number(hiL.rate), (Number(hiL.pay) || 0) + lx, 0);
+          slTip(3, 'Pay ' + hiL.name + ' down first', hiL.name + ' has your highest rate, ' + hiL.rate + '%.', {
+            key: 'loanx', min: 0, max: 2000, step: 50, val: lx, disp: money(lx) + ' extra a month',
+            eff: lx === 0 ? 'Drag to see what extra repayments would do.' : (l1.n === null ? 'Not cleared at this amount. Try a bit more.' : (r0.n === null ? 'It would be cleared in ' + spanTxt(l1.n) + '.' : 'Saves about ' + short(r0.interest - l1.interest) + ' in interest and clears it ' + spanTxt(r0.n - l1.n) + ' sooner.')),
+            b1: ['Add it to the repayment', () => { if (lx <= 0) { this.setState({ acctMsg: 'Drag the slider first, then add it.' }); return; } updDebt(hiL.id, { pay: (Number(hiL.pay) || 0) + lx }); this.setState({ acctMsg: hiL.name + ' repayment is now ' + money((Number(hiL.pay) || 0) + lx) + ' a month. Change it any time in What you owe.' }); }]
+          });
+        }
       }
       const hIds = this.homeLoanIds(sh), hl = dl.filter((d) => hIds.indexOf(d.id) >= 0 && Number(d.bal) >= 50000 && (Number(d.rate) || 0) > (sh.bank || 0))[0];
-      if (hl && cashNow >= 5000) { const use = Math.min(cashNow, Number(hl.bal)), sv = use * ((Number(hl.rate) || 0) - (sh.bank || 0)) / 100; if (sv >= 300) add(3, 'Use an offset account', 'Keeping about ' + short(use) + ' of savings in an offset account against your ' + hl.name + ' saves about ' + money(sv) + ' a year more than the bank pays you, and you can still reach the money.'); }
-      if (pp.price >= 50000) add(4, 'You could afford another property', 'Your usable equity is about ' + short(pp.usable) + ', which could support a purchase of about ' + short(pp.price) + ' (limited by your ' + pp.limit + '). Add it as an idea below, then tick Count it in my plan to see what it does to your retirement date. Borrowing against your home also adds to your debt.');
+      if (hl && cashNow >= 5000) {
+        const use = Math.min(cashNow, Number(hl.bal)), sv0 = use * ((Number(hl.rate) || 0) - (sh.bank || 0)) / 100;
+        if (sv0 >= 300) { const mx = Math.max(1000, Math.round(use / 1000) * 1000), v = clampTv('offs', mx, 0, mx), sv = v * ((Number(hl.rate) || 0) - (sh.bank || 0)) / 100;
+          slTip(3, 'Use an offset account', 'Savings in an offset account against your ' + hl.name + ' save the loan rate in interest, and you can still reach the money.', { key: 'offs', min: 0, max: mx, step: 1000, val: v, disp: short(v) + ' in offset', eff: v === 0 ? 'Drag to see what an offset account would save.' : 'Saves about ' + money(sv) + ' a year more than the bank pays you on that money.' }); }
+      }
+      if (pp.price >= 50000) {
+        const mx = Math.max(50000, Math.floor(pp.price / 25000) * 25000), v = clampTv('ppx', mx, 50000, mx), dep = v * 0.2, cst = v * 0.05;
+        slTip(4, 'You could afford another property', 'Your usable equity is about ' + short(pp.usable) + ' (limited by your ' + pp.limit + '). Borrowing against your home also adds to your debt.', {
+          key: 'ppx', min: 50000, max: mx, step: 25000, val: v, disp: short(v) + ' purchase',
+          eff: 'Deposit about ' + short(dep) + ' plus about ' + short(cst) + ' of costs, from equity. Loan about ' + short(v - dep) + '.',
+          b1: ['Add it as an idea', () => { const id = 'd' + Date.now(), nd = Object.assign(mkDeal(id, 'Investment idea ' + (deals.length + 1)), { price: v }); this.set({ sh: Object.assign({}, s.sh, { deals: deals.concat([nd]) }), dealSel: id }); this.setState({ acctMsg: 'Added an investment idea at ' + short(v) + '. Fill in the rent and costs below.' }); }]
+        });
+      }
       else if (pp.homeV > 0 || pp.props.length) add(4, 'Free up room first', 'Your usable equity or borrowing room is used up. Paying down debt, or waiting for values to rise, would open up room for another property.');
       trimItems.slice(0, 1).forEach((ti) => tips[6].push({ h: ti.name + ' (' + ti.kind.toLowerCase() + ')', t: ti.text, hide: true }));
       if (potLoose) tips[6].push({ h: 'Put yearly bills in a saving pot', t: potMsg, btn: potBtn, onBtn: onPot });
