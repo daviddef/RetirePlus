@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="9aa7d427b3">
+<meta name="build" content="4c70843a25">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -556,6 +556,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <button aria-label="Remove this change" onClick="{{s.onDel}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:18px;color:#1B2340">×</button></div></sc-for>
 <div><button onClick="{{r.onAddStep}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">+ Add a change</button></div>
 <label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px;max-width:340px">Yearly rise, % (blank = just inflation, {{cfInf}}%)<input enterkeyhint="next" type="number" min="0" max="30" step="0.5" placeholder="{{cfInf}}" aria-label="{{r.riseAria}}" value="{{r.rise}}" onChange="{{r.onRise}}" style="width:110px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label></div>
+<label style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:800;color:#3A4266">Group<select aria-label="{{r.gAria}}" data-cur="{{r.gCur}}" onChange="{{r.onGroupSel}}" style="min-height:40px;border:2px solid #1B2340;border-radius:10px;padding:2px 8px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;background:#fff"><sc-for list="{{r.gOpts}}" as="o" hint-placeholder-count="7"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label>
 <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-if value="{{r.canUp}}"><button aria-label="Move up" onClick="{{r.onUp}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">↑ Move up</button></sc-if><sc-if value="{{r.canDown}}"><button aria-label="Move down" onClick="{{r.onDown}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340">↓ Move down</button></sc-if><button aria-label="{{r.delAria}}" onClick="{{r.onDelete}}" style="min-height:44px;border:2px solid #C23A26;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#C23A26">Remove this cost</button></div>
 </div></sc-if>
 </div>
@@ -564,6 +565,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </sc-if>
 </div>
 </sc-for>
+<div><button onClick="{{openSettings}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Rename, add or remove groups</button></div>
 </div>
 <p style="margin:0;font-size:13px;line-height:1.5;color:#3A4266">Starting amounts are examples only. Replace them with your own (loans, kids' costs and work costs often drop to zero in retirement, and private health insurance often starts, so check that line). Property income and costs are not here, because properties are handled in step 2. Loans you still owe go in step 2. Everything here is in today's money; inflation ({{cfInf}}% a year, set in step 4) is added for you.</p>
 </section>
@@ -996,7 +998,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div></sc-if>
 <div style="display:flex;justify-content:flex-end"><button onClick="{{closeBank}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 18px;background:#FFC93C;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Done</button></div>
 </div></div></sc-if>
-<sc-if value="{{settingsOpen}}"><div onClick="{{closeSettings}}" style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:255;background:rgba(27,35,64,.55);display:flex;justify-content:center;align-items:flex-start;padding:16px 12px;box-sizing:border-box;overflow:auto"><div role="dialog" aria-modal="true" aria-label="Settings" onClick="{{stopClick}}" style="width:min(620px,100%);display:flex;font-family:'Nunito',sans-serif;flex-direction:column;gap:14px;background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:6px 6px 0 #1B2340;padding:22px;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">Settings</h2><button onClick="{{closeSettings}}" aria-label="Close settings" style="width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;font-weight:800;font-size:18px;color:#1B2340;cursor:pointer">&times;</button></div><div style="display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px;color:#1B2340">Your accounts</h3><p style="margin:0;font-size:14px;color:#3A4266;line-height:1.45">The bank accounts your bills come out of. Rename them to match your bank, and mark one as your <b>saving pot</b> for yearly and quarterly bills. You pick the account on each cost line.</p><sc-for list="{{acctRows}}" as="a" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:center"><input enterkeyhint="next" type="text" aria-label="{{a.aria}}" value="{{a.name}}" onChange="{{a.onName}}" style="flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"><button aria-label="{{a.potAria}}" title="Yearly and quarterly bills should be paid from your saving pot" onClick="{{a.onPot}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;background:{{a.potBg}};padding:0 12px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.potTxt}}</button><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="width:44px;height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&times;</button></div></sc-for><div><button onClick="{{onAddAcct}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">+ Add an account</button></div></div><div style="display:flex;flex-wrap:wrap;gap:8px;border-top:2px dashed #C9C2AE;padding-top:12px"><button onClick="{{onSettingsSetup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Run the quick setup again</button><button onClick="{{onSettingsBackup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Backup and restore</button><button onClick="{{closeSettings}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 18px;background:#FFC93C;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;margin-left:auto">Done</button></div></div></div></sc-if>
+<sc-if value="{{settingsOpen}}"><div onClick="{{closeSettings}}" style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:255;background:rgba(27,35,64,.55);display:flex;justify-content:center;align-items:flex-start;padding:16px 12px;box-sizing:border-box;overflow:auto"><div role="dialog" aria-modal="true" aria-label="Settings" onClick="{{stopClick}}" style="width:min(620px,100%);display:flex;font-family:'Nunito',sans-serif;flex-direction:column;gap:14px;background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:6px 6px 0 #1B2340;padding:22px;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">Settings</h2><button onClick="{{closeSettings}}" aria-label="Close settings" style="width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;font-weight:800;font-size:18px;color:#1B2340;cursor:pointer">&times;</button></div><div style="display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px;color:#1B2340">Your accounts</h3><p style="margin:0;font-size:14px;color:#3A4266;line-height:1.45">The bank accounts your bills come out of. Rename them to match your bank, and mark one as your <b>saving pot</b> for yearly and quarterly bills. You pick the account on each cost line.</p><sc-for list="{{acctRows}}" as="a" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:center"><input enterkeyhint="next" type="text" aria-label="{{a.aria}}" value="{{a.name}}" onChange="{{a.onName}}" style="flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"><button aria-label="{{a.potAria}}" title="Yearly and quarterly bills should be paid from your saving pot" onClick="{{a.onPot}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;background:{{a.potBg}};padding:0 12px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.potTxt}}</button><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="width:44px;height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&times;</button></div></sc-for><div><button onClick="{{onAddAcct}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">+ Add an account</button></div></div><div style="display:flex;flex-direction:column;gap:10px;border-top:2px dashed #C9C2AE;padding-top:12px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px;color:#1B2340">Cost groups</h3><p style="margin:0;font-size:14px;color:#3A4266;line-height:1.45">The groups your costs sit in on the Costs step. Rename them, put them in the order you like, add your own, or remove the ones you do not need. You can also move a single cost to another group from its ⋯ panel.</p><sc-for list="{{catGrpRows}}" as="c" hint-placeholder-count="7"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input enterkeyhint="next" type="text" aria-label="{{c.aria}}" value="{{c.name}}" onChange="{{c.onName}}" style="flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"><span style="font-size:12px;font-weight:700;color:#3A4266;min-width:62px">{{c.n}}</span><sc-if value="{{c.canUp}}" hint-placeholder-val="{{ false }}"><button aria-label="Move up" onClick="{{c.onUp}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&uarr;</button></sc-if><sc-if value="{{c.canDown}}" hint-placeholder-val="{{ false }}"><button aria-label="Move down" onClick="{{c.onDown}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&darr;</button></sc-if><button aria-label="Remove this group" onClick="{{c.onDel}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&times;</button></div></sc-for><sc-if value="{{catDelOn}}" hint-placeholder-val="{{ false }}"><div style="background:#FFF1E6;border:2px solid #1B2340;border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="flex:1 1 220px;font-size:14px;font-weight:800;color:#1B2340">{{catDelTxt}}</span><select aria-label="Move the costs to" data-cur="{{catMoveCur}}" onChange="{{onCatMove}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:2px 8px;font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;background:#fff"><sc-for list="{{catMoveOpts}}" as="o" hint-placeholder-count="6"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select><button onClick="{{onCatDelGo}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:2px 14px;background:#FFC93C;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Remove it</button><button onClick="{{onCatDelCancel}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:2px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Cancel</button></div></sc-if><div style="display:flex;flex-wrap:wrap;gap:8px"><button onClick="{{onAddCat}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">+ Add a group</button><sc-if value="{{catsCustom}}" hint-placeholder-val="{{ false }}"><button onClick="{{onCatReset}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Back to the standard groups</button></sc-if></div></div><div style="display:flex;flex-wrap:wrap;gap:8px;border-top:2px dashed #C9C2AE;padding-top:12px"><button onClick="{{onSettingsSetup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Run the quick setup again</button><button onClick="{{onSettingsBackup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Backup and restore</button><button onClick="{{closeSettings}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 18px;background:#FFC93C;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;margin-left:auto">Done</button></div></div></div></sc-if>
 <sc-if value="{{setupOpen}}"><div style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:260;background:rgba(27,35,64,.62);display:flex;justify-content:center;align-items:flex-start;padding:16px 12px;box-sizing:border-box;overflow:auto"><div role="dialog" aria-modal="true" aria-label="Set up Someday" style="width:min(640px,100%);display:flex;font-family:'Nunito',sans-serif;flex-direction:column;gap:14px;background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:6px 6px 0 #1B2340;padding:22px;box-sizing:border-box">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;color:#3A4266;letter-spacing:.06em;text-transform:uppercase">Quick setup &middot; {{setupLabel}}</span><button onClick="{{setupSkip}}" style="min-height:40px;border:0;background:none;font-weight:800;font-size:14px;color:#3A4266;text-decoration:underline;cursor:pointer">Skip for now</button></div>
 <sc-if value="{{setupP1}}"><div style="display:flex;flex-direction:column;gap:12px">
@@ -1639,6 +1641,7 @@ class Component extends DCLogic {
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
+      T('Settings: cost groups (rename, add, remove)', 'cost groups categories category rename add remove reorder home kids cars subscriptions', 0, [], '', { act: 'settings' }),
       T('Settings: your bank accounts and saving pot', 'settings accounts bank account saving pot paid from daily direct debit rename add delete', 0, [], '', { act: 'settings' }),
       T('Set up (names, accounts)', 'setup set up start welcome accounts bank names who getting started', 0, [], '', { act: 'setup' }),
       T('Backup and restore', 'backup restore save export import copy code data cloud', 0, [], '', { act: 'backup' }),
@@ -2166,12 +2169,14 @@ class Component extends DCLogic {
     }
   }
 
+  catsOf(sh) { return (sh && Array.isArray(sh.cats) && sh.cats.length) ? sh.cats : [{ id: 'home', name: 'Home' }, { id: 'loans', name: 'Loans and repayments' }, { id: 'kids', name: 'Kids' }, { id: 'cars', name: 'Cars' }, { id: 'ess', name: 'Everyday essentials' }, { id: 'indiv', name: 'Fun and personal' }, { id: 'subs', name: 'Subscriptions' }]; }
+
   bankDecorate(OUT, s) {
     const news = OUT.bkRawNew || [], lows = OUT.bkRawLow || [];
     if (!OUT.stmHas) return;
     (OUT.costGroups || []).forEach((g) => {
-      const STM_CATS = ['home', 'loans', 'kids', 'cars', 'ess', 'indiv', 'subs'];
-      const nw = news.filter((r) => (STM_CATS.indexOf(r.cat) >= 0 ? r.cat : 'subs') === g.catId);
+      const STM_CATS = this.catsOf(s.sh).map((c) => c.id);
+      const nw = news.filter((r) => (STM_CATS.indexOf(r.cat) >= 0 ? r.cat : (STM_CATS.indexOf('subs') >= 0 ? 'subs' : STM_CATS[0])) === g.catId);
       let nLow = 0;
       (g.rows || []).forEach((row) => {
         const lw = lows.find((l) => String(l.cid) === String(row.cid));
@@ -2272,6 +2277,8 @@ class Component extends DCLogic {
   stmVals(s) {
     const sh = s.sh, costs = sh.costs || [], accts = sh.accounts || [], st = s.stm;
     const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const cl = this.catsOf(sh), ids = cl.map((c) => c.id), fbCat = ids.indexOf('subs') >= 0 ? 'subs' : ids[0];
+    const nameOf = (id) => (cl.find((c) => c.id === id) || {}).name || STMT.CAT_NAMES[id] || '';
     const O = {
       stmHas: !!(st && st.txns.length), stmMsg: s.stmMsg || '', stmMsgOn: !!s.stmMsg, stmBusy: !!s.stmBusy,
       onStmPick: () => { const el = document.getElementById('stm-file'); if (el) el.click(); },
@@ -2288,7 +2295,7 @@ class Component extends DCLogic {
     const key = st.txns.length + '|' + JSON.stringify(cmap) + '|' + selfNames.join(',');
     if (!this._stmC || this._stmC.key !== key) this._stmC = { key, a: STMT.analyse(st.txns, { catMap: cmap, selfNames }) };
     const setMerch = (k, v) => { if (!v) return; this.stmSet({ catMap: Object.assign({}, st.catMap, { [k]: v }) }); this.updSh({ merchCats: Object.assign({}, sh.merchCats || {}, { [k]: v }) }); };
-    const grpOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(STMT.PLAN_CATS.map((c) => ({ v: c, label: STMT.CAT_NAMES[c], sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
+    const grpOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(ids.map((c) => ({ v: c, label: nameOf(c), sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
     const a = this._stmC.a;
     const txOf = (key) => { const m = a.merchants.find((x) => x.key === key); return m ? m.rows.slice().sort((x, y) => x.d - y.d).map((r) => ({ date: STMT.fmtDate(r.d), amt: money(r.a) })) : []; };
     const opn = st.open || {};
@@ -2307,24 +2314,24 @@ class Component extends DCLogic {
       return diff > 0 ? { v: money(diff) + ' more', bg: '#FFD2C7' } : { v: money(-diff) + ' less', bg: '#D8E1FF' };
     };
     let pt = 0, stt = 0;
-    STMT.PLAN_CATS.forEach((cat) => {
+    ids.forEach((cat) => {
       const plan = planCosts.filter((c) => c.cat === cat).reduce((x, c) => x + (Number(c.now) || 0), 0), stm = a.catMonthly[cat] || 0;
       if (plan < 1 && stm < 1) return;
       pt += plan; stt += stm;
       const vd = verdict(plan, stm);
-      O.stmCmp.push({ label: STMT.CAT_NAMES[cat], plan: money(plan), stm: money(stm), verdict: vd.v, bg: vd.bg });
+      O.stmCmp.push({ label: nameOf(cat), plan: money(plan), stm: money(stm), verdict: vd.v, bg: vd.bg });
     });
-    const unsM = (a.catMonthly.other || 0) + (a.catMonthly.fee || 0) + (a.catMonthly.tax || 0);
+    const unsM = (a.catMonthly.other || 0) + (a.catMonthly.fee || 0) + (a.catMonthly.tax || 0) + Object.keys(a.catMonthly).filter((k) => ['other', 'fee', 'tax', 'xfer'].indexOf(k) < 0 && ids.indexOf(k) < 0).reduce((t, k) => t + (a.catMonthly[k] || 0), 0);
     if (unsM >= 1) { stt += unsM; O.stmCmp.push({ label: 'Not sorted yet (see below)', plan: '-', stm: money(unsM), verdict: 'Sort these', bg: '#FFE9A8' }); }
     const tv = verdict(pt, stt);
     O.stmCmp.push({ label: 'Everything', plan: money(pt), stm: money(stt), verdict: tv.v, bg: tv.bg, strong: true });
     O.stmCmpNote = acct === 'all' ? 'One account rarely shows everything, so the statement will look lower than the plan. Pick the account this statement belongs to and we compare only the costs you set to be paid from it.' : 'Compared with the costs you set to be paid from ' + ((accts.find((x) => x.id === acct) || {}).name || 'this account') + '.';
     const rows = a.rec.map((r) => {
       const mpl = STMT.matchPlan(r, costs, sh.debts || []), inP = !!mpl, added = !!st.added[r.key];
-      return { ...txF(r.key), key: r.key, name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(STMT.PLAN_CATS.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: STMT.PLAN_CATS.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
+      return { ...txF(r.key), key: r.key, name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(ids.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: ids.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
         sub: r.freq + ', ' + money(r.typical) + ' each' + (r.other ? ', plus ' + r.other + ' other charge' + (r.other > 1 ? 's' : '') + ' (' + money(r.otherTotal) + ')' : '') + (r.changed ? ', went from ' + money(r.changed[0]) + ' to ' + money(r.changed[1]) : '') + ', last ' + STMT.fmtDate(r.last),
         perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl.label : '', onPlanGo: () => { if (mpl) this.searchGo(mpl.go); },
-        onAdd: () => { const pc = STMT.PLAN_CATS.includes(r.cat) ? r.cat : 'subs'; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
+        onAdd: () => { const pc = ids.includes(r.cat) ? r.cat : fbCat; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
     });
     O.stmRec = rows; O.stmHasRec = rows.length > 0;
     // ---- what the unplanned spending does to the retirement plan
@@ -2334,7 +2341,7 @@ class Component extends DCLogic {
       const shp = this.withProps(sh), act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
       if (shp.mode === 'retired') act.retire = shp.age;
       const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
-      const un = rows.filter((x) => !x.inP && !x.added && (STMT.PLAN_CATS.indexOf(x.cat) >= 0 || x.cat === 'other'));
+      const un = rows.filter((x) => !x.inP && !x.added && (ids.indexOf(x.cat) >= 0 || x.cat === 'other'));
       const tot = un.reduce((t, x) => t + x.perMonth, 0), gap = acct === 'all' ? Math.max(0, stt - pt) : 0;
       if (tot >= 1 || gap >= 1) {
         O.impOn = true;
@@ -2357,8 +2364,8 @@ class Component extends DCLogic {
     O.stmFees = a.fees.slice(0, 10).map((f) => ({ date: STMT.fmtDate(f.d), name: f.desc, amt: money(Math.abs(f.amt)) }));
     O.stmHasFees = a.fees.length > 0;
     O.stmFeeNote = a.fees.length ? 'Fees and interest charged: ' + money(a.fees.reduce((x, f) => x + Math.abs(f.amt), 0)) + ' in this statement. Ask the bank to waive them, or switch to an account without them.' : 'No bank fees or interest charges found in this statement.';
-    O.stmTop = a.merchants.filter((m) => !['fee', 'tax'].includes(m.cat)).slice(0, 15).map((m) => ({ ...txF(m.key), name: m.name, cat: STMT.CAT_NAMES[m.cat] || 'Not sorted', n: m.n + (m.n === 1 ? ' time' : ' times'), total: money(m.total) }));
-    const catOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(STMT.PLAN_CATS.map((c) => ({ v: c, label: STMT.CAT_NAMES[c], sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
+    O.stmTop = a.merchants.filter((m) => !['fee', 'tax'].includes(m.cat)).slice(0, 15).map((m) => ({ ...txF(m.key), name: m.name, cat: nameOf(m.cat) || 'Not sorted', n: m.n + (m.n === 1 ? ' time' : ' times'), total: money(m.total) }));
+    const catOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(ids.map((c) => ({ v: c, label: nameOf(c), sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
     O.stmUns = a.unsorted.slice(0, 25).map((m) => ({ ...txF(m.key), name: m.name, total: money(m.total), n: m.n + (m.n === 1 ? ' time' : ' times'), opts: catOpts(''), cur: '', aria: 'Category for ' + m.name, onCat: (e) => setMerch(m.key, e.target.value) }));
     O.stmHasUns = a.unsorted.length > 0;
     // ---- the Bank check: a short list of things to act on
@@ -2993,7 +3000,7 @@ class Component extends DCLogic {
 
     // Your real costs
     const costs = sh.costs || [];
-    const CATS = [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions']];
+    const CATS = this.catsOf(sh).map((c) => [c.id, c.name]);
     const setCosts = (fn) => this.updSh({ costs: fn(costs) });
     const updCost = (id, patch) => setCosts((cs) => cs.map((c) => c.id === id ? Object.assign({}, c, patch) : c));
     const num = (e) => Math.max(0, Number(e.target.value) || 0);
@@ -3048,7 +3055,7 @@ class Component extends DCLogic {
         title: cat[1], mustS: money(rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)), niceS: money(rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)),
         hasMix: rows.reduce((a, c) => a + (Number(c.now) || 0), 0) > 0, mustW: Math.round(100 * rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%', niceW: Math.round(100 * rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%',
         isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c, ci) => ({ cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
+        rows: rows.map((c, ci) => ({ gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
         isNice: c.kind === 'nice', isMust: c.kind !== 'nice',
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
         typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
@@ -3133,7 +3140,7 @@ class Component extends DCLogic {
     const setMods = (fn) => this.updSc({ mods: fn(mods) });
     const updMod = (id, patch) => setMods((l) => l.map((m) => m.id === id ? Object.assign({}, m, patch) : m));
     const nS = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
-    const MCATS = [['all', 'All costs'], ['home', 'Home'], ['loans', 'Loans'], ['kids', 'Kids'], ['cars', 'Cars'], ['ess', 'Everyday'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions']];
+    const MCATS = [['all', 'All costs']].concat(this.catsOf(sh).map((c) => [c.id, c.name]));
     const retYr = YR0 + Math.max(act.retire, sh.age) - sh.age;
     const chip = (label, on, fn) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#FFFFFF', onClick: fn });
     const withMod = (id, on) => Object.assign({}, act, { mods: mods.map((m) => m.id === id ? Object.assign({}, m, { on }) : m) });
@@ -3779,6 +3786,29 @@ class Component extends DCLogic {
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
       settingsOpen: !!s.settingsOpen, openSettings: () => this.openSettings(), closeSettings: () => this.closeSettings(), stopClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
+      ...(() => {
+        const cl = this.catsOf(sh), cs = sh.costs || [], setCats = (arr) => this.updSh({ cats: arr });
+        const cnt = (id) => cs.filter((c) => c.cat === id).length;
+        const del = s.catDel ? cl.find((c) => c.id === s.catDel) : null;
+        const others = cl.filter((c) => !del || c.id !== del.id), moveTo = (others.find((c) => c.id === s.catMoveTo) || others[0] || {}).id || '';
+        return {
+          catGrpRows: cl.map((c, i) => ({
+            name: c.name, aria: 'Group name ' + (i + 1), n: cnt(c.id) + (cnt(c.id) === 1 ? ' cost' : ' costs'), canUp: i > 0, canDown: i < cl.length - 1,
+            onName: (e) => setCats(cl.map((x) => (x.id === c.id ? { id: x.id, name: String(e.target.value).trim() || x.name } : x))),
+            onUp: () => { const a = cl.slice(); a.splice(i - 1, 0, a.splice(i, 1)[0]); setCats(a); },
+            onDown: () => { const a = cl.slice(); a.splice(i + 1, 0, a.splice(i, 1)[0]); setCats(a); },
+            onDel: () => { if (cl.length <= 1) return; if (!cnt(c.id)) { setCats(cl.filter((x) => x.id !== c.id)); return; } this.setState({ catDel: c.id, catMoveTo: (cl.find((x) => x.id !== c.id) || {}).id }); }
+          })),
+          catDelOn: !!del, catDelTxt: del ? 'Remove "' + del.name + '"? It has ' + cnt(del.id) + ' cost' + (cnt(del.id) === 1 ? '' : 's') + '. Move them to:' : '',
+          catMoveOpts: others.map((x) => ({ v: x.id, label: x.name, sel: moveTo === x.id ? '' : null })), catMoveCur: moveTo,
+          onCatMove: (e) => this.setState({ catMoveTo: e.target.value }),
+          onCatDelCancel: () => this.setState({ catDel: null }),
+          onCatDelGo: () => { if (!del || !moveTo) return; const to = moveTo; this.setState({ catDel: null }, () => this.updSh({ cats: cl.filter((x) => x.id !== del.id), costs: (this.state.sh.costs || []).map((c) => (c.cat === del.id ? Object.assign({}, c, { cat: to }) : c)) })); },
+          onAddCat: () => setCats(cl.concat([{ id: 'u' + Date.now().toString(36), name: 'New group' }])),
+          catsCustom: !!(sh.cats && sh.cats.length),
+          onCatReset: () => { const std = ['home', 'loans', 'kids', 'cars', 'ess', 'indiv', 'subs']; this.updSh({ cats: undefined, costs: (sh.costs || []).map((c) => (std.indexOf(c.cat) >= 0 ? c : Object.assign({}, c, { cat: 'ess' }))) }); }
+        };
+      })(),
       acctSummary: (sh.accounts || []).map((a) => a.name).filter(Boolean).join(', ') || 'None yet',
       onSettingsSetup: () => { this.setState({ settingsOpen: false }, () => this.openSetup()); }, onSettingsBackup: () => { this.setState({ settingsOpen: false, showBackup: true, home: false, msg: '' }, () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }); },
       setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3),
