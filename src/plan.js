@@ -372,7 +372,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
+      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
   }
 
@@ -1929,7 +1929,31 @@ class Component extends DCLogic {
     const retYrTrim = tiers.mine, retYrRaw = retMoRaw * 12;
     const baseSp = retYrTrim;
     const needBase = baseSp > 0 ? r.needFor(baseSp) : 0;
-    const trimItems = costs.filter((c) => c.ret > 0).map((c) => ({ c, yr: c.ret * 12 * (1 - (c.kind === 'nice' ? act.trimNice : act.trimMust) / 100) })).filter((x) => x.yr > 0).sort((a, b) => b.yr - a.yr).slice(0, 6).map((x) => ({ name: x.c.name, kind: x.c.kind === 'nice' ? 'Nice to have' : 'Must have', text: 'Halve it: saves ' + money(x.yr / 2) + ' a year in retirement and the pot you need falls by about ' + short(needBase - r.needFor(baseSp - x.yr / 2)) + '.' }));
+    const cutOf = (id) => { const v = (s.ideaCut || {})[id]; return v === undefined || v === null ? 50 : Number(v); };
+    const trimItems = costs.filter((c) => c.ret > 0).map((c) => ({ c, yr: c.ret * 12 * (1 - (c.kind === 'nice' ? act.trimNice : act.trimMust) / 100) })).filter((x) => x.yr > 0).sort((a, b) => b.yr - a.yr).slice(0, 6).map((x) => {
+      const pct = cutOf(x.c.id), saveYr = x.yr * pct / 100, drop = pct > 0 && baseSp > 0 ? needBase - r.needFor(Math.max(0, baseSp - saveYr)) : 0, kindTxt = x.c.kind === 'nice' ? 'Nice to have' : 'Must have';
+      return {
+        name: x.c.name, kind: kindTxt, pct, pctTxt: pct + '%', sid: 'cut-' + x.c.id,
+        text: 'Halve it: saves ' + money(x.yr / 2) + ' a year in retirement and the pot you need falls by about ' + short(needBase - r.needFor(baseSp - x.yr / 2)) + '.',
+        eff: pct === 0 ? 'Drag to see what cutting it would do. Now ' + money(x.yr) + ' a year in retirement.' : 'Saves ' + money(saveYr) + ' a year in retirement, so the pot you need falls by about ' + short(drop) + '.',
+        onCut: (e) => this.setState({ ideaCut: Object.assign({}, s.ideaCut || {}, { [x.c.id]: Number(e.target.value) }) }),
+        onApply: () => {
+          const was = Number(x.c.ret) || 0, now = r2(was * (1 - pct / 100));
+          if (pct <= 0) { this.setState({ trimMsg: 'Drag the slider first, then apply.', trimUndo: null }); return; }
+          updCost(x.c.id, { ret: now });
+          this.setState({ ideaCut: Object.assign({}, s.ideaCut || {}, { [x.c.id]: 50 }), trimMsg: x.c.name + ' cut by ' + pct + '%. Retirement cost is now ' + money(now) + ' a month.', trimUndo: { id: x.c.id, ret: was } });
+        },
+        onTest: () => {
+          if (pct <= 0) { this.setState({ trimMsg: 'Drag the slider first, then test it.', trimUndo: null }); return; }
+          const nm = 'Cut ' + x.c.name + ' ' + pct + '%', ex = s.scenarios.find((z) => z.name === nm);
+          if (ex) { this.set({ active: ex.id }); this.setState({ acctMsg: '"' + nm + '" is already in your What-ifs. Switched to it.' }); this.goStep(8); return; }
+          addScen(nm, [{ id: 'm' + Date.now() + 't', type: 'cost', on: true, cat: x.c.cat, line: x.c.id, pct, from: new Date().getFullYear() }]);
+          this.setState({ acctMsg: 'Added the what-if "' + nm + '". Here are the results.' }); this.goStep(8);
+        }
+      };
+    });
+    const trimSave = costs.filter((c) => c.ret > 0).reduce((t, c) => t + c.ret * 12 * ((c.kind === 'nice' ? act.trimNice : act.trimMust) / 100), 0);
+    const trimLive = trimSave > 0 && baseSp > 0 ? 'These trims save ' + money(trimSave) + ' a year in retirement, and the pot you need falls by about ' + short(r.needFor(baseSp + trimSave) - needBase) + '.' : 'Drag a slider to see what trimming would do. It shows here straight away.';
     const sliders6 = [
       mkSl('trimNice', 'trimNice', 'Trim all your nice-to-haves by', 0, 100, 5, (n) => n + '%', 'Applies to every line marked "Nice to have", in retirement.', act),
       mkSl('trimMust', 'trimMust', 'Trim your must-haves by', 0, 30, 5, (n) => n + '%', 'Shop around on insurance, phone, power and so on.', act)
@@ -2888,12 +2912,14 @@ class Component extends DCLogic {
       if (hl && cashNow >= 5000) { const use = Math.min(cashNow, Number(hl.bal)), sv = use * ((Number(hl.rate) || 0) - (sh.bank || 0)) / 100; if (sv >= 300) add(3, 'Use an offset account', 'Keeping about ' + short(use) + ' of savings in an offset account against your ' + hl.name + ' saves about ' + money(sv) + ' a year more than the bank pays you, and you can still reach the money.'); }
       if (pp.price >= 50000) add(4, 'You could afford another property', 'Your usable equity is about ' + short(pp.usable) + ', which could support a purchase of about ' + short(pp.price) + ' (limited by your ' + pp.limit + '). Add it as an idea below, then tick Count it in my plan to see what it does to your retirement date. Borrowing against your home also adds to your debt.');
       else if (pp.homeV > 0 || pp.props.length) add(4, 'Free up room first', 'Your usable equity or borrowing room is used up. Paying down debt, or waiting for values to rise, would open up room for another property.');
-      trimItems.slice(0, 4).forEach((ti) => add(6, ti.name + ' (' + ti.kind.toLowerCase() + ')', ti.text));
+      trimItems.slice(0, 1).forEach((ti) => tips[6].push({ h: ti.name + ' (' + ti.kind.toLowerCase() + ')', t: ti.text, hide: true }));
       if (potLoose) tips[6].push({ h: 'Put yearly bills in a saving pot', t: potMsg, btn: potBtn, onBtn: onPot });
       add(7, levers[0].kicker.charAt(0) + levers[0].kicker.slice(1).toLowerCase() + ': ' + levers[0].big, levers[0].text);
       if (levers[2]) add(7, 'Spend a little smarter: ' + levers[2].big, levers[2].text);
       const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Plan' };
-      OUT.tipsStep = (tips[s.step] || []).slice(0, s.step === 6 ? 6 : 3); OUT.hasTips = OUT.tipsStep.length > 0;
+      OUT.tipsStep = (tips[s.step] || []).filter((t) => !t.hide).slice(0, s.step === 6 ? 6 : 3); OUT.showTrim = s.step === 6 || !s.wiz; OUT.hasTips = OUT.tipsStep.length > 0 || OUT.showTrim;
+      OUT.trimIdeas = trimItems; OUT.trimLive = trimLive; OUT.trimMsg = s.trimMsg || ''; OUT.hasTrimMsg = !!s.trimMsg;
+      OUT.onTrimUndo = () => { const u = s.trimUndo; if (u) updCost(u.id, { ret: u.ret }); this.setState({ trimMsg: '', trimUndo: null }); };
       OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
       OUT.hasActions = OUT.actionList.length > 0;
     } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
