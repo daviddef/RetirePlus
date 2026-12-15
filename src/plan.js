@@ -1668,7 +1668,8 @@ class Component extends DCLogic {
     const tierName = maxSp >= tiers.fancy ? 'Fancy' : maxSp >= tiers.comfy ? 'Comfy' : maxSp >= tiers.cosy ? 'Cosy' : 'Below Cosy';
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
-    return { preRows, rows: postRows, earlyPlans, path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true, postRows) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
+    const inhTot = (sh.inherit || []).reduce((t, x) => t + (x.amount || 0) / Math.max(1, x.split || 1) * Math.min(100, Math.max(0, x.sure === undefined || x.sure === null || x.sure === '' ? 100 : x.sure)) / 100, 0), payTot = (sh.debts || []).reduce((t, d) => t + (Number(d.pay) || 0), 0) + (Number(sc.payExtra) || 0);
+    return { preRows, rows: postRows, earlyPlans, path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true, postRows) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, inhTot, payTot, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
   }
 
   renderVals() {
@@ -2213,6 +2214,68 @@ class Component extends DCLogic {
         end: ok ? short(endOf(l)) : 'Runs out at ' + l.tr.trace.dep, endCol: ok ? '#1B2340' : '#B3261E', starEnd: cmpStar && ok && bestEnd !== null && Math.round(endOf(l)) === Math.round(bestEnd) && distinctN(cmpLive.map((q) => (q.tr.trace.ok ? Math.round(endOf(q)) : 'x'))) > 1, endDelta: l.i === 0 ? '' : potDelta(l), endDc: l.i === 0 ? '#3A4266' : dCol(potSign(l)),
         mods: lc.mods, editLabel: l.i === 0 ? 'Edit baseline' : 'Edit this what-if', onEdit: () => { this.set({ active: l.sc.id }); this.setState({ labEdit: true }); } };
     });
+    // ---- aligned compare table: every row lines up across the three plans, and each what-if shows better or worse than baseline
+    cmpCols.forEach((c, k) => { const l = cmpLs[k]; c.hStyle = l ? 'display:flex;flex-direction:column;gap:6px;min-width:0;border:2px solid #1B2340;border-top:8px solid ' + l.col + ';border-radius:12px;padding:8px;background:' + (l.sc.id === act.id ? '#FFE08A' : '#fff') : 'display:flex;flex-direction:column;gap:6px;min-width:0;border:2px dashed #1B2340;border-radius:12px;padding:8px;background:#FFFDF6'; });
+    const CSX = { good: ['#E1F5EA', '#157A55'], bad: ['#FDE3DF', '#B3261E'], chg: ['#EAF2FF', '#2B5FA8'], same: ['#FFFFFF', '#5A6385'] };
+    const numRow = (label, get, fmt, dir, thr, dfm, o) => Object.assign({ label, get, fmt, eq: (a, b) => Math.abs(a - b) < thr, delta: (l, v, b) => { const d = v - b; if (Math.abs(d) < thr) return { sign: 0, same: true, text: 'same as baseline' }; const g = dir === 0 ? 0 : (d * dir > 0 ? 1 : -1); return { sign: g, same: false, text: (d > 0 ? '▲ ' : '▼ ') + dfm(Math.abs(d)) + (g === 1 ? ' better' : g === -1 ? ' worse' : '') }; } }, o || {});
+    const stOf = (l) => l.full.st || {};
+    const sv = (v) => (v < 0 ? '−' + short(-v) : short(v));
+    const cmpDefs = [
+      ['WHEN AND HOW MUCH', [
+        { label: 'Earliest you could retire', keep: true, get: (l) => (l.full.earliest === null ? 'x' : l.full.earliest), fmt: (v) => (v === 'x' ? 'Not by 75' : 'Age ' + v), eq: (a, b) => a === b,
+          delta: (l) => { const ea = l.full.earliest, eb = labBase.full.earliest, d = dYears(l); if (d !== null) return d === 0 ? { sign: 0, same: true, text: 'same as baseline' } : { sign: d > 0 ? 1 : -1, text: (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + (Math.abs(d) === 1 ? ' year' : ' years') + (d > 0 ? ' sooner' : ' later') }; if (ea === null && eb !== null) return { sign: -1, text: '▼ out of reach' }; if (ea !== null && eb === null) return { sign: 1, text: '▲ now reachable' }; return { sign: 0, same: true, text: 'same as baseline' }; } },
+        numRow('Retiring at', (l) => l.tr.ra, (v) => 'Age ' + v, 0, 1, (d) => d + (d === 1 ? ' year' : ' years')),
+        numRow('Spending in retirement', (l) => l.full.spend / 52, (v) => money(v) + ' a week', 0, 1, (d) => money(d) + ' a week')
+      ]],
+      ['INCOME', [
+        numRow('Take-home pay today', (l) => (l.full.cf && l.full.cf.takeYr) || 0, (v) => money(v) + ' a year', 1, 500, (d) => money(d) + ' a year'),
+        numRow('Age Pension from 67', (l) => (l.full.penAtRet || 0) / 52, (v) => (v > 0 ? money(v) + ' a week' : 'None'), 1, 1, (d) => money(d) + ' a week'),
+        numRow('Inheritances you expect', (l) => l.full.inhTot || 0, (v) => (v > 0 ? sv(v) : 'None'), 1, 500, (d) => short(d))
+      ]],
+      ['COSTS', [
+        numRow('Costs today', (l) => (l.full.cf && l.full.cf.spendAt ? l.full.cf.spendAt(0) : 0), (v) => money(v) + ' a month', -1, 5, (d) => money(d) + ' a month'),
+        numRow('Loan repayments', (l) => l.full.payTot || 0, (v) => (v > 0 ? money(v) + ' a month' : 'None'), -1, 5, (d) => money(d) + ' a month', { hz: true })
+      ]],
+      ['WHAT YOU HAVE WHEN YOU RETIRE', [
+        numRow('Super', (l) => stOf(l).sup || 0, (v) => sv(v), 1, 500, (d) => short(d)),
+        numRow('Shares', (l) => stOf(l).shares || 0, (v) => sv(v), 1, 500, (d) => short(d)),
+        numRow('Cash', (l) => stOf(l).cash || 0, (v) => sv(v), 1, 500, (d) => short(d)),
+        numRow('Other things counted', (l) => stOf(l).add || 0, (v) => sv(v), 1, 500, (d) => short(d), { hz: true }),
+        numRow('Investment property equity', (l) => Math.max(0, (stOf(l).pv || 0) - (stOf(l).loan || 0)), (v) => sv(v), 1, 500, (d) => short(d), { hz: true }),
+        numRow('Total pot', (l) => l.full.have || 0, (v) => sv(v), 1, 500, (d) => short(d)),
+        numRow('Pot you need', (l) => Math.min(l.full.needA || 0, 9e6), (v) => (v >= 8.9e6 ? 'Super locked' : sv(v)), -1, 500, (d) => short(d)),
+        numRow('Cushion', (l) => (l.full.have || 0) - Math.min(l.full.needA || 0, 9e6), (v) => (v >= 0 ? sv(v) + ' ahead' : short(-v) + ' short'), 1, 500, (d) => short(d), { keep: true })
+      ]],
+      ['WHAT YOU OWE WHEN YOU RETIRE', [
+        numRow('Other debts', (l) => stOf(l).debt || 0, (v) => (v > 0 ? sv(v) : 'None'), -1, 500, (d) => short(d), { hz: true }),
+        numRow('Investment property loan', (l) => stOf(l).loan || 0, (v) => (v > 0 ? sv(v) : 'None'), -1, 500, (d) => short(d), { hz: true })
+      ]],
+      ['THE LONG RUN', [
+        { label: 'Money at 95', keep: true, get: (l) => (l.tr.trace.ok ? Math.round(endOf(l) / 1000) * 1000 : 'x' + l.tr.trace.dep), fmt: (v, l) => (l.tr.trace.ok ? short(endOf(l)) : 'Runs out at ' + l.tr.trace.dep), eq: (a, b) => a === b,
+          delta: (l) => { const sg = potSign(l), ta = l.tr.trace, tb = labBase.tr.trace; if (ta.ok && tb.ok) { const dd = endOf(l) - endOf(labBase); return Math.abs(dd) < 500 ? { sign: 0, same: true, text: 'same as baseline' } : { sign: sg, same: false, text: (dd > 0 ? '▲ ' : '▼ ') + short(Math.abs(dd)) + (sg > 0 ? ' more, better' : ' less, worse') }; } return { sign: sg, same: sg === 0, text: (sg > 0 ? '▲ ' : sg < 0 ? '▼ ' : '') + potDelta(l) + (sg > 0 ? ' better' : sg < 0 ? ' worse' : '') }; } }
+      ]]
+    ];
+    const cmpAllOn = !!s.cmpAll;
+    let cmpSame = 0;
+    const cmpCell = (d, l) => {
+      if (!l) return { txt: '', sub: '', style: 'border:2px dashed #D9D3C3;background:transparent', col: '#5A6385', subCol: '#5A6385' };
+      const v = d.get(l);
+      if (l.i === 0) return { txt: d.fmt(v, l), sub: '', style: 'background:#FFFFFF', col: '#1B2340', subCol: '#5A6385' };
+      const x = d.delta(l, v, d.get(labBase)), cs = x.same ? CSX.same : x.sign === 1 ? CSX.good : x.sign === -1 ? CSX.bad : CSX.chg;
+      return { txt: d.fmt(v, l), sub: x.text, style: 'background:' + cs[0], col: '#1B2340', subCol: cs[1] };
+    };
+    const cmpSecs = cmpDefs.map((sd) => {
+      const rows = [];
+      sd[1].forEach((d) => {
+        const vals = cmpLs.filter(Boolean).map((l) => d.get(l));
+        if (d.hz && vals.every((v) => !v)) return;
+        if (!cmpAllOn && cmpStar && !d.keep && vals.every((v) => d.eq(v, vals[0]))) { cmpSame++; return; }
+        rows.push({ label: d.label, cells: cmpLs.map((l) => cmpCell(d, l)) });
+      });
+      return { title: sd[0], rows, has: rows.length > 0 };
+    }).filter((x) => x.has);
+    const cmpNoDiff = cmpStar && cmpSecs.length === 0;
+    const cmpSameNote = cmpSame + (cmpSame === 1 ? ' row is' : ' rows are') + ' the same in all of these, so it is hidden.';
     const cmpChart = (() => {
       const W = 1000, H = 220, PL = 8, PR = 8, PT = 24, PB = 8, n = A1l - A0l;
       let mx = 0, mn = 0; cmpLive.forEach((l) => l.ser.forEach((v) => { if (v > mx) mx = v; if (v < mn) mn = v; }));
@@ -2733,7 +2796,7 @@ class Component extends DCLogic {
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
-      cmpCols, cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
+      cmpCols, cmpSecs, cmpNoDiff, cmpSameNote, hasSameNote: cmpSame > 0 && !cmpAllOn, cmpAllOn, cmpAllLabel: cmpAllOn ? 'Only show what is different' : 'Show every row', onCmpAll: () => this.setState({ cmpAll: !s.cmpAll }), cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
       pickOpen: !!s.pick, closePick: () => this.closePick(), pickName: s.pick ? s.pick.name : '', pickCount: s.pick ? s.pick.mods.length + (s.pick.mods.length === 1 ? ' change' : ' changes') : '',
