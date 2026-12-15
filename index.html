@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="4945268ffd">
+<meta name="build" content="2654dd7c9c">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -3128,15 +3128,16 @@ class Component extends DCLogic {
         const intr = okr.reduce((t, x) => t + x.f.interest, 0), maxN = okr.reduce((t, x) => Math.max(t, x.f.n), 0);
         const balRet = runs.reduce((t, x) => t + x.r.balRet, 0);
         const oP3 = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [], pL3 = oP3.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
+        const pInt = pL3 * 0.06, pIntRet = pInt * Math.max(0, act.retire - sh.age);
         P.kicker = 'WHAT YOU OWE'; P.big = short(owe + pL3); P.sub = dl.length ? dl.length + (dl.length === 1 ? ' loan' : ' loans') + ', ' + money(pay) + ' a month in repayments' + (pL3 > 0 ? ', plus ' + short(pL3) + ' on your investment property' : '') : (pL3 > 0 ? short(pL3) + ' on your investment property' : 'Nothing owing. Lovely.');
-        if (dl.length) {
-          P.bars = barOf([{ v: owe, c: '#FFC83D' }, { v: intr, c: '#FF7A66' }]);
+        if (dl.length || pL3 > 0) {
+          P.bars = barOf([{ v: owe + pL3, c: '#FFC83D' }, { v: intr + pIntRet, c: '#FF7A66' }]);
           P.rows = [
-            row('Debt free', stuck.length ? 'Not at these repayments' : (maxN ? monthYear(maxN) : 'Already'), { sub: stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is not being repaid' : ' are not being repaid') : (maxN ? spanTxt(maxN) + ' from now' : '') }),
-            row('Interest still to pay', stuck.some((x) => (Number(x.d.rate) || 0) > 0) ? short(intr) + ' and growing' : short(intr), { sub: 'across all your loans, if you keep paying as you do' }),
-            row('You pay back', '$' + (1 + (owe > 0 ? intr / owe : 0)).toFixed(2) + ' per $1', { sub: 'for every $1 you owe today' }),
-            row('Still owing at ' + act.retire, balRet < 1 ? 'Cleared' : short(balRet), { sub: 'when you plan to retire' })
-          ].concat(runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), x.f.n === null ? 'Never' : spanTxt(x.f.n), { sub: money(x.d.bal) + ' at ' + (Number(x.d.rate) || 0) + '%, interest ' + (x.f.n === null ? ((Number(x.d.rate) || 0) > 0 ? 'keeps growing' : 'none, but nothing is being repaid') : short(x.f.interest)), lStyle: 'font-weight:700;color:#FFC83D' })));
+            row('Debt free', pL3 > 0 ? 'Not while you keep the property' : stuck.length ? 'Not at these repayments' : (maxN ? monthYear(maxN) : 'Already'), { sub: pL3 > 0 ? 'The property loan is interest only, so it never clears. ' + (stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is also not being repaid.' : ' are also not being repaid.') : (maxN ? 'Your other loans clear ' + monthYear(maxN) + '.' : '')) : stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is not being repaid' : ' are not being repaid') : (maxN ? spanTxt(maxN) + ' from now' : '') }),
+            row('Interest still to pay', stuck.some((x) => (Number(x.d.rate) || 0) > 0) || pL3 > 0 ? short(intr + pIntRet) + ' and growing' : short(intr), { sub: 'your loans until paid off' + (pL3 > 0 ? ', plus ' + short(pIntRet) + ' on the property loan up to retiring at ' + act.retire + ' (' + short(pInt) + ' a year, interest only)' : ', if you keep paying as you do') }),
+            row('You pay back', '$' + (1 + (owe + pL3 > 0 ? (intr + pIntRet) / (owe + pL3) : 0)).toFixed(2) + ' per $1', { sub: 'for every $1 you owe today' }),
+            row('Still owing at ' + act.retire, balRet + pL3 < 1 ? 'Cleared' : short(balRet + pL3), { sub: 'when you plan to retire' })
+          ].concat(pL3 > 0 ? [row('Investment property loans', short(pL3), { sub: 'interest only at 6%, about ' + short(pInt) + ' a year', lStyle: 'font-weight:700;color:#C9B6FF' })] : []).concat(runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), x.f.n === null ? 'Never' : spanTxt(x.f.n), { sub: money(x.d.bal) + ' at ' + (Number(x.d.rate) || 0) + '%, interest ' + (x.f.n === null ? ((Number(x.d.rate) || 0) > 0 ? 'keeps growing' : 'none, but nothing is being repaid') : short(x.f.interest)), lStyle: 'font-weight:700;color:#FFC83D' })));
           P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the calculator icon on a loan to try a lump sum.';
         }
       } else if (stp === 4) {
@@ -3192,7 +3193,7 @@ class Component extends DCLogic {
       const lpay = dl.reduce((t, d) => t + (Number(d.pay) || 0), 0);
       OUT.hmLoanBig = owed > 0 ? short(owed) : '$0';
       OUT.hmLoanSub = dl.length ? dl.length + (dl.length === 1 ? ' loan, ' : ' loans, ') + money(lpay) + ' a month' + (propL > 0 ? ', plus ' + short(propL) + ' on your investment property' : '') : (propL > 0 ? short(propL) + ' on your investment property' : 'Nothing owing. Lovely.');
-      OUT.hmDebtFree = !dl.length ? 'Debt free now' : lstuck ? 'Not at these repayments' : (lmax ? 'Debt free ' + monthYear(lmax) : 'Debt free now');
+      OUT.hmDebtFree = propL > 0 ? 'Not while you keep the property' : !dl.length ? 'Debt free now' : lstuck ? 'Not at these repayments' : (lmax ? 'Debt free ' + monthYear(lmax) : 'Debt free now');
       OUT.hmLeg = OUT.legMarkLbl || '$0';
       OUT.hmPctStyle = 'height:100%;border-radius:99px;background:#FFC83D;width:' + Math.max(3, Math.min(100, Math.round(pct))) + '%';
       const bmx = Math.max(1, ...billCards.map((b) => b.moN));
