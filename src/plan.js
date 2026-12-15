@@ -1,7 +1,7 @@
 // ---- Bank statement reader (runs in the browser only; nothing is uploaded or saved) ----
 const STMT = (() => {
   const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-  const MONEY = /^(?:-?\$?\s?-?[\d,]+\.\d{2}(?:\s?(?:CR|DR))?|\(\$?[\d,]+\.\d{2}\))$/i;
+  const MONEY = /^(?:[-+]?\$?\s?[-+]?[\d,]+\.\d{2}(?:\s?(?:CR|DR))?|\(\$?[\d,]+\.\d{2}\))$/i;
   const DATE_AT_START = /^(\d{1,2}\s+[A-Za-z]{3}[a-z]*\s+\d{2,4}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}|\d{4}-\d{2}-\d{2})\b\s*(.*)$/;
 
   const yr4 = (y) => (y < 100 ? 2000 + y : y);
@@ -35,31 +35,51 @@ const STMT = (() => {
   };
 
   // ---- text (copied from a PDF, or rebuilt from one) ----
+  const SHORT_DATE = /^(\d{1,2})\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b\s*(.*)$/i;
+  const MS_D = 86400000;
+  const shortDate = (dd, mon, ctx) => {
+    const m = MON[mon.toLowerCase()]; const ey = new Date(ctx.e).getUTCFullYear();
+    for (const y of [ey, ey - 1]) { const t = mkDate(y, m, +dd); if (t != null && t <= ctx.e + 2 * MS_D && t >= ctx.s - 45 * MS_D) return t; }
+    return mkDate(ey, m, +dd);
+  };
+  const looksDeposit = (desc) => /\b(SALARY|PAYROLL|WAGES|DEPOSIT|REFUND|REVERSAL|CENTRELINK|DIVIDEND|INTEREST PAID)\b|\bFROM\b/i.test(desc) && !/\bTO\b/i.test(desc);
   const parseText = (text) => {
-    const out = []; let prevBal = null; let skipped = 0;
-    String(text || '').split(/\r?\n/).forEach((raw) => {
+    const src = String(text || '');
+    const per = src.match(/(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\s+to\s+(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+    const ctx = per && parseDate(per[1]) != null && parseDate(per[2]) != null ? { s: parseDate(per[1]), e: parseDate(per[2]) } : null;
+    const out = []; let prevBal = null; let skipped = 0; let pendingFee = false;
+    src.split(/\r?\n/).forEach((raw) => {
       const line = raw.replace(/\s+/g, ' ').trim();
       if (!line) return;
+      let d = null, rest = '';
       const m = line.match(DATE_AT_START);
-      if (!m) {
-        // opening balance line without a date, e.g. "Brought Forward $703.20"
-        const b = line.match(/^(?:brought forward|opening balance)\s+(-?\$?[\d,]+\.\d{2})$/i);
-        if (b) prevBal = parseMoney(b[1]);
+      if (m) { d = parseDate(m[1]); rest = m[2]; }
+      else if (ctx) { const sm = line.match(SHORT_DATE); if (sm) { d = shortDate(sm[1], sm[2], ctx); rest = sm[3]; } }
+      if (d == null) {
+        const b = line.match(/^(?:brought forward|opening balance)\s+([-+]?\$?[\d,]+\.\d{2})$/i);
+        if (b) { prevBal = parseMoney(b[1]); return; }
+        const fm = line.match(/^(?:INC(?:LUDING)?\s+)?O\/S FEE\s+([-+]?\$?[\d,]+\.\d{2})$/i) || (pendingFee ? line.match(/^(?:FEE\s+)?([-+]?\$?[\d,]+\.\d{2})$/i) : null);
+        if (fm && out.length) { out[out.length - 1].fee = Math.abs(parseMoney(fm[1])); pendingFee = false; }
         return;
       }
-      const d = parseDate(m[1]); if (d == null) return;
-      const toks = m[2].split(' ');
+      const toks = rest.split(' ');
       const money = [];
       while (toks.length && MONEY.test(toks[toks.length - 1]) && money.length < 3) money.unshift(toks.pop());
-      const desc = toks.join(' ').trim();
+      let desc = toks.join(' ').trim();
       if (!money.length) return;
+      pendingFee = false;
+      const osm = desc.match(/\s+INC(?:LUDING)?\s+O\/S(?:\s+FEE)?$/i);
+      if (osm) { desc = desc.slice(0, osm.index).trim(); pendingFee = true; }
       if (/^(brought forward|opening balance|closing balance|balance)$/i.test(desc) || !desc) {
         if (money.length === 1) prevBal = parseMoney(money[0]);
         return;
       }
-      let amt = parseMoney(money[money.length >= 2 ? money.length - 2 : 0]);
+      const rawAmt = money[money.length >= 2 ? money.length - 2 : 0];
+      let amt = parseMoney(rawAmt);
       let bal = money.length >= 2 ? parseMoney(money[money.length - 1]) : null;
       if (amt == null) { skipped++; return; }
+      if (/^\+/.test(rawAmt)) amt = Math.abs(amt);
+      else if (money.length === 1 && !/^[-(]/.test(rawAmt) && !/(CR|DR)$/i.test(rawAmt) && amt > 0) amt = looksDeposit(desc) ? amt : -amt;
       if (bal != null && prevBal != null) {
         const delta = Math.round((bal - prevBal) * 100) / 100;
         if (Math.abs(Math.abs(delta) - Math.abs(amt)) < 0.005 && delta !== 0) amt = delta;
@@ -68,6 +88,37 @@ const STMT = (() => {
       out.push({ d, desc, amt, bal });
     });
     return { txns: out, skipped };
+  };
+
+  // rebuild text lines from the positioned pieces of a PDF, tagging amounts as money out (-) or money in (+) by their column
+  const pdfLines = (pages) => {
+    const lines = []; let cols = null;
+    pages.forEach((items) => {
+      const its = items.filter((i) => i.s && String(i.s).trim());
+      const find = (re) => its.find((i) => re.test(String(i.s).trim()));
+      const wd = find(/^(withdrawals?|debits?|money out|paid out)(\s*\(\$\))?$/i), dp = find(/^(deposits?|credits?|money in|paid in)(\s*\(\$\))?$/i), bl = find(/^balance(\s*\(\$\))?$/i);
+      if (wd && dp) cols = { wd: wd.x + wd.w, dp: dp.x + dp.w, bl: bl ? bl.x + bl.w : null };
+      const sorted = its.slice().sort((a, b) => b.y - a.y || a.x - b.x);
+      let line = [], ly = null;
+      const flush = () => {
+        if (!line.length) return;
+        line.sort((a, b) => a.x - b.x);
+        lines.push(line.map((it) => {
+          const t = String(it.s).trim();
+          if (cols && MONEY.test(t) && !/^[-+(]/.test(t) && !/(CR|DR)$/i.test(t)) {
+            const r = it.x + it.w; const dd = [['wd', Math.abs(r - cols.wd)], ['dp', Math.abs(r - cols.dp)]];
+            if (cols.bl != null) dd.push(['bl', Math.abs(r - cols.bl)]);
+            dd.sort((a, b) => a[1] - b[1]);
+            return dd[0][0] === 'wd' ? '-' + t : dd[0][0] === 'dp' ? '+' + t : t;
+          }
+          return t;
+        }).join('  '));
+        line = [];
+      };
+      sorted.forEach((it) => { if (ly === null || Math.abs(it.y - ly) > 2.5) { flush(); ly = it.y; } line.push(it); });
+      flush();
+    });
+    return lines.join('\n');
   };
 
   // ---- CSV ----
@@ -147,7 +198,9 @@ const STMT = (() => {
   // ---- merchant clean-up and rules ----
   const clean = (desc) => {
     let s = String(desc || '').toUpperCase().replace(/\s+/g, ' ').trim();
-    s = s.replace(/^(SQ|SP|PAYPAL|ZLR|TST|PP|EZI|EZ|LS|IZ)\s?\*\s?/, '').replace(/^SP\s+/, '');
+    s = s.replace(/\b[\d,]+(?:\.\d+)?\s(JPY|USD|EUR|GBP|NZD|SGD|THB|HKD|CAD|AUD|CNY|IDR|FJD|VND|INR|KRW)\b/g, ' ').trim();
+    s = s.replace(/^(VISA DEBIT PURCHASE CARD|VISA PURCHASE|VISA DEBIT|EFTPOS|DEBIT CARD PURCHASE|CARD PURCHASE|PURCHASE|ANZ MOBILE BANKING PAYMENT|ANZ INTERNET BANKING PAYMENT)\s+(\d{4}\s+)?/, '');
+    s = s.replace(/^(SQ|SP|PAYPAL|ZLR|TST|PP|PPS|EZI|EZ|LS|IZ)\s?\*\s?/, '').replace(/^SP\s+/, '');
     if (s.includes('*')) { const p = s.split('*')[0].trim(); if (p.length >= 3) s = p; }
     s = s.replace(/#\d+/g, ' ').replace(/\b[A-Z]?\d{4,}[A-Z0-9]*\b/g, ' ').replace(/\b(CARD|VALUE DATE|AUS|AU|AUSTRALIA|PTY|LTD|INC\.?|LIMITED|PTE)\b\.?/g, ' ');
     s = s.replace(/[^A-Z0-9&'.\/\- ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -159,12 +212,12 @@ const STMT = (() => {
   // [pattern, label, category, note]  category: plan groups home loans kids cars ess indiv subs | xfer save inc fee tax
   const RULES = [
     [/ROUND ?UP/, 'Round-ups', 'save'],
-    [/^(TRANSFER (FROM|TO)|INTERNAL TRANSFER|FUNDS TRANSFER|TFR |OSKO|PAYMENT (TO|FROM) (SAVINGS|ACCOUNT)|TRANSFER$)/, 'Moved between accounts', 'xfer'],
-    [/\b(MONTHLY ACCOUNT FEE|ACCOUNT KEEPING|ACCOUNT FEE|SERVICE FEE|OVERDRAWN|OVERDRAW|DISHONOUR|FOREIGN (CURRENCY |TRANSACTION|CONV)|INTERNATIONAL (TRANSACTION|PURCHASE|FEE)|ATM FEE|LATE (PAYMENT )?FEE|CARD FEE|ANNUAL FEE|INTEREST CHARGE|ADMIN FEE|CASH ADVANCE FEE|EXCESS INTEREST)\b/, 'Bank fees and interest', 'fee'],
+    [/^(TRANSFER (FROM|TO)|INTERNAL TRANSFER|FUNDS TRANSFER|TFR |OSKO|PAYMENT (TO|FROM) (SAVINGS|ACCOUNT)|TRANSFER$)|\bFUNDS TFER\b/, 'Moved between accounts', 'xfer'],
+    [/\b(MONTHLY ACCOUNT FEE|ACCOUNT KEEPING|ACCOUNT FEE|SERVICE FEE|OVERDRAWN|OVERDRAW|DISHONOUR|FOREIGN (CURRENCY |TRANSACTION|CONV)|INTERNATIONAL (TRANSACTION|PURCHASE|FEE)|ATM FEE|O\/S FEE|OVERSEAS (TRANSACTION|ATM|FEE)|LATE (PAYMENT )?FEE|CARD FEE|ANNUAL FEE|INTEREST CHARGE|ADMIN FEE|CASH ADVANCE FEE|EXCESS INTEREST)\b/, 'Bank fees and interest', 'fee'],
     [/\bATO\b|AUSTRALIAN TAXATION|TAX OFFICE/, 'Tax Office', 'tax'],
-    [/\b(WOOLWORTHS|COLES|ALDI|IGA|HARRIS FARM|COSTCO|FOODWORKS|FRUIT|BUTCHER|SEAFOOD|DELI)\b/, 'Groceries', 'ess'],
+    [/\b(WOOLWORTHS|WW|WW METRO|COLES|ALDI|IGA|HARRIS FARM|COSTCO|FOODWORKS|FRUIT|BUTCHER|SEAFOOD|DELI)\b/, 'Groceries', 'ess'],
     [/\b(DAN MURPHY|BWS|LIQUORLAND|FIRST CHOICE LIQUOR|VINTAGE CELLARS|WINE)\b/, 'Bottle shop', 'ess'],
-    [/\b(UBER ?EATS|DOORDASH|MENULOG|MCDONALDS?|KFC|HUNGRY JACK|SUBWAY|DOMINOS?|PIZZA|CAFE|COFFEE|RESTAURANT|BAKERY|SUSHI|BURGER|KEBAB|THAI|PUB\b|TAVERN|HOTEL|BAR\b|7-?ELEVEN CAFE|GUZMAN|NANDOS?|BOOST JUICE|GLORIA JEAN|STARBUCKS)\b/, 'Eating out', 'ess'],
+    [/\b(UBER ?EATS|DOORDASH|MENULOG|MCDONALDS?|KFC|HUNGRY JACK|SUBWAY|DOMINOS?|PIZZA|CAFE|COFFEE|ESPRES|RESTAURANT|BAKERY|SUSHI|BURGER|KEBAB|THAI|PUB\b|TAVERN|HOTEL|BAR\b|7-?ELEVEN CAFE|GUZMAN|NANDOS?|BOOST JUICE|GLORIA JEAN|STARBUCKS)\b/, 'Eating out', 'ess'],
     [/\b(BP|SHELL|AMPOL|CALTEX|7-?ELEVEN|SEVEN-?ELEVEN|UNITED PETROLEUM|PUMA ENERGY|LIBERTY OIL|COLES EXPRESS|EG AMPOL|METRO PETROLEUM)\b/, 'Fuel', 'cars'],
     [/\b(LINKT|TRANSURBAN|ETOLL|E-?TOLL|GO VIA|TOLL)\b/, 'Tolls', 'cars'],
     [/\b(TRANSPORT AND MAIN ROADS|SERVICE NSW|VICROADS|REGISTRATION|CTP|RACQ|NRMA|RACV)\b/, 'Registration and roadside', 'cars'],
@@ -175,7 +228,7 @@ const STMT = (() => {
     [/\b(COUNCIL|COUNCI|RATES)\b/, 'Council', 'home'],
     [/\b(BUNNINGS|MITRE ?10|POOL|GARDEN|HARDWARE|PLUMB|ELECTRICIAN|CLEANER|LAWN|PEST)\b/, 'Home and garden', 'home'],
     [/\b(AAMI|ALLIANZ|SUNCORP|QBE|BUDGET DIRECT|YOUI|HOLLARD|CGU|GIO|APIA|COVER-?MORE|INSURANCE)\b/, 'Insurance', 'home'],
-    [/\b(HOME LOAN|MORTGAGE|LOAN (REPAYMENT|PAYMENT)|LOAN REPAY|CREDIT CARD PAYMENT|AFTERPAY|ZIP PAY|ZIPPAY|HUMM)\b/, 'Loan repayments', 'loans'],
+    [/\bTO [A-Z0-9 ]*\b(CREDIT|LOAN|MORTGAGE)$|\b(HOME LOAN|MORTGAGE|LOAN (REPAYMENT|PAYMENT)|LOAN REPAY|CREDIT CARD PAYMENT|AFTERPAY|ZIP PAY|ZIPPAY|HUMM)\b/, 'Loan repayments', 'loans'],
     [/\b(TELSTRA|OPTUS|VODAFONE|TPG|AUSSIE BROADBAND|BELONG|BOOST MOBILE|AMAYSIM|MATE COMMUNICATIONS|SUPERLOOP|IINET|EXETEL|DODO|NBN|INTERNODE|LEBARA|LYCAMOBILE|FELIX|KOGAN MOBILE)\b/, 'Phone and internet', 'ess'],
     [/\b(CHEMIST|PHARMACY|MEDICAL|DENTAL|DENTIST|PHYSIO|OPTOMETR|PATHOLOGY|RADIOLOGY|HOSPITAL|MEDICARE|SPECSAVERS|OPSM|DOCTOR|CLINIC|PSYCH)\b/, 'Medical', 'ess'],
     [/\b(BUPA|MEDIBANK|HCF|NIB|HBF|AHM|CBHS|RT HEALTH|TEACHERS HEALTH|DEFENCE HEALTH|HEALTH FUND)\b/, 'Health insurance', 'ess'],
@@ -195,13 +248,17 @@ const STMT = (() => {
   const CAT_NAMES = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
   const PLAN_CATS = ['home', 'loans', 'kids', 'cars', 'ess', 'indiv', 'subs'];
 
-  const classify = (t, catMap) => {
+  const classify = (t, catMap, selfNames) => {
     const key0 = clean(t.desc);
     const mapped = catMap && catMap[key0];
+    if (selfNames && selfNames.length && /^(TO|FROM|PAYMENT TO|PAYMENT FROM)\b/.test(key0)) {
+      const low = key0.toLowerCase();
+      if (selfNames.some((n) => low.includes(n))) return { key: key0, label: 'Moved: ' + pretty(key0).replace(/^(To|From|Payment To|Payment From) /, ''), cat: mapped || 'xfer' };
+    }
     if (t.amt > 0) {
       if (/REVERSAL|REFUND|CHARGEBACK|RETURN/i.test(t.desc)) return { key: 'Refunds and reversals', label: 'Refunds and reversals', cat: 'ref' };
       for (const r of RULES) if (r[2] === 'inc' && r[0].test(key0)) return { key: r[1], label: r[1], cat: 'inc' };
-      if (/^TRANSFER|^INTERNAL TRANSFER|^OSKO/.test(key0)) return { key: 'Moved between accounts', label: 'Moved between accounts', cat: 'xfer' };
+      if (/^TRANSFER|^INTERNAL TRANSFER|^OSKO|\bFUNDS TFER\b/.test(key0)) return { key: 'Moved between accounts', label: 'Moved between accounts', cat: 'xfer' };
       return { key: key0, label: pretty(key0), cat: 'inc' };
     }
     for (const r of RULES) {
@@ -231,7 +288,8 @@ const STMT = (() => {
     const first = txns[0].d, last = txns[txns.length - 1].d;
     const days = Math.round((last - first) / MS_DAY) + 1;
     const months = Math.max(0.5, days / 30.4375);
-    const cls = txns.map((t) => Object.assign({}, t, classify(t, opts.catMap)));
+    const cls = txns.map((t) => Object.assign({}, t, classify(t, opts.catMap, opts.selfNames)));
+    const cnt = {}; cls.forEach((t) => { cnt[t.key] = (cnt[t.key] || 0) + 1; });
     let moneyIn = 0, spend = 0, saved = 0, movedIn = 0, movedOut = 0, refunds = 0, taxPaid = 0, round = 0; const oneOffs = []; let oneOffTotal = 0;
     const byCat = {}; const merch = {}; const fees = [];
     cls.forEach((t) => {
@@ -242,8 +300,9 @@ const STMT = (() => {
       if (t.cat === 'save') { saved += a; round += 1; return; }
       if (t.amt >= 0) return;
       if (t.cat === 'tax') { taxPaid += a; }
+      if (t.fee) fees.push({ d: t.d, desc: 'Overseas fee included in ' + t.label, amt: -t.fee });
       spend += a;
-      if (a >= 1000 && !['loans'].includes(t.cat) && !t.rule) { oneOffs.push({ d: t.d, name: t.label, a, key: t.key }); oneOffTotal += a; return; }
+      if (a >= 1000 && cnt[t.key] === 1 && !['loans'].includes(t.cat) && !t.rule) { oneOffs.push({ d: t.d, name: t.label, a, key: t.key }); oneOffTotal += a; return; }
       byCat[t.cat] = (byCat[t.cat] || 0) + a;
       if (t.cat === 'fee') fees.push(t);
       const m = merch[t.key] || (merch[t.key] = { key: t.key, name: t.label, cat: t.cat, rule: t.rule || '', n: 0, total: 0, rows: [] });
@@ -288,7 +347,7 @@ const STMT = (() => {
     return (costs || []).some((c) => { const n = norm(c.name); return toks.some((w) => n.includes(w)); });
   };
   const fmtDate = (ms) => { const d = new Date(ms); return d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
-  return { parse, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
+  return { parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
 })();
 
 class Component extends DCLogic {
@@ -906,16 +965,12 @@ class Component extends DCLogic {
       mod.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', base).href;
       const buf = await file.arrayBuffer();
       const doc = await mod.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
-      const lines = [];
+      const pages = [];
       for (let n = 1; n <= doc.numPages; n++) {
         const tc = await (await doc.getPage(n)).getTextContent();
-        const items = tc.items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5] }));
-        items.sort((a, b) => b.y - a.y || a.x - b.x);
-        let line = [], ly = null;
-        const flush = () => { if (line.length) { line.sort((a, b) => a.x - b.x); lines.push(line.map((i) => i.s).join('  ')); } line = []; };
-        items.forEach((it) => { if (ly === null || Math.abs(it.y - ly) > 2.5) { flush(); ly = it.y; } line.push(it); });
-        flush();
+        pages.push(tc.items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
       }
+      const lines = [STMT.pdfLines(pages)];
       this.stmIngest(lines.join('\n'), file.name);
     } catch (e) {
       const pw = e && e.name === 'PasswordException';
@@ -934,8 +989,9 @@ class Component extends DCLogic {
       stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
     };
     if (!O.stmHas) return O;
-    const key = st.txns.length + '|' + JSON.stringify(st.catMap);
-    if (!this._stmC || this._stmC.key !== key) this._stmC = { key, a: STMT.analyse(st.txns, { catMap: st.catMap }) };
+    const selfNames = [sh.nameA, sh.nameB].filter(Boolean).map((x) => String(x).trim().toLowerCase()).filter((x) => x.length >= 3);
+    const key = st.txns.length + '|' + JSON.stringify(st.catMap) + '|' + selfNames.join(',');
+    if (!this._stmC || this._stmC.key !== key) this._stmC = { key, a: STMT.analyse(st.txns, { catMap: st.catMap, selfNames }) };
     const a = this._stmC.a;
     const acct = st.acct || 'all';
     O.stmSummary = a.count + ' transactions from ' + STMT.fmtDate(a.first) + ' to ' + STMT.fmtDate(a.last) + ' (about ' + (Math.round(a.months * 10) / 10) + ' months). Money in ' + money(a.moneyIn) + ', spent ' + money(a.spend) + ', about ' + money(a.spendMonthly) + ' a month.';
