@@ -352,7 +352,7 @@ const STMT = (() => {
     const toks = norm(r.name).split(' ').filter((w) => w.length >= 4 && STOP.indexOf(w) < 0);
     const amt = Number(r.perMonth) || 0, near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) <= Math.max(2, b * 0.04);
     const hit = (nm) => { const n = norm(nm || ''); return toks.length > 0 && toks.some((w) => n.includes(w)); };
-    const goL = (d, lab) => ({ label: lab, go: { step: 3, find: { val: d.name } } }), goC = (c) => ({ label: c.name, go: { step: 6, cat: c.cat, find: { val: c.name } } });
+    const goL = (d, lab) => ({ label: lab, kind: 'loan', go: { step: 3, find: { val: d.name } } }), goC = (c) => ({ label: c.name, kind: 'cost', cid: c.id, go: { step: 6, cat: c.cat, find: { val: c.name } } });
     const d1 = (debts || []).find((x) => hit(x.name)); if (d1) return goL(d1, (d1.name || 'Loan') + ' (loan)');
     const d2 = amt >= 50 ? (debts || []).find((x) => near(amt, Number(x.pay) || 0)) : null; if (d2) return goL(d2, (d2.name || 'Loan') + ' repayment');
     const c1 = (costs || []).find((c) => hit(c.name)); if (c1) return goC(c1);
@@ -463,7 +463,7 @@ class Component extends DCLogic {
       T('What you leave behind', 'legacy estate leave children kids beneficiaries death tax', 5, [], 'what you leave behind'),
       T('Your real costs', 'costs spending expenses budget bills living', 6, [], 'your real costs', { top: 1 }),
       T('Ideas for your accountant: tax, super and savings', 'accountant tax agent super superannuation deductions deduct claim negative gearing capital gains medicare levy surcharge division 293 salary sacrifice offset power bills save', 7, [], 'ideas to take to your accountant', { top: 1 }),
-      T('Check against my bank statements', 'bank statement statements import csv pdf upload subscriptions forgotten fees compare real spending transactions ing commbank anz westpac nab', 6, [], 'check against your bank statements', { top: 1 }),
+      T('Check against my bank statements', 'bank statement statements import csv pdf upload subscriptions forgotten fees compare real spending transactions ing commbank anz westpac nab', 6, [], 'bank check', { top: 1 }),
       T('Trim your costs', 'trim cut reduce nice-to-have must-have saving', 6, [], 'trim all your nice'),
       T('Bills and accounts', 'bills accounts direct debit due dates paid from', 6, ['bills'], 'bills and accounts'),
       T('Income and spending, side by side', 'partners side by side income spending couple each', 6, ['sbs'], 'side by side'),
@@ -887,6 +887,7 @@ class Component extends DCLogic {
         if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); return; }
       }
       if (st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.closeSettings(); return; }
+      if (st.bankOpen && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ bankOpen: false }); return; }
       if (st.srchOpen && !e.isComposing) {
         if (e.key === 'Tab') { e.preventDefault(); return; }
         const list = this.srchResults(st.srchQ).slice(0, 8);
@@ -965,18 +966,23 @@ class Component extends DCLogic {
   stmSet(patch) { this.setState({ stm: Object.assign({}, this.state.stm || this.stmBlank(), patch) }); }
   stmIngest(text, name) {
     const r = STMT.parse(text);
-    if (!r.txns.length) { this.setState({ stmBusy: false, stmMsg: 'I could not find any transactions in that. For a PDF, open it, select all, copy and paste the text into the box. For a spreadsheet, save it as CSV first.' }); return; }
+    if (!r.txns.length) return new Promise((res) => this.setState({ stmBusy: false, stmMsg: 'I could not find any transactions in ' + (name || 'that') + '. For a PDF, open it, select all, copy and paste the text into the box. For a spreadsheet, save it as CSV first.' }, res));
     const cur = this.state.stm || this.stmBlank();
     const txns = STMT.merge(cur.txns, r.txns);
-    this.setState({ stm: Object.assign({}, cur, { txns, names: cur.names.concat([name || 'pasted text']) }), stmBusy: false, stmMsg: 'Read ' + r.txns.length + ' transactions' + (r.skipped ? ' (' + r.skipped + ' lines skipped)' : '') + '. Nothing was uploaded or saved.' });
+    const added = txns.length - cur.txns.length, dup = r.txns.length - added;
+    const msg = 'Read ' + (name || 'pasted text') + ': ' + added + ' new transaction' + (added === 1 ? '' : 's') + (dup > 0 ? ' (' + dup + ' already loaded from another statement)' : '') + (r.skipped ? ', ' + r.skipped + ' lines skipped' : '') + '. Nothing was uploaded or saved.';
+    return new Promise((res) => this.setState({ stm: Object.assign({}, cur, { txns, names: cur.names.concat([name || 'pasted text']) }), stmBusy: false, stmMsg: msg, bankOpen: true }, res));
   }
+  async stmFiles(files) { for (const f of files) { await this.stmFile(f); } }
   stmFile(file) {
-    if (!file) return;
-    if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') { this.stmPdf(file); return; }
-    const rd = new FileReader();
-    rd.onload = () => this.stmIngest(String(rd.result || ''), file.name);
-    rd.onerror = () => this.setState({ stmMsg: 'I could not open that file.' });
-    rd.readAsText(file);
+    if (!file) return Promise.resolve();
+    if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') return this.stmPdf(file);
+    return new Promise((res) => {
+      const rd = new FileReader();
+      rd.onload = () => { Promise.resolve(this.stmIngest(String(rd.result || ''), file.name)).then(res, res); };
+      rd.onerror = () => this.setState({ stmMsg: 'I could not open ' + file.name + '.' }, res);
+      rd.readAsText(file);
+    });
   }
   async stmPdf(file) {
     this.setState({ stmBusy: true, stmMsg: 'Reading the PDF in your browser...' });
@@ -992,11 +998,29 @@ class Component extends DCLogic {
         pages.push(tc.items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })));
       }
       const lines = [STMT.pdfLines(pages)];
-      this.stmIngest(lines.join('\n'), file.name);
+      await this.stmIngest(lines.join('\n'), file.name);
     } catch (e) {
       const pw = e && e.name === 'PasswordException';
       this.setState({ stmBusy: false, stmMsg: pw ? 'That PDF is password protected. Open it, copy the text and paste it into the box instead.' : 'I could not read that PDF here. Open it, select all, copy and paste the text into the box instead.' });
     }
+  }
+
+  bankDecorate(OUT, s) {
+    const news = OUT.bkRawNew || [], lows = OUT.bkRawLow || [];
+    if (!OUT.stmHas) return;
+    (OUT.costGroups || []).forEach((g) => {
+      const STM_CATS = ['home', 'loans', 'kids', 'cars', 'ess', 'indiv', 'subs'];
+      const nw = news.filter((r) => (STM_CATS.indexOf(r.cat) >= 0 ? r.cat : 'subs') === g.catId);
+      let nLow = 0;
+      (g.rows || []).forEach((row) => {
+        const lw = lows.find((l) => String(l.cid) === String(row.cid));
+        if (lw) { nLow++; row.hasBank = true; row.bankTxt = 'Bank shows ' + lw.bankS + ' a month, plan says ' + lw.planS; row.bankFixTxt = 'Set to ' + lw.bankS; row.onBankFix = lw.onFix; }
+      });
+      g.found = nw.map((r) => ({ name: r.name, perMonthS: r.perMonthS, hasImp: !!r.hasImp, impTxt: r.hasImp ? 'Not in your plan: ' + r.impTxt : '', onAdd: r.onAdd }));
+      g.hasFound = nw.length > 0; g.foundTxt = nw.length + ' found in your bank statements, not in your plan';
+      const bits = [nw.length ? nw.length + ' not in your plan' : '', nLow ? nLow + ' too low' : ''].filter(Boolean);
+      g.flagTxt = bits.join(', '); g.showFlag = bits.length > 0 && !g.isOpen;
+    });
   }
 
   acctVals(s) {
@@ -1090,7 +1114,9 @@ class Component extends DCLogic {
     const O = {
       stmHas: !!(st && st.txns.length), stmMsg: s.stmMsg || '', stmMsgOn: !!s.stmMsg, stmBusy: !!s.stmBusy,
       onStmPick: () => { const el = document.getElementById('stm-file'); if (el) el.click(); },
-      onStmFile: (e) => { const f = e.target.files && e.target.files[0]; if (f) this.stmFile(f); try { e.target.value = ''; } catch (x) {} },
+      onStmFile: (e) => { const fs = Array.prototype.slice.call((e.target && e.target.files) || []); try { e.target.value = ''; } catch (x) {} if (fs.length) { this.setState({ stmBusy: true, stmMsg: 'Reading ' + fs.length + (fs.length === 1 ? ' file' : ' files') + '...', bankOpen: true }, () => this.stmFiles(fs)); } },
+      bankOpen: !!s.bankOpen, openBank: () => this.setState({ bankOpen: true }), closeBank: () => this.setState({ bankOpen: false }),
+      bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkTabs: [], bkNew: [], bkLow: [], bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
       stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
@@ -1171,6 +1197,33 @@ class Component extends DCLogic {
     const catOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(STMT.PLAN_CATS.map((c) => ({ v: c, label: STMT.CAT_NAMES[c], sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
     O.stmUns = a.unsorted.slice(0, 8).map((m) => ({ name: m.name, total: money(m.total), n: m.n + (m.n === 1 ? ' time' : ' times'), opts: catOpts(''), cur: '', aria: 'Category for ' + m.name, onCat: (e) => setMerch(m.key, e.target.value) }));
     O.stmHasUns = a.unsorted.length > 0;
+    // ---- the Bank check: a short list of things to act on
+    const dbt = sh.debts || [], byCost = {};
+    rows.forEach((r) => { const m = STMT.matchPlan(r, costs, dbt); if (m && m.kind === 'cost') { const b = byCost[m.cid] || (byCost[m.cid] = { cid: m.cid, bank: 0, names: [], go: m.go }); b.bank += r.perMonth; b.names.push(r.name); } });
+    const lowRaw = [];
+    Object.keys(byCost).forEach((k) => {
+      const b = byCost[k], c = costs.find((x) => String(x.id) === String(b.cid)); if (!c || (c.steps && c.steps.length)) return;
+      const plan = Number(c.now) || 0, bank = Math.round(b.bank * 100) / 100;
+      if (bank < plan * 1.15 || bank - plan < 15) return;
+      const f = plan > 0 ? bank / plan : 1;
+      const fix = () => { const cur = this.state.sh.costs || []; this.updSh({ costs: cur.map((x) => (x.id !== c.id ? x : Object.assign({}, x, { now: bank, ret: (Number(x.ret) || 0) > 0 ? Math.round(Number(x.ret) * f * 100) / 100 : x.ret, amt: x.amt ? Math.round(x.amt * f * 100) / 100 : x.amt }))) }); };
+      lowRaw.push({ cid: c.id, cat: c.cat, name: c.name, planS: money(plan), bankS: money(bank), diffS: money(bank - plan), names: b.names.slice(0, 3).join(', '), onFix: fix, onGo: () => { this.setState({ bankOpen: false }, () => this.searchGo(b.go)); } });
+    });
+    const newRows = rows.filter((x) => !x.inP && !x.added);
+    O.bkRawNew = newRows; O.bkRawLow = lowRaw; O.bkNew = newRows; O.bkLow = lowRaw;
+    const nm = st.names || [];
+    O.bkFiles = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read: ' + nm.join(', ');
+    const newTot = newRows.reduce((t, x) => t + x.perMonth, 0);
+    O.bkNewNote = newRows.length ? newRows.length + ' charge' + (newRows.length === 1 ? '' : 's') + ' repeat in your bank but are not in your plan: about ' + money(newTot) + ' a month (' + money(newTot * 12) + ' a year). Add the ones you want to keep. Cancel the rest.' : '';
+    const okN = rows.filter((x) => x.inP || x.added).length;
+    O.bkMatchedNote = okN ? okN + ' repeat charge' + (okN === 1 ? '' : 's') + ' already match your plan.' : '';
+    O.bkNoNew = newRows.length === 0; O.bkNoLow = lowRaw.length === 0; O.bkNoSort = a.unsorted.length === 0;
+    const def = [['new', 'Not in your plan', newRows.length], ['low', 'Plan too low', lowRaw.length], ['fees', 'Fees', a.fees.length], ['sort', 'To sort', a.unsorted.length], ['cmp', 'By group', 0]];
+    const want = (s.bankTab && def.some((t) => t[0] === s.bankTab)) ? s.bankTab : (def.find((t) => t[2] > 0) || def[4])[0];
+    O.bkTabs = def.map((t) => ({ label: t[1], n: t[2], showN: t[2] > 0, pressed: want === t[0], bg: want === t[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bankTab: t[0] }) }));
+    O.bkIsNew = want === 'new'; O.bkIsLow = want === 'low'; O.bkIsFees = want === 'fees'; O.bkIsSort = want === 'sort'; O.bkIsCmp = want === 'cmp';
+    const nAct = newRows.length + lowRaw.length;
+    O.bkBar = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read (' + a.count + ' transactions). ' + (nAct ? newRows.length + ' not in your plan, ' + lowRaw.length + ' too low.' : 'Nothing needs fixing.');
     return O;
   }
   payload() { const s = this.state; return { v: 1, sh: s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }; }
@@ -1826,11 +1879,12 @@ class Component extends DCLogic {
       const rows = sortBy === 'az' ? rows0.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' })) : sortBy === 'big' ? rows0.slice().sort((a, b) => (b.now || 0) - (a.now || 0)) : rows0;
       const dids = rows.map((c) => c.id);
       return {
+        catId: cat[0], found: [], hasFound: false, foundTxt: '', showFlag: false, flagTxt: '',
         sortOpts: [['mine', 'My order', 'Drag-free: use the move buttons in each cost'], ['az', 'A to Z', 'Alphabetical'], ['big', 'Biggest first', 'Largest monthly cost first']].map((o) => ({ label: o[1], title: o[2], pressed: sortBy === o[0], bg: sortBy === o[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.setState({ catSort: Object.assign({}, s.catSort, { [cat[0]]: o[0] }) }, () => this.saveUi()) })),
         title: cat[1], mustS: money(rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)), niceS: money(rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)),
         hasMix: rows.reduce((a, c) => a + (Number(c.now) || 0), 0) > 0, mustW: Math.round(100 * rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%', niceW: Math.round(100 * rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%',
         isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c, ci) => ({ canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
+        rows: rows.map((c, ci) => ({ cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
         isNice: c.kind === 'nice', isMust: c.kind !== 'nice',
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
         typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
@@ -2798,6 +2852,7 @@ class Component extends DCLogic {
       OUT.hasActions = OUT.actionList.length > 0;
     } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
     try { Object.assign(OUT, this.stmVals(s)); } catch (e) { OUT.stmHas = false; OUT.stmMsgOn = false; OUT.stmBusy = false; }
+    try { this.bankDecorate(OUT, s); } catch (e) {}
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
