@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="512f82528d">
+<meta name="build" content="d5ce39912c">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -463,6 +463,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div>
 </sc-for>
 </section>
+<!-- ACCOUNTANT IDEAS -->
+<section data-s="7" id="sec-acct" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340">Ideas to take to your accountant</h2>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Ways people legally pay less tax and keep more, worked out from <b>your</b> numbers. Tick each one off once you have asked. This is general information, not tax advice. Rates, caps and thresholds change, most on 1 July, so the figures are rounded (2026-27 settings) and need checking on ato.gov.au or with a registered tax agent.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<sc-for list="{{acctTags}}" as="t" hint-placeholder-count="5"><button aria-pressed="{{t.pressed}}" onClick="{{t.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:{{t.pressed ? '#FFC93C' : '#fff'}};font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{t.label}}</button></sc-for>
+<button onClick="{{onAcctCopy}}" style="min-height:40px;border:2px dashed #1B2340;border-radius:10px;padding:2px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Copy my questions for the tax agent</button>
+</div>
+<sc-if value="{{acctMsgOn}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin:0;font-size:14px;font-weight:800;color:#1B2340;background:#EEF1FF;border-radius:10px;padding:8px 12px">{{acctMsg}}</p></sc-if>
+<sc-for list="{{acctIdeas}}" as="i" hint-placeholder-count="6"><div style="border:2px solid #1B2340;border-radius:14px;padding:14px;background:{{i.cardBg}};opacity:{{i.cardOp}};display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0"><span style="display:inline-block;background:{{i.tagBg}};border:2px solid #1B2340;border-radius:999px;padding:1px 10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#1B2340">{{i.tag}}</span><h3 style="margin:6px 0 0;font-family:'Fredoka',sans-serif;font-size:21px;font-weight:600;color:#1B2340">{{i.title}}</h3></div>
+<button aria-pressed="{{i.isDone}}" onClick="{{i.onDone}}" style="flex:0 0 auto;min-height:40px;border:2px solid #1B2340;border-radius:10px;padding:2px 12px;background:#fff;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{i.doneTxt}}</button></div>
+<p style="margin:0;font-size:14px;font-weight:600;color:#1B2340;line-height:1.5">{{i.why}}</p>
+<sc-if value="{{i.hasSize}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;font-weight:800;color:#1F7A55">{{i.size}}</p></sc-if>
+<sc-if value="{{i.hasAsk}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:13px;font-weight:700;color:#3A4266;line-height:1.45"><b>Ask your tax agent:</b> {{i.ask}}</p></sc-if>
+<sc-if value="{{i.hasGo}}" hint-placeholder-val="{{ false }}"><div><button onClick="{{i.onGo}}" style="min-height:40px;border:2px solid #1B2340;border-radius:10px;padding:2px 14px;background:#FFC93C;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{i.goLabel}}</button></div></sc-if>
+</div></sc-for>
+</section>
+
 <!-- YOUR REAL COSTS -->
 <section data-s="6" id="sec-costs" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FF7A66;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">6</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Your real costs: where could you trim?</h2></div>
@@ -1595,6 +1614,7 @@ class Component extends DCLogic {
       T('Expected inheritance', 'inheritance inherit family money parents will receive', 5, ['inh'], 'inheritance', { top: 1 }),
       T('What you leave behind', 'legacy estate leave children kids beneficiaries death tax', 5, [], 'what you leave behind'),
       T('Your real costs', 'costs spending expenses budget bills living', 6, [], 'your real costs', { top: 1 }),
+      T('Ideas for your accountant: tax, super and savings', 'accountant tax agent super superannuation deductions deduct claim negative gearing capital gains medicare levy surcharge division 293 salary sacrifice offset power bills save', 7, [], 'ideas to take to your accountant', { top: 1 }),
       T('Check against my bank statements', 'bank statement statements import csv pdf upload subscriptions forgotten fees compare real spending transactions ing commbank anz westpac nab', 6, [], 'check against your bank statements', { top: 1 }),
       T('Trim your costs', 'trim cut reduce nice-to-have must-have saving', 6, [], 'trim all your nice'),
       T('Bills and accounts', 'bills accounts direct debit due dates paid from', 6, ['bills'], 'bills and accounts'),
@@ -2122,6 +2142,72 @@ class Component extends DCLogic {
       const pw = e && e.name === 'PasswordException';
       this.setState({ stmBusy: false, stmMsg: pw ? 'That PDF is password protected. Open it, copy the text and paste it into the box instead.' : 'I could not read that PDF here. Open it, select all, copy and paste the text into the box instead.' });
     }
+  }
+
+  acctVals(s) {
+    const sh = s.sh, couple = sh.who === 'couple', done = sh.ideasDone || {};
+    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    // 2026-27 settings as published at time of writing. Always check ato.gov.au for the current year.
+    const K = { concCap: 32500, sg: 0.12, maxBase: 270830, div293: 250000, mlsSingle: [105000, 123000, 164000], mlsFamily: [210000, 246000, 328000] };
+    const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const holds = sh.holdings || [];
+    const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
+    const ppl = [{ n: nameA, sal: Number(sh.salary) || 0, sup: supOf('a'), age: Number(sh.age) || 0 }].concat(couple ? [{ n: nameB, sal: Number(sh.salary2) || 0, sup: supOf('b'), age: Number(sh.age2) || 0 }] : []);
+    const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+    const costs = sh.costs || [], debts = sh.debts || [];
+    const annual = (re) => costs.filter((c) => re.test(c.name || '')).reduce((t, c) => t + (Number(c.now) || 0) * 12, 0);
+    const I = []; const add = (o) => I.push(o);
+    // ---- super
+    const rr = ppl.map((p) => { const sg = Math.min(p.sal, K.maxBase) * K.sg; const room = Math.max(0, K.concCap - sg); const d = p.sal + sg + room > K.div293; return { p, sg, room, d, save: room * Math.max(0, marg(p.sal) - 0.15 - (d ? 0.15 : 0)) }; });
+    const roomRows = rr.filter((r) => r.room >= 1000);
+    if (roomRows.length) add({ id: 'sup-room', tag: 'Super', title: 'Use your concessional super room', why: roomRows.map((r) => r.p.n + ': employer super is about ' + money(r.sg) + ' of the ' + money(K.concCap) + ' cap, so about ' + money(r.room) + ' of room' + (r.save > 0 ? ', worth about ' + money(r.save) + ' a year in tax' : '')).join('. ') + '. Extra contributions are taxed at 15% inside super (30% if Division 293 applies) instead of your pay rate.', size: 'Up to about ' + money(roomRows.reduce((t, r) => t + r.save, 0)) + ' a year', ask: 'Should we salary sacrifice or make personal deductible contributions, and how much room do we each have this year?' });
+    const d293 = rr.filter((r) => r.p.sal + r.sg > K.div293);
+    if (d293.length) add({ id: 'div293', tag: 'Tax', title: 'Division 293: extra tax on super for high incomes', why: list(d293.map((r) => r.p.n)) + (d293.length > 1 ? ' each have' : ' has') + ' income plus super contributions over ' + money(K.div293) + ', so contributions are taxed at 30% instead of 15%. Super is usually still cheaper than a 47% pay rate, but the gap is smaller.', size: 'About ' + money(d293.reduce((t, r) => t + Math.min(r.sg, r.p.sal + r.sg - K.div293) * 0.15, 0)) + ' a year of extra tax on employer contributions', ask: 'Does Division 293 apply to us, and does it change how much extra we should put into super?' });
+    const cf = ppl.filter((p) => p.sup > 0 && p.sup < 500000 && p.age < 75);
+    if (cf.length) add({ id: 'sup-cf', tag: 'Super', title: 'Catch up on unused super cap (carry-forward)', why: list(cf.map((p) => p.n + ' (super about ' + money(p.sup) + ')')) + ' may be able to use unused concessional cap from the last five years, because the balance is under $500,000. That allows a much bigger deductible contribution in one year.', size: 'Could be a large one-off tax deduction', ask: 'How much unused concessional cap do we each have from the past five years (it shows in the ATO section of myGov)?' });
+    if (couple && ppl[0].sup > 0 && ppl[1].sup > 0) add({ id: 'split', tag: 'Super', title: 'Contribution splitting between you', why: 'Up to 85% of last year\'s concessional contributions can be moved to your partner\'s super. Today ' + nameA + ' has ' + money(ppl[0].sup) + ' and ' + nameB + ' has ' + money(ppl[1].sup) + '. Balancing helps both stay under the tax-free pension cap (about $2 million each, check the year) and can matter for the Age Pension later.', size: '', ask: 'Would splitting contributions help us, and which way?' });
+    const retireAge = (() => { const sc = s.scenarios.find((x) => x.id === s.active) || s.scenarios[0] || {}; return sh.mode === 'retired' ? (Number(sh.age) || 60) : (Number(sc.retire) || 65); })();
+    if (retireAge <= 67) add({ id: 'pension', tag: 'Retire', title: 'Plan the move to pension phase', why: 'Once you are 60 and retired, super earnings in pension phase are tax-free, up to a cap per person (about $2 million, check the year). Your plan has you retiring at ' + retireAge + '. Extra money outside super is taxed at your pay rate, so the order you draw from each matters.', size: '', ask: 'When we retire, should we start account-based pensions, and how should we draw from super versus shares and savings?' });
+    if (sh.home) { const yrs = ppl.map((p) => p.n + (p.age >= 55 ? ' now' : ' in ' + (55 - p.age) + ' years')); add({ id: 'downsizer', tag: 'Super', title: 'Downsizer super contribution', why: 'From age 55 you can each put up to $300,000 of home sale proceeds into super, outside the normal caps, if you have owned the home for 10 years or more. You reach 55: ' + yrs.join(', ') + '. It matters most if you pick the sell-and-downsize what-if.', size: 'Up to $300,000 each', ask: 'If we sell our home, how much could each of us put into super as a downsizer contribution?' }); }
+    // ---- tax
+    const shares = holds.length ? holds.filter((h) => h.kind === 'shares').reduce((t, h) => t + (Number(h.bal) || 0), 0) : (Number(sh.shares) || 0);
+    if (shares >= 20000) { const top = Math.max.apply(null, ppl.map((p) => marg(p.sal))); add({ id: 'cgt', tag: 'Tax', title: 'Share gains: timing and whose name', why: 'You hold about ' + money(shares) + ' of shares and investments. Shares held over 12 months get a 50% capital gains discount. On a $50,000 gain that discount alone cuts the taxable amount by $25,000, worth about ' + money(25000 * top) + ' at your top rate. Holding in the lower-income partner\'s name, or selling in a year with less income (such as the years between work and 60), can cut tax further.', size: '', ask: 'Which shares should we hold, sell or move to the lower earner, and when should gains be realised?' }); }
+    const inc = ppl.reduce((t, p) => t + p.sal, 0), th = couple ? K.mlsFamily : K.mlsSingle;
+    if (inc > th[0]) { const rate = inc > th[2] ? 0.015 : inc > th[1] ? 0.0125 : 0.01; const hp = costs.find((c) => /health/i.test(c.name || '') && /insur/i.test(c.name || '')); add({ id: 'mls', tag: 'Tax', title: 'Medicare levy surcharge: keep hospital cover', why: 'Your income is about ' + money(inc) + ', over the ' + money(th[0]) + ' ' + (couple ? 'family' : 'single') + ' line. Without hospital cover the surcharge is up to ' + (rate * 100) + '% of income, about ' + money(inc * rate) + ' a year. ' + (hp && Number(hp.now) === 0 ? 'Your cover looks to be paid by an employer today, so check what happens if that stops.' : 'Check your cover meets the rules.'), size: 'About ' + money(inc * rate) + ' a year if uncovered', ask: 'Is our hospital cover enough to avoid the Medicare levy surcharge, and is it good value?' }); }
+    const workLines = costs.filter((c) => /\(work\)|\bwork\b|business|office/i.test(c.name || ''));
+    add({ id: 'deduct', tag: 'Tax', title: 'Deductions people forget', why: (workLines.length ? 'Your costs already list ' + list(workLines.slice(0, 3).map((c) => c.name)) + ', which may be deductible if used for work. ' : '') + 'Common ones: working from home (ATO fixed rate per hour, keep a log), tools and software used for work, income protection premiums outside super, donations to registered charities, and tax agent fees. A standard work-expense deduction of up to $1,000 has been announced from 2026-27, so check how it works for you.', size: '', ask: 'Which of our costs are deductible, and what records should we keep?' });
+    const nProps = (Array.isArray(sh.props) ? sh.props.length : (sh.hasProp ? 1 : 0)), nDeals = (sh.deals || []).length;
+    if (nProps || nDeals) add({ id: 'prop', tag: 'Property', title: 'Investment property: what is deductible', why: (nProps ? 'You own ' + nProps + ' investment propert' + (nProps > 1 ? 'ies' : 'y') + '. ' : 'You have ' + nDeals + ' purchase idea' + (nDeals > 1 ? 's' : '') + '. ') + 'Interest, rates, insurance, agent fees and repairs are generally deductible against rent. Depreciation on the building and, for new items, fittings can add more, and a depreciation schedule from a quantity surveyor is itself deductible. Losses reduce your other taxable income (negative gearing).', size: '', ask: 'What can we claim, do we need a depreciation schedule, and how should the loan and ownership be set up?' });
+    // ---- bills and debt
+    const hIds = this.homeLoanIds ? this.homeLoanIds(sh) : [];
+    const homeD = debts.filter((d) => hIds.indexOf(d.id) >= 0 && Number(d.bal) > 0);
+    const hBal = homeD.reduce((t, d) => t + (Number(d.bal) || 0), 0);
+    const hRate = hBal > 0 ? homeD.reduce((t, d) => t + (Number(d.bal) || 0) * (Number(d.rate) || 0), 0) / hBal : 0;
+    const hiLoans = debts.filter((d) => Number(d.rate) >= 5 && Number(d.bal) >= 50000);
+    if (hiLoans.length) { const bal = hiLoans.reduce((t, d) => t + Number(d.bal), 0); add({ id: 'rate', tag: 'Bills', title: 'Ask for a better loan rate', why: 'You owe about ' + money(bal) + ' at 5% or more (' + list(hiLoans.map((d) => (d.name || 'Loan') + ' ' + d.rate + '%')) + '). Lenders often give existing customers a lower rate if you ask, or you can compare and refinance. Check break costs first.', size: 'Each 0.5% off saves about ' + money(bal * 0.005) + ' a year', ask: '', goN: 3, goLabel: 'Open What do you owe' }); }
+    const cash = Number(sh.cash) || 0, bank = Number(sh.bank) || 0;
+    if (hBal > 0 && hRate >= 4 && cash >= 10000) { const m = Math.max.apply(null, ppl.map((p) => marg(p.sal))); const sav = Math.min(cash, hBal) * Math.max(0, hRate / 100 - (bank / 100) * (1 - m)); add({ id: 'offset', tag: 'Bills', title: 'Keep savings in an offset account', why: 'Interest on savings is taxed at your pay rate. Cash sitting in an offset account against your ' + hRate.toFixed(2) + '% home loan saves loan interest instead, and that saving is not taxed.', size: 'About ' + money(sav) + ' a year on ' + money(Math.min(cash, hBal)), ask: '' }); }
+    const power = annual(/electric|power|energy|\bgas\b/i);
+    add({ id: 'power', tag: 'Bills', title: 'Cut the power bill', why: (power > 0 ? 'You budget about ' + money(power) + ' a year on power and gas. ' : '') + 'Compare plans on the government comparison site (Energy Made Easy, or Victorian Energy Compare) and ask your retailer for its best rate. Big savers: pool pump timer or variable speed pump, heat-pump hot water, solar and a home battery (there has been a federal battery rebate, so check current terms).', size: power > 0 ? '10% off is about ' + money(power * 0.1) + ' a year' : '', ask: '' });
+    const cover = annual(/insur|phone|mobile|internet|nbn/i);
+    if (cover > 0) add({ id: 'cover', tag: 'Bills', title: 'Re-shop insurance, phone and internet', why: 'Insurance, phone and internet cost you about ' + money(cover) + ' a year. Prices creep up for loyal customers, so quote again every year and ask for a better price before you switch.', size: '10% off is about ' + money(cover * 0.1) + ' a year', ask: '' });
+    const subsYr = costs.filter((c) => c.cat === 'subs').reduce((t, c) => t + (Number(c.now) || 0) * 12, 0);
+    add({ id: 'subs', tag: 'Bills', title: 'Find forgotten subscriptions', why: (subsYr > 0 ? 'You list about ' + money(subsYr) + ' a year of subscriptions. ' : '') + 'Your bank statements show what really repeats. The statement check on the Costs step finds repeat charges you may have forgotten and any fees.', size: '', ask: '', goN: 6, goLabel: 'Open the statement check' });
+    // ---- shape for the page
+    const tagBg = { Super: '#D8E1FF', Tax: '#FFE9A8', Bills: '#CFF5E3', Property: '#FFD2C7', Retire: '#E7DBFF' };
+    const tags = ['all'].concat(Object.keys(tagBg).filter((t) => I.some((x) => x.tag === t)));
+    const cur = s.acctTag && tags.indexOf(s.acctTag) >= 0 ? s.acctTag : 'all';
+    const shown = I.filter((x) => cur === 'all' || x.tag === cur).sort((a, b) => (done[a.id] ? 1 : 0) - (done[b.id] ? 1 : 0));
+    const askText = () => 'Questions for my tax agent\n\n' + I.filter((x) => x.ask).map((x, i) => (i + 1) + '. ' + x.title + '\n   ' + x.ask).join('\n\n') + '\n\nGeneral information only. Figures are for 2026-27 and should be checked on ato.gov.au.';
+    return {
+      acctCount: I.length, acctMsg: s.acctMsg || '', acctMsgOn: !!s.acctMsg,
+      acctTags: tags.map((t) => ({ label: (t === 'all' ? 'All' : t) + ' ' + (t === 'all' ? I.length : I.filter((x) => x.tag === t).length), pressed: cur === t, onClick: () => this.setState({ acctTag: t }) })),
+      acctIdeas: shown.map((x) => ({ title: x.title, tag: x.tag, tagBg: tagBg[x.tag] || '#EEE', why: x.why, size: x.size, hasSize: !!x.size, ask: x.ask, hasAsk: !!x.ask, hasGo: !!x.goN, goLabel: x.goLabel || '', onGo: () => this.goStep(x.goN),
+        isDone: !!done[x.id], doneTxt: done[x.id] ? 'Checked ✓' : 'Mark as checked', cardBg: done[x.id] ? '#F3F0E6' : '#fff', cardOp: done[x.id] ? '0.7' : '1',
+        onDone: () => this.updSh({ ideasDone: Object.assign({}, sh.ideasDone || {}, { [x.id]: !done[x.id] }) }) })),
+      onAcctCopy: () => { const t = askText(); const ok = () => this.setState({ acctMsg: 'Copied. Paste it into an email or note for your tax agent.' }); const bad = () => this.setState({ acctMsg: 'Could not copy here. Select and copy the questions yourself.' }); try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, bad); } else bad(); } catch (e) { bad(); } }
+    };
   }
   stmVals(s) {
     const sh = s.sh, costs = sh.costs || [], accts = sh.accounts || [], st = s.stm;
@@ -3796,6 +3882,7 @@ class Component extends DCLogic {
       OUT.hasActions = OUT.actionList.length > 0;
     } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
     try { Object.assign(OUT, this.stmVals(s)); } catch (e) { OUT.stmHas = false; OUT.stmMsgOn = false; OUT.stmBusy = false; }
+    try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
     OUT.hmGo1 = () => this.goStep(1); OUT.hmGo2 = () => this.goStep(2); OUT.hmGo3 = () => this.goStep(3); OUT.hmGo5 = () => this.goStep(5); OUT.hmGo6 = () => this.goStep(6); OUT.hmGo9 = () => this.goStep(9);
