@@ -89,7 +89,7 @@ class Component extends DCLogic {
       T('Interest on your savings', 'interest rate savings bank', 2, [], 'interest on your savings'),
       T('Break savings down by account', 'accounts breakdown owner who holds each fund', 2, [], 'break it down by account'),
       T('Loans and debts', 'loans debts mortgage home loan owe credit card borrowing', 3, [], 'what do you owe', { top: 1 }),
-      T('Retirement adventures: trips, new car, cruise', 'adventure adventures trip trips travel overseas holiday cruise car bucket list extras retirement family', 1, [], 'retirement adventures'),
+      T('Retirement adventures: new car every 10 years, trips, cruise', 'adventure adventures new car every years cruise trip trips travel holiday overseas bucket list extras once-off replace', 6, [], 'your real costs', { top: 1 }),
       T('Loan calculator', 'loan calculator down payment pay off lump sum payoff interest repayment', 3, [], 'loan calculator'),
       T('Investment property I own', 'investment property rental rent landlord house unit own owned properties', 2, [], 'investment properties', { top: 1 }),
       T('Investment property idea (buying)', 'investment property purchase buy idea deal rental', 4, ['prop'], 'purchase', {}),
@@ -362,7 +362,7 @@ class Component extends DCLogic {
 
     H1('5. Spending (a month, in today\'s dollars)');
     const CATN = [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions']];
-    const FQ = { w: 'Weekly', f: 'Fortnightly', m: 'Monthly', q: 'Quarterly', a: 'Yearly', once: 'Once-off' };
+    const FQ = { w: 'Weekly', f: 'Fortnightly', m: 'Monthly', q: 'Quarterly', a: 'Yearly', once: 'Once-off', e: 'Every N years' };
     const accts = sh.accounts || [], acctN = (id) => (accts.find((a) => a.id === id) || {}).name || '';
     const costs = sh.costs || [];
     const crow = [], notes = []; let tNow = 0, tRet = 0;
@@ -846,11 +846,10 @@ class Component extends DCLogic {
     const ra = Math.max(sc.retire, sh.age);
     const dealList = (sh.deals || []).filter((d) => d && d.on).map((d) => this.dealSim(d, sh, ra));
     dealList.forEach((q) => { const ab = sh.age + q.buyT; inhMap[ab] = (inhMap[ab] || 0) - q.upfront; if (q.sellT !== null) { const as = sh.age + q.sellT; inhMap[as] = (inhMap[as] || 0) + q.saleNet; } });
-    // Retirement adventures: trips, a new car, a cruise. Each is a lump taken from the pot at your age, in today's dollars
-    (sh.adv || []).forEach((q) => {
-      const amt = Math.max(0, Number(q.amt) || 0) * Math.max(1, Math.round(Number(q.times) || 1)); if (!amt) return;
-      const ev = Math.max(0, Math.round(Number(q.every) || 0)), f = Math.round(Number(q.from)) > 0 ? Math.round(Number(q.from)) : Math.round(ra), t = ev > 0 ? Math.min(95, Math.round(Number(q.to) || 80)) : f;
-      for (let a = f; a <= t && a <= 95; a += (ev || 1)) inhMap[a] = (inhMap[a] || 0) - amt;
+    (sh.costs || []).forEach((c) => {
+      if (c.freq !== 'once' || !(Number(c.amt) > 0) || !c.due) return;
+      const a = Math.round(sh.age + (Number(String(c.due).slice(0, 4)) - YR0));
+      if (a >= Math.round(ra) && a <= 95) inhMap[a] = (inhMap[a] || 0) - Number(c.amt);
     });
     const dealCF = (t) => { let v = 0; for (let k = 0; k < dealList.length; k++) v += dealList[k].cf[t] || 0; return v; };
     const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
@@ -1194,27 +1193,30 @@ class Component extends DCLogic {
     const coupleOn = sh.who === 'couple';
     const nameA = (sh.nameA || 'You').slice(0, 20), nameB = (sh.nameB || 'Partner').slice(0, 20);
     const byLabel = (c) => c.by === 'a' ? nameA : c.by === 'b' ? nameB : 'Both';
-    const FREQ = [['w', 'Weekly', 52 / 12], ['f', 'Fortnightly', 26 / 12], ['m', 'Monthly', 1], ['q', 'Quarterly', 1 / 3], ['a', 'Yearly', 1 / 12], ['once', 'Once-off', 0]];
+    const FREQ = [['w', 'Weekly', 52 / 12], ['f', 'Fortnightly', 26 / 12], ['m', 'Monthly', 1], ['q', 'Quarterly', 1 / 3], ['a', 'Yearly', 1 / 12], ['once', 'Once-off', 0], ['e', 'Every N yrs', 0]];
     const METHODS = ['Direct debit', 'BPAY', 'Card', 'Transfer', 'Cash'];
     const fr = (c) => FREQ.find((f) => f[0] === (c.freq || 'm')) || FREQ[2];
     const r2 = (n) => Math.round(n * 100) / 100;
+    // Every few years (a new car, a cruise): the cost is spread out as a monthly set-aside, from retirement or from now
+    const eFix = (c, p) => { const n = Object.assign({}, c, p), avg = r2((Number(n.amt) || 0) / (12 * Math.max(1, Number(n.every) || 10))); return { amt: n.amt, every: n.every, eNow: !!n.eNow, ret: avg, now: n.eNow ? avg : 0 }; };
     const amtOf = (c) => c.freq === 'once' || (c.freq && c.freq !== 'm') ? (c.amt !== undefined ? c.amt : c.now) : c.now;
     const accts = sh.accounts || [];
     const acctName = (id) => (accts.find((a) => a.id === id) || {}).name || '';
-    const setNow = (c, v) => updCost(c.id, c.freq === 'once' ? { amt: v } : { now: v, amt: fr(c)[2] ? r2(v / fr(c)[2]) : v });
-    const setAmt = (c, v) => updCost(c.id, c.freq === 'once' ? { amt: v } : { amt: v, now: r2(v * fr(c)[2]) });
+    const setNow = (c, v) => updCost(c.id, c.freq === 'e' ? eFix(c, { amt: r2(v * 12 * Math.max(1, Number(c.every) || 10)) }) : c.freq === 'once' ? { amt: v } : { now: v, amt: fr(c)[2] ? r2(v / fr(c)[2]) : v });
+    const setAmt = (c, v) => updCost(c.id, c.freq === 'e' ? eFix(c, { amt: v }) : c.freq === 'once' ? { amt: v } : { amt: v, now: r2(v * fr(c)[2]) });
     const potAcct = accts.find((a) => a.pot) || null;
     const setFreq = (c, key) => {
       const f = FREQ.find((x) => x[0] === key), was = c.freq === 'once' ? 0 : c.now;
       let p;
-      if (key === 'once') p = { freq: key, amt: r2(c.freq === 'once' ? c.amt || 0 : c.now), now: 0 };
+      if (key === 'e') p = Object.assign({ freq: 'e' }, eFix(c, { amt: r2(c.freq === 'once' ? c.amt || 0 : c.freq === 'e' ? c.amt || 0 : (c.now || c.ret || 0) * 12 * 10), every: c.every || 10, eNow: !!(c.now > 0) }));
+      else if (key === 'once') p = { freq: key, amt: r2(c.freq === 'once' ? c.amt || 0 : c.now), now: 0 };
       else if (c.freq === 'once') p = { freq: key, now: r2((c.amt || 0) * f[2]) };
       else p = { freq: key, amt: r2(was / f[2]) };
-      if ((key === 'q' || key === 'a' || key === 'once') && !c.acct && potAcct) p.acct = potAcct.id;
+      if ((key === 'q' || key === 'a' || key === 'once' || key === 'e') && !c.acct && potAcct) p.acct = potAcct.id;
       updCost(c.id, p);
     };
-    const isSave = (c) => c.freq === 'q' || c.freq === 'a';
-    const timeLabel = (c) => (c.freq && c.freq !== 'm') || c.acct ? fr(c)[1] + (c.acct && acctName(c.acct) ? ' · ' + acctName(c.acct) : '') : 'Account and timing';
+    const isSave = (c) => c.freq === 'q' || c.freq === 'a' || c.freq === 'e';
+    const timeLabel = (c) => (c.freq && c.freq !== 'm') || c.acct ? (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1]) + (c.acct && acctName(c.acct) ? ' · ' + acctName(c.acct) : '') : 'Account and timing';
     const hasChg = (c) => (c.steps || []).length > 0 || (c.rise !== null && c.rise !== undefined && c.rise !== '');
     const chgLabel = (c) => (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes') + ((c.rise !== null && c.rise !== undefined && c.rise !== '') ? ' + rise' : '')) : (hasChg(c) ? 'Rises ' + c.rise + '% a year' : 'Changes over time');
     const stepSum = (c) => 'Starts at ' + money(c.now) + ' a month, then ' + (c.steps || []).slice().sort((a, b) => a.y - b.y).map((x) => 'from ' + x.y + ' it is ' + money(x.v)).join(', ') + '.';
@@ -1239,7 +1241,7 @@ class Component extends DCLogic {
         kindIcon: c.kind === 'nice' ? '🎉' : '🔒',
         typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
         byOpts: [['both', 'Both'], ['a', nameA], ['b', nameB]].map((t) => ({ label: t[1], pressed: (c.by || 'both') === t[0], bg: (c.by || 'both') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { by: t[0] }) })),
-        tags: [(c.freq && c.freq !== 'm') ? fr(c)[1] : '', acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
+        tags: [(c.freq && c.freq !== 'm') ? (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1]) : '', acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
         hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
         tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
         fText: fr(c)[1], fCur: c.freq || 'm', fAria: 'How often: ' + c.name, fBg: isSave(c) ? '#E4F4FF' : '#FFFFFF',
@@ -1248,12 +1250,14 @@ class Component extends DCLogic {
         aBg: potAcct && c.acct === potAcct.id ? '#CFF5E3' : (isSave(c) ? '#FFE0B2' : (c.acct ? '#FFFFFF' : '#F3EEDD')),
         aTitle: isSave(c) && !(potAcct && c.acct === potAcct.id) ? 'Yearly and quarterly bills should be paid from your saving pot so the money is not spent' : 'Paid from account',
         aOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ v: a.id, label: a.name + (a.pot ? ' (saving pot)' : ''), sel: (c.acct || '') === a.id ? '' : null })), onAcctSel: (e) => updCost(c.id, { acct: e.target.value }),
-        fpills: FREQ.map((f) => ({ short: ({ w: 'W', f: 'F', m: 'M', q: 'Q', a: 'Y', once: '1×' })[f[0]], title: f[1], aria: 'Repeats ' + f[1].toLowerCase() + ': ' + c.name, pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
+        fpills: FREQ.map((f) => ({ short: ({ w: 'W', f: 'F', m: 'M', q: 'Q', a: 'Y', once: '1×', e: 'Ny' })[f[0]], title: f[1], aria: 'Repeats ' + f[1].toLowerCase() + ': ' + c.name, pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         freqOpts: FREQ.map((f) => ({ label: f[1], pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         acctOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ label: a.name, pressed: (c.acct || '') === a.id, bg: (c.acct || '') === a.id ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { acct: a.id }) })),
         viaOpts: [''].concat(METHODS).map((m) => ({ label: m || 'Not set', pressed: (c.via || '') === m, bg: (c.via || '') === m ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { via: m }) })),
         amtV: amtOf(c), amtLbl: 'Amount each time, $ (' + fr(c)[1].toLowerCase() + ')', amtAria: 'Amount each time: ' + c.name, onAmtT: (e) => setAmt(c, num(e)),
         showDue: ['q', 'a', 'once'].indexOf(c.freq) >= 0, dueV: c.due || '', dueAria: 'Next due date: ' + c.name, onDue: (e) => updCost(c.id, { due: e.target.value }), roAttr: c.freq === 'once' ? '' : null,
+        showEvery: c.freq === 'e', everyV: String(c.every || 10), everyAria: 'Repeats every how many years: ' + c.name, onEvery: (e) => updCost(c.id, eFix(c, { every: Math.min(40, Math.max(1, Math.round(num(e)))) })),
+        eNowTxt: c.eNow ? 'Starts now' : 'Starts at retirement', eNowBg: c.eNow ? '#FFC83D' : '#fff', eNowAria: 'When this starts: ' + c.name, onENow: () => updCost(c.id, eFix(c, { eNow: !c.eNow })),
         showBy: coupleOn, byLabel: byLabel(c), byAria: 'Who pays: ' + c.name, onBy: () => updCost(c.id, { by: c.by === 'a' ? 'b' : c.by === 'b' ? 'both' : 'a' }), chg: chgLabel(c), chgBg: hasChg(c) ? '#CFF5E3' : '#FFFFFF', chgAria: 'When does this change? ' + c.name, open: s.openCost === c.id, onToggle: () => this.setState({ openCost: s.openCost === c.id ? null : c.id }), hasSum: (c.steps || []).length > 0, sum: stepSum(c), steps: (c.steps || []).map((st, i) => ({ y: st.y, v: st.v, yAria: 'Year the change starts: ' + c.name, vAria: 'New dollars a month: ' + c.name, onY: (e) => setStep(c, i, { y: Math.round(Number(e.target.value)) || 0 }), onV: (e) => setStep(c, i, { v: num(e) }), onDel: () => updCost(c.id, { steps: (c.steps || []).filter((x, k) => k !== i) }) })), noSteps: (c.steps || []).length === 0, onAddStep: () => updCost(c.id, { steps: (c.steps || []).concat([{ y: YR0 + 1, v: c.now }]) }), rise: c.rise === null || c.rise === undefined ? '' : c.rise, riseAria: 'Yearly rise percent: ' + c.name, onRise: (e) => updCost(c.id, { rise: e.target.value === '' ? null : Number(e.target.value) }), name: c.name, now: c.freq === 'once' ? 0 : c.now, ret: c.ret, nameAria: 'Name of this cost', nowAria: 'Today, dollars a month: ' + c.name, retAria: 'In retirement, dollars a month: ' + c.name, kind: c.kind === 'nice' ? 'Nice to have' : 'Must have', kindBg: c.kind === 'nice' ? '#FFE08A' : '#CFE8FF', kindAria: 'Change type, now ' + (c.kind === 'nice' ? 'nice to have' : 'must have') + ': ' + c.name, delAria: 'Delete ' + c.name, onName: (e) => updCost(c.id, { name: e.target.value.slice(0, 80) }), onNow: (e) => setNow(c, num(e)), onRet: (e) => updCost(c.id, { ret: num(e) }), onKind: () => updCost(c.id, { kind: c.kind === 'nice' ? 'must' : 'nice' }), onDelete: () => setCosts((cs) => cs.filter((x) => x.id !== c.id)) })),
         onAdd: () => setCosts((cs) => cs.concat([{ id: 'n' + Date.now(), cat: cat[0], name: 'New cost', now: 0, ret: 0, kind: 'must' }]))
       };
@@ -1984,23 +1988,6 @@ class Component extends DCLogic {
         onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id) }) })),
       hasRepNote: (sh.assets || []).some((a) => Number(a.rep) > 0 && Number(a.val) > 0),
       assetRepNote: (() => { const l = (sh.assets || []).filter((a) => Number(a.rep) > 0 && Number(a.val) > 0), m = l.reduce((t, a) => t + Number(a.val) / Number(a.rep) / 12, 0); return l.length ? 'Replacing ' + l.map((a) => (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' yrs').join(', ') + ' adds about ' + money(m) + ' a month once you retire (in today\'s dollars, nothing taken off for a trade-in, so enter what you would really pay). Today\'s budget is unchanged.' : ''; })(),
-      hasAdv: (sh.adv || []).length > 0, advRows: (sh.adv || []).map((a) => {
-        const upd = (p) => this.updSh({ adv: (sh.adv || []).map((x) => x.id === a.id ? Object.assign({}, x, p) : x) });
-        const nn = (e) => Math.max(0, Math.round(num(e)));
-        return { name: a.name || '', cost: a.amt || '', times: String(a.times || 1), every: a.every ? String(a.every) : '', from: a.from ? String(a.from) : '', to: a.to ? String(a.to) : '',
-          nameAria: 'Name of this adventure', costAria: 'Cost each time of ' + (a.name || 'this'), timesAria: 'How many times each occasion, for ' + (a.name || 'this'), everyAria: 'Repeat every how many years for ' + (a.name || 'this') + ', blank for once', fromAria: 'From what age, for ' + (a.name || 'this') + ', blank for when you retire', toAria: 'Until what age, for ' + (a.name || 'this'), delAria: 'Delete ' + (a.name || 'this'),
-          onName: (e) => upd({ name: String(e.target.value || '').slice(0, 40) }), onCost: (e) => upd({ amt: num(e) }), onTimes: (e) => upd({ times: Math.min(20, Math.max(1, nn(e))) }), onEvery: (e) => upd({ every: Math.min(40, nn(e)) }), onFrom: (e) => upd({ from: Math.min(95, nn(e)) }), onTo: (e) => upd({ to: Math.min(95, nn(e)) }),
-          onDel: () => this.updSh({ adv: (sh.adv || []).filter((x) => x.id !== a.id) }) };
-      }),
-      advNote: (() => {
-        const l = (sh.adv || []).filter((q) => Number(q.amt) > 0); if (!l.length) return 'Nothing here yet. Tap + Add an adventure to start your list.';
-        const ra = Math.max(Number(act.retire) || 60, sh.age); let tot = 0;
-        l.forEach((q) => { const amt = Number(q.amt) * Math.max(1, Math.round(Number(q.times) || 1)), ev = Math.max(0, Math.round(Number(q.every) || 0)), f = Math.round(Number(q.from)) > 0 ? Math.round(Number(q.from)) : Math.round(ra), t = ev > 0 ? Math.min(95, Math.round(Number(q.to) || 80)) : f; for (let a = f; a <= t && a <= 95; a += (ev || 1)) tot += amt; });
-        return 'Your list adds up to about ' + money(tot) + ' over your lifetime, roughly ' + money(tot / Math.max(1, 95 - ra)) + ' a year after you retire, in today\'s dollars. It comes out of your pot on top of your everyday week.';
-      })(),
-      advPickOn: !!s.advPick, advPickBg: s.advPick ? '#FFE08A' : '#FFF6E5', advPickTxt: s.advPick ? 'Close' : '+ Add an adventure', onAdvPick: () => this.setState({ advPick: !s.advPick }),
-      advChips: [['Overseas trip, 2 a year', { amt: 8000, times: 2, every: 1, to: 80 }], ['New car every 10 years', { amt: 45000, times: 1, every: 10, to: 85 }], ['Family cruise every 5 years', { amt: 20000, times: 1, every: 5, to: 80 }], ['Big once-off (wedding, reno)', { amt: 30000, times: 1, every: 0, from: 70 }], ['Something else', { amt: 10000, times: 1, every: 1, to: 75 }]].map((c) => ({ label: c[0], aria: 'Add ' + c[0],
-        onClick: () => { this.updSh({ adv: (sh.adv || []).concat([Object.assign({ id: 'av' + Date.now() + Math.floor(Math.random() * 1000), name: c[0].replace(/, 2 a year| every \d+ years/, '').replace(' (wedding, reno)', ''), from: 0 }, c[1])]) }); this.setState({ advPick: false }); } })),
       goHave: () => this.goStep(2),
       hasHomeLoanInfo: (sh.debts || []).length > 0,
       homeOweEdit: !this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)), homeOweRo: this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)),
