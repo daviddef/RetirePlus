@@ -108,6 +108,7 @@ class Component extends DCLogic {
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
+      T('Set up (names, accounts)', 'setup set up start welcome accounts bank names who getting started', 0, [], '', { act: 'setup' }),
       T('Backup and restore', 'backup restore save export import copy code data cloud', 0, [], '', { act: 'backup' }),
       T('Show everything on one page', 'one page long page all sections', 0, [], '', { act: 'wizoff' }),
       T('Switch to step by step', 'steps wizard step by step guided', 0, [], '', { act: 'wizon' })
@@ -189,6 +190,7 @@ class Component extends DCLogic {
     const s = this.state;
     const base = { srchOpen: false, srchQ: '', srchI: 0 };
     if (it.act === 'backup') { this.setState(Object.assign(base, { showBackup: true, msg: '' }), () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }); return; }
+    if (it.act === 'setup') { this.setState(base, () => this.openSetup()); return; }
     if (it.act === 'wizoff') { this.setState(base); this.setWiz(false); return; }
     if (it.act === 'wizon') { this.setState(base); this.setWiz(true); return; }
     if (it.act === 'scenario') { this.set(Object.assign(base, { active: it.id })); return; }
@@ -490,6 +492,13 @@ class Component extends DCLogic {
     } catch (e) { this.setState({ msg: 'Could not make the summary: ' + (e && e.message ? e.message : e) }); }
   }
 
+  openSetup() { this.setState({ setup: { open: true, page: 1 } }); }
+  closeSetup(done) {
+    try { window.localStorage.setItem('someday-setup-v1', '1'); } catch (e) {}
+    this.setState({ setup: { open: false, page: 1 } }, () => { if (done) this.goStep(1); });
+  }
+  setupPage(n) { this.setState({ setup: { open: true, page: Math.max(1, Math.min(3, n)) } }); }
+
   installKeys() {
     if (typeof document === 'undefined' || window.__keysOn) return;
     window.__keysOn = true;
@@ -568,6 +577,7 @@ class Component extends DCLogic {
           return;
         }
       }
+      if (!raw && true && !window.localStorage.getItem('someday-setup-v1')) this.setState({ setup: { open: true, page: 1 } });
       window.localStorage.setItem(KEY + '-test', '1'); window.localStorage.removeItem(KEY + '-test');
       this.setState({ storage: 'ok' });
     } catch (e) { this.setState({ storage: 'blocked' }); }
@@ -1904,6 +1914,24 @@ class Component extends DCLogic {
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
+      setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3),
+      setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 3', setupBackOn: !!(s.setup && s.setup.page > 1),
+      setupBack: () => this.setupPage(((s.setup && s.setup.page) || 1) - 1), setupNext: () => this.setupPage(((s.setup && s.setup.page) || 1) + 1),
+      setupNotLast: !!(s.setup && s.setup.page < 3),
+      setupSkip: () => this.closeSetup(false), setupDone: () => this.closeSetup(true), openSetup: () => this.openSetup(),
+      setupSingleBg: coupleOn ? '#fff' : '#FFC83D', setupCoupleBg: coupleOn ? '#FFC83D' : '#fff',
+      onSetupSingle: () => this.updSh({ who: 'single' }), onSetupCouple: () => this.updSh({ who: 'couple' }),
+      setupNameA: sh.nameA || '', setupNameB: sh.nameB || '',
+      onSetupNameA: (e) => this.updSh({ nameA: String(e.target.value || '').slice(0, 24) }), onSetupNameB: (e) => this.updSh({ nameB: String(e.target.value || '').slice(0, 24) }),
+      setupAgeA: String(sh.age || ''), setupAgeB: String(sh.age2 || ''),
+      onSetupAgeA: (e) => this.updSh({ age: Math.max(18, Math.min(90, Math.round(Number(e.target.value) || 0))) }), onSetupAgeB: (e) => this.updSh({ age2: Math.max(18, Math.min(90, Math.round(Number(e.target.value) || 0))) }),
+      setupLblA: sh.nameA || 'You', setupLblB: sh.nameB || 'Partner',
+      setupChips: [['Everyday account', false], ['Bills account', false], ['Savings account', false], ['Annual bills jar', true], ['Holiday account', false], ['Credit card', false], ['Offset account', false], ['Joint account', false]].map((c) => {
+        const have = accts.find((a) => String(a.name || '').toLowerCase() === c[0].toLowerCase());
+        return { label: (have ? '✓ ' : '+ ') + c[0] + (c[1] ? ' (saving pot)' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + c[0],
+          onClick: () => { if (have) this.updSh({ accounts: accts.filter((a) => a.id !== have.id) }); else this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], pot: !!c[1] && !accts.some((a) => a.pot) }]) }); } };
+      }),
+      setupAcctCount: accts.length + (accts.length === 1 ? ' account' : ' accounts'),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       ...(() => {
         const so = s.secOpen || {}, o = {};

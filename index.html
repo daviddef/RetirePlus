@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="362f9b3be3">
+<meta name="build" content="908afbe17a">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -132,6 +132,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
 <button onClick="{{restore}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340">Restore</button>
 <button onClick="{{startOver}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#fff;font-weight:800;font-size:15px;color:#1B2340">Start over with the example</button>
+<button onClick="{{openSetup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#fff;font-weight:800;font-size:15px;color:#1B2340">Run setup again</button>
 <span style="font-weight:700;font-size:14px">{{msg}}</span>
 </div>
 <div style="display:flex;flex-direction:column;gap:6px;border-top:2px solid #E3DCC8;padding-top:12px"><div style="font-weight:800;font-size:14px">For your accountant</div><p style="margin:0;font-size:14px;line-height:1.5;color:#3A4266">A plain, black and white PDF of everything in the planner: people, income, assets, loans, spending by line, bills and accounts, inheritances, assumptions and scenarios.</p><div><button onClick="{{downloadReport}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#fff;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer">Download accountant summary (PDF)</button></div></div>
@@ -881,6 +882,32 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <p style="margin:0;font-size:13px;line-height:1.55;color:#3A4266;max-width:900px">General information only, not financial advice. Numbers are in today's dollars and use simple assumptions: inflation and spending after 75 as you set them, optional aged care costs, savings interest and property growth as you set them, super and shares return by your "brave" setting, the Age Pension uses the assets test only, and the plan runs to age 95. Rates and thresholds are from ASFA, the ATO and Services Australia, 2026-27. See the Research board for sources and what still needs double-checking.</p>
 </div>
 </div>
+<sc-if value="{{setupOpen}}"><div style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:260;background:rgba(27,35,64,.62);display:flex;justify-content:center;align-items:flex-start;padding:16px 12px;box-sizing:border-box;overflow:auto"><div role="dialog" aria-modal="true" aria-label="Set up Someday" style="width:min(640px,100%);display:flex;font-family:'Nunito',sans-serif;flex-direction:column;gap:14px;background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:6px 6px 0 #1B2340;padding:22px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;color:#3A4266;letter-spacing:.06em;text-transform:uppercase">Quick setup &middot; {{setupLabel}}</span><button onClick="{{setupSkip}}" style="min-height:40px;border:0;background:none;font-weight:800;font-size:14px;color:#3A4266;text-decoration:underline;cursor:pointer">Skip for now</button></div>
+<sc-if value="{{setupP1}}"><div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">Let's set up Someday</h2>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Two minutes now saves fiddling later. Everything stays in this browser. Nothing is sent anywhere. Who is this plan for?</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button aria-label="Just me" onClick="{{onSetupSingle}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:12px;background:{{setupSingleBg}};font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Just me</button><button aria-label="Me and my partner" onClick="{{onSetupCouple}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:12px;background:{{setupCoupleBg}};font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Me + partner</button></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:4px"><label for="su-na" style="font-weight:800;font-size:14px">Your name</label><input id="su-na" enterkeyhint="next" type="text" value="{{setupNameA}}" onChange="{{onSetupNameA}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div><div style="flex:0 1 110px;display:flex;flex-direction:column;gap:4px"><label for="su-aa" style="font-weight:800;font-size:14px">Age</label><input id="su-aa" enterkeyhint="next" type="number" inputmode="numeric" value="{{setupAgeA}}" onChange="{{onSetupAgeA}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></div>
+<sc-if value="{{coupleOn}}"><div style="display:flex;flex-wrap:wrap;gap:10px"><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:4px"><label for="su-nb" style="font-weight:800;font-size:14px">Partner's name</label><input id="su-nb" enterkeyhint="next" type="text" value="{{setupNameB}}" onChange="{{onSetupNameB}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div><div style="flex:0 1 110px;display:flex;flex-direction:column;gap:4px"><label for="su-ab" style="font-weight:800;font-size:14px">Age</label><input id="su-ab" enterkeyhint="next" type="number" inputmode="numeric" value="{{setupAgeB}}" onChange="{{onSetupAgeB}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></div></sc-if>
+</div></sc-if>
+<sc-if value="{{setupP2}}"><div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">Your accounts</h2>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">These are the bank accounts your bills come out of. Tap to add the ones you use, then rename them to match your bank. You can change them any time under Costs. Mark one as your <b>saving pot</b> for yearly and quarterly bills, so they don't get spent.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{setupChips}}" as="c" hint-placeholder-count="4"><button aria-label="{{c.aria}}" onClick="{{c.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:4px 14px;background:{{c.bg}};font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{c.label}}</button></sc-for></div>
+<div style="font-weight:800;font-size:14px;color:#3A4266">{{setupAcctCount}}</div>
+<sc-for list="{{acctRows}}" as="a" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:center"><input enterkeyhint="next" type="text" aria-label="{{a.aria}}" value="{{a.name}}" onChange="{{a.onName}}" style="flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"><button aria-label="{{a.potAria}}" onClick="{{a.onPot}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{a.potBg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.potTxt}}</button><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="min-width:44px;min-height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&times;</button></div></sc-for>
+<div><button onClick="{{onAddAcct}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">+ Add your own</button></div>
+</div></sc-if>
+<sc-if value="{{setupP3}}"><div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">You're ready</h2>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Next you'll tell Someday what you want, what you have and what you owe. Work down the numbered steps at the top, in any order. Tap the magnifier to find any field fast.</p>
+<p style="margin:0;font-size:14px;color:#3A4266;line-height:1.45">Already have a saved plan? Choose Skip, then tap the cloud icon at the top right and use Backup and restore.</p>
+</div></sc-if>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><sc-if value="{{setupBackOn}}"><button onClick="{{setupBack}}" style="min-height:48px;border:2px solid #1B2340;border-radius:12px;padding:4px 20px;background:#fff;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Back</button></sc-if><span></span>
+<sc-if value="{{setupP3}}"><button onClick="{{setupDone}}" style="min-height:48px;border:2px solid #1B2340;border-radius:12px;padding:4px 24px;background:#FFC83D;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Start planning</button></sc-if>
+<sc-if value="{{setupNotLast}}"><button onClick="{{setupNext}}" style="min-height:48px;border:2px solid #1B2340;border-radius:12px;padding:4px 24px;background:#FFC83D;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Next</button></sc-if></div>
+</div></div></sc-if>
 <sc-if value="{{srchOpen}}"><div onClick="{{closeSearch}}" style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:220;background:rgba(27,35,64,.5);display:flex;justify-content:center;align-items:flex-start;padding:64px 12px 12px;box-sizing:border-box"><div role="dialog" aria-modal="true" aria-label="Search the planner" style="width:min(600px,100%);max-height:calc(100vh - 84px);display:flex;font-family:'Nunito',sans-serif;flex-direction:column;background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:5px 5px 0 #1B2340;overflow:hidden"><div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:2px solid #1B2340"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="#1B2340" stroke-width="2.2"/><path d="M15.2 15.2L20.5 20.5" stroke="#1B2340" stroke-width="2.4" stroke-linecap="round"/></svg><input id="srchq" type="text" role="combobox" aria-expanded="true" aria-controls="srchlist" aria-label="Search the planner" placeholder="Search for anything: super, loans, rent..." value="{{srchQ}}" onChange="{{onSrchQ}}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" style="flex:1;min-width:0;border:0;outline:0;font-size:18px;font-weight:700;font-family:inherit;color:#1B2340;background:transparent;padding:6px 2px"><button onClick="{{closeSearch}}" aria-label="Close search" style="flex:none;min-width:44px;min-height:44px;border:0;background:transparent;font-size:20px;font-weight:800;color:#1B2340;cursor:pointer">&#10005;</button></div><div id="srchlist" role="listbox" style="overflow:auto;display:flex;flex-direction:column"><sc-if value="{{srchHint}}"><div style="padding:10px 16px 4px;font-size:13px;font-weight:800;color:#3A4266">{{srchHint}}</div></sc-if><sc-for list="{{srchList}}" as="r" hint-placeholder-count="4"><button role="option" aria-selected="{{r.sel}}" onClick="{{r.go}}" style="display:flex;align-items:center;gap:10px;min-height:54px;text-align:left;border:0;border-top:1px solid #E7E0CF;background:{{r.bg}};padding:8px 16px;cursor:pointer;font-family:inherit;color:#1B2340"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.title}}</span><span style="font-size:13px;font-weight:600;color:#3A4266;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.sub}}</span></span><span style="flex:none;font-size:11px;font-weight:800;border:2px solid #1B2340;border-radius:999px;padding:2px 8px;background:#FFE08A;white-space:nowrap">{{r.tag}}</span></button></sc-for><sc-if value="{{srchNone}}"><div style="padding:16px;font-size:15px;font-weight:700;color:#3A4266">Nothing found. Try a simpler word, like super, loan, rent or school.</div></sc-if></div></div></div></sc-if>
 <sc-if value="{{toastOn}}"><div role="dialog" aria-live="polite" aria-label="{{toastTitle}}" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:200;width:min(560px,calc(100vw - 24px));box-sizing:border-box;background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:5px 5px 0 #1B2340;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;color:#1B2340">{{toastTitle}}</span><button aria-label="Close" onClick="{{onToastClose}}" style="min-width:40px;min-height:40px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:18px;color:#1B2340;cursor:pointer">&times;</button></div>
@@ -1127,6 +1154,7 @@ class Component extends DCLogic {
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
+      T('Set up (names, accounts)', 'setup set up start welcome accounts bank names who getting started', 0, [], '', { act: 'setup' }),
       T('Backup and restore', 'backup restore save export import copy code data cloud', 0, [], '', { act: 'backup' }),
       T('Show everything on one page', 'one page long page all sections', 0, [], '', { act: 'wizoff' }),
       T('Switch to step by step', 'steps wizard step by step guided', 0, [], '', { act: 'wizon' })
@@ -1208,6 +1236,7 @@ class Component extends DCLogic {
     const s = this.state;
     const base = { srchOpen: false, srchQ: '', srchI: 0 };
     if (it.act === 'backup') { this.setState(Object.assign(base, { showBackup: true, msg: '' }), () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }); return; }
+    if (it.act === 'setup') { this.setState(base, () => this.openSetup()); return; }
     if (it.act === 'wizoff') { this.setState(base); this.setWiz(false); return; }
     if (it.act === 'wizon') { this.setState(base); this.setWiz(true); return; }
     if (it.act === 'scenario') { this.set(Object.assign(base, { active: it.id })); return; }
@@ -1509,6 +1538,13 @@ class Component extends DCLogic {
     } catch (e) { this.setState({ msg: 'Could not make the summary: ' + (e && e.message ? e.message : e) }); }
   }
 
+  openSetup() { this.setState({ setup: { open: true, page: 1 } }); }
+  closeSetup(done) {
+    try { window.localStorage.setItem('someday-setup-v1', '1'); } catch (e) {}
+    this.setState({ setup: { open: false, page: 1 } }, () => { if (done) this.goStep(1); });
+  }
+  setupPage(n) { this.setState({ setup: { open: true, page: Math.max(1, Math.min(3, n)) } }); }
+
   installKeys() {
     if (typeof document === 'undefined' || window.__keysOn) return;
     window.__keysOn = true;
@@ -1587,6 +1623,7 @@ class Component extends DCLogic {
           return;
         }
       }
+      if (!raw && true && !window.localStorage.getItem('someday-setup-v1')) this.setState({ setup: { open: true, page: 1 } });
       window.localStorage.setItem(KEY + '-test', '1'); window.localStorage.removeItem(KEY + '-test');
       this.setState({ storage: 'ok' });
     } catch (e) { this.setState({ storage: 'blocked' }); }
@@ -2923,6 +2960,24 @@ class Component extends DCLogic {
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
+      setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3),
+      setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 3', setupBackOn: !!(s.setup && s.setup.page > 1),
+      setupBack: () => this.setupPage(((s.setup && s.setup.page) || 1) - 1), setupNext: () => this.setupPage(((s.setup && s.setup.page) || 1) + 1),
+      setupNotLast: !!(s.setup && s.setup.page < 3),
+      setupSkip: () => this.closeSetup(false), setupDone: () => this.closeSetup(true), openSetup: () => this.openSetup(),
+      setupSingleBg: coupleOn ? '#fff' : '#FFC83D', setupCoupleBg: coupleOn ? '#FFC83D' : '#fff',
+      onSetupSingle: () => this.updSh({ who: 'single' }), onSetupCouple: () => this.updSh({ who: 'couple' }),
+      setupNameA: sh.nameA || '', setupNameB: sh.nameB || '',
+      onSetupNameA: (e) => this.updSh({ nameA: String(e.target.value || '').slice(0, 24) }), onSetupNameB: (e) => this.updSh({ nameB: String(e.target.value || '').slice(0, 24) }),
+      setupAgeA: String(sh.age || ''), setupAgeB: String(sh.age2 || ''),
+      onSetupAgeA: (e) => this.updSh({ age: Math.max(18, Math.min(90, Math.round(Number(e.target.value) || 0))) }), onSetupAgeB: (e) => this.updSh({ age2: Math.max(18, Math.min(90, Math.round(Number(e.target.value) || 0))) }),
+      setupLblA: sh.nameA || 'You', setupLblB: sh.nameB || 'Partner',
+      setupChips: [['Everyday account', false], ['Bills account', false], ['Savings account', false], ['Annual bills jar', true], ['Holiday account', false], ['Credit card', false], ['Offset account', false], ['Joint account', false]].map((c) => {
+        const have = accts.find((a) => String(a.name || '').toLowerCase() === c[0].toLowerCase());
+        return { label: (have ? '✓ ' : '+ ') + c[0] + (c[1] ? ' (saving pot)' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + c[0],
+          onClick: () => { if (have) this.updSh({ accounts: accts.filter((a) => a.id !== have.id) }); else this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], pot: !!c[1] && !accts.some((a) => a.pot) }]) }); } };
+      }),
+      setupAcctCount: accts.length + (accts.length === 1 ? ' account' : ' accounts'),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       ...(() => {
         const so = s.secOpen || {}, o = {};
