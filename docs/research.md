@@ -113,3 +113,9 @@ Each cost row has Wk, Fn, Mo, Qtr, Yr and Once buttons. Type the amount you actu
 ## What you leave behind
 
 Australia has no inheritance or estate tax. Super paid to adult children (non-dependants for tax) is taxed on its taxable part at 15% for a taxed element plus the 2% Medicare levy, which the app rounds to 17%; the tax-free part is not taxed. Super paid to a spouse or to children under 18 is tax-free. Capital gains tax does not apply on death: beneficiaries take over the deceased's cost base (assets bought after 20 September 1985) and pay tax only when they sell, and a main residence sold within two years of death is generally exempt. Sources: ATO pages on paying super death benefits, the taxation of super benefits, and inherited assets and CGT. Not modelled: untaxed-element super (30%), life insurance in super, testamentary trusts, family provision claims, state rules and anything announced after 2026.
+
+## Property position and tips (rough guides)
+
+- Usable equity = 80% of (home + investment property value) less the loans secured on them.
+- "Could afford" assumes the 20% deposit and 5% costs come from usable equity, and that total debt stays at or under 6 times household income. Lenders also test repayments, so this is only a rough guide.
+- Super tip uses a concessional cap of about $30,000 and 12% employer contributions; check the ATO for the current cap.

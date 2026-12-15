@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="071eb5d07b">
+<meta name="build" content="12b4707f88">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -136,6 +136,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div class="hpt"><h3>WHAT YOU OWE</h3><div class="hbig">{{hmLoanBig}}</div><div style="font-size:13px;font-weight:700;color:#3A4266">{{hmLoanSub}}</div><div class="hrow"><span>Loans</span><span>{{hmDebtFree}}</span></div><button class="hgo" onClick="{{hmGo3}}">Open What you owe →</button></div>
 <div class="hpt"><h3>WHAT YOU LEAVE BEHIND</h3><div class="hbig">{{hmLeg}}</div><div style="font-size:13px;font-weight:700;color:#3A4266">for your beneficiaries, after tax and costs</div><button class="hgo" onClick="{{hmGo5}}">Open Legacy →</button></div>
 </div>
+<sc-if value="{{hasActions}}" hint-placeholder-val="{{ false }}"><div class="hpt"><h3>ACTION CENTRE</h3><div style="font-size:13px;font-weight:700;color:#3A4266">Ideas to lift your retirement and investments, picked from your own numbers.</div><sc-for list="{{actionList}}" as="a" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:4px;border-top:2px dashed #C9C2AD;padding-top:10px"><span style="font-weight:800;font-size:15px">{{a.h}}</span><span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{a.t}}</span><button class="hgo" style="margin-top:4px" onClick="{{a.onGo}}">{{a.goLabel}}</button></div></sc-for></div></sc-if>
 <div class="hpt"><h3>WHERE EACH PAY GOES (BY ACCOUNT)</h3><sc-if value="{{hmHasAccts}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{hmAccts}}" as="a" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:4px"><div class="hrow"><span><b>{{a.name}}</b> <span style="font-size:12px;font-weight:700;color:#5A6385">{{a.n}}</span></span><span>{{a.moS}} a month, {{a.foS}} a fortnight</span></div><div class="hbar"><div style="{{a.barStyle}}"></div></div></div></sc-for><div class="hrow" style="border-top:2px solid #E4DDC8;padding-top:8px"><span><b>All accounts</b></span><span><b>{{hmAcctTotMo}} a month, {{hmAcctTotFo}} a fortnight</b></span></div></div></sc-if><div style="font-size:13px;font-weight:700;line-height:1.45;color:#3A4266">{{hmPotMsg}}</div><sc-if value="{{hmHasComing}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:4px;border-top:2px solid #E4DDC8;padding-top:8px"><div style="font-size:12px;font-weight:800;letter-spacing:1px;color:#3A4266">COMING UP</div><sc-for list="{{hmComing}}" as="c" hint-placeholder-count="2"><div class="hrow"><span>{{c.date}}: {{c.name}}</span><span>{{c.amt}}</span></div></sc-for></div></sc-if><button class="hgo" onClick="{{hmGo6}}">Open Costs and bills →</button></div>
 </section>
 </sc-if>
@@ -326,7 +327,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-if value="{{shut_prop}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_prop}}</p></sc-if>
 <sc-if value="{{open_prop}}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Thinking of buying an investment property? Enter the numbers, then see the verdict. Nothing changes your plan until you tick <b>Count it in my plan</b>.</p>
-<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;background:#FFF6E5"><div style="display:flex;flex-direction:column;gap:2px;flex:1 1 240px"><span style="font-weight:800;font-size:13px;letter-spacing:1px;color:#3A4266">WHAT YOU ALREADY OWN</span><span style="font-weight:800;font-size:16px;line-height:1.4">{{ownPropLine}}</span></div><button onClick="{{goHave}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Edit in What have you got</button></div>
+<div style="border:2px solid #1B2340;border-radius:14px;padding:12px 14px;background:#FFF6E5;display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between"><span style="font-weight:800;font-size:13px;letter-spacing:1px;color:#3A4266">YOUR PROPERTY POSITION</span><button onClick="{{goHave}}" style="min-height:40px;border:2px solid #1B2340;border-radius:12px;padding:4px 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">Edit in What have you got</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px"><sc-for list="{{ppTiles}}" as="q" hint-placeholder-count="4"><div style="background:#fff;border:2px solid #1B2340;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;font-weight:800;letter-spacing:.5px;color:#3A4266">{{q.l}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;line-height:1.1">{{q.v}}</span><span style="font-size:12px;font-weight:600;color:#3A4266;line-height:1.3">{{q.sub}}</span></div></sc-for></div><span style="font-size:12px;font-weight:600;color:#3A4266;line-height:1.4">{{ppNote}}</span></div>
 <div style="display:flex;flex-direction:column;gap:12px;border-top:2px dashed #C9C2AD;padding-top:14px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Your ideas</h3>
 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><sc-for list="{{dealChips}}" as="o" hint-placeholder-count="1"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:4px 16px;background:{{o.bg}};font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px;color:#1B2340">{{o.label}}</button></sc-for><button onClick="{{onAddDeal}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:999px;padding:4px 16px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ New purchase idea</button></div>
 <sc-if value="{{noDeals}}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">No ideas yet. Tap <b>+ New purchase idea</b> to start.</p></sc-if>
@@ -672,6 +673,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{paneRows}}" as="r" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #3A4266;padding-top:8px"><span style="{{r.lStyle}}">{{r.l}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:13px;font-weight:600;color:#C9CEE6;line-height:1.35">{{r.sub}}</span></sc-if></span><span style="{{r.vStyle}}">{{r.v}}</span></div></sc-for></div>
 <sc-if value="{{paneHasNote}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;line-height:1.45;color:#E6E9F7;font-weight:600">{{paneNote}}</p></sc-if>
 </section>
+<sc-if value="{{hasTips}}" hint-placeholder-val="{{ false }}"><section class="tipcard" data-s="2 3 4 6 7" aria-label="Ideas to try" style="background:#FFF1C9;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:8px"><svg width="22" height="26" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2a8 8 0 0 0-4.6 14.5c.7.6 1.1 1.4 1.1 2.3v1.2h7v-1.2c0-.9.4-1.7 1.1-2.3A8 8 0 0 0 12 2z" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/><path d="M9 23h6M10 26h4" stroke="#1B2340" stroke-width="2" stroke-linecap="round"/></svg><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Ideas to try</span></div><sc-for list="{{tipsStep}}" as="tp" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:2px;border-top:2px dashed #C9C2AD;padding-top:10px"><span style="font-weight:800;font-size:15px">{{tp.h}}</span><span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{tp.t}}</span></div></sc-for><span style="font-size:11px;font-weight:700;color:#5A6385">General information, not advice. Check the details for your situation.</span></section></sc-if>
 <section class="m-cost" data-s="1 7 9" style="display:flex;flex-direction:column;gap:12px;background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px">
 <span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">YOUR MONTH AT A GLANCE</span>
 <div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Take-home pay</span><span>{{costsTake}}</span></div>
@@ -1787,6 +1789,22 @@ class Component extends DCLogic {
   }
 
   // Several investment properties are folded into one pool: values and loans add up, rent and growth are value-weighted
+  // Property position: equity in your home and investment properties, and a rough idea of what you could afford next
+  propPos(sh) {
+    const L = sh.legacy || {}, debts = sh.debts || [];
+    const homeV = Math.max(0, Number(L.homeV) || 0), hIds = this.homeLoanIds(sh);
+    const homeOwe = debts.filter((d) => hIds.indexOf(d.id) >= 0).reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0);
+    const ownP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
+    const props = ownP.map((p, i) => { const pv = Math.max(0, Number(p.pv) || 0), loan = Math.min(Math.max(0, Number(p.loan) || 0), pv); return { name: p.name || ('Investment property' + (ownP.length > 1 ? ' ' + (i + 1) : '')), pv, loan, eq: pv - loan }; });
+    const propV = props.reduce((t, p) => t + p.pv, 0), propL = props.reduce((t, p) => t + p.loan, 0);
+    const allOwe = debts.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + propL;
+    const income = (Number(sh.salary) || 0) + (sh.who === 'couple' ? (Number(sh.salary2) || 0) : 0);
+    const usable = Math.max(0, 0.8 * (homeV + propV) - homeOwe - propL);
+    const room = Math.max(0, 6 * income - allOwe);
+    const byEq = usable / 0.25, byDebt = room / 1.05;
+    return { homeV, homeOwe, homeEq: homeV - homeOwe, props, propV, propL, propEq: propV - propL, allOwe, income, usable, room, price: Math.max(0, Math.min(byEq, byDebt)), limit: byEq <= byDebt ? 'usable equity' : 'borrowing room' };
+  }
+
   // Which loans are secured on your home: your tick if you made one, otherwise loans called home or mortgage
   homeLoanIds(sh) {
     if (Array.isArray(sh.homeLoans)) return sh.homeLoans;
@@ -3147,12 +3165,15 @@ class Component extends DCLogic {
           P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the calculator icon on a loan to try a lump sum.';
         }
       } else if (stp === 4) {
-        const own = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
-        const val = own.reduce((t, p) => t + (Number(p.pv) || 0), 0), lo = own.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
-        const dls = sh.deals || [];
+        const pp = this.propPos(sh), dls = sh.deals || [], gold = 'font-weight:800;color:#FFC83D;text-align:right';
         P.kicker = 'PROPERTY IDEAS';
-        if (own.length) { P.big = short(val - lo); P.sub = 'equity in what you own'; P.rows = [row('Value', short(val)), row('Owed', short(lo))]; }
-        else { P.big = String(dls.length); P.sub = dls.length === 1 ? 'purchase idea' : dls.length ? 'purchase ideas' : 'No investment property yet'; }
+        if (pp.homeV > 0 || pp.props.length) {
+          P.big = short(pp.homeEq + pp.propEq); P.sub = 'equity in your home and property'; P.rows = [];
+          if (pp.homeV > 0) P.rows.push(row('Your home', short(pp.homeV), { sub: short(pp.homeOwe) + ' owed, ' + short(pp.homeEq) + ' equity', lStyle: col('#8FA8FF') }));
+          pp.props.forEach((p) => P.rows.push(row(p.name, short(p.pv), { sub: short(p.loan) + ' owed, ' + short(p.eq) + ' equity', lStyle: col('#C9B6FF') })));
+          P.rows.push(row('Usable equity', short(pp.usable), { sub: 'what you could borrow against (up to 80% of value)', vStyle: gold }));
+          P.rows.push(row('You could afford', pp.price >= 50000 ? 'about ' + short(pp.price) : 'Not yet', { sub: pp.price >= 50000 ? 'another property, limited by your ' + pp.limit : 'your equity or borrowing room is used up', vStyle: gold }));
+        } else { P.big = String(dls.length); P.sub = dls.length === 1 ? 'purchase idea' : dls.length ? 'purchase ideas' : 'No property yet'; }
         dls.forEach((d) => P.rows.push(row(d.name || 'Idea', short(Number(d.price) || 0), { sub: (d.on ? 'Counted in your plan' : 'Not counted yet') + ', ' + (Number(d.dep) || 0) + '% deposit', lStyle: col('#FFC83D') })));
         P.note = dsel && OUT.dealVerdict ? dsel.name + ': ' + OUT.dealVerdict : 'Add a purchase idea to see what it costs, what it earns and what it does to your retirement date.';
       } else if (stp === 5) {
@@ -3210,6 +3231,44 @@ class Component extends DCLogic {
       OUT.hmPotMsg = potMsg || '';
       OUT.hmComing = comingUp.slice(0, 3); OUT.hmHasComing = comingUp.length > 0;
     } catch (e) { OUT.hmNet = ''; OUT.hmNwBars = []; OUT.hmNwRows = []; OUT.hmCostBar = []; OUT.hmAccts = []; OUT.hmComing = []; OUT.hmHasAccts = false; OUT.hmHasComing = false; }
+    try {
+      const pp = this.propPos(sh), couple = sh.who === 'couple', nm = [sh.nameA || 'You', sh.nameB || 'Partner'];
+      OUT.ppTiles = [
+        { l: 'Your home equity', v: pp.homeV > 0 ? short(pp.homeEq) : '$0', sub: pp.homeV > 0 ? short(pp.homeV) + ' worth, ' + short(pp.homeOwe) + ' owed' : 'Add it in What have you got' },
+        { l: 'Investment equity', v: pp.propEq > 0 ? short(pp.propEq) : '$0', sub: pp.props.length ? pp.props.length + (pp.props.length === 1 ? ' property' : ' properties') + ', ' + short(pp.propL) + ' owed' : 'None owned yet' },
+        { l: 'Usable equity', v: short(pp.usable), sub: 'up to 80% of value, less loans' },
+        { l: 'Could afford', v: pp.price >= 50000 ? 'about ' + short(pp.price) : 'Not yet', sub: pp.price >= 50000 ? 'limited by your ' + pp.limit : 'equity or room used up' }
+      ];
+      OUT.ppNote = 'A rough guide only. Usable equity is 80% of what you own in property, less what is owed. "Could afford" assumes the 20% deposit and 5% costs come from that equity, and total debt of no more than 6 times your income. Lenders also test your repayments.';
+      const tips = { 2: [], 3: [], 4: [], 6: [], 7: [] };
+      const add = (n, h, t) => tips[n].push({ h, t });
+      const hp = sh.holdings || [];
+      const cashNow = hp.length ? hp.filter((h) => h.kind === 'cash').reduce((t, h) => t + (Number(h.bal) || 0), 0) : (Number(sh.cash) || 0);
+      [[nm[0], Number(sh.salary) || 0]].concat(couple ? [[nm[1], Number(sh.salary2) || 0]] : []).forEach((x) => {
+        const room = 30000 - 0.12 * Math.min(x[1], 270830);
+        if (room >= 2000) add(2, x[0] + ': room to add to super', 'Your employer pays about ' + money(0.12 * Math.min(x[1], 270830)) + ' a year into super. The usual cap on pre-tax contributions is about $30,000, so you have about ' + money(room) + ' a year of room. Money added there is taxed at 15% instead of your normal rate. It is locked away until 60, so only add what you will not need before then.');
+      });
+      if (cashNow >= 20000 && (sh.bank || 0) < 4.5) add(2, 'Make your savings work harder', 'Moving ' + short(cashNow) + ' from ' + (sh.bank || 0) + '% to 5% would earn about ' + money(cashNow * (0.05 - (sh.bank || 0) / 100)) + ' more a year. Compare high-interest savings accounts.');
+      const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0);
+      const hiL = dl.filter((d) => (Number(d.rate) || 0) > 0).sort((a, b) => (Number(b.rate) || 0) - (Number(a.rate) || 0))[0];
+      if (hiL) {
+        const r0 = loanRun(Number(hiL.bal), Number(hiL.rate), Number(hiL.pay) || 0, 0), r1 = loanRun(Number(hiL.bal), Number(hiL.rate), (Number(hiL.pay) || 0) + 200, 0);
+        if (r1.n !== null) add(3, 'Pay ' + hiL.name + ' down first', hiL.name + ' has your highest rate, ' + hiL.rate + '%. ' + (r0.n === null ? 'It is not being repaid at the moment, and an extra $200 a month would clear it in ' + spanTxt(r1.n) + '.' : 'An extra $200 a month would save about ' + short(r0.interest - r1.interest) + ' in interest and clear it ' + spanTxt(r0.n - r1.n) + ' sooner.'));
+      }
+      const hIds = this.homeLoanIds(sh), hl = dl.filter((d) => hIds.indexOf(d.id) >= 0 && Number(d.bal) >= 50000 && (Number(d.rate) || 0) > (sh.bank || 0))[0];
+      if (hl && cashNow >= 5000) { const use = Math.min(cashNow, Number(hl.bal)), sv = use * ((Number(hl.rate) || 0) - (sh.bank || 0)) / 100; if (sv >= 300) add(3, 'Use an offset account', 'Keeping about ' + short(use) + ' of savings in an offset account against your ' + hl.name + ' saves about ' + money(sv) + ' a year more than the bank pays you, and you can still reach the money.'); }
+      if (pp.price >= 50000) add(4, 'You could afford another property', 'Your usable equity is about ' + short(pp.usable) + ', which could support a purchase of about ' + short(pp.price) + ' (limited by your ' + pp.limit + '). Add it as an idea below, then tick Count it in my plan to see what it does to your retirement date. Borrowing against your home also adds to your debt.');
+      else if (pp.homeV > 0 || pp.props.length) add(4, 'Free up room first', 'Your usable equity or borrowing room is used up. Paying down debt, or waiting for values to rise, would open up room for another property.');
+      const nice = (costs || []).filter((c) => c.kind === 'nice' && c.cat !== 'loans' && (Number(c.now) || 0) >= 100).sort((a, b) => (Number(b.now) || 0) - (Number(a.now) || 0))[0];
+      if (nice) add(6, 'Trim your biggest nice-to-have', nice.name + ' is your biggest nice-to-have at ' + money(Number(nice.now)) + ' a month. Trimming 20% frees about ' + money(Number(nice.now) * 0.2 * 12) + ' a year to put towards your goals.');
+      if (potLoose) add(6, 'Put yearly bills in a saving pot', potMsg);
+      add(7, levers[0].kicker.charAt(0) + levers[0].kicker.slice(1).toLowerCase() + ': ' + levers[0].big, levers[0].text);
+      if (levers[2]) add(7, 'Spend a little smarter: ' + levers[2].big, levers[2].text);
+      const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Plan' };
+      OUT.tipsStep = (tips[s.step] || []).slice(0, 3); OUT.hasTips = OUT.tipsStep.length > 0;
+      OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
+      OUT.hasActions = OUT.actionList.length > 0;
+    } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
     OUT.hmGo1 = () => this.goStep(1); OUT.hmGo2 = () => this.goStep(2); OUT.hmGo3 = () => this.goStep(3); OUT.hmGo5 = () => this.goStep(5); OUT.hmGo6 = () => this.goStep(6); OUT.hmGo9 = () => this.goStep(9);

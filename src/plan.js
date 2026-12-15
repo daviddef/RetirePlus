@@ -697,6 +697,22 @@ class Component extends DCLogic {
   }
 
   // Several investment properties are folded into one pool: values and loans add up, rent and growth are value-weighted
+  // Property position: equity in your home and investment properties, and a rough idea of what you could afford next
+  propPos(sh) {
+    const L = sh.legacy || {}, debts = sh.debts || [];
+    const homeV = Math.max(0, Number(L.homeV) || 0), hIds = this.homeLoanIds(sh);
+    const homeOwe = debts.filter((d) => hIds.indexOf(d.id) >= 0).reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0);
+    const ownP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
+    const props = ownP.map((p, i) => { const pv = Math.max(0, Number(p.pv) || 0), loan = Math.min(Math.max(0, Number(p.loan) || 0), pv); return { name: p.name || ('Investment property' + (ownP.length > 1 ? ' ' + (i + 1) : '')), pv, loan, eq: pv - loan }; });
+    const propV = props.reduce((t, p) => t + p.pv, 0), propL = props.reduce((t, p) => t + p.loan, 0);
+    const allOwe = debts.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + propL;
+    const income = (Number(sh.salary) || 0) + (sh.who === 'couple' ? (Number(sh.salary2) || 0) : 0);
+    const usable = Math.max(0, 0.8 * (homeV + propV) - homeOwe - propL);
+    const room = Math.max(0, 6 * income - allOwe);
+    const byEq = usable / 0.25, byDebt = room / 1.05;
+    return { homeV, homeOwe, homeEq: homeV - homeOwe, props, propV, propL, propEq: propV - propL, allOwe, income, usable, room, price: Math.max(0, Math.min(byEq, byDebt)), limit: byEq <= byDebt ? 'usable equity' : 'borrowing room' };
+  }
+
   // Which loans are secured on your home: your tick if you made one, otherwise loans called home or mortgage
   homeLoanIds(sh) {
     if (Array.isArray(sh.homeLoans)) return sh.homeLoans;
@@ -2057,12 +2073,15 @@ class Component extends DCLogic {
           P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the calculator icon on a loan to try a lump sum.';
         }
       } else if (stp === 4) {
-        const own = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
-        const val = own.reduce((t, p) => t + (Number(p.pv) || 0), 0), lo = own.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
-        const dls = sh.deals || [];
+        const pp = this.propPos(sh), dls = sh.deals || [], gold = 'font-weight:800;color:#FFC83D;text-align:right';
         P.kicker = 'PROPERTY IDEAS';
-        if (own.length) { P.big = short(val - lo); P.sub = 'equity in what you own'; P.rows = [row('Value', short(val)), row('Owed', short(lo))]; }
-        else { P.big = String(dls.length); P.sub = dls.length === 1 ? 'purchase idea' : dls.length ? 'purchase ideas' : 'No investment property yet'; }
+        if (pp.homeV > 0 || pp.props.length) {
+          P.big = short(pp.homeEq + pp.propEq); P.sub = 'equity in your home and property'; P.rows = [];
+          if (pp.homeV > 0) P.rows.push(row('Your home', short(pp.homeV), { sub: short(pp.homeOwe) + ' owed, ' + short(pp.homeEq) + ' equity', lStyle: col('#8FA8FF') }));
+          pp.props.forEach((p) => P.rows.push(row(p.name, short(p.pv), { sub: short(p.loan) + ' owed, ' + short(p.eq) + ' equity', lStyle: col('#C9B6FF') })));
+          P.rows.push(row('Usable equity', short(pp.usable), { sub: 'what you could borrow against (up to 80% of value)', vStyle: gold }));
+          P.rows.push(row('You could afford', pp.price >= 50000 ? 'about ' + short(pp.price) : 'Not yet', { sub: pp.price >= 50000 ? 'another property, limited by your ' + pp.limit : 'your equity or borrowing room is used up', vStyle: gold }));
+        } else { P.big = String(dls.length); P.sub = dls.length === 1 ? 'purchase idea' : dls.length ? 'purchase ideas' : 'No property yet'; }
         dls.forEach((d) => P.rows.push(row(d.name || 'Idea', short(Number(d.price) || 0), { sub: (d.on ? 'Counted in your plan' : 'Not counted yet') + ', ' + (Number(d.dep) || 0) + '% deposit', lStyle: col('#FFC83D') })));
         P.note = dsel && OUT.dealVerdict ? dsel.name + ': ' + OUT.dealVerdict : 'Add a purchase idea to see what it costs, what it earns and what it does to your retirement date.';
       } else if (stp === 5) {
@@ -2120,6 +2139,44 @@ class Component extends DCLogic {
       OUT.hmPotMsg = potMsg || '';
       OUT.hmComing = comingUp.slice(0, 3); OUT.hmHasComing = comingUp.length > 0;
     } catch (e) { OUT.hmNet = ''; OUT.hmNwBars = []; OUT.hmNwRows = []; OUT.hmCostBar = []; OUT.hmAccts = []; OUT.hmComing = []; OUT.hmHasAccts = false; OUT.hmHasComing = false; }
+    try {
+      const pp = this.propPos(sh), couple = sh.who === 'couple', nm = [sh.nameA || 'You', sh.nameB || 'Partner'];
+      OUT.ppTiles = [
+        { l: 'Your home equity', v: pp.homeV > 0 ? short(pp.homeEq) : '$0', sub: pp.homeV > 0 ? short(pp.homeV) + ' worth, ' + short(pp.homeOwe) + ' owed' : 'Add it in What have you got' },
+        { l: 'Investment equity', v: pp.propEq > 0 ? short(pp.propEq) : '$0', sub: pp.props.length ? pp.props.length + (pp.props.length === 1 ? ' property' : ' properties') + ', ' + short(pp.propL) + ' owed' : 'None owned yet' },
+        { l: 'Usable equity', v: short(pp.usable), sub: 'up to 80% of value, less loans' },
+        { l: 'Could afford', v: pp.price >= 50000 ? 'about ' + short(pp.price) : 'Not yet', sub: pp.price >= 50000 ? 'limited by your ' + pp.limit : 'equity or room used up' }
+      ];
+      OUT.ppNote = 'A rough guide only. Usable equity is 80% of what you own in property, less what is owed. "Could afford" assumes the 20% deposit and 5% costs come from that equity, and total debt of no more than 6 times your income. Lenders also test your repayments.';
+      const tips = { 2: [], 3: [], 4: [], 6: [], 7: [] };
+      const add = (n, h, t) => tips[n].push({ h, t });
+      const hp = sh.holdings || [];
+      const cashNow = hp.length ? hp.filter((h) => h.kind === 'cash').reduce((t, h) => t + (Number(h.bal) || 0), 0) : (Number(sh.cash) || 0);
+      [[nm[0], Number(sh.salary) || 0]].concat(couple ? [[nm[1], Number(sh.salary2) || 0]] : []).forEach((x) => {
+        const room = 30000 - 0.12 * Math.min(x[1], 270830);
+        if (room >= 2000) add(2, x[0] + ': room to add to super', 'Your employer pays about ' + money(0.12 * Math.min(x[1], 270830)) + ' a year into super. The usual cap on pre-tax contributions is about $30,000, so you have about ' + money(room) + ' a year of room. Money added there is taxed at 15% instead of your normal rate. It is locked away until 60, so only add what you will not need before then.');
+      });
+      if (cashNow >= 20000 && (sh.bank || 0) < 4.5) add(2, 'Make your savings work harder', 'Moving ' + short(cashNow) + ' from ' + (sh.bank || 0) + '% to 5% would earn about ' + money(cashNow * (0.05 - (sh.bank || 0) / 100)) + ' more a year. Compare high-interest savings accounts.');
+      const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0);
+      const hiL = dl.filter((d) => (Number(d.rate) || 0) > 0).sort((a, b) => (Number(b.rate) || 0) - (Number(a.rate) || 0))[0];
+      if (hiL) {
+        const r0 = loanRun(Number(hiL.bal), Number(hiL.rate), Number(hiL.pay) || 0, 0), r1 = loanRun(Number(hiL.bal), Number(hiL.rate), (Number(hiL.pay) || 0) + 200, 0);
+        if (r1.n !== null) add(3, 'Pay ' + hiL.name + ' down first', hiL.name + ' has your highest rate, ' + hiL.rate + '%. ' + (r0.n === null ? 'It is not being repaid at the moment, and an extra $200 a month would clear it in ' + spanTxt(r1.n) + '.' : 'An extra $200 a month would save about ' + short(r0.interest - r1.interest) + ' in interest and clear it ' + spanTxt(r0.n - r1.n) + ' sooner.'));
+      }
+      const hIds = this.homeLoanIds(sh), hl = dl.filter((d) => hIds.indexOf(d.id) >= 0 && Number(d.bal) >= 50000 && (Number(d.rate) || 0) > (sh.bank || 0))[0];
+      if (hl && cashNow >= 5000) { const use = Math.min(cashNow, Number(hl.bal)), sv = use * ((Number(hl.rate) || 0) - (sh.bank || 0)) / 100; if (sv >= 300) add(3, 'Use an offset account', 'Keeping about ' + short(use) + ' of savings in an offset account against your ' + hl.name + ' saves about ' + money(sv) + ' a year more than the bank pays you, and you can still reach the money.'); }
+      if (pp.price >= 50000) add(4, 'You could afford another property', 'Your usable equity is about ' + short(pp.usable) + ', which could support a purchase of about ' + short(pp.price) + ' (limited by your ' + pp.limit + '). Add it as an idea below, then tick Count it in my plan to see what it does to your retirement date. Borrowing against your home also adds to your debt.');
+      else if (pp.homeV > 0 || pp.props.length) add(4, 'Free up room first', 'Your usable equity or borrowing room is used up. Paying down debt, or waiting for values to rise, would open up room for another property.');
+      const nice = (costs || []).filter((c) => c.kind === 'nice' && c.cat !== 'loans' && (Number(c.now) || 0) >= 100).sort((a, b) => (Number(b.now) || 0) - (Number(a.now) || 0))[0];
+      if (nice) add(6, 'Trim your biggest nice-to-have', nice.name + ' is your biggest nice-to-have at ' + money(Number(nice.now)) + ' a month. Trimming 20% frees about ' + money(Number(nice.now) * 0.2 * 12) + ' a year to put towards your goals.');
+      if (potLoose) add(6, 'Put yearly bills in a saving pot', potMsg);
+      add(7, levers[0].kicker.charAt(0) + levers[0].kicker.slice(1).toLowerCase() + ': ' + levers[0].big, levers[0].text);
+      if (levers[2]) add(7, 'Spend a little smarter: ' + levers[2].big, levers[2].text);
+      const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Plan' };
+      OUT.tipsStep = (tips[s.step] || []).slice(0, 3); OUT.hasTips = OUT.tipsStep.length > 0;
+      OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
+      OUT.hasActions = OUT.actionList.length > 0;
+    } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
     OUT.hmGo1 = () => this.goStep(1); OUT.hmGo2 = () => this.goStep(2); OUT.hmGo3 = () => this.goStep(3); OUT.hmGo5 = () => this.goStep(5); OUT.hmGo6 = () => this.goStep(6); OUT.hmGo9 = () => this.goStep(9);
