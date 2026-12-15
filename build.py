@@ -108,6 +108,7 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 @media (max-width:560px){{.tbname{{display:none}}}}
 input[type=range]:disabled{{opacity:.45;cursor:not-allowed}}
 [data-wiz][data-mode="retired"] .m-lever{{display:none!important}}
+.vrow,.vhead{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 44px;gap:8px;align-items:end}}.vhead{{display:none}}.vcap{{display:block;font-size:11px;font-weight:800;color:#3A4266}}.vf{{display:flex;flex-direction:column;gap:2px;min-width:0}}.vrow>.vname{{grid-column:1/-1}}@media (max-width:520px){{.vrow{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
 [data-wiz][data-mode="costs"] .rcol>*:not(.m-cost):not(.rstick){{display:none!important}}
 .pane{{position:static}}.rstick{{position:sticky;top:138px;display:flex;flex-direction:column;gap:24px;max-height:calc(100vh - 150px);overflow-y:auto;padding:0 8px 8px 0;margin:0 -8px -8px 0}}
 [data-wiz]:not([data-wiz="1"]) .pane,[data-wiz]:not([data-wiz="1"]) .rstick{{display:none!important}}

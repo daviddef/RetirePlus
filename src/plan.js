@@ -89,6 +89,7 @@ class Component extends DCLogic {
       T('Interest on your savings', 'interest rate savings bank', 2, [], 'interest on your savings'),
       T('Break savings down by account', 'accounts breakdown owner who holds each fund', 2, [], 'break it down by account'),
       T('Loans and debts', 'loans debts mortgage home loan owe credit card borrowing', 3, [], 'what do you owe', { top: 1 }),
+      T('Retirement adventures: trips, new car, cruise', 'adventure adventures trip trips travel overseas holiday cruise car bucket list extras retirement family', 1, [], 'retirement adventures'),
       T('Loan calculator', 'loan calculator down payment pay off lump sum payoff interest repayment', 3, [], 'loan calculator'),
       T('Investment property I own', 'investment property rental rent landlord house unit own owned properties', 2, [], 'investment properties', { top: 1 }),
       T('Investment property idea (buying)', 'investment property purchase buy idea deal rental', 4, ['prop'], 'purchase', {}),
@@ -845,6 +846,12 @@ class Component extends DCLogic {
     const ra = Math.max(sc.retire, sh.age);
     const dealList = (sh.deals || []).filter((d) => d && d.on).map((d) => this.dealSim(d, sh, ra));
     dealList.forEach((q) => { const ab = sh.age + q.buyT; inhMap[ab] = (inhMap[ab] || 0) - q.upfront; if (q.sellT !== null) { const as = sh.age + q.sellT; inhMap[as] = (inhMap[as] || 0) + q.saleNet; } });
+    // Retirement adventures: trips, a new car, a cruise. Each is a lump taken from the pot at your age, in today's dollars
+    (sh.adv || []).forEach((q) => {
+      const amt = Math.max(0, Number(q.amt) || 0) * Math.max(1, Math.round(Number(q.times) || 1)); if (!amt) return;
+      const ev = Math.max(0, Math.round(Number(q.every) || 0)), f = Math.round(Number(q.from)) > 0 ? Math.round(Number(q.from)) : Math.round(ra), t = ev > 0 ? Math.min(95, Math.round(Number(q.to) || 80)) : f;
+      for (let a = f; a <= t && a <= 95; a += (ev || 1)) inhMap[a] = (inhMap[a] || 0) - amt;
+    });
     const dealCF = (t) => { let v = 0; for (let k = 0; k < dealList.length; k++) v += dealList[k].cf[t] || 0; return v; };
     const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
     const svShare = Math.max(0, Math.min(100, Number(sh.saveLeft) || 0)) / 100;
@@ -1977,6 +1984,23 @@ class Component extends DCLogic {
         onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id) }) })),
       hasRepNote: (sh.assets || []).some((a) => Number(a.rep) > 0 && Number(a.val) > 0),
       assetRepNote: (() => { const l = (sh.assets || []).filter((a) => Number(a.rep) > 0 && Number(a.val) > 0), m = l.reduce((t, a) => t + Number(a.val) / Number(a.rep) / 12, 0); return l.length ? 'Replacing ' + l.map((a) => (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' yrs').join(', ') + ' adds about ' + money(m) + ' a month once you retire (in today\'s dollars, nothing taken off for a trade-in, so enter what you would really pay). Today\'s budget is unchanged.' : ''; })(),
+      hasAdv: (sh.adv || []).length > 0, advRows: (sh.adv || []).map((a) => {
+        const upd = (p) => this.updSh({ adv: (sh.adv || []).map((x) => x.id === a.id ? Object.assign({}, x, p) : x) });
+        const nn = (e) => Math.max(0, Math.round(num(e)));
+        return { name: a.name || '', cost: a.amt || '', times: String(a.times || 1), every: a.every ? String(a.every) : '', from: a.from ? String(a.from) : '', to: a.to ? String(a.to) : '',
+          nameAria: 'Name of this adventure', costAria: 'Cost each time of ' + (a.name || 'this'), timesAria: 'How many times each occasion, for ' + (a.name || 'this'), everyAria: 'Repeat every how many years for ' + (a.name || 'this') + ', blank for once', fromAria: 'From what age, for ' + (a.name || 'this') + ', blank for when you retire', toAria: 'Until what age, for ' + (a.name || 'this'), delAria: 'Delete ' + (a.name || 'this'),
+          onName: (e) => upd({ name: String(e.target.value || '').slice(0, 40) }), onCost: (e) => upd({ amt: num(e) }), onTimes: (e) => upd({ times: Math.min(20, Math.max(1, nn(e))) }), onEvery: (e) => upd({ every: Math.min(40, nn(e)) }), onFrom: (e) => upd({ from: Math.min(95, nn(e)) }), onTo: (e) => upd({ to: Math.min(95, nn(e)) }),
+          onDel: () => this.updSh({ adv: (sh.adv || []).filter((x) => x.id !== a.id) }) };
+      }),
+      advNote: (() => {
+        const l = (sh.adv || []).filter((q) => Number(q.amt) > 0); if (!l.length) return 'Nothing here yet. Tap + Add an adventure to start your list.';
+        const ra = Math.max(Number(act.retire) || 60, sh.age); let tot = 0;
+        l.forEach((q) => { const amt = Number(q.amt) * Math.max(1, Math.round(Number(q.times) || 1)), ev = Math.max(0, Math.round(Number(q.every) || 0)), f = Math.round(Number(q.from)) > 0 ? Math.round(Number(q.from)) : Math.round(ra), t = ev > 0 ? Math.min(95, Math.round(Number(q.to) || 80)) : f; for (let a = f; a <= t && a <= 95; a += (ev || 1)) tot += amt; });
+        return 'Your list adds up to about ' + money(tot) + ' over your lifetime, roughly ' + money(tot / Math.max(1, 95 - ra)) + ' a year after you retire, in today\'s dollars. It comes out of your pot on top of your everyday week.';
+      })(),
+      advPickOn: !!s.advPick, advPickBg: s.advPick ? '#FFE08A' : '#FFF6E5', advPickTxt: s.advPick ? 'Close' : '+ Add an adventure', onAdvPick: () => this.setState({ advPick: !s.advPick }),
+      advChips: [['Overseas trip, 2 a year', { amt: 8000, times: 2, every: 1, to: 80 }], ['New car every 10 years', { amt: 45000, times: 1, every: 10, to: 85 }], ['Family cruise every 5 years', { amt: 20000, times: 1, every: 5, to: 80 }], ['Big once-off (wedding, reno)', { amt: 30000, times: 1, every: 0, from: 70 }], ['Something else', { amt: 10000, times: 1, every: 1, to: 75 }]].map((c) => ({ label: c[0], aria: 'Add ' + c[0],
+        onClick: () => { this.updSh({ adv: (sh.adv || []).concat([Object.assign({ id: 'av' + Date.now() + Math.floor(Math.random() * 1000), name: c[0].replace(/, 2 a year| every \d+ years/, '').replace(' (wedding, reno)', ''), from: 0 }, c[1])]) }); this.setState({ advPick: false }); } })),
       goHave: () => this.goStep(2),
       hasHomeLoanInfo: (sh.debts || []).length > 0,
       homeOweEdit: !this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)), homeOweRo: this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)),
