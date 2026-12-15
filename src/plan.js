@@ -1846,7 +1846,7 @@ class Component extends DCLogic {
         legPts: ser2.map((v, i) => lgR(lgX(aMin + i)) + ',' + lgR(lgY(v))).join(' '), legMX: lgR(lgX(dieAge)), legMY: lgR(lgY(cur.net)), legMaxS: short(mx), legAgeMinS: String(aMin), legAgeMaxS: String(aMax), legMarkLbl: short(cur.net), legMarkAnchor: dieAge > aMin + (aMax - aMin) * 0.6 ? 'end' : 'start', legMarkDX: dieAge > aMin + (aMax - aMin) * 0.6 ? -8 : 8
       };
     })();
-    return {
+    const OUT = {
       ...legVals,
       toastOn: !!s.toast, toastTitle: s.toast ? s.toast.title : '', toastText: s.toast ? s.toast.text : '', toastActs: s.toast ? (s.toast.acts || []).map((a) => ({ label: a.label, bg: a.primary ? '#FFC83D' : '#FFFFFF', onClick: a.onClick })) : [], onToastClose: () => this.setState({ toast: null }),
       modeAttr: modeNow, modeOpts: MODES.map((m) => ({ label: m[1], sub: m[2], pressed: modeNow === m[0], bg: modeNow === m[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.updSh({ mode: m[0] }) })), whoLabel: modeNow === 'retired' ? 'Who is retired?' : modeNow === 'costs' ? 'Who is in the household?' : 'Who\'s retiring?', showGoal: modeNow !== 'costs',
@@ -1963,5 +1963,69 @@ class Component extends DCLogic {
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
     };
+    try {
+      const P = { kicker: '', big: '', sub: '', rows: [], bars: [], note: '' };
+      const stp = s.step || 1;
+      const row = (l, v, o) => Object.assign({ l, v, sub: '', hasSub: false, lStyle: 'font-weight:700;color:#E6E9F7', vStyle: 'font-weight:800;color:#FFF6E5;text-align:right' }, o || {}, o && o.sub ? { hasSub: true } : {});
+      const barOf = (parts) => { const tot = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1; return parts.filter((p) => p.v > 0).map((p) => ({ style: 'height:100%;width:' + (100 * p.v / tot).toFixed(1) + '%;background:' + p.c })); };
+      const col = (c) => 'font-weight:700;color:' + c;
+      if (stp === 2) {
+        const hp = sh.holdings || [];
+        const sk = (k) => hp.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
+        const sup0 = hp.length ? sk('super') : (Number(sh.sup) || 0), shr0 = hp.length ? sk('shares') : (Number(sh.shares) || 0), csh0 = hp.length ? sk('cash') : (Number(sh.cash) || 0);
+        P.kicker = 'WHAT YOU HAVE'; P.big = short(sup0 + shr0 + csh0); P.sub = 'in super, shares and savings today';
+        P.bars = barOf([{ v: sup0, c: '#FFC83D' }, { v: shr0, c: '#FF7A66' }, { v: csh0, c: '#7FD6B2' }]);
+        P.rows = [row('Super', short(sup0), { sub: 'Locked until age 60', lStyle: col('#FFC83D') }), row('Shares and investments', short(shr0), { lStyle: col('#FF7A66') }), row('Savings in the bank', short(csh0), { lStyle: col('#7FD6B2') })];
+        if (hp.length) P.rows.push(row('Accounts listed', String(hp.length)));
+        const hv = Number((sh.legacy || {}).homeV) || 0;
+        P.note = hv > 0 ? 'Your home (' + short(hv) + ') is not counted in this pot. It is tracked separately and only used if you downsize.' : '';
+      } else if (stp === 3) {
+        const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0);
+        const runs = dl.map((d) => ({ d, r: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, Math.max(0, Math.round((act.retire - sh.age) * 12))) , f: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0) }));
+        const owe = dl.reduce((t, d) => t + Number(d.bal), 0), pay = dl.reduce((t, d) => t + (Number(d.pay) || 0), 0);
+        const stuck = runs.filter((x) => x.f.n === null), okr = runs.filter((x) => x.f.n !== null);
+        const intr = okr.reduce((t, x) => t + x.f.interest, 0), maxN = okr.reduce((t, x) => Math.max(t, x.f.n), 0);
+        const balRet = runs.reduce((t, x) => t + x.r.balRet, 0);
+        P.kicker = 'WHAT YOU OWE'; P.big = short(owe); P.sub = dl.length ? dl.length + (dl.length === 1 ? ' loan' : ' loans') + ', ' + money(pay) + ' a month in repayments' : 'Nothing owing. Lovely.';
+        if (dl.length) {
+          P.bars = barOf([{ v: owe, c: '#FFC83D' }, { v: intr, c: '#FF7A66' }]);
+          P.rows = [
+            row('Debt free', stuck.length ? 'Not at these repayments' : (maxN ? monthYear(maxN) : 'Already'), { sub: stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is not being repaid' : ' are not being repaid') : (maxN ? spanTxt(maxN) + ' from now' : '') }),
+            row('Interest still to pay', stuck.some((x) => (Number(x.d.rate) || 0) > 0) ? short(intr) + ' and growing' : short(intr), { sub: 'across all your loans, if you keep paying as you do' }),
+            row('You pay back', '$' + (1 + (owe > 0 ? intr / owe : 0)).toFixed(2) + ' per $1', { sub: 'for every $1 you owe today' }),
+            row('Still owing at ' + act.retire, balRet < 1 ? 'Cleared' : short(balRet), { sub: 'when you plan to retire' })
+          ].concat(runs.map((x) => row(x.d.name, x.f.n === null ? 'Never' : spanTxt(x.f.n), { sub: money(x.d.bal) + ' at ' + (Number(x.d.rate) || 0) + '%, interest ' + (x.f.n === null ? ((Number(x.d.rate) || 0) > 0 ? 'keeps growing' : 'none, but nothing is being repaid') : short(x.f.interest)), lStyle: 'font-weight:700;color:#FFC83D' })));
+          P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the calculator icon on a loan to try a lump sum.';
+        }
+      } else if (stp === 4) {
+        const own = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
+        const val = own.reduce((t, p) => t + (Number(p.pv) || 0), 0), lo = own.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
+        const dls = sh.deals || [];
+        P.kicker = 'INVESTMENT PROPERTY';
+        if (own.length) { P.big = short(val - lo); P.sub = 'equity in what you own'; P.rows = [row('Value', short(val)), row('Owed', short(lo))]; }
+        else { P.big = String(dls.length); P.sub = dls.length === 1 ? 'purchase idea' : dls.length ? 'purchase ideas' : 'No investment property yet'; }
+        dls.forEach((d) => P.rows.push(row(d.name || 'Idea', short(Number(d.price) || 0), { sub: (d.on ? 'Counted in your plan' : 'Not counted yet') + ', ' + (Number(d.dep) || 0) + '% deposit', lStyle: col('#FFC83D') })));
+        P.note = dsel && OUT.dealVerdict ? dsel.name + ': ' + OUT.dealVerdict : 'Add a purchase idea to see what it costs, what it earns and what it does to your retirement date.';
+      } else if (stp === 5) {
+        const inh = (sh.inherit || []);
+        const cnt = (i) => (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * (Number(i.sure) || 0) / 100;
+        const tot = inh.reduce((t, i) => t + cnt(i), 0);
+        P.kicker = 'INHERITANCE AND LEGACY'; P.big = short(tot); P.sub = inh.length ? 'expected to come to you, as counted in your plan' : 'No inheritance counted';
+        P.rows = inh.map((i) => row(i.name || 'Inheritance', short(cnt(i)), { sub: (i.timing === 'age' ? 'Timed by their age' : 'Around ' + i.year) + ', ' + (Number(i.sure) || 0) + '% sure', lStyle: col('#FFC83D') }));
+        P.rows.push(row('Left for your beneficiaries', OUT.legNetS || '', { sub: 'after tax and costs, in today\'s dollars' }));
+        P.note = OUT.legLine || '';
+      } else if (stp === 6) {
+        const cs = sh.costs || [], gnames = { home: 'Home', loans: 'Loans', kids: 'Kids', cars: 'Cars', ess: 'Everyday', indiv: 'Fun and personal', subs: 'Subscriptions' };
+        const pal = ['#FFC83D', '#FF7A66', '#7FD6B2', '#8FA8FF', '#FFB6D5', '#C9B6FF', '#9AD1F5'], keys = Object.keys(gnames);
+        const sm = (f) => cs.filter(f).reduce((t, c) => t + (Number(c.now) || 0), 0);
+        const tN = sm(() => true), tR = cs.reduce((t, c) => t + (Number(c.ret) || 0), 0);
+        P.kicker = 'YOUR COSTS'; P.big = money(tN); P.sub = 'a month today (' + money(tN * 12) + ' a year)';
+        P.bars = barOf(keys.map((k, i) => ({ v: sm((c) => c.cat === k), c: pal[i] })));
+        P.rows = [row('In retirement', money(tR) + ' a month', { sub: 'loans end, kids grow up' }), row('Must-haves today', money(sm((c) => c.kind === 'must'))), row('Nice-to-haves today', money(sm((c) => c.kind === 'nice')))]
+          .concat(keys.map((k, i) => ({ k, i, v: sm((c) => c.cat === k) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map((x) => row(gnames[x.k], money(x.v), { lStyle: col(pal[x.i]) })));
+      }
+      OUT.paneKicker = P.kicker; OUT.paneBig = P.big; OUT.paneSub = P.sub; OUT.paneRows = P.rows; OUT.paneBars = P.bars; OUT.paneHasBars = P.bars.length > 0; OUT.paneNote = P.note; OUT.paneHasNote = !!P.note;
+    } catch (e) { OUT.paneKicker = ''; OUT.paneBig = ''; OUT.paneSub = ''; OUT.paneRows = []; OUT.paneBars = []; OUT.paneHasBars = false; OUT.paneNote = ''; OUT.paneHasNote = false; }
+    return OUT;
   }
 }

@@ -72,7 +72,7 @@
 <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
 
 <!-- LEFT: controls -->
-<div data-s="1 2 3 4 7" style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div class="lcol" data-s="1 2 3 4 5 6 7" style="flex:1 1 500px;min-width:0;display:flex;flex-direction:column;gap:24px">
 
 <section data-s="1" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
 <span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">First, what are you here for?</span>
@@ -332,138 +332,6 @@
 </div>
 </sc-for>
 </section>
-</div>
-
-<!-- RIGHT: results -->
-<div class="rcol" data-s="1 2 3 4 7 9" style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:24px">
-<section class="m-cost" style="display:flex;flex-direction:column;gap:12px;background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px">
-<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">YOUR MONTH AT A GLANCE</span>
-<div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Take-home pay</span><span>{{costsTake}}</span></div>
-<div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Your costs</span><span>{{costsSpend}}</span></div>
-<div style="display:flex;flex-direction:column;gap:2px;background:{{costsLeftBg}};color:#1B2340;border-radius:14px;padding:12px 14px"><span style="font-weight:800;font-size:13px;letter-spacing:1px">{{costsLeftLbl}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:40px;line-height:1.1">{{costsLeft}}</span><span style="font-size:14px;font-weight:700">{{costsYr}}</span></div>
-<span style="font-size:14px;font-weight:700;color:#C9CEE6">{{costsBills}}</span>
-<sc-if value="{{costsHasTrims}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:800;font-size:13px;letter-spacing:1px;color:#C9CEE6">BIGGEST PLACES TO TRIM</span><sc-for list="{{costsTrims}}" as="t" hint-placeholder-count="3"><div style="font-size:14px;line-height:1.4"><b>{{t.name}}.</b> {{t.text}}</div></sc-for></div></sc-if>
-</section>
-
-
-<section style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:26px;display:flex;flex-direction:column;gap:14px">
-<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{scLabel}}: {{heroKicker}}</span>
-<div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:58px;line-height:1;color:#FFC83D">{{headline}}</div>
-<div style="font-size:19px;font-weight:700">{{dateLine}}</div>
-
-<div data-s="9" style="display:flex;flex-direction:column;gap:14px">
-<div role="group" aria-label="Choose a chart" style="display:flex;gap:6px"><button aria-pressed="{{viewFlows}}" onClick="{{tabFlows}}" style="min-height:40px;border:2px solid #FFF6E5;border-radius:999px;padding:2px 14px;background:{{tabFlowsBg}};color:{{tabFlowsFg}};font-weight:800;font-size:14px">Money in and out</button><button aria-pressed="{{viewPot}}" onClick="{{tabPot}}" style="min-height:40px;border:2px solid #FFF6E5;border-radius:999px;padding:2px 14px;background:{{tabPotBg}};color:{{tabPotFg}};font-weight:800;font-size:14px">Your pot</button></div>
-<sc-if value="{{viewFlows}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:10px">
-<svg viewBox="0 0 360 214" role="img" aria-label="{{fc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block">
-<rect x="{{fc.sel.x}}" y="10" width="{{fc.sel.w}}" height="192" fill="#1B2340" opacity="0.12"/>
-<sc-for list="{{fcBars}}" as="b" hint-placeholder-count="20"><rect x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" fill="{{b.fill}}"/></sc-for>
-<line x1="14" y1="{{fc.zeroY}}" x2="346" y2="{{fc.zeroY}}" stroke="#1B2340" stroke-width="1.5"/>
-<sc-for list="{{fcMarks}}" as="m" hint-placeholder-count="4"><line x1="{{m.x}}" y1="12" x2="{{m.x}}" y2="198" stroke="{{m.stroke}}" stroke-width="{{m.w}}" stroke-dasharray="{{m.dash}}"/><text x="{{m.x}}" y="210" text-anchor="{{m.anchor}}" font-size="10" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{m.label}}</text></sc-for>
-<sc-for list="{{fcDots}}" as="d" hint-placeholder-count="1"><path d="M{{d.x}} {{d.y}} l4 4 l-4 4 l-4 -4z" fill="#E58AA8" stroke="#1B2340" stroke-width="1"/></sc-for>
-</svg>
-<div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:700;color:#E7E9F5"><span style="font-weight:800">Money in:</span><sc-for list="{{fcLegIn}}" as="k" hint-placeholder-count="4"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{k.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:5px;vertical-align:-1px"></span>{{k.label}}</span></sc-for></div>
-<div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:700;color:#E7E9F5"><span style="font-weight:800">Money out:</span><sc-for list="{{fcLegOut}}" as="k" hint-placeholder-count="3"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{k.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:5px;vertical-align:-1px"></span>{{k.label}}</span></sc-for></div>
-<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:800">Look at age {{fc.selAge}}<input type="range" aria-label="Pick an age to look at" min="{{fc.selMin}}" max="{{fc.selMax}}" step="1" value="{{fc.selAge}}" onChange="{{fc.onSel}}" style="accent-color:#FFC83D"></label>
-<div style="background:#2A3358;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4">
-<div style="font-weight:800">{{fc.head}}</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px">
-<div style="display:flex;flex-direction:column;gap:4px"><div style="font-weight:800;color:#C9CEE6;font-size:12px;letter-spacing:1px">MONEY IN (A WEEK)</div><sc-for list="{{fcInRows}}" as="q" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{q.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:6px;vertical-align:-1px"></span>{{q.label}}</span><span style="font-weight:800">{{q.wk}}</span></div></sc-for></div>
-<div style="display:flex;flex-direction:column;gap:4px"><div style="font-weight:800;color:#C9CEE6;font-size:12px;letter-spacing:1px">MONEY OUT (A WEEK)</div><sc-for list="{{fcOutRows}}" as="q" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{q.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:6px;vertical-align:-1px"></span>{{q.label}}</span><span style="font-weight:800">{{q.wk}}</span></div></sc-for></div>
-</div>
-<sc-if value="{{fc.hasInh}}" hint-placeholder-val="{{ false }}"><div style="font-weight:700;color:#FFD3E0">{{fc.inhNote}}</div></sc-if>
-</div>
-<p style="margin:0;font-size:13px;line-height:1.45;color:#C9CEE6">{{fc.caption}} Pink diamonds mark years an inheritance arrives. All in today's dollars.</p>
-</div></sc-if>
-<sc-if value="{{viewPot}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:14px">
-<svg viewBox="0 0 360 180" role="img" aria-label="{{lc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block">
-<path d="{{lc.areaPre}}" fill="#FFE29A"/>
-<path d="{{lc.areaPost}}" fill="#BFE9D6"/>
-<sc-if value="{{lc.showZero}}" hint-placeholder-val="{{ false }}"><line x1="16" y1="{{lc.zeroY}}" x2="344" y2="{{lc.zeroY}}" stroke="#C23A26" stroke-width="1" stroke-dasharray="3 3"/></sc-if>
-<line x1="16" y1="150" x2="344" y2="150" stroke="#1B2340" stroke-width="1.5"/>
-<sc-for list="{{lcMarks}}" as="m" hint-placeholder-count="4"><line x1="{{m.x}}" y1="24" x2="{{m.x}}" y2="150" stroke="{{m.stroke}}" stroke-width="{{m.w}}" stroke-dasharray="{{m.dash}}"/><text x="{{m.x}}" y="166" text-anchor="{{m.anchor}}" font-size="10" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{m.label}}</text></sc-for>
-<polyline points="{{lc.pre}}" fill="none" stroke="#D99A00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="{{lc.post}}" fill="none" stroke="#2E9E78" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="{{lc.retX}}" cy="{{lc.retY}}" r="5" fill="#1B2340" stroke="#FFF6E5" stroke-width="2"/>
-<text x="{{lc.potLbl.x}}" y="{{lc.potLbl.y}}" text-anchor="middle" font-size="11" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{lc.potLbl.text}}</text>
-<sc-if value="{{lc.hasDep}}" hint-placeholder-val="{{ false }}"><circle cx="{{lc.depX}}" cy="{{lc.depY}}" r="5" fill="#C23A26" stroke="#FFF6E5" stroke-width="2"/><text x="{{lc.depX}}" y="140" text-anchor="end" font-size="10" font-weight="800" fill="#C23A26" font-family="Nunito, sans-serif">{{lc.depLbl}}</text></sc-if>
-</svg>
-<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#E7E9F5"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#D99A00;margin-right:6px;vertical-align:-1px"></span>Building up while you work</span><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#2E9E78;margin-right:6px;vertical-align:-1px"></span>Spending it down</span><span>Dotted lines: 60 super opens, 67 Age Pension</span><span>Pot = savings + shares + super, minus loans. {{lc.axis}}.</span></div>
-<p style="margin:0;font-size:15px;line-height:1.45;color:#E7E9F5">{{lc.caption}}</p>
-</div></sc-if>
-</div>
-
-<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="background:#FFC83D;color:#1B2340;font-family:'Fredoka',sans-serif;font-weight:700;font-size:17px;border-radius:999px;padding:4px 14px">{{levelName}}</span><span style="font-weight:700;font-size:16px">{{pct}}% of the way to your goal at {{ra}}</span></div>
-
-<div style="height:22px;background:#3A4266;border-radius:999px;overflow:hidden"><div style="height:100%;width:{{pct}}%;background:#FFC83D;border-radius:999px"></div></div>
-<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:700"><span>{{haveS}} you'll have</span><span style="color:#C9CEE6">{{needS}} you'll need</span></div>
-<p style="margin:0;font-size:16px;line-height:1.5;color:#E7E9F5">{{status}}</p>
-
-<div style="background:#FFF6E5;color:#1B2340;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px">
-<span style="font-weight:800;font-size:13px;letter-spacing:1.2px;color:#3A4266">YOUR SOMEDAY PAY</span>
-<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;line-height:1.1">{{weekly}} <span style="font-size:18px;font-weight:600">a week in today's dollars</span></span>
-<span style="font-size:14px;line-height:1.45;font-weight:800">{{futureLine}}</span>
-<span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{pensionLine}}</span>
-</div>
-</section>
-
-<section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
-<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">What your nest egg looks like at {{ra}}</h2>
-<div style="display:flex;height:30px;border:2px solid #1B2340;border-radius:10px;overflow:hidden;background:#EEE8D8">
-<sc-for list="{{pieces}}" as="p" hint-placeholder-count="4"><div style="height:100%;width:{{p.w}}%;background:{{p.color}}"></div></sc-for>
-</div>
-<div style="display:flex;flex-direction:column;gap:6px">
-<sc-for list="{{pieces}}" as="p" hint-placeholder-count="4">
-<div style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700"><span style="flex:none;width:16px;height:16px;border-radius:4px;border:2px solid #1B2340;background:{{p.color}}"></span><span style="flex:1 1 auto">{{p.label}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px">{{p.val}}</span></div>
-</sc-for>
-</div>
-<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pieceNote}}</span>
-</section>
-
-<section class="m-lever" data-s="9" style="display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Three ways to get there sooner</h2>
-<sc-for list="{{levers}}" as="l" hint-placeholder-count="3">
-<div style="background:{{l.bg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:18px 20px;display:flex;flex-direction:column;gap:4px">
-<span style="font-weight:800;font-size:13px;letter-spacing:1.2px">{{l.kicker}}</span>
-<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;line-height:1.15">{{l.big}}</span>
-<span style="font-size:15px;line-height:1.45;font-weight:600">{{l.text}}</span>
-</div>
-</sc-for>
-</section>
-<section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Crash test: what if markets fall?</h2>
-<p style="margin:0;font-size:14px;line-height:1.5;color:#3A4266">A big share of your money is in shares and super. This shows what a market fall does, especially one early in retirement.</p>
-<sc-for list="{{crashSliders}}" as="sl" hint-placeholder-count="3">
-<div style="display:flex;flex-direction:column;gap:4px">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;background:#FFB3A8;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
-<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
-</div>
-</sc-for>
-<svg viewBox="0 0 360 170" role="img" aria-label="{{crashAria}}" style="width:100%;height:auto;background:#FFF6E5;border:2px solid #1B2340;border-radius:12px">
-<line x1="22" y1="140" x2="352" y2="140" stroke="#1B2340" stroke-width="2"/>
-<line x1="22" y1="20" x2="22" y2="140" stroke="#1B2340" stroke-width="2"/>
-<polyline points="{{crashPoints1}}" fill="none" stroke="#1B2340" stroke-width="3.5" stroke-linejoin="round"/>
-<polyline points="{{crashPoints2}}" fill="none" stroke="#C23A26" stroke-width="3.5" stroke-dasharray="8 5" stroke-linejoin="round"/>
-<text x="26" y="16" font-size="11" font-weight="700" fill="#1B2340" aria-hidden="true">{{crashMax}}</text>
-<text x="22" y="158" font-size="11" font-weight="700" fill="#1B2340" aria-hidden="true">{{crashAge0}}</text>
-<text x="352" y="158" font-size="11" font-weight="700" fill="#1B2340" text-anchor="end" aria-hidden="true">Age 95</text>
-</svg>
-<div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13px;font-weight:800"><span style="display:flex;align-items:center;gap:6px"><svg width="30" height="8" aria-hidden="true"><line x1="0" y1="4" x2="30" y2="4" stroke="#1B2340" stroke-width="3.5"/></svg>Normal markets</span><span style="display:flex;align-items:center;gap:6px"><svg width="30" height="8" aria-hidden="true"><line x1="0" y1="4" x2="30" y2="4" stroke="#C23A26" stroke-width="3.5" stroke-dasharray="6 4"/></svg>After the crash</span></div>
-<div style="display:flex;flex-wrap:wrap;gap:12px">
-<sc-for list="{{crashCards}}" as="cc" hint-placeholder-count="2">
-<div style="flex:1 1 170px;background:{{cc.bg}};border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px"><span style="font-weight:800;font-size:12px;letter-spacing:1px">{{cc.title}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;line-height:1.2">{{cc.big}}</span><span style="font-size:13px;font-weight:700">{{cc.l2}}</span><span style="font-size:13px;font-weight:700">{{cc.l3}}</span></div>
-</sc-for>
-</div>
-<p style="margin:0;font-size:15px;line-height:1.5;font-weight:700">{{crashVerdict}}</p>
-<div style="display:flex;flex-wrap:wrap;gap:10px">
-<sc-for list="{{crashOpts}}" as="o" hint-placeholder-count="2">
-<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 170px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:17px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}</button>
-</sc-for>
-</div>
-</section>
-</div>
-</div>
-
 <!-- YOUR REAL COSTS -->
 <section data-s="6" id="sec-costs" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FF7A66;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">6</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Your real costs: where could you trim?</h2></div>
@@ -666,6 +534,146 @@
 <p style="margin:0;font-size:13px;color:#3A4266;line-height:1.45">{{cfPeakS}} Money left after your costs and top-up is treated as spent, not saved. Loan repayment lines count until you retire, so set a change to $0 in the year a loan ends.</p>
 </sc-if>
 </section>
+
+</div>
+
+<!-- RIGHT: results -->
+<div class="rcol" data-s="1 2 3 4 5 6 7 9" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<section class="pane" data-s="2 3 4 5 6" aria-label="{{paneKicker}}" style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px;display:flex;flex-direction:column;gap:12px">
+<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{paneKicker}}</span>
+<div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:52px;line-height:1;color:#FFC83D">{{paneBig}}</div>
+<div style="font-size:16px;font-weight:700;line-height:1.35">{{paneSub}}</div>
+<sc-if value="{{paneHasBars}}" hint-placeholder-val="{{ false }}"><div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#3A4266"><sc-for list="{{paneBars}}" as="b" hint-placeholder-count="3"><div style="{{b.style}}"></div></sc-for></div></sc-if>
+<div style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{paneRows}}" as="r" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #3A4266;padding-top:8px"><span style="{{r.lStyle}}">{{r.l}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:13px;font-weight:600;color:#C9CEE6;line-height:1.35">{{r.sub}}</span></sc-if></span><span style="{{r.vStyle}}">{{r.v}}</span></div></sc-for></div>
+<sc-if value="{{paneHasNote}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;line-height:1.45;color:#E6E9F7;font-weight:600">{{paneNote}}</p></sc-if>
+</section>
+<section class="m-cost" data-s="1 7 9" style="display:flex;flex-direction:column;gap:12px;background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px">
+<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">YOUR MONTH AT A GLANCE</span>
+<div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Take-home pay</span><span>{{costsTake}}</span></div>
+<div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Your costs</span><span>{{costsSpend}}</span></div>
+<div style="display:flex;flex-direction:column;gap:2px;background:{{costsLeftBg}};color:#1B2340;border-radius:14px;padding:12px 14px"><span style="font-weight:800;font-size:13px;letter-spacing:1px">{{costsLeftLbl}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:40px;line-height:1.1">{{costsLeft}}</span><span style="font-size:14px;font-weight:700">{{costsYr}}</span></div>
+<span style="font-size:14px;font-weight:700;color:#C9CEE6">{{costsBills}}</span>
+<sc-if value="{{costsHasTrims}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:800;font-size:13px;letter-spacing:1px;color:#C9CEE6">BIGGEST PLACES TO TRIM</span><sc-for list="{{costsTrims}}" as="t" hint-placeholder-count="3"><div style="font-size:14px;line-height:1.4"><b>{{t.name}}.</b> {{t.text}}</div></sc-for></div></sc-if>
+</section>
+
+
+<section data-s="1 7 9" style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:26px;display:flex;flex-direction:column;gap:14px">
+<span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{scLabel}}: {{heroKicker}}</span>
+<div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:58px;line-height:1;color:#FFC83D">{{headline}}</div>
+<div style="font-size:19px;font-weight:700">{{dateLine}}</div>
+
+<div data-s="9" style="display:flex;flex-direction:column;gap:14px">
+<div role="group" aria-label="Choose a chart" style="display:flex;gap:6px"><button aria-pressed="{{viewFlows}}" onClick="{{tabFlows}}" style="min-height:40px;border:2px solid #FFF6E5;border-radius:999px;padding:2px 14px;background:{{tabFlowsBg}};color:{{tabFlowsFg}};font-weight:800;font-size:14px">Money in and out</button><button aria-pressed="{{viewPot}}" onClick="{{tabPot}}" style="min-height:40px;border:2px solid #FFF6E5;border-radius:999px;padding:2px 14px;background:{{tabPotBg}};color:{{tabPotFg}};font-weight:800;font-size:14px">Your pot</button></div>
+<sc-if value="{{viewFlows}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:10px">
+<svg viewBox="0 0 360 214" role="img" aria-label="{{fc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block">
+<rect x="{{fc.sel.x}}" y="10" width="{{fc.sel.w}}" height="192" fill="#1B2340" opacity="0.12"/>
+<sc-for list="{{fcBars}}" as="b" hint-placeholder-count="20"><rect x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" fill="{{b.fill}}"/></sc-for>
+<line x1="14" y1="{{fc.zeroY}}" x2="346" y2="{{fc.zeroY}}" stroke="#1B2340" stroke-width="1.5"/>
+<sc-for list="{{fcMarks}}" as="m" hint-placeholder-count="4"><line x1="{{m.x}}" y1="12" x2="{{m.x}}" y2="198" stroke="{{m.stroke}}" stroke-width="{{m.w}}" stroke-dasharray="{{m.dash}}"/><text x="{{m.x}}" y="210" text-anchor="{{m.anchor}}" font-size="10" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{m.label}}</text></sc-for>
+<sc-for list="{{fcDots}}" as="d" hint-placeholder-count="1"><path d="M{{d.x}} {{d.y}} l4 4 l-4 4 l-4 -4z" fill="#E58AA8" stroke="#1B2340" stroke-width="1"/></sc-for>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:700;color:#E7E9F5"><span style="font-weight:800">Money in:</span><sc-for list="{{fcLegIn}}" as="k" hint-placeholder-count="4"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{k.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:5px;vertical-align:-1px"></span>{{k.label}}</span></sc-for></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:700;color:#E7E9F5"><span style="font-weight:800">Money out:</span><sc-for list="{{fcLegOut}}" as="k" hint-placeholder-count="3"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{k.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:5px;vertical-align:-1px"></span>{{k.label}}</span></sc-for></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:800">Look at age {{fc.selAge}}<input type="range" aria-label="Pick an age to look at" min="{{fc.selMin}}" max="{{fc.selMax}}" step="1" value="{{fc.selAge}}" onChange="{{fc.onSel}}" style="accent-color:#FFC83D"></label>
+<div style="background:#2A3358;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4">
+<div style="font-weight:800">{{fc.head}}</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px">
+<div style="display:flex;flex-direction:column;gap:4px"><div style="font-weight:800;color:#C9CEE6;font-size:12px;letter-spacing:1px">MONEY IN (A WEEK)</div><sc-for list="{{fcInRows}}" as="q" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{q.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:6px;vertical-align:-1px"></span>{{q.label}}</span><span style="font-weight:800">{{q.wk}}</span></div></sc-for></div>
+<div style="display:flex;flex-direction:column;gap:4px"><div style="font-weight:800;color:#C9CEE6;font-size:12px;letter-spacing:1px">MONEY OUT (A WEEK)</div><sc-for list="{{fcOutRows}}" as="q" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{q.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:6px;vertical-align:-1px"></span>{{q.label}}</span><span style="font-weight:800">{{q.wk}}</span></div></sc-for></div>
+</div>
+<sc-if value="{{fc.hasInh}}" hint-placeholder-val="{{ false }}"><div style="font-weight:700;color:#FFD3E0">{{fc.inhNote}}</div></sc-if>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.45;color:#C9CEE6">{{fc.caption}} Pink diamonds mark years an inheritance arrives. All in today's dollars.</p>
+</div></sc-if>
+<sc-if value="{{viewPot}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:14px">
+<svg viewBox="0 0 360 180" role="img" aria-label="{{lc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block">
+<path d="{{lc.areaPre}}" fill="#FFE29A"/>
+<path d="{{lc.areaPost}}" fill="#BFE9D6"/>
+<sc-if value="{{lc.showZero}}" hint-placeholder-val="{{ false }}"><line x1="16" y1="{{lc.zeroY}}" x2="344" y2="{{lc.zeroY}}" stroke="#C23A26" stroke-width="1" stroke-dasharray="3 3"/></sc-if>
+<line x1="16" y1="150" x2="344" y2="150" stroke="#1B2340" stroke-width="1.5"/>
+<sc-for list="{{lcMarks}}" as="m" hint-placeholder-count="4"><line x1="{{m.x}}" y1="24" x2="{{m.x}}" y2="150" stroke="{{m.stroke}}" stroke-width="{{m.w}}" stroke-dasharray="{{m.dash}}"/><text x="{{m.x}}" y="166" text-anchor="{{m.anchor}}" font-size="10" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{m.label}}</text></sc-for>
+<polyline points="{{lc.pre}}" fill="none" stroke="#D99A00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="{{lc.post}}" fill="none" stroke="#2E9E78" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="{{lc.retX}}" cy="{{lc.retY}}" r="5" fill="#1B2340" stroke="#FFF6E5" stroke-width="2"/>
+<text x="{{lc.potLbl.x}}" y="{{lc.potLbl.y}}" text-anchor="middle" font-size="11" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{lc.potLbl.text}}</text>
+<sc-if value="{{lc.hasDep}}" hint-placeholder-val="{{ false }}"><circle cx="{{lc.depX}}" cy="{{lc.depY}}" r="5" fill="#C23A26" stroke="#FFF6E5" stroke-width="2"/><text x="{{lc.depX}}" y="140" text-anchor="end" font-size="10" font-weight="800" fill="#C23A26" font-family="Nunito, sans-serif">{{lc.depLbl}}</text></sc-if>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#E7E9F5"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#D99A00;margin-right:6px;vertical-align:-1px"></span>Building up while you work</span><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#2E9E78;margin-right:6px;vertical-align:-1px"></span>Spending it down</span><span>Dotted lines: 60 super opens, 67 Age Pension</span><span>Pot = savings + shares + super, minus loans. {{lc.axis}}.</span></div>
+<p style="margin:0;font-size:15px;line-height:1.45;color:#E7E9F5">{{lc.caption}}</p>
+</div></sc-if>
+</div>
+
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="background:#FFC83D;color:#1B2340;font-family:'Fredoka',sans-serif;font-weight:700;font-size:17px;border-radius:999px;padding:4px 14px">{{levelName}}</span><span style="font-weight:700;font-size:16px">{{pct}}% of the way to your goal at {{ra}}</span></div>
+
+<div style="height:22px;background:#3A4266;border-radius:999px;overflow:hidden"><div style="height:100%;width:{{pct}}%;background:#FFC83D;border-radius:999px"></div></div>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:700"><span>{{haveS}} you'll have</span><span style="color:#C9CEE6">{{needS}} you'll need</span></div>
+<p style="margin:0;font-size:16px;line-height:1.5;color:#E7E9F5">{{status}}</p>
+
+<div style="background:#FFF6E5;color:#1B2340;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px">
+<span style="font-weight:800;font-size:13px;letter-spacing:1.2px;color:#3A4266">YOUR SOMEDAY PAY</span>
+<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;line-height:1.1">{{weekly}} <span style="font-size:18px;font-weight:600">a week in today's dollars</span></span>
+<span style="font-size:14px;line-height:1.45;font-weight:800">{{futureLine}}</span>
+<span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{pensionLine}}</span>
+</div>
+</section>
+
+<section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">What your nest egg looks like at {{ra}}</h2>
+<div style="display:flex;height:30px;border:2px solid #1B2340;border-radius:10px;overflow:hidden;background:#EEE8D8">
+<sc-for list="{{pieces}}" as="p" hint-placeholder-count="4"><div style="height:100%;width:{{p.w}}%;background:{{p.color}}"></div></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{pieces}}" as="p" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700"><span style="flex:none;width:16px;height:16px;border-radius:4px;border:2px solid #1B2340;background:{{p.color}}"></span><span style="flex:1 1 auto">{{p.label}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px">{{p.val}}</span></div>
+</sc-for>
+</div>
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pieceNote}}</span>
+</section>
+
+<section class="m-lever" data-s="9" style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Three ways to get there sooner</h2>
+<sc-for list="{{levers}}" as="l" hint-placeholder-count="3">
+<div style="background:{{l.bg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:18px 20px;display:flex;flex-direction:column;gap:4px">
+<span style="font-weight:800;font-size:13px;letter-spacing:1.2px">{{l.kicker}}</span>
+<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;line-height:1.15">{{l.big}}</span>
+<span style="font-size:15px;line-height:1.45;font-weight:600">{{l.text}}</span>
+</div>
+</sc-for>
+</section>
+<section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Crash test: what if markets fall?</h2>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#3A4266">A big share of your money is in shares and super. This shows what a market fall does, especially one early in retirement.</p>
+<sc-for list="{{crashSliders}}" as="sl" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;background:#FFB3A8;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+<svg viewBox="0 0 360 170" role="img" aria-label="{{crashAria}}" style="width:100%;height:auto;background:#FFF6E5;border:2px solid #1B2340;border-radius:12px">
+<line x1="22" y1="140" x2="352" y2="140" stroke="#1B2340" stroke-width="2"/>
+<line x1="22" y1="20" x2="22" y2="140" stroke="#1B2340" stroke-width="2"/>
+<polyline points="{{crashPoints1}}" fill="none" stroke="#1B2340" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="{{crashPoints2}}" fill="none" stroke="#C23A26" stroke-width="3.5" stroke-dasharray="8 5" stroke-linejoin="round"/>
+<text x="26" y="16" font-size="11" font-weight="700" fill="#1B2340" aria-hidden="true">{{crashMax}}</text>
+<text x="22" y="158" font-size="11" font-weight="700" fill="#1B2340" aria-hidden="true">{{crashAge0}}</text>
+<text x="352" y="158" font-size="11" font-weight="700" fill="#1B2340" text-anchor="end" aria-hidden="true">Age 95</text>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13px;font-weight:800"><span style="display:flex;align-items:center;gap:6px"><svg width="30" height="8" aria-hidden="true"><line x1="0" y1="4" x2="30" y2="4" stroke="#1B2340" stroke-width="3.5"/></svg>Normal markets</span><span style="display:flex;align-items:center;gap:6px"><svg width="30" height="8" aria-hidden="true"><line x1="0" y1="4" x2="30" y2="4" stroke="#C23A26" stroke-width="3.5" stroke-dasharray="6 4"/></svg>After the crash</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<sc-for list="{{crashCards}}" as="cc" hint-placeholder-count="2">
+<div style="flex:1 1 170px;background:{{cc.bg}};border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px"><span style="font-weight:800;font-size:12px;letter-spacing:1px">{{cc.title}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;line-height:1.2">{{cc.big}}</span><span style="font-size:13px;font-weight:700">{{cc.l2}}</span><span style="font-size:13px;font-weight:700">{{cc.l3}}</span></div>
+</sc-for>
+</div>
+<p style="margin:0;font-size:15px;line-height:1.5;font-weight:700">{{crashVerdict}}</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{crashOpts}}" as="o" hint-placeholder-count="2">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 170px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:17px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}</button>
+</sc-for>
+</div>
+</section>
+</div>
+</div>
 
 <!-- SCENARIO LAB -->
 <section data-s="8" id="sec-lab" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:14px">

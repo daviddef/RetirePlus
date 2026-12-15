@@ -74,7 +74,7 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 .lrow{{border-top:1px solid #D9D3C3;padding-top:8px}}
 .lc{{display:flex;flex-direction:column;gap:2px;min-width:0}}
 .lcap{{display:none;font-size:11px;font-weight:800}}
-@media (max-width:620px){{.lhead{{display:none}}.lrow{{grid-template-columns:repeat(6,minmax(0,1fr))}}.lrow>.lname{{grid-column:1/5;grid-row:1}}.lrow>.lcic{{grid-column:5;grid-row:1;justify-self:end;width:44px}}.lrow>.ldel{{grid-column:6;grid-row:1;justify-self:end;width:44px}}.lrow>.lc{{grid-column:span 2}}.lcap{{display:block}}}}
+@media (max-width:1140px){{.lhead{{display:none}}.lrow{{grid-template-columns:repeat(6,minmax(0,1fr))}}.lrow>.lname{{grid-column:1/5;grid-row:1}}.lrow>.lcic{{grid-column:5;grid-row:1;justify-self:end;width:44px}}.lrow>.ldel{{grid-column:6;grid-row:1;justify-self:end;width:44px}}.lrow>.lc{{grid-column:span 2}}.lcap{{display:block}}}}
 .lcalc{{padding:0 0 6px}}
 .lcb{{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340}}
 .lpanel{{margin-top:8px;background:#F4F9F6;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}}
@@ -106,7 +106,13 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 @media (max-width:560px){{.tbname{{display:none}}}}
 input[type=range]:disabled{{opacity:.45;cursor:not-allowed}}
 [data-wiz][data-mode="retired"] .m-lever{{display:none!important}}
-[data-wiz][data-mode="costs"] .rcol>*:not(.m-cost){{display:none!important}}
+[data-wiz][data-mode="costs"] .rcol>*:not(.m-cost):not(.pane){{display:none!important}}
+.pane{{position:sticky;top:138px}}
+[data-wiz]:not([data-wiz="1"]) .pane{{display:none!important}}
+[data-wiz="1"][data-step="2"] .rcol,[data-wiz="1"][data-step="3"] .rcol,[data-wiz="1"][data-step="4"] .rcol,[data-wiz="1"][data-step="5"] .rcol,[data-wiz="1"][data-step="6"] .rcol{{align-self:stretch}}
+[data-wiz="1"][data-step="5"] .lcol,[data-wiz="1"][data-step="6"] .lcol{{flex:2 1 560px!important}}
+[data-wiz="1"][data-step="5"] .rcol,[data-wiz="1"][data-step="6"] .rcol{{flex:1 1 280px!important}}
+@media (max-width:900px){{.pane{{position:static}}}}
 [data-wiz]:not([data-mode="costs"]) .m-cost{{display:none!important}}
 [data-wiz][data-mode="costs"] .m-quest,[data-wiz][data-mode="costs"] .hchips{{display:none!important}}
 .rfreq{{display:flex;gap:3px;flex:1 1 100%}}.rfreq button{{min-height:44px;min-width:30px;padding:0 2px;border:2px solid #1B2340;border-radius:10px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}}
