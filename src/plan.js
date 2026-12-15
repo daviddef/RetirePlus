@@ -1627,22 +1627,26 @@ class Component extends DCLogic {
     try {
       const uj = JSON.stringify(this.payload());
       if (this._lastJ === undefined) this._lastJ = uj;
-      else if (uj !== this._lastJ) { const tn = Date.now(); if (tn - (this._chgT || 0) > 1500) this._undo = (this._undo || []).concat([this._lastJ]).slice(-40); this._chgT = tn; this._lastJ = uj; }
+      else if (uj !== this._lastJ) { const tn = Date.now(); if (tn - (this._chgT || 0) > 1500) this._undo = (this._undo || []).concat([this._lastJ]).slice(-40); this._chgT = tn; this._lastJ = uj; this._redo = []; }
       window.localStorage.setItem('someday-plan-v1', JSON.stringify(this.payload()));
       this.setState({ storage: 'ok', savedMs: Date.now(), savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
     } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
   }
-  undo() {
-    const st = this._undo || []; if (!st.length) return;
-    const j = st[st.length - 1];
+  stepHist(dir) {
+    const from = dir === 'undo' ? (this._undo || []) : (this._redo || []); if (!from.length) return;
+    const j = from[from.length - 1], cur = this._lastJ;
     try {
       const p = JSON.parse(j);
       const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
       const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a);
-      this._undo = st.slice(0, -1); this._lastJ = j; this._chgT = 0;
-      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, acctMsg: 'Undid your last change.' }, () => this.persist());
-    } catch (e) { this.setState({ acctMsg: 'Could not undo that one.' }); }
+      const rest = from.slice(0, -1), other = ((dir === 'undo' ? this._redo : this._undo) || []).concat(cur === undefined ? [] : [cur]).slice(-40);
+      if (dir === 'undo') { this._undo = rest; this._redo = other; } else { this._redo = rest; this._undo = other; }
+      this._lastJ = j; this._chgT = 0;
+      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, acctMsg: dir === 'undo' ? 'Undid your last change.' : 'Redid it.' }, () => this.persist());
+    } catch (e) { this.setState({ acctMsg: 'Could not do that one.' }); }
   }
+  undo() { this.stepHist('undo'); }
+  redo() { this.stepHist('redo'); }
   // Every scenario follows the baseline for each setting it has not changed itself. `own` lists what it overrides.
   normScen(list) {
     if (!Array.isArray(list) || list.length < 2) return list;
@@ -3288,7 +3292,7 @@ class Component extends DCLogic {
       ...(() => {
         const th = s.theme || 'auto', dark = this.isDarkNow(th);
         return {
-          undoOn: (this._undo || []).length > 0, onUndo: () => this.undo(), undoTitle: (this._undo || []).length ? 'Undo your last change (' + this._undo.length + ' to go back)' : 'Nothing to undo yet', undoStyle: 'flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:' + ((this._undo || []).length ? 'pointer' : 'default') + ';opacity:' + ((this._undo || []).length ? 1 : 0.4),
+          undoOn: (this._undo || []).length > 0, onUndo: () => this.undo(), onRedo: () => this.redo(), redoTitle: (this._redo || []).length ? 'Redo (' + this._redo.length + ' to go forward)' : 'Nothing to redo', redoStyle: 'flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:' + ((this._redo || []).length ? 'pointer' : 'default') + ';opacity:' + ((this._redo || []).length ? 1 : 0.4), undoTitle: (this._undo || []).length ? 'Undo your last change (' + this._undo.length + ' to go back)' : 'Nothing to undo yet', undoStyle: 'flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:' + ((this._undo || []).length ? 'pointer' : 'default') + ';opacity:' + ((this._undo || []).length ? 1 : 0.4),
           themeIsDark: dark, themeIsLight: !dark, themeTitle: dark ? 'Switch to light mode' : 'Switch to dark mode',
           onTheme: () => this.setTheme(dark ? 'light' : 'dark'),
           themeOpts: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match my device']].map((o) => ({ label: o[1], pressed: th === o[0], bg: th === o[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setTheme(o[0]) }))
