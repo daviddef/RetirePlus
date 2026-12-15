@@ -880,6 +880,8 @@ class Component extends DCLogic {
       return nx;
     });
   }
+  // A short pop-up message that fades after a few seconds, so a tap never looks like nothing happened
+  say(msg) { this.setState({ toast: msg }); if (this._tt) clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ toast: '' }), 5500); }
   askScen(name, mods, reset) { this.setState({ pick: { name, mods, reset: reset === undefined ? null : reset }, pickQ: '', pickNew: null }); }
   closePick() { this.setState({ pick: null }); }
   pickAdd(id) {
@@ -890,6 +892,7 @@ class Component extends DCLogic {
     pk.mods.forEach((m) => { const k = key(m), i = k ? mods.findIndex((z) => key(z) === k) : -1; if (i >= 0) mods[i] = Object.assign({}, m, { id: mods[i].id }); else mods.push(m); });
     this.set({ scenarios: scl.map((x) => x.id === id ? Object.assign({}, x, { mods }) : x), active: id });
     this.setState({ cmpPick: [id].concat((Array.isArray(s.cmpPick) ? s.cmpPick : s.scenarios.slice(1, 3).map((x) => x.id)).filter((x) => x !== id && x !== null)).slice(0, 2), pick: null, acctMsg: 'Added "' + pk.name + '" to "' + tgt.name + '". It now has ' + mods.length + (mods.length === 1 ? ' change' : ' changes') + '. Here are the results.' });
+    this.say('Added "' + pk.name + '" to "' + tgt.name + '". Here are the results.');
     this.goStep(8);
   }
   pickCreate(name) {
@@ -899,6 +902,7 @@ class Component extends DCLogic {
     const scl = this.resetTrims(s.scenarios, pk.reset), baseSc = scl[0], nid = s.nextId;
     this.set({ scenarios: scl.concat([Object.assign({}, baseSc, { id: nid, name: nm, mods: pk.mods.slice(), sync: true, own: {} })]), active: nid, nextId: nid + 1 });
     this.setState({ cmpPick: [nid].concat((Array.isArray(s.cmpPick) ? s.cmpPick : s.scenarios.slice(1, 3).map((x) => x.id)).filter((x) => x !== nid && x !== null)).slice(0, 2), pick: null, acctMsg: 'Created the what-if "' + nm + '". Here are the results.' });
+    this.say('Created the what-if "' + nm + '". Here are the results.');
     this.goStep(8);
   }
   openSettings() { this.setState({ settingsOpen: true, srchOpen: false, home: false }); }
@@ -2201,7 +2205,7 @@ class Component extends DCLogic {
     const distinctN = (a) => a.filter((v, i) => a.indexOf(v) === i).length;
     const bestAge = Math.min.apply(null, cmpLive.filter((l) => l.full.earliest !== null).map((l) => l.full.earliest).concat([999]));
     const okLs = cmpLive.filter((l) => l.tr.trace.ok), bestEnd = okLs.length ? Math.max.apply(null, okLs.map((l) => endOf(l))) : null;
-    const cmpSel = (k) => (e) => { const v = e.target.value, np = cmpIds.slice(); np[k] = v === '' ? null : Number(v); this.setState({ cmpPick: np }); };
+    const cmpSel = (k) => (e) => { const v = e.target.value, np = cmpIds.slice(); np[k] = v === '' ? null : Number(v); this.setState({ cmpPick: np }); const nx = v === '' ? null : othersSc.find((x) => x.id === Number(v)); this.say(nx ? 'Swapped to "' + nx.name + '". The table now compares it with your baseline.' : 'Removed that column from the comparison.'); };
     const cmpCols = cmpLs.map((l, k) => {
       const cur = k === 0 ? null : cmpIds[k - 1], opts = [{ v: '', label: 'None', sel: cur === null ? '' : null }].concat(othersSc.map((x) => ({ v: String(x.id), label: x.name, sel: x.id === cur ? '' : null })));
       if (!l) return { isEmpty: true, hasData: false, isBase: false, notBase: true, cardStyle: 'display:flex;flex-direction:column;gap:10px;border:2px dashed #1B2340;border-radius:16px;padding:14px 16px;background:#FFFDF6', cur: '', opts, hasOpts: othersSc.length > 0, onSel: cmpSel(k - 1), showQuick: k === 1 && othersSc.length === 0, quick: quickAdd.slice(0, 4) };
@@ -2212,7 +2216,11 @@ class Component extends DCLogic {
         age: ea === null ? 'Not by 75' : 'Age ' + ea, starAge: cmpStar && ea !== null && ea === bestAge && distinctN(cmpLive.map((q) => q.full.earliest)) > 1, ageDelta, ageDc: l.i === 0 ? '#3A4266' : dy === null ? (ea === null && eb !== null ? '#B3261E' : '#157A55') : dCol(dy), retireTxt: 'Plan to retire at ' + l.tr.ra,
         weekly: money(l.full.spend / 52), weeklyDelta: l.i === 0 ? 'a week' : Math.abs(wd) >= 1 ? sgn(wd, money) + ' a week' : 'a week, same as baseline',
         end: ok ? short(endOf(l)) : 'Runs out at ' + l.tr.trace.dep, endCol: ok ? '#1B2340' : '#B3261E', starEnd: cmpStar && ok && bestEnd !== null && Math.round(endOf(l)) === Math.round(bestEnd) && distinctN(cmpLive.map((q) => (q.tr.trace.ok ? Math.round(endOf(q)) : 'x'))) > 1, endDelta: l.i === 0 ? '' : potDelta(l), endDc: l.i === 0 ? '#3A4266' : dCol(potSign(l)),
-        mods: lc.mods, editLabel: l.i === 0 ? 'Edit baseline' : 'Edit this what-if', onEdit: () => { this.set({ active: l.sc.id }); this.setState({ labEdit: true }); } };
+        mods: lc.mods, editLabel: l.i === 0 ? 'Edit baseline' : 'Edit this what-if', onEdit: () => {
+          this.set({ active: l.sc.id }); this.setState({ labEdit: true });
+          this.say(l.i === 0 ? 'Editing your baseline. The edit panel is open below the chart.' : 'Switched to "' + l.sc.name + '". The edit panel is open below, and changes apply to this what-if only.');
+          setTimeout(() => { try { const el = document.getElementById('lab-edit'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 120);
+        } };
     });
     // ---- aligned compare table: every row lines up across the three plans, and each what-if shows better or worse than baseline
     cmpCols.forEach((c, k) => { const l = cmpLs[k]; c.hStyle = l ? 'position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;border:2px solid #1B2340;border-top:8px solid ' + l.col + ';border-radius:12px;padding:8px;background:' + (l.sc.id === act.id ? '#FFE08A' : '#fff') : 'display:flex;flex-direction:column;gap:6px;min-width:0;border:2px dashed #1B2340;border-radius:12px;padding:8px;background:#FFFDF6'; });
@@ -2796,7 +2804,7 @@ class Component extends DCLogic {
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
-      cmpCols, cmpSecs, cmpNoDiff, cmpSameNote, hasSameNote: cmpSame > 0 && !cmpAllOn, cmpAllOn, cmpAllLabel: cmpAllOn ? 'Only show what is different' : 'Show every row', onCmpAll: () => this.setState({ cmpAll: !s.cmpAll }), cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
+      cmpCols, toastOn: !!s.toast, toastMsg: s.toast || '', cmpSecs, cmpNoDiff, cmpSameNote, hasSameNote: cmpSame > 0 && !cmpAllOn, cmpAllOn, cmpAllLabel: cmpAllOn ? 'Only show what is different' : 'Show every row', onCmpAll: () => this.setState({ cmpAll: !s.cmpAll }), cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
       pickOpen: !!s.pick, closePick: () => this.closePick(), pickName: s.pick ? s.pick.name : '', pickCount: s.pick ? s.pick.mods.length + (s.pick.mods.length === 1 ? ' change' : ' changes') : '',
