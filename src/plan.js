@@ -2185,13 +2185,12 @@ class Component extends DCLogic {
       if (hl && cashNow >= 5000) { const use = Math.min(cashNow, Number(hl.bal)), sv = use * ((Number(hl.rate) || 0) - (sh.bank || 0)) / 100; if (sv >= 300) add(3, 'Use an offset account', 'Keeping about ' + short(use) + ' of savings in an offset account against your ' + hl.name + ' saves about ' + money(sv) + ' a year more than the bank pays you, and you can still reach the money.'); }
       if (pp.price >= 50000) add(4, 'You could afford another property', 'Your usable equity is about ' + short(pp.usable) + ', which could support a purchase of about ' + short(pp.price) + ' (limited by your ' + pp.limit + '). Add it as an idea below, then tick Count it in my plan to see what it does to your retirement date. Borrowing against your home also adds to your debt.');
       else if (pp.homeV > 0 || pp.props.length) add(4, 'Free up room first', 'Your usable equity or borrowing room is used up. Paying down debt, or waiting for values to rise, would open up room for another property.');
-      const nice = (costs || []).filter((c) => c.kind === 'nice' && c.cat !== 'loans' && (Number(c.now) || 0) >= 100).sort((a, b) => (Number(b.now) || 0) - (Number(a.now) || 0))[0];
-      if (nice) add(6, 'Trim your biggest nice-to-have', nice.name + ' is your biggest nice-to-have at ' + money(Number(nice.now)) + ' a month. Trimming 20% frees about ' + money(Number(nice.now) * 0.2 * 12) + ' a year to put towards your goals.');
-      if (potLoose) add(6, 'Put yearly bills in a saving pot', potMsg);
+      trimItems.slice(0, 4).forEach((ti) => add(6, ti.name + ' (' + ti.kind.toLowerCase() + ')', ti.text));
+      if (potLoose) tips[6].push({ h: 'Put yearly bills in a saving pot', t: potMsg, btn: potBtn, onBtn: onPot });
       add(7, levers[0].kicker.charAt(0) + levers[0].kicker.slice(1).toLowerCase() + ': ' + levers[0].big, levers[0].text);
       if (levers[2]) add(7, 'Spend a little smarter: ' + levers[2].big, levers[2].text);
       const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Plan' };
-      OUT.tipsStep = (tips[s.step] || []).slice(0, 3); OUT.hasTips = OUT.tipsStep.length > 0;
+      OUT.tipsStep = (tips[s.step] || []).slice(0, s.step === 6 ? 6 : 3); OUT.hasTips = OUT.tipsStep.length > 0;
       OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
       OUT.hasActions = OUT.actionList.length > 0;
     } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }

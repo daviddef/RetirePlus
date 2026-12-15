@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="f8a16f3882">
+<meta name="build" content="4ee0556bf1">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -485,18 +485,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div>
 </sc-for>
 </div>
-<div style="flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:10px">
-<h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Your biggest trim targets</h3>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">
-<sc-for list="{{trimItems}}" as="ti" hint-placeholder-count="3">
-<div style="border:2px solid #1B2340;border-radius:14px;padding:10px 14px;background:#FFF6E5"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px">{{ti.name}}</span><span style="font-weight:800;font-size:12px;border:2px solid #1B2340;border-radius:999px;padding:0 8px;background:#fff">{{ti.kind}}</span></div><span style="font-size:14px;line-height:1.45;font-weight:600;color:#2D3558">{{ti.text}}</span></div>
-</sc-for>
-</div>
-</div>
 </div>
 
 <div style="display:flex;flex-direction:column;gap:16px">
-<sc-if value="{{potOn}}"><div role="status" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;background:{{potBg}}"><span style="flex:1 1 320px;font-size:14px;font-weight:700;line-height:1.4;color:#1B2340">{{potMsg}}</span><sc-if value="{{potBtn}}"><button onClick="{{onPot}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{potBtn}}</button></sc-if></div></sc-if>
+
 <sc-for list="{{costGroups}}" as="g" hint-placeholder-count="3">
 <div style="border:2px solid #1B2340;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
 <button aria-expanded="{{g.isOpen}}" onClick="{{g.onToggleCat}}" style="width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;color:#1B2340;cursor:pointer">
@@ -675,7 +667,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{paneRows}}" as="r" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #3A4266;padding-top:8px"><span style="{{r.lStyle}}">{{r.l}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:13px;font-weight:600;color:#C9CEE6;line-height:1.35">{{r.sub}}</span></sc-if></span><span style="{{r.vStyle}}">{{r.v}}</span></div></sc-for></div>
 <sc-if value="{{paneHasNote}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;line-height:1.45;color:#E6E9F7;font-weight:600">{{paneNote}}</p></sc-if>
 </section>
-<sc-if value="{{hasTips}}" hint-placeholder-val="{{ false }}"><section class="tipcard" data-s="2 3 4 6 7" aria-label="Ideas to try" style="background:#FFF1C9;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:8px"><svg width="22" height="26" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2a8 8 0 0 0-4.6 14.5c.7.6 1.1 1.4 1.1 2.3v1.2h7v-1.2c0-.9.4-1.7 1.1-2.3A8 8 0 0 0 12 2z" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/><path d="M9 23h6M10 26h4" stroke="#1B2340" stroke-width="2" stroke-linecap="round"/></svg><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Ideas to try</span></div><sc-for list="{{tipsStep}}" as="tp" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:2px;border-top:2px dashed #C9C2AD;padding-top:10px"><span style="font-weight:800;font-size:15px">{{tp.h}}</span><span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{tp.t}}</span></div></sc-for><span style="font-size:11px;font-weight:700;color:#5A6385">General information, not advice. Check the details for your situation.</span></section></sc-if>
+<sc-if value="{{hasTips}}" hint-placeholder-val="{{ false }}"><section class="tipcard" data-s="2 3 4 6 7" aria-label="Ideas to try" style="background:#FFF1C9;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:8px"><svg width="22" height="26" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2a8 8 0 0 0-4.6 14.5c.7.6 1.1 1.4 1.1 2.3v1.2h7v-1.2c0-.9.4-1.7 1.1-2.3A8 8 0 0 0 12 2z" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/><path d="M9 23h6M10 26h4" stroke="#1B2340" stroke-width="2" stroke-linecap="round"/></svg><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Ideas to try</span></div><sc-for list="{{tipsStep}}" as="tp" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:2px;border-top:2px dashed #C9C2AD;padding-top:10px"><span style="font-weight:800;font-size:15px">{{tp.h}}</span><span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{tp.t}}</span><sc-if value="{{tp.btn}}" hint-placeholder-val="{{ false }}"><button onClick="{{tp.onBtn}}" style="align-self:flex-start;margin-top:4px;min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{tp.btn}}</button></sc-if></div></sc-for><span style="font-size:11px;font-weight:700;color:#5A6385">General information, not advice. Check the details for your situation.</span></section></sc-if>
 </div>
 <section class="m-cost" data-s="1 7 9" style="display:flex;flex-direction:column;gap:12px;background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px">
 <span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">YOUR MONTH AT A GLANCE</span>
@@ -3280,13 +3272,12 @@ class Component extends DCLogic {
       if (hl && cashNow >= 5000) { const use = Math.min(cashNow, Number(hl.bal)), sv = use * ((Number(hl.rate) || 0) - (sh.bank || 0)) / 100; if (sv >= 300) add(3, 'Use an offset account', 'Keeping about ' + short(use) + ' of savings in an offset account against your ' + hl.name + ' saves about ' + money(sv) + ' a year more than the bank pays you, and you can still reach the money.'); }
       if (pp.price >= 50000) add(4, 'You could afford another property', 'Your usable equity is about ' + short(pp.usable) + ', which could support a purchase of about ' + short(pp.price) + ' (limited by your ' + pp.limit + '). Add it as an idea below, then tick Count it in my plan to see what it does to your retirement date. Borrowing against your home also adds to your debt.');
       else if (pp.homeV > 0 || pp.props.length) add(4, 'Free up room first', 'Your usable equity or borrowing room is used up. Paying down debt, or waiting for values to rise, would open up room for another property.');
-      const nice = (costs || []).filter((c) => c.kind === 'nice' && c.cat !== 'loans' && (Number(c.now) || 0) >= 100).sort((a, b) => (Number(b.now) || 0) - (Number(a.now) || 0))[0];
-      if (nice) add(6, 'Trim your biggest nice-to-have', nice.name + ' is your biggest nice-to-have at ' + money(Number(nice.now)) + ' a month. Trimming 20% frees about ' + money(Number(nice.now) * 0.2 * 12) + ' a year to put towards your goals.');
-      if (potLoose) add(6, 'Put yearly bills in a saving pot', potMsg);
+      trimItems.slice(0, 4).forEach((ti) => add(6, ti.name + ' (' + ti.kind.toLowerCase() + ')', ti.text));
+      if (potLoose) tips[6].push({ h: 'Put yearly bills in a saving pot', t: potMsg, btn: potBtn, onBtn: onPot });
       add(7, levers[0].kicker.charAt(0) + levers[0].kicker.slice(1).toLowerCase() + ': ' + levers[0].big, levers[0].text);
       if (levers[2]) add(7, 'Spend a little smarter: ' + levers[2].big, levers[2].text);
       const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Plan' };
-      OUT.tipsStep = (tips[s.step] || []).slice(0, 3); OUT.hasTips = OUT.tipsStep.length > 0;
+      OUT.tipsStep = (tips[s.step] || []).slice(0, s.step === 6 ? 6 : 3); OUT.hasTips = OUT.tipsStep.length > 0;
       OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
       OUT.hasActions = OUT.actionList.length > 0;
     } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
