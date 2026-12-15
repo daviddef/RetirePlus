@@ -3159,7 +3159,8 @@ class Component extends DCLogic {
       const cn9 = (sh9.costs || []).reduce((t, c) => t + (Number(c.now) || 0), 0), sf = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : n >= 1e4 ? '$' + Math.round(n / 1000) + 'k' : n >= 1000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n);
       const M9 = { 1: 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : '', 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '' };
       const costsMode = sh9.mode === 'costs';
-      (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 6 ? M9[6] : '') : (M9[w.sn] || ''); });
+      M9[7] = (() => { const dn = sh9.ideasDone || {}, n = Object.keys(dn).filter((k) => dn[k]).length; return n > 0 ? n + ' done' : 'To do'; })();
+      (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 1 ? 'Age ' + sh9.age : w.sn === 6 ? (M9[6] || '\u2013') : '\u2013') : (M9[w.sn] || '\u2013'); });
     } catch (e) { /* metrics are optional */ }
     return OUT;
   }
