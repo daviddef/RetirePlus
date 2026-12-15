@@ -1224,7 +1224,7 @@ class Component extends DCLogic {
         this.setState({ holdOpen: Object.assign({}, holdOpenS, { [kind]: true }) });
       };
       return {
-        hOn: true, hOpen: open, hBtn: n === 0 ? 'Break it down by account' : (open ? 'Hide the ' + n + (n === 1 ? ' account' : ' accounts') : n + (n === 1 ? ' account' : ' accounts') + ': ' + money(tot) + ' (tap to edit)'),
+        hOn: true, hOpen: open, hHasN: n > 0, hCount: String(n), hIcBg: open ? '#FFE08A' : (n > 0 ? '#C9F2E1' : '#fff'), hBtn: n === 0 ? 'Break it down by account' : (open ? 'Hide the ' + n + (n === 1 ? ' account' : ' accounts') : n + (n === 1 ? ' account' : ' accounts') + ': ' + money(tot) + ' (tap to edit)'),
         hNote: 'Adding up your ' + (n === 1 ? 'account' : n + ' accounts') + ': ' + money(tot) + '.' + ownTxt + ' The slider above is locked while you list accounts. Delete them all to use it again, or open a what-if to try a different total.',
         hToggle: () => { if (n === 0) start(); else this.setState({ holdOpen: Object.assign({}, holdOpenS, { [kind]: !holdOpenS[kind] }) }); },
         hAdd: () => setHold((l) => l.concat([{ id: 'h' + Date.now(), kind, name: '', owner: 'a', bal: 0 }])),
