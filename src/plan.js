@@ -1737,14 +1737,15 @@ class Component extends DCLogic {
         const f = 1 - (Number(m.pct) || 0) / 100, from = Number(m.from) || YR0;
         costs = costs.map((c) => (c.cat === m.cat && (!m.line || m.line === c.id)) || m.cat === 'all' ? scaleLine(c, f, from) : c);
       } else if (m.type === 'prop') {
+        const soldArr = (prop && prop.sold) ? prop.sold.slice() : [];
         let lst = (prop && prop.props) ? prop.props.slice() : (Array.isArray(sh.props) ? sh.props.slice() : (sh.hasProp ? [{ id: 'p1', name: 'Investment property', pv: sh.pv, loan: sh.loan, propY: sh.propY, propG: sh.propG }] : []));
         if (m.mode === 'remove') lst = [];
         else if (m.mode === 'sell') {
           const p0 = lst.find((x) => x.id === m.propId) || null;
-          if (p0) { lst = lst.filter((x) => x !== p0); const pv1 = Number(p0.pv) || 0, net = pv1 * (1 - (isFinite(Number(m.sellPct)) && m.sellPct !== '' ? Number(m.sellPct) : 3) / 100) - Math.min(Number(p0.loan) || 0, pv1); if (net > 0) costs = costs.concat([{ id: 'ps' + m.id, cat: 'ess', name: 'Sale of ' + (p0.name || 'property'), now: 0, ret: 0, kind: 'nice', freq: 'once', amt: -net, due: (YR0 + 1) + '-06-30' }]); }
+          if (p0) { lst = lst.filter((x) => x !== p0); const pv1 = Number(p0.pv) || 0; soldArr.push({ id: m.id, name: p0.name || 'property', t: Math.max(1, Math.min(60, Math.round((Number(m.y) || (YR0 + 1)) - YR0))), pv: pv1, loan: Math.min(Number(p0.loan) || 0, pv1), propY: isFinite(Number(p0.propY)) ? Number(p0.propY) : sh.propY, propG: isFinite(Number(p0.propG)) ? Number(p0.propG) : sh.propG, sellPct: isFinite(Number(m.sellPct)) && m.sellPct !== '' ? Number(m.sellPct) : 3, cb: m.cb, tax: m.tax, rule: m.cgtRule }); }
         } else lst.push({ id: 'pm' + m.id, name: 'Another investment property', pv: Number(m.pv) || 0, loan: Number(m.loan) || 0, propY: isFinite(Number(m.propY)) ? Number(m.propY) : sh.propY, propG: isFinite(Number(m.propG)) ? Number(m.propG) : sh.propG });
         const pvT = lst.reduce((a, p) => a + (Number(p.pv) || 0), 0), wv = (k, d0) => pvT > 0 ? lst.reduce((a, p) => a + (Number(p.pv) || 0) * (isFinite(Number(p[k])) ? Number(p[k]) : (Number(d0) || 0)), 0) / pvT : d0;
-        prop = { props: lst, hasProp: pvT > 0, pv: pvT, loan: lst.reduce((a, p) => a + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0), propY: wv('propY', sh.propY), propG: wv('propG', sh.propG) };
+        prop = { sold: soldArr, props: lst, hasProp: pvT > 0, pv: pvT, loan: lst.reduce((a, p) => a + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0), propY: wv('propY', sh.propY), propG: wv('propG', sh.propG) };
       } else if (m.type === 'spend') {
         const yy = Math.round(Number(m.y) || YR0), cat = m.cat || 'cars';
         if (Number(m.amt)) costs = costs.concat([{ id: 'sp' + m.id, cat, name: m.name || 'Extra spend', now: 0, ret: 0, kind: 'nice', freq: 'once', amt: Number(m.amt) || 0, due: yy + '-06-30' }]);
@@ -1814,6 +1815,17 @@ class Component extends DCLogic {
   }
 
   // The whole money model for one what-if
+  // A property sold part-way through the plan: rent and loan interest until the sale year, then cash in hand after selling costs, loan and capital gains tax.
+  soldSim(s, sh) {
+    const INF = sh.inf / 100, nom = (t) => Math.pow(1 + INF, t), n0 = (v, d0) => (v === undefined || v === null || v === '' || !isFinite(Number(v))) ? d0 : Number(v);
+    const g = (1 + n0(s.propG, 4) / 100) / (1 + INF) - 1, yy = n0(s.propY, 3) / 100, T = Math.max(2, 95 - sh.age), t = Math.max(1, Math.min(T - 1, s.t));
+    const cf = []; for (let k = 0; k < t; k++) cf[k] = s.pv * Math.pow(1 + g, k) * yy - 0.06 * (s.loan / nom(k));
+    const Pr = s.pv * Math.pow(1 + g, t), lr = s.loan / nom(t), costs = Pr * s.sellPct / 100;
+    const cb = Math.max(0, n0(s.cb, s.pv * 0.6)), tax = Math.max(0, Math.min(60, n0(s.tax, 30))) / 100, Pn = Pr * nom(t), gainN = Pn - Pn * s.sellPct / 100 - cb;
+    let cgtN = 0; if (gainN > 0) cgtN = s.rule === 'new' ? Math.max(0, gainN - cb * (nom(t) - 1)) * Math.max(0.3, tax) : gainN * 0.5 * tax;
+    const cgt = cgtN / nom(t), net = Pr - costs - lr - cgt;
+    return { t, cf, net, sale: { price: Pr, costs, loan: lr, cgt, net, gain: gainN / nom(t), cb } };
+  }
   dealSim(d, sh, ra) {
     const INF = sh.inf / 100, T = Math.max(2, 95 - sh.age);
     const n0 = (v, dflt) => (v === undefined || v === null || v === '' || !isFinite(Number(v))) ? dflt : Number(v);
@@ -1934,7 +1946,9 @@ class Component extends DCLogic {
       const a = Math.round(sh.age + (Number(String(c.due).slice(0, 4)) - YR0));
       if (a >= Math.round(ra) && a <= 95) inhMap[a] = (inhMap[a] || 0) - Number(c.amt);
     });
-    const dealCF = (t) => { let v = 0; for (let k = 0; k < dealList.length; k++) v += dealList[k].cf[t] || 0; return v; };
+    const soldList = (sh.sold || []).map((q) => this.soldSim(q, sh));
+    soldList.forEach((q) => { const as = sh.age + q.t; inhMap[as] = (inhMap[as] || 0) + q.net; });
+    const dealCF = (t) => { let v = 0; for (let k = 0; k < dealList.length; k++) v += dealList[k].cf[t] || 0; for (let k = 0; k < soldList.length; k++) v += soldList[k].cf[t] || 0; return v; };
     const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
     const svShare = Math.max(0, Math.min(100, Number(sh.saveLeft) || 0)) / 100;
     const at = (r, extra, ov0, rec) => {
@@ -2477,10 +2491,11 @@ class Component extends DCLogic {
         const pmode = m.mode === 'remove' ? 'remove' : m.mode === 'sell' ? 'sell' : 'add', add = pmode === 'add';
         const owned = Array.isArray(sh.props) ? sh.props : (sh.hasProp ? [{ id: 'p1', name: 'Investment property', pv: sh.pv, loan: sh.loan }] : []);
         const spc = isFinite(Number(m.sellPct)) && m.sellPct !== '' && m.sellPct !== undefined ? Number(m.sellPct) : 3;
-        o.isProp = true; o.title = pmode === 'sell' ? 'Sell an investment property' : 'Investment property'; o.showPropFields = add; o.pv = m.pv; o.loanV = m.loan; o.yieldV = m.propY; o.growV = m.propG; o.showSell = pmode === 'sell'; o.sellPctV = spc; o.onSellPct = (e) => updMod(m.id, { sellPct: Math.max(0, Math.min(10, nS(e))) });
+        o.isProp = true; o.title = pmode === 'sell' ? 'Sell an investment property' : 'Investment property'; o.showPropFields = add; o.pv = m.pv; o.loanV = m.loan; o.yieldV = m.propY; o.growV = m.propG; o.showSell = pmode === 'sell'; o.sellPctV = spc; o.sellY = Number(m.y) || (YR0 + 1); o.onSellY = (e) => updMod(m.id, { y: Math.max(YR0 + 1, Math.min(YR0 + 60, Math.round(nS(e)))) }); o.sellCb = m.cb !== undefined && m.cb !== '' ? m.cb : ''; o.onSellCb = (e) => updMod(m.id, { cb: Math.max(0, nS(e)) }); o.sellTax = m.tax !== undefined && m.tax !== '' ? m.tax : 30; o.onSellTax = (e) => updMod(m.id, { tax: Math.max(0, Math.min(60, nS(e))) });
+        o.ruleOpts = [chip('50% discount (today)', m.cgtRule !== 'new', () => updMod(m.id, { cgtRule: 'old' })), chip('Indexed, 30% minimum (from July 2027)', m.cgtRule === 'new', () => updMod(m.id, { cgtRule: 'new' }))]; o.onSellPct = (e) => updMod(m.id, { sellPct: Math.max(0, Math.min(10, nS(e))) });
         o.propOpts = [chip(sh.hasProp ? 'Take them all out' : 'Take it out', pmode === 'remove', () => updMod(m.id, { mode: 'remove' }))].concat(owned.map((p) => chip('Sell: ' + (p.name || 'Property'), pmode === 'sell' && m.propId === p.id, () => updMod(m.id, { mode: 'sell', propId: p.id, sellPct: spc })))).concat([chip('Add one', add, () => updMod(m.id, { mode: 'add', pv: m.pv || 700000, loan: m.loan || 350000, propY: isFinite(Number(m.propY)) ? m.propY : 3, propG: isFinite(Number(m.propG)) ? m.propG : 4.5 }))]);
         const ps0 = owned.find((p) => p.id === m.propId);
-        o.summary = pmode === 'sell' ? (ps0 ? (ps0.name || 'Property') + ' (worth ' + money(ps0.pv || 0) + ', ' + money(Math.min(Number(ps0.loan) || 0, Number(ps0.pv) || 0)) + ' owing) is sold next year. You keep about ' + money(Math.max(0, (Number(ps0.pv) || 0) * (1 - spc / 100) - Math.min(Number(ps0.loan) || 0, Number(ps0.pv) || 0))) + ' after selling costs and clearing its loan, and its rent stops. Capital gains tax is not counted.' : 'Pick which property to sell.') : add ? (sh.hasProp ? 'On top of what you already own: one more worth ' : 'As if you owned one today: worth ') + money(m.pv || 0) + ', with ' + money(m.loan || 0) + ' owing. Its rent helps pay your bills and it counts for the Age Pension.' : (sh.hasProp ? 'Your investment property is taken out of this scenario.' : 'You have no investment property in the baseline, so this changes nothing.');
+        o.summary = pmode === 'sell' ? (ps0 ? (() => { const q = this.soldSim({ t: Math.max(1, Math.round(o.sellY - YR0)), pv: Number(ps0.pv) || 0, loan: Math.min(Number(ps0.loan) || 0, Number(ps0.pv) || 0), propY: isFinite(Number(ps0.propY)) ? Number(ps0.propY) : sh.propY, propG: isFinite(Number(ps0.propG)) ? Number(ps0.propG) : sh.propG, sellPct: spc, cb: m.cb, tax: m.tax, rule: m.cgtRule }, sh), sl = q.sale; return (ps0.name || 'Property') + ' is sold in ' + o.sellY + ' and its rent carries on until then. In today\'s money it sells for about ' + money(sl.price) + '. After ' + money(sl.costs) + ' selling costs, ' + money(sl.loan) + ' of loan and ' + money(sl.cgt) + ' capital gains tax you keep about ' + money(sl.net) + (m.cb === undefined || m.cb === '' ? '. Put in what you paid for it so the tax is right (until then it assumes 60% of today\'s value).' : '.'); })() : 'Pick which property to sell.') : add ? (sh.hasProp ? 'On top of what you already own: one more worth ' : 'As if you owned one today: worth ') + money(m.pv || 0) + ', with ' + money(m.loan || 0) + ' owing. Its rent helps pay your bills and it counts for the Age Pension.' : (sh.hasProp ? 'Your investment property is taken out of this scenario.' : 'You have no investment property in the baseline, so this changes nothing.');
       } else if (m.type === 'deal') {
         const dd0 = (sh.deals || []).find((x) => x.id === m.dealId), dd = dd0 || m.deal;
         o.isDeal = !m.life; o.isLife = !!m.life; { const ld = m.deal || {}, setLd = (f, v) => updMod(m.id, { deal: Object.assign({}, m.deal || {}, { [f]: v }) }); o.lifeP = ld.price; o.lifeDep = ld.dep; o.lifeRun = ld.cOther; o.lifeG = ld.growth; o.lifeRate = ld.rate; o.lifeIn = ld.buyIn; o.onLifeP = (e) => setLd('price', nS(e)); o.onLifeDep = (e) => setLd('dep', Math.max(0, Math.min(100, nS(e)))); o.onLifeRun = (e) => setLd('cOther', Math.max(0, nS(e))); o.onLifeG = (e) => setLd('growth', nS(e)); o.onLifeRate = (e) => setLd('rate', Math.max(0, Math.min(20, nS(e)))); o.onLifeIn = (e) => setLd('buyIn', Math.max(0, Math.min(15, Math.round(nS(e))))); o.onLifeName = (e) => setLd('name', String(e.target.value).slice(0, 40)); o.lifeName = ld.name; }
@@ -2583,7 +2598,7 @@ class Component extends DCLogic {
     const bestAge = Math.min.apply(null, cmpLive.filter((l) => l.full.earliest !== null).map((l) => l.full.earliest).concat([999]));
     const okLs = cmpLive.filter((l) => l.tr.trace.ok), bestEnd = okLs.length ? Math.max.apply(null, okLs.map((l) => endOf(l))) : null;
     const cmpSel = (k) => (e) => { const v = e.target.value, np = cmpIds.slice(); np[k] = v === '' ? null : Number(v); this.setState({ cmpPick: np }); const nx = v === '' ? null : othersSc.find((x) => x.id === Number(v)); this.say(nx ? 'Swapped to "' + nx.name + '". The table now compares it with your baseline.' : 'Removed that column from the comparison.'); };
-    const propTextFor = (sc) => { try { const sx = this.withMods(Object.assign({}, shB, sc.id === baseSc.id ? {} : (sc.ov || {})), sc), pq = this.propPos(sx), yN = new Date().getFullYear(); const own = pq.props.length ? pq.props.length + (pq.props.length === 1 ? ' investment property' : ' investment properties') + ', ' + short(pq.propEq) + ' equity' : 'No investment property'; const ideas = (sx.deals || []).filter((d) => d.on).map((d) => (d.name || 'Idea') + ' ' + short(Number(d.price) || 0) + ' in ' + (yN + Math.round(Number(d.buyIn) || 0))); const mv = (sx.__moves || []).map((m) => 'Home: sell ' + short(Number(m.sale) || 0) + ', buy ' + short(Number(m.buy) || 0) + ' in ' + (m.y || yN)); return ['Home ' + short(pq.homeEq) + ' equity', own].concat(ideas.length ? ['Buys: ' + ideas.join(', ')] : []).concat(mv).join('. ') + '.'; } catch (e) { return ''; } };
+    const propTextFor = (sc) => { try { const sx = this.withMods(Object.assign({}, shB, sc.id === baseSc.id ? {} : (sc.ov || {})), sc), pq = this.propPos(sx), yN = new Date().getFullYear(); const own = pq.props.length ? pq.props.length + (pq.props.length === 1 ? ' investment property' : ' investment properties') + ', ' + short(pq.propEq) + ' equity' : 'No investment property'; const ideas = (sx.deals || []).filter((d) => d.on).map((d) => (d.name || 'Idea') + ' ' + short(Number(d.price) || 0) + ' in ' + (yN + Math.round(Number(d.buyIn) || 0))); const mv = (sx.__moves || []).map((m) => 'Home: sell ' + short(Number(m.sale) || 0) + ', buy ' + short(Number(m.buy) || 0) + ' in ' + (m.y || yN)); return ['Home ' + short(pq.homeEq) + ' equity', own].concat((sx.sold || []).map((q) => 'Sells ' + q.name + ' in ' + (yN + q.t))).concat(ideas.length ? ['Buys: ' + ideas.join(', ')] : []).concat(mv).join('. ') + '.'; } catch (e) { return ''; } };
     const propBaseTxt = propTextFor(baseSc);
     const cmpCols = cmpLs.map((l, k) => {
       const cur = k === 0 ? null : cmpIds[k - 1], opts = [{ v: '', label: 'None', sel: cur === null ? '' : null }].concat(othersSc.map((x) => ({ v: String(x.id), label: x.name, sel: x.id === cur ? '' : null })));
