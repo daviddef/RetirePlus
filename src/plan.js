@@ -835,7 +835,18 @@ class Component extends DCLogic {
       return [scLabel(x), parts.join('; ') + (lb.mods && lb.mods !== 'No changes' ? '. Changes: ' + lb.mods : '')];
     }));
 
-    H1('12. Basis of preparation');
+    let acIdeas = []; try { acIdeas = (this.acctVals(s).acctIdeas || []); } catch (e) { acIdeas = []; }
+    let pbNotes = []; try { const pbv = this.playVals(s); pbNotes = (pbv.pbCards || []).filter((c) => c.noteV).map((c) => ({ title: c.title, note: c.noteV })); } catch (e) { pbNotes = []; }
+    H1('12. Ideas to discuss with your accountant');
+    if (acIdeas.length) {
+      table([C('Idea', 120), C('What the planner found', CW - 120 - 150 - 62), C('Question for your tax agent', 150), C('Status', 62)], acIdeas.map((x) => [x.title, x.why + (x.hasSize && x.size ? ' ' + x.size + '.' : ''), x.ask || '', x.isDone ? 'Checked' : 'To discuss']));
+      const withNotes = acIdeas.filter((x) => x.noteV);
+      if (withNotes.length) { para('Your notes on these ideas:', 8.5, 0); withNotes.forEach((x) => para('- ' + x.title + ': ' + x.noteV, 8.5, 0.2)); }
+    } else para('No ideas were listed.');
+    if (pbNotes.length) { para('Your notes on ideas from the playbook:', 8.5, 0); pbNotes.forEach((x) => para('- ' + x.title + ': ' + x.note, 8.5, 0.2)); }
+    para('These are prompts for a conversation, not advice. Dollar amounts are rough and should be confirmed by a registered tax agent.', 8, 0.3);
+
+    H1('13. Basis of preparation');
     ['Prepared by the Someday planner from the figures entered by the user. Nothing here has been checked against bank, super or tax records.',
       'Figures are projections, not guarantees. They depend on the assumptions in section 9 and on the numbers entered.',
       'Rates and thresholds (super, tax, Medicare levy, Age Pension, aged care fees) are taken from ASFA, the ATO and Services Australia for 2026-27 and have not been independently verified. Confirm them before relying on this report.',
