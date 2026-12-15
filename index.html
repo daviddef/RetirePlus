@@ -149,7 +149,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <section data-s="1" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
 <span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">First, what are you here for?</span>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
 <sc-for list="{{modeOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;text-align:left;background:{{o.bg}};color:#1B2340;cursor:pointer;display:flex;flex-direction:column;gap:4px"><span style="font-family:'Fredoka',sans-serif;font-size:20px;font-weight:600">{{o.label}}</span><span style="font-size:13px;font-weight:600;line-height:1.35;color:#3A4266">{{o.sub}}</span></button></sc-for>
 </div>
 </section>
