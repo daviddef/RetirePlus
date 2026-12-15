@@ -867,6 +867,27 @@ class Component extends DCLogic {
   }
 
   openSetup() { this.setState({ setup: { open: true, page: 1 } }); }
+  askScen(name, mods) { this.setState({ pick: { name, mods }, pickQ: '', pickNew: null }); }
+  closePick() { this.setState({ pick: null }); }
+  pickAdd(id) {
+    const s = this.state, pk = s.pick; if (!pk) return;
+    const tgt = s.scenarios.find((x) => x.id === id); if (!tgt) return;
+    const key = (m) => m.type === 'cost' ? 'cost:' + m.cat + ':' + (m.line || '') : m.type === 'rate' ? 'rate:' + m.loan : m.type === 'deal' ? 'deal:' + m.dealId : null;
+    const mods = (tgt.mods || []).slice();
+    pk.mods.forEach((m) => { const k = key(m), i = k ? mods.findIndex((z) => key(z) === k) : -1; if (i >= 0) mods[i] = Object.assign({}, m, { id: mods[i].id }); else mods.push(m); });
+    this.set({ scenarios: s.scenarios.map((x) => x.id === id ? Object.assign({}, x, { mods }) : x), active: id });
+    this.setState({ pick: null, acctMsg: 'Added "' + pk.name + '" to "' + tgt.name + '". It now has ' + mods.length + (mods.length === 1 ? ' change' : ' changes') + '. Here are the results.' });
+    this.goStep(8);
+  }
+  pickCreate(name) {
+    const s = this.state, pk = s.pick; if (!pk) return;
+    const nm = String(name == null ? pk.name : name).trim().slice(0, 40) || pk.name;
+    const ex = s.scenarios.slice(1).find((x) => x.name.toLowerCase() === nm.toLowerCase()); if (ex) { this.pickAdd(ex.id); return; }
+    const baseSc = s.scenarios[0], nid = s.nextId;
+    this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id: nid, name: nm, mods: pk.mods.slice(), sync: true, own: {} })]), active: nid, nextId: nid + 1 });
+    this.setState({ pick: null, acctMsg: 'Created the what-if "' + nm + '". Here are the results.' });
+    this.goStep(8);
+  }
   openSettings() { this.setState({ settingsOpen: true, srchOpen: false, home: false }); }
   closeSettings() { this.setState({ settingsOpen: false }); }
   closeSetup(done) {
@@ -888,6 +909,7 @@ class Component extends DCLogic {
       if (st.srchOpen && !e.isComposing) {
         if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); return; }
       }
+      if (st.pick && e.key === 'Escape') { e.preventDefault(); this.closePick(); return; }
       if (st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.closeSettings(); return; }
       if (st.bankOpen && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ bankOpen: false }); return; }
       if (st.srchOpen && !e.isComposing) {
@@ -1096,12 +1118,7 @@ class Component extends DCLogic {
     if ((sh.deals || []).length) { const dd = sh.deals[0]; SCN.prop = { name: 'Buy ' + dd.name, mods: [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id, deal: Object.assign({}, dd) }] }; }
     const trySc = (id) => {
       const o = SCN[id]; if (!o) return;
-      const ex = s.scenarios.find((x) => x.name === o.name);
-      if (ex) { this.set({ active: ex.id }); this.setState({ acctMsg: '"' + o.name + '" is already in your What-ifs. Switched to it.' }); this.goStep(8); return; }
-      const baseSc = s.scenarios[0], nid = s.nextId;
-      this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id: nid, name: o.name, mods: o.mods, sync: true, own: {} })]), active: nid, nextId: nid + 1 });
-      this.setState({ acctMsg: 'Added the what-if "' + o.name + '". Here are the results.' });
-      this.goStep(8);
+      this.askScen(o.name, o.mods);
     };
     // ---- shape for the page
     const tagBg = { Super: '#D8E1FF', Tax: '#FFE9A8', Bills: '#CFF5E3', Property: '#FFD2C7', Retire: '#E7DBFF' };
@@ -1112,7 +1129,7 @@ class Component extends DCLogic {
     return {
       acctCount: I.length, acctMsg: s.acctMsg || '', acctMsgOn: !!s.acctMsg,
       acctTags: tags.map((t) => ({ label: (t === 'all' ? 'All' : t) + ' ' + (t === 'all' ? I.length : I.filter((x) => x.tag === t).length), pressed: cur === t, onClick: () => this.setState({ acctTag: t }) })),
-      acctIdeas: shown.map((x) => ({ title: x.title, tag: x.tag, tagBg: tagBg[x.tag] || '#EEE', why: x.why, size: x.size, hasSize: !!x.size, ask: x.ask, hasAsk: !!x.ask, hasGo: !!x.goN, goLabel: x.goLabel || '', onGo: () => this.goStep(x.goN), hasSc: !!SCN[x.id], scTip: SCN[x.id] ? 'Try it as a what-if: ' + SCN[x.id].name : '', onSc: () => trySc(x.id),
+      acctIdeas: shown.map((x) => ({ title: x.title, tag: x.tag, tagBg: tagBg[x.tag] || '#EEE', why: x.why, size: x.size, hasSize: !!x.size, ask: x.ask, hasAsk: !!x.ask, hasGo: !!x.goN, goLabel: x.goLabel || '', onGo: () => this.goStep(x.goN), hasSc: !!SCN[x.id], scTip: SCN[x.id] ? 'Add to a what-if: ' + SCN[x.id].name : '', onSc: () => trySc(x.id),
         isDone: !!done[x.id], doneTxt: done[x.id] ? 'Checked ✓' : 'Mark as checked', cardBg: done[x.id] ? '#F3F0E6' : '#fff', cardOp: done[x.id] ? '0.7' : '1',
         onDone: () => this.updSh({ ideasDone: Object.assign({}, sh.ideasDone || {}, { [x.id]: !done[x.id] }) }) })),
       onAcctCopy: () => { const t = askText(); const ok = () => this.setState({ acctMsg: 'Copied. Paste it into an email or note for your tax agent.' }); const bad = () => this.setState({ acctMsg: 'Could not copy here. Select and copy the questions yourself.' }); try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, bad); } else bad(); } catch (e) { bad(); } }
@@ -1945,10 +1962,7 @@ class Component extends DCLogic {
         },
         onTest: () => {
           if (pct <= 0) { this.setState({ trimMsg: 'Drag the slider first, then test it.', trimUndo: null }); return; }
-          const nm = 'Cut ' + x.c.name + ' ' + pct + '%', ex = s.scenarios.find((z) => z.name === nm);
-          if (ex) { this.set({ active: ex.id }); this.setState({ acctMsg: '"' + nm + '" is already in your What-ifs. Switched to it.' }); this.goStep(8); return; }
-          addScen(nm, [{ id: 'm' + Date.now() + 't', type: 'cost', on: true, cat: x.c.cat, line: x.c.id, pct, from: new Date().getFullYear() }]);
-          this.setState({ acctMsg: 'Added the what-if "' + nm + '". Here are the results.' }); this.goStep(8);
+          this.askScen('Cut ' + x.c.name + ' ' + pct + '%', [{ id: 'm' + Date.now() + 't', type: 'cost', on: true, cat: x.c.cat, line: x.c.id, pct, from: new Date().getFullYear() }]);
         }
       };
     });
@@ -2653,6 +2667,13 @@ class Component extends DCLogic {
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
+      pickOpen: !!s.pick, closePick: () => this.closePick(), pickName: s.pick ? s.pick.name : '', pickCount: s.pick ? s.pick.mods.length + (s.pick.mods.length === 1 ? ' change' : ' changes') : '',
+      pickQ: s.pickQ || '', onPickQ: (e) => this.setState({ pickQ: e.target.value }),
+      pickHasList: s.scenarios.length > 1,
+      pickList: s.scenarios.slice(1).filter((x) => !s.pickQ || x.name.toLowerCase().indexOf(String(s.pickQ).trim().toLowerCase()) >= 0).map((x) => ({ name: x.name, meta: (x.mods || []).length + ((x.mods || []).length === 1 ? ' change' : ' changes'), onPick: () => this.pickAdd(x.id) })),
+      pickNoMatch: s.scenarios.length > 1 && !!s.pickQ && !s.scenarios.slice(1).some((x) => x.name.toLowerCase().indexOf(String(s.pickQ).trim().toLowerCase()) >= 0),
+      pickNewHead: s.scenarios.length > 1 ? 'OR START A NEW WHAT-IF' : 'NAME YOUR FIRST WHAT-IF',
+      pickNewV: s.pickNew != null ? s.pickNew : (s.pick ? s.pick.name : ''), onPickNew: (e) => this.setState({ pickNew: e.target.value }), onPickCreate: () => this.pickCreate(s.pickNew != null ? s.pickNew : (s.pick ? s.pick.name : '')),
       settingsOpen: !!s.settingsOpen, openSettings: () => this.openSettings(), closeSettings: () => this.closeSettings(), stopClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
       ...(() => {
         const cl = this.catsOf(sh), cs = sh.costs || [], setCats = (arr) => this.updSh({ cats: arr });
@@ -2907,7 +2928,7 @@ class Component extends DCLogic {
           slTip(2, x[0] + ': room to add to super', 'Your employer pays about ' + money(0.12 * Math.min(x[1], 270830)) + ' a year into super, so you have about ' + money(rm) + ' a year of room under the usual cap. Locked away until 60, so only add what you will not need before then.', {
             key, min: 0, max: mx, step: st, val: v, disp: money(v) + ' a year',
             eff: v === 0 ? 'Drag to see what adding to super would do.' : 'After ' + Math.round(con * 100) + '% contributions tax, ' + money(v * (1 - con)) + ' lands in super. It costs about ' + money(v * (1 - m)) + ' of take-home pay, so you come out about ' + money(v * (m - con)) + ' a year ahead on tax.',
-            b1: ['Test as a what-if', () => { if (v <= 0) { this.setState({ acctMsg: 'Drag the slider first, then test it.' }); return; } const nmS = 'Extra super ' + money(v) + ' (' + x[0] + ')', ex = s.scenarios.find((z) => z.name === nmS); if (ex) { this.set({ active: ex.id }); this.goStep(8); return; } addScen(nmS, [{ id: 'm' + Date.now() + 'xs', type: 'super', on: true, amt: v, payTax: Math.round(m * 100), conTax: Math.round(con * 100) }]); this.setState({ acctMsg: 'Added the what-if "' + nmS + '". Here are the results.' }); this.goStep(8); }]
+            b1: ['Add to a what-if', () => { if (v <= 0) { this.setState({ acctMsg: 'Drag the slider first, then add it.' }); return; } this.askScen('Extra super ' + money(v) + ' (' + x[0] + ')', [{ id: 'm' + Date.now() + 'xs', type: 'super', on: true, amt: v, payTax: Math.round(m * 100), conTax: Math.round(con * 100) }]); }]
           });
         }
       });
