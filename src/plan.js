@@ -1129,6 +1129,9 @@ class Component extends DCLogic {
     const setMerch = (k, v) => { if (!v) return; this.stmSet({ catMap: Object.assign({}, st.catMap, { [k]: v }) }); this.updSh({ merchCats: Object.assign({}, sh.merchCats || {}, { [k]: v }) }); };
     const grpOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(STMT.PLAN_CATS.map((c) => ({ v: c, label: STMT.CAT_NAMES[c], sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
     const a = this._stmC.a;
+    const txOf = (key) => { const m = a.merchants.find((x) => x.key === key); return m ? m.rows.slice().sort((x, y) => x.d - y.d).map((r) => ({ date: STMT.fmtDate(r.d), amt: money(r.a) })) : []; };
+    const opn = st.open || {};
+    const txF = (key, what) => { const tx = txOf(key), isOpen = !!opn[key]; return { tx, isOpen, chev: isOpen ? '\u25be' : '\u25b8', togTxt: tx.length + (tx.length === 1 ? ' payment' : ' payments'), onTog: () => this.stmSet({ open: Object.assign({}, this.state.stm && this.state.stm.open || {}, { [key]: !(this.state.stm && this.state.stm.open || {})[key] }) }) }; };
     const acct = st.acct || 'all';
     O.stmSummary = a.count + ' transactions from ' + STMT.fmtDate(a.first) + ' to ' + STMT.fmtDate(a.last) + ' (about ' + (Math.round(a.months * 10) / 10) + ' months). Money in ' + money(a.moneyIn) + ', spent ' + money(a.spend) + ', about ' + money(a.spendMonthly) + ' a month.';
     O.stmGapNote = a.movedIn > a.moneyIn + 200 ? 'Heads up: ' + money(a.movedIn) + ' was moved in from your other accounts, more than the ' + money(a.moneyIn) + ' of pay and other money in. Savings or another account are covering the gap.' : '';
@@ -1157,7 +1160,7 @@ class Component extends DCLogic {
     O.stmCmpNote = acct === 'all' ? 'One account rarely shows everything, so the statement will look lower than the plan. Pick the account this statement belongs to and we compare only the costs you set to be paid from it.' : 'Compared with the costs you set to be paid from ' + ((accts.find((x) => x.id === acct) || {}).name || 'this account') + '.';
     const rows = a.rec.map((r) => {
       const mpl = STMT.matchPlan(r, costs, sh.debts || []), inP = !!mpl, added = !!st.added[r.key];
-      return { key: r.key, name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(STMT.PLAN_CATS.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: STMT.PLAN_CATS.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
+      return { ...txF(r.key), key: r.key, name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(STMT.PLAN_CATS.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: STMT.PLAN_CATS.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
         sub: r.freq + ', ' + money(r.typical) + ' each' + (r.other ? ', plus ' + r.other + ' other charge' + (r.other > 1 ? 's' : '') + ' (' + money(r.otherTotal) + ')' : '') + (r.changed ? ', went from ' + money(r.changed[0]) + ' to ' + money(r.changed[1]) : '') + ', last ' + STMT.fmtDate(r.last),
         perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl.label : '', onPlanGo: () => { if (mpl) this.searchGo(mpl.go); },
         onAdd: () => { const pc = STMT.PLAN_CATS.includes(r.cat) ? r.cat : 'subs'; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
@@ -1193,9 +1196,9 @@ class Component extends DCLogic {
     O.stmFees = a.fees.slice(0, 10).map((f) => ({ date: STMT.fmtDate(f.d), name: f.desc, amt: money(Math.abs(f.amt)) }));
     O.stmHasFees = a.fees.length > 0;
     O.stmFeeNote = a.fees.length ? 'Fees and interest charged: ' + money(a.fees.reduce((x, f) => x + Math.abs(f.amt), 0)) + ' in this statement. Ask the bank to waive them, or switch to an account without them.' : 'No bank fees or interest charges found in this statement.';
-    O.stmTop = a.merchants.filter((m) => !['fee', 'tax'].includes(m.cat)).slice(0, 8).map((m) => ({ name: m.name, cat: STMT.CAT_NAMES[m.cat] || 'Not sorted', n: m.n + (m.n === 1 ? ' time' : ' times'), total: money(m.total) }));
+    O.stmTop = a.merchants.filter((m) => !['fee', 'tax'].includes(m.cat)).slice(0, 15).map((m) => ({ ...txF(m.key), name: m.name, cat: STMT.CAT_NAMES[m.cat] || 'Not sorted', n: m.n + (m.n === 1 ? ' time' : ' times'), total: money(m.total) }));
     const catOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(STMT.PLAN_CATS.map((c) => ({ v: c, label: STMT.CAT_NAMES[c], sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
-    O.stmUns = a.unsorted.slice(0, 8).map((m) => ({ name: m.name, total: money(m.total), n: m.n + (m.n === 1 ? ' time' : ' times'), opts: catOpts(''), cur: '', aria: 'Category for ' + m.name, onCat: (e) => setMerch(m.key, e.target.value) }));
+    O.stmUns = a.unsorted.slice(0, 25).map((m) => ({ ...txF(m.key), name: m.name, total: money(m.total), n: m.n + (m.n === 1 ? ' time' : ' times'), opts: catOpts(''), cur: '', aria: 'Category for ' + m.name, onCat: (e) => setMerch(m.key, e.target.value) }));
     O.stmHasUns = a.unsorted.length > 0;
     // ---- the Bank check: a short list of things to act on
     const dbt = sh.debts || [], byCost = {};
