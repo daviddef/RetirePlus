@@ -697,6 +697,12 @@ class Component extends DCLogic {
   }
 
   // Several investment properties are folded into one pool: values and loans add up, rent and growth are value-weighted
+  // Which loans are secured on your home: your tick if you made one, otherwise loans called home or mortgage
+  homeLoanIds(sh) {
+    if (Array.isArray(sh.homeLoans)) return sh.homeLoans;
+    return (sh.debts || []).filter((d) => /home|mortgage/i.test(d.name || '')).map((d) => d.id);
+  }
+
   // Things you own that you choose to count in the retirement pot are treated like shares
   withAssets(sh) {
     const add = (sh.assets || []).filter((a) => a && a.count).reduce((t, a) => t + Math.max(0, Number(a.val) || 0), 0);
@@ -1949,6 +1955,9 @@ class Component extends DCLogic {
         onCount: () => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { count: !x.count }) : x) }),
         onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id) }) })),
       goHave: () => this.goStep(2),
+      hasHomeLoanInfo: (sh.debts || []).length > 0,
+      homeEquityLine: (() => { const ids = this.homeLoanIds(sh), owe = (sh.debts || []).filter((d) => ids.indexOf(d.id) >= 0).reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0), hv = Number((sh.legacy || {}).homeV) || 0; return !ids.length ? 'Tick any loans that are on your home to see your equity.' : hv > 0 ? 'Owing ' + money(owe) + ' on your home, so about ' + money(hv - owe) + ' of equity.' : 'Owing ' + money(owe) + ' on your home. Add its value above to see your equity.'; })(),
+      homeLoanChips: (sh.debts || []).map((d) => { const ids = this.homeLoanIds(sh), on = ids.indexOf(d.id) >= 0; return { label: (on ? '\u2713 ' : '') + (d.name || 'Loan') + ' ' + money(d.bal), bg: on ? '#CFF5E3' : '#fff', pressed: on, aria: (on ? 'Untick ' : 'Tick ') + (d.name || 'loan') + ' as a loan on your home', onClick: () => this.updSh({ homeLoans: on ? ids.filter((x) => x !== d.id) : ids.concat([d.id]) }) }; }),
       ownPropLine: (() => { const ps = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : []; const v = ps.reduce((a, p) => a + (Number(p.pv) || 0), 0), l = ps.reduce((a, p) => a + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0); return ps.length && v > 0 ? 'You own ' + ps.length + (ps.length === 1 ? ' investment property' : ' investment properties') + ' worth ' + money(v) + ', owing ' + money(l) + ', so about ' + money(v - l) + ' of equity.' : 'No investment property owned yet. Add one under What have you got.'; })(),
       hasPropLoan: !!(sh.hasProp && (Array.isArray(sh.props) ? sh.props : [{ loan: sh.loan }]).some((p) => Number(p.loan) > 0)),
       propLoanLine: (() => { const ps = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ loan: sh.loan }]) : []; const l = ps.reduce((a, p) => a + Math.min(Number(p.loan) || 0, Number(p.pv) || 1e12), 0); return 'Your investment property loans (' + money(l) + ') are not listed here. They live with the property under What have you got.'; })(),
@@ -1999,6 +2008,7 @@ class Component extends DCLogic {
         const sk = (k) => hp.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
         const sup0 = hp.length ? sk('super') : (Number(sh.sup) || 0), shr0 = hp.length ? sk('shares') : (Number(sh.shares) || 0), csh0 = hp.length ? sk('cash') : (Number(sh.cash) || 0);
         const homeV = Number((sh.legacy || {}).homeV) || 0;
+        const hIds = this.homeLoanIds(sh), homeOwe = (sh.debts || []).filter((d) => hIds.indexOf(d.id) >= 0).reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0);
         const ownP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
         const propV = ownP.reduce((t, p) => t + (Number(p.pv) || 0), 0), propL = ownP.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
         const ast = (sh.assets || []).filter((a) => (Number(a.val) || 0) > 0), astV = ast.reduce((t, a) => t + Number(a.val), 0);
@@ -2011,7 +2021,7 @@ class Component extends DCLogic {
           row('Super', short(sup0), { sub: 'Locked until age 60', lStyle: col('#FFC83D') }),
           row('Shares and investments', short(shr0), { lStyle: col('#FF7A66') }),
           row('Savings in the bank', short(csh0), { lStyle: col('#7FD6B2') }),
-          row('Your home', short(homeV), { sub: homeV > 0 ? 'Not in your retirement pot' : 'Add its value below', lStyle: col('#8FA8FF') })
+          row('Your home', short(homeV), { sub: homeV > 0 ? (homeOwe > 0 ? short(homeOwe) + ' owed, ' + short(homeV - homeOwe) + ' equity. Not in your retirement pot' : 'Not in your retirement pot') : 'Add its value below', lStyle: col('#8FA8FF') })
         ];
         if (propV > 0) P.rows.push(row('Investment property', short(propV), { sub: short(propL) + ' owed, ' + short(propV - propL) + ' equity', lStyle: col('#C9B6FF') }));
         ast.slice(0, 6).forEach((a) => P.rows.push(row(a.name || 'Other', short(Number(a.val)), { sub: a.count ? 'Counted in your retirement pot' : 'Not counted in your pot', lStyle: col('#FFB6D5') })));
@@ -2020,7 +2030,7 @@ class Component extends DCLogic {
         P.rows.push(row('Everything you owe', owed > 0 ? '-' + short(owed) : '$0', { sub: 'Loans from step 3' + (propL > 0 ? ' and your property loan' : '') }));
         P.note = 'Only super, shares, savings and anything you tick "In my pot" pay for your retirement. Your home and other things are your safety net.';
       } else if (stp === 3) {
-        const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0);
+        const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0), hl = this.homeLoanIds(sh);
         const runs = dl.map((d) => ({ d, r: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, Math.max(0, Math.round((act.retire - sh.age) * 12))) , f: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0) }));
         const owe = dl.reduce((t, d) => t + Number(d.bal), 0), pay = dl.reduce((t, d) => t + (Number(d.pay) || 0), 0);
         const stuck = runs.filter((x) => x.f.n === null), okr = runs.filter((x) => x.f.n !== null);
@@ -2034,7 +2044,7 @@ class Component extends DCLogic {
             row('Interest still to pay', stuck.some((x) => (Number(x.d.rate) || 0) > 0) ? short(intr) + ' and growing' : short(intr), { sub: 'across all your loans, if you keep paying as you do' }),
             row('You pay back', '$' + (1 + (owe > 0 ? intr / owe : 0)).toFixed(2) + ' per $1', { sub: 'for every $1 you owe today' }),
             row('Still owing at ' + act.retire, balRet < 1 ? 'Cleared' : short(balRet), { sub: 'when you plan to retire' })
-          ].concat(runs.map((x) => row(x.d.name, x.f.n === null ? 'Never' : spanTxt(x.f.n), { sub: money(x.d.bal) + ' at ' + (Number(x.d.rate) || 0) + '%, interest ' + (x.f.n === null ? ((Number(x.d.rate) || 0) > 0 ? 'keeps growing' : 'none, but nothing is being repaid') : short(x.f.interest)), lStyle: 'font-weight:700;color:#FFC83D' })));
+          ].concat(runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), x.f.n === null ? 'Never' : spanTxt(x.f.n), { sub: money(x.d.bal) + ' at ' + (Number(x.d.rate) || 0) + '%, interest ' + (x.f.n === null ? ((Number(x.d.rate) || 0) > 0 ? 'keeps growing' : 'none, but nothing is being repaid') : short(x.f.interest)), lStyle: 'font-weight:700;color:#FFC83D' })));
           P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the calculator icon on a loan to try a lump sum.';
         }
       } else if (stp === 4) {
