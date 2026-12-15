@@ -347,12 +347,14 @@ const STMT = (() => {
     if (!toks.length) return false;
     return (costs || []).some((c) => { const n = norm(c.name); return toks.some((w) => n.includes(w)); });
   };
-  const matchPlan = (r, costs, debts) => {
+  const matchPlan = (r, costs, debts, links) => {
     const STOP = ['club', 'group', 'online', 'services', 'service', 'payment', 'payments', 'store', 'shop', 'card', 'direct', 'debit', 'australia', 'sydney', 'melbourne', 'brisbane', 'perth', 'adelaide', 'canberra', 'hobart', 'centre', 'center', 'home', 'house'];
     const toks = norm(r.name).split(' ').filter((w) => w.length >= 4 && STOP.indexOf(w) < 0);
     const amt = Number(r.perMonth) || 0, near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) <= Math.max(2, b * 0.04);
     const hit = (nm) => { const n = norm(nm || ''); return toks.length > 0 && toks.some((w) => n.includes(w)); };
     const goL = (d, lab) => ({ label: lab, kind: 'loan', go: { step: 3, find: { val: d.name } } }), goC = (c) => ({ label: c.name, kind: 'cost', cid: c.id, go: { step: 6, cat: c.cat, find: { val: c.name } } });
+    const L = links && r.key ? String(links[r.key] || '') : '';
+    if (L.length > 2) { const lid = L.slice(2); if (L[0] === 'c') { const c0 = (costs || []).find((c) => String(c.id) === lid); if (c0) return Object.assign(goC(c0), { linked: true }); } else if (L[0] === 'd') { const d0 = (debts || []).find((x) => String(x.id) === lid); if (d0) return Object.assign(goL(d0, (d0.name || 'Loan') + ' (loan)'), { linked: true }); } }
     const d1 = (debts || []).find((x) => hit(x.name)); if (d1) return goL(d1, (d1.name || 'Loan') + ' (loan)');
     const d2 = amt >= 50 ? (debts || []).find((x) => near(amt, Number(x.pay) || 0)) : null; if (d2) return goL(d2, (d2.name || 'Loan') + ' repayment');
     const c1 = (costs || []).find((c) => hit(c.name)); if (c1) return goC(c1);
@@ -1187,12 +1189,16 @@ class Component extends DCLogic {
     const tv = verdict(pt, stt);
     O.stmCmp.push({ label: 'Everything', plan: money(pt), stm: money(stt), verdict: tv.v, bg: tv.bg, strong: true });
     O.stmCmpNote = acct === 'all' ? 'One account rarely shows everything, so the statement will look lower than the plan. Pick the account this statement belongs to and we compare only the costs you set to be paid from it.' : 'Compared with the costs you set to be paid from ' + ((accts.find((x) => x.id === acct) || {}).name || 'this account') + '.';
+    const mkind = sh.merchKind || {}, mlinks = sh.merchLinks || {};
+    const linkOpts = (cur) => [{ v: '', label: 'Choose a cost or loan...', sel: !cur }].concat(costs.slice().sort((x, y) => String(x.name).localeCompare(String(y.name))).map((c) => ({ v: 'c:' + c.id, label: c.name + ' (' + nameOf(c.cat) + ')', sel: cur === 'c:' + c.id }))).concat((sh.debts || []).map((d) => ({ v: 'd:' + d.id, label: 'Loan: ' + d.name, sel: cur === 'd:' + d.id })));
+    const setLink = (k, v) => { const m = Object.assign({}, this.state.sh.merchLinks || {}); if (v) m[k] = v; else delete m[k]; this.updSh({ merchLinks: m }); };
+    const setKind = (k, v) => { const m = Object.assign({}, this.state.sh.merchKind || {}); if (m[k] === v) delete m[k]; else m[k] = v; this.updSh({ merchKind: m }); };
     const rows = a.rec.map((r) => {
-      const mpl = STMT.matchPlan(r, costs, sh.debts || []), inP = !!mpl, added = !!st.added[r.key];
-      return { ...txF(r.key), key: r.key, name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(ids.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: ids.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
+      const mpl = STMT.matchPlan(r, costs, sh.debts || [], sh.merchLinks || {}), inP = !!mpl, added = !!st.added[r.key];
+      return { ...txF(r.key), key: r.key, lnkOpts: linkOpts(mlinks[r.key] || ''), lnkCur: mlinks[r.key] || '', lnkAria: 'Already covered by, for ' + r.name, onLnk: (e) => setLink(r.key, e.target.value), kind: mkind[r.key] || '', mustOn: mkind[r.key] === 'must', niceOn: mkind[r.key] === 'nice', mustBg: mkind[r.key] === 'must' ? '#FFC93C' : '#FFFFFF', niceBg: mkind[r.key] === 'nice' ? '#CFF5E3' : '#FFFFFF', onMust: () => setKind(r.key, 'must'), onNice: () => setKind(r.key, 'nice'), name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(ids.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: ids.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
         sub: r.freq + ', ' + money(r.typical) + ' each' + (r.other ? ', plus ' + r.other + ' other charge' + (r.other > 1 ? 's' : '') + ' (' + money(r.otherTotal) + ')' : '') + (r.changed ? ', went from ' + money(r.changed[0]) + ' to ' + money(r.changed[1]) : '') + ', last ' + STMT.fmtDate(r.last),
         perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl.label : '', onPlanGo: () => { if (mpl) this.searchGo(mpl.go); },
-        onAdd: () => { const pc = ids.includes(r.cat) ? r.cat : fbCat; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
+        onAdd: () => { const pc = ids.includes(r.cat) ? r.cat : fbCat; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: (mkind[r.key] === 'must' ? 'must' : 'nice'), freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
     });
     O.stmRec = rows; O.stmHasRec = rows.length > 0;
     // ---- what the unplanned spending does to the retirement plan
@@ -1208,13 +1214,20 @@ class Component extends DCLogic {
         O.impOn = true;
         if (act.tier !== 'mine') O.impLines = ['Your plan is set to a Cosy, Comfy or Fancy week, not "My numbers", so your costs list does not drive it. Pick My numbers on the Goals step and this shows what these charges do to your retirement.'];
         else {
-          const plus = (mo) => this.calcC(Object.assign({}, shp, { costs: (shp.costs || []).concat([{ id: 'stm-x', cat: 'ess', name: 'Extra spending', now: mo, ret: mo, kind: 'nice' }]) }), act, false, true);
+          const plus = (mo, kd) => this.calcC(Object.assign({}, shp, { costs: (shp.costs || []).concat([{ id: 'stm-x', cat: 'ess', name: 'Extra spending', now: mo, ret: mo, kind: kd || 'nice' }]) }), act, false, true);
           const rB = this.calcC(shp, act, false, true), age = (n) => (Math.round(n * 10) / 10);
           const tail = (rP) => rP.earliest !== null && rB.earliest !== null && rP.earliest > rB.earliest + 0.05 ? ' Your earliest retirement age moves from ' + age(rB.earliest) + ' to ' + age(rP.earliest) + '.' : ' Your earliest retirement age stays at ' + age(rB.earliest) + ', and you would still have ' + short(Math.max(0, rP.have - rP.needA)) + ' to spare at ' + rP.ra + '.';
           if (tot >= 1) {
             const rP = plus(tot), dN = rP.needA - rB.needA;
             O.impLines.push('The ' + un.length + ' repeat charge' + (un.length === 1 ? '' : 's') + ' not in your plan come to about ' + money(tot) + ' a month. If they carry on in retirement, you would need about ' + short(dN) + ' more in your pot (' + short(rB.needA) + ' becomes ' + short(rP.needA) + ').' + tail(rP));
             un.forEach((x) => { x.hasImp = true; x.impTxt = '+' + short(dN * x.perMonth / tot) + ' on the pot you need'; });
+            const unM = un.filter((x) => mkind[x.key] === 'must'), unO = un.filter((x) => mkind[x.key] !== 'must'), tM = unM.reduce((t, x) => t + x.perMonth, 0), tO = unO.reduce((t, x) => t + x.perMonth, 0), nMk = un.filter((x) => mkind[x.key]).length, nUn = un.length - nMk;
+            if (nMk > 0) {
+              const parts = [];
+              if (tM >= 1) parts.push('Mandatory: ' + money(tM) + ' a month, about ' + short(plus(tM, 'must').needA - rB.needA) + ' more in your pot.');
+              if (tO >= 1) parts.push('Optional: ' + money(tO) + ' a month, about ' + short(plus(tO, 'nice').needA - rB.needA) + ' more. These are the easy ones to cancel.');
+              O.impLines.push(parts.join(' ') + (nUn > 0 ? ' (' + nUn + ' not marked yet count as optional.)' : ''));
+            }
           }
           if (gap >= 1 && gap > tot * 1.2) { const rG = plus(gap); O.impLines.push('Across everything on this statement you spend about ' + money(gap) + ' a month more than your plan says. If that is real and carries on, you would need about ' + short(rG.needA - rB.needA) + ' more.' + tail(rG)); }
         }
@@ -1231,7 +1244,7 @@ class Component extends DCLogic {
     O.stmHasUns = a.unsorted.length > 0;
     // ---- the Bank check: a short list of things to act on
     const dbt = sh.debts || [], byCost = {};
-    rows.forEach((r) => { const m = STMT.matchPlan(r, costs, dbt); if (m && m.kind === 'cost') { const b = byCost[m.cid] || (byCost[m.cid] = { cid: m.cid, bank: 0, names: [], go: m.go }); b.bank += r.perMonth; b.names.push(r.name); } });
+    rows.forEach((r) => { const m = STMT.matchPlan(r, costs, dbt, sh.merchLinks || {}); if (m && m.kind === 'cost') { const b = byCost[m.cid] || (byCost[m.cid] = { cid: m.cid, bank: 0, names: [], go: m.go }); b.bank += r.perMonth; b.names.push(r.name); } });
     const lowRaw = [];
     Object.keys(byCost).forEach((k) => {
       const b = byCost[k], c = costs.find((x) => String(x.id) === String(b.cid)); if (!c || (c.steps && c.steps.length)) return;
@@ -1245,6 +1258,9 @@ class Component extends DCLogic {
     O.bkRawNew = newRows; O.bkRawLow = lowRaw; O.bkNew = newRows; O.bkLow = lowRaw;
     const nm = st.names || [];
     O.bkFiles = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read: ' + nm.join(', ');
+    const kTot = (f) => newRows.filter(f).reduce((t, x) => t + x.perMonth, 0);
+    O.bkKindNote = newRows.length ? 'Mark each one as mandatory (you have to pay it) or optional (you could drop it). Mandatory ' + money(kTot((x) => mkind[x.key] === 'must')) + ', optional ' + money(kTot((x) => mkind[x.key] === 'nice')) + ', not marked ' + money(kTot((x) => !mkind[x.key])) + ' a month.' : '';
+    O.bkLinks = rows.filter((x) => mlinks[x.key] && x.inP).map((x) => ({ name: x.name, to: (x.inPlanTxt || '').replace('In your plan: ', '') || 'a cost', onUnlink: () => setLink(x.key, '') })); O.bkHasLinks = O.bkLinks.length > 0;
     const newTot = newRows.reduce((t, x) => t + x.perMonth, 0);
     O.bkNewNote = newRows.length ? newRows.length + ' charge' + (newRows.length === 1 ? '' : 's') + ' repeat in your bank but are not in your plan: about ' + money(newTot) + ' a month (' + money(newTot * 12) + ' a year). Add the ones you want to keep. Cancel the rest.' : '';
     const okN = rows.filter((x) => x.inP || x.added).length;
