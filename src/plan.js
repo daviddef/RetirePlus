@@ -73,6 +73,166 @@ class Component extends DCLogic {
     setInterval(all, 500); all();
   }
 
+  srchStatic() {
+    const T = (t, k, step, open, find, extra) => Object.assign({ t, k, step, open: open || [], find, sub: '' }, extra || {});
+    return [
+      T('Retirement age', 'retire retirement date stop working when age slider', 1, [], 'I want to retire at', { top: 1 }),
+      T('Your names', 'name names partner who couple single', 1, [], ['your name']),
+      T('What are you here for?', 'mode planning retired already managing costs only expenses', 1, [], 'here for'),
+      T('Your age and your partner age', 'age old birthday how old', 2, [], 'how old'),
+      T('Pay and salary', 'salary pay income earn wage bonus', 2, [], ['pay a year', 'earn a year']),
+      T('Real take-home pay', 'take home takehome after tax net income monthly', 2, [], 'take-home'),
+      T('Super balance', 'super superannuation retirement fund balance', 2, [], 'super balance', { top: 1 }),
+      T('Shares and investments', 'shares stocks etf investments portfolio', 2, [], 'shares and investments'),
+      T('Savings in the bank', 'savings cash bank deposit', 2, [], 'savings in the bank'),
+      T('Interest on your savings', 'interest rate savings bank', 2, [], 'interest on your savings'),
+      T('Break savings down by account', 'accounts breakdown owner who holds each fund', 2, [], 'break it down by account'),
+      T('Loans and debts', 'loans debts mortgage home loan owe credit card borrowing', 3, [], 'what do you owe', { top: 1 }),
+      T('Loan calculator', 'loan calculator down payment pay off lump sum payoff interest repayment', 3, [], 'loan calculator'),
+      T('Investment property', 'investment property rental rent landlord house unit', 4, ['prop'], 'investment property', { top: 1 }),
+      T('Property purchase ideas', 'buy purchase idea deal rural property deposit stamp duty yield', 4, ['prop'], ['purchase idea', 'investment idea']),
+      T('Expected inheritance', 'inheritance inherit family money parents will receive', 5, ['inh'], 'inheritance', { top: 1 }),
+      T('What you leave behind', 'legacy estate leave children kids beneficiaries death tax', 5, [], 'what you leave behind'),
+      T('Your real costs', 'costs spending expenses budget bills living', 6, [], 'your real costs', { top: 1 }),
+      T('Trim your costs', 'trim cut reduce nice-to-have must-have saving', 6, [], 'trim all your nice'),
+      T('Bills and accounts', 'bills accounts direct debit due dates paid from', 6, ['bills'], 'bills and accounts'),
+      T('Income and spending, side by side', 'partners side by side income spending couple each', 6, ['sbs'], 'side by side'),
+      T('Working years check', 'working years cash flow shortfall', 6, ['work'], 'working years'),
+      T('Extra savings each week', 'extra save weekly top up contribute saving', 7, [], 'extra you put away'),
+      T('Extra on your loans', 'extra loan repayments pay down mortgage faster', 7, [], 'extra you put on your loans'),
+      T('Inflation', 'inflation prices cost of living', 7, [], 'everyday inflation'),
+      T('Spending after 75', 'spending slows later life drift', 7, [], 'after 75'),
+      T('Aged care', 'aged care nursing home room bond', 7, [], 'need care'),
+      T('Scenarios and what-ifs', 'scenario scenarios what if compare baseline lab', 8, ['lab'], ['manage scenarios', 'scenario lab', 'what-ifs'], { top: 1 }),
+      T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
+      T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
+      T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
+      T('Backup and restore', 'backup restore save export import copy code data cloud', 0, [], '', { act: 'backup' }),
+      T('Show everything on one page', 'one page long page all sections', 0, [], '', { act: 'wizoff' }),
+      T('Switch to step by step', 'steps wizard step by step guided', 0, [], '', { act: 'wizon' })
+    ];
+  }
+
+  srchResults(q) {
+    const s = this.state, sh = s.sh || {};
+    const modeNow = sh.mode || 'plan';
+    const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const LAB = ['Goals', 'Have', 'Owe', 'Property', 'Legacy', 'Costs', 'Plan', 'What-ifs', 'Results'];
+    const CATN = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
+    const fmt = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
+    const tag = (st) => (st ? 'Step ' + st + ' · ' + LAB[st - 1] : '');
+    const items = [];
+    this.srchStatic().forEach((it) => { if (it.step === 0 || VIS.indexOf(it.step) >= 0) items.push(Object.assign({}, it, { tag: tag(it.step) || 'Action' })); });
+    const dyn = (o) => { if (!o.step || VIS.indexOf(o.step) >= 0) items.push(Object.assign({ dyn: 1, open: [], k: '' }, o, { tag: tag(o.step) })); };
+    (sh.costs || []).forEach((c) => dyn({ t: c.name, k: (CATN[c.cat] || '') + ' cost bill', sub: (CATN[c.cat] || 'Cost') + ' · ' + fmt(c.now) + ' a month', step: 6, cat: c.cat, find: { val: c.name } }));
+    (sh.debts || []).forEach((d) => dyn({ t: d.name || 'Loan', k: 'loan debt owing ' + Math.round(d.bal || 0), sub: 'Loan · ' + fmt(d.bal) + ' owing at ' + (Number(d.rate) || 0) + '%', step: 3, find: { val: d.name } }));
+    (sh.holdings || []).forEach((h) => dyn({ t: h.name || 'Account', k: h.kind + ' ' + (h.kind === 'super' ? 'superannuation' : h.kind === 'cash' ? 'savings bank' : 'shares investments') + ' ' + Math.round(h.bal || 0), sub: (h.kind === 'super' ? 'Super' : h.kind === 'cash' ? 'Savings' : 'Shares') + ' · ' + fmt(h.bal), step: 2, hold: h.kind, find: { val: h.name } }));
+    (sh.inherit || []).forEach((i) => dyn({ t: i.name || 'Inheritance', k: 'inheritance inherit expected', sub: 'Inheritance · ' + fmt(i.amount) + ' in ' + (i.year || ''), step: 5, open: ['inh'], find: { val: i.name } }));
+    (sh.deals || []).forEach((d) => dyn({ t: d.name, k: 'property purchase idea buy deal', sub: 'Purchase idea · ' + fmt(d.price), step: 4, open: ['prop'], find: { val: d.name } }));
+    (sh.accounts || []).forEach((a) => dyn({ t: a.name, k: 'account paid from bills', sub: 'Account for bills', step: 6, open: ['bills'], find: { val: a.name } }));
+    (s.scenarios || []).forEach((x, i) => items.push({ dyn: 1, t: (i === 0 ? 'Baseline' : x.name), k: 'scenario what if switch open', sub: 'Switch to this scenario', tag: 'Scenario', act: 'scenario', id: x.id, step: 0, open: [] }));
+    const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9$.\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const lev1 = (a, b) => {
+      if (a === b) return true;
+      if (Math.abs(a.length - b.length) > 1) return false;
+      let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+      const ra = a.slice(i), rb = b.slice(i);
+      if (ra.length === rb.length) return ra.slice(1) === rb.slice(1);
+      return ra.length > rb.length ? ra.slice(1) === rb : rb.slice(1) === ra;
+    };
+    const qn = norm(q);
+    if (!qn) return items.filter((it) => it.top);
+    const toks = qn.split(' ').filter(Boolean);
+    const out = [];
+    items.forEach((it) => {
+      const tw = norm(it.t).split(' ').filter(Boolean), hw = norm(it.t + ' ' + it.k + ' ' + it.sub).split(' ').filter(Boolean);
+      let total = 0, ok = true;
+      for (const tok of toks) {
+        let best = 0;
+        for (const w of hw) {
+          let sc = 0;
+          if (w === tok) sc = 4; else if (w.indexOf(tok) === 0) sc = 3; else if (tok.length >= 3 && w.indexOf(tok) > 0) sc = 1.5;
+          else if (tok.length >= 4 && w.length >= 4 && (lev1(w, tok) || lev1(w.slice(0, tok.length), tok))) sc = 1.2;
+          if (sc > best) best = sc;
+        }
+        if (tw.some((w) => w.indexOf(tok) === 0)) best += 1;
+        if (!best) { ok = false; break; }
+        total += best;
+      }
+      if (!ok) return;
+      if (norm(it.t) === qn) total += 5;
+      if (!it.dyn) total += 0.5;
+      out.push({ it, total });
+    });
+    out.sort((a, b) => b.total - a.total || a.it.t.length - b.it.t.length);
+    return out.map((o) => o.it);
+  }
+
+  srchRows() {
+    const s = this.state;
+    if (!s.srchOpen) return [];
+    const idx = s.srchI || 0;
+    return this.srchResults(s.srchQ).slice(0, 8).map((it, i) => ({ title: it.t, sub: it.sub || (it.dyn ? '' : 'Jump to this'), tag: it.tag, go: () => this.searchGo(it), bg: i === idx ? '#FFF1C2' : '#fff', sel: i === idx ? 'true' : 'false' }));
+  }
+
+  openSearch() {
+    this.setState({ srchOpen: true, srchQ: '', srchI: 0 }, () => {
+      const f = () => { const i = document.getElementById('srchq'); if (i) { try { i.focus(); } catch (e) {} } };
+      f(); setTimeout(f, 40); setTimeout(f, 200);
+    });
+  }
+
+  closeSearch() { this.setState({ srchOpen: false, srchQ: '', srchI: 0 }); }
+
+  searchGo(it) {
+    const s = this.state;
+    const base = { srchOpen: false, srchQ: '', srchI: 0 };
+    if (it.act === 'backup') { this.setState(Object.assign(base, { showBackup: true, msg: '' }), () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }); return; }
+    if (it.act === 'wizoff') { this.setState(base); this.setWiz(false); return; }
+    if (it.act === 'wizon') { this.setState(base); this.setWiz(true); return; }
+    if (it.act === 'scenario') { this.set(Object.assign(base, { active: it.id })); return; }
+    const patch = Object.assign({}, base), open = {};
+    (it.open || []).forEach((k) => { open[k] = true; });
+    if (s.wiz && it.step) { patch.step = it.step; patch.secOpen = Object.assign(this.stepOpens(it.step), open); } else patch.secOpen = Object.assign({}, s.secOpen || {}, open);
+    if (it.cat) patch.openCats = Object.assign({}, s.openCats || {}, { [it.cat]: true });
+    if (it.hold) patch.holdOpen = Object.assign({}, s.holdOpen || {}, { [it.hold]: true });
+    this.setState(patch, () => {
+      try { this.saveUi(); } catch (e) {}
+      let n = 0;
+      const go = () => {
+        if (this.srchReveal(it.find)) return;
+        if (++n > 5) { try { const bar = document.getElementById('wizbar'), sb = document.querySelector('[aria-label="Scenario bar"]'); if (bar) window.scrollTo({ top: Math.max(0, bar.getBoundingClientRect().top + (window.pageYOffset || 0) - (sb ? sb.offsetHeight : 0) - 10), behavior: 'smooth' }); } catch (e) {} return; }
+        setTimeout(go, 90 * n);
+      };
+      setTimeout(go, 40);
+    });
+  }
+
+  srchReveal(find) {
+    if (!find) return false;
+    const vis = (e) => e.getClientRects().length > 0;
+    const sb = document.querySelector('[aria-label="Scenario bar"]');
+    const all = Array.prototype.filter.call(document.querySelectorAll('input,textarea,select,label,h1,h2,h3,h4,button,[aria-label]'), (e) => vis(e) && !e.closest('[role="dialog"]') && !(sb && sb.contains(e)) && !e.closest('#wizbar'));
+    const isIn = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName);
+    let hit = null;
+    if (find.val !== undefined) { const v = String(find.val); hit = all.find((e) => (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA') && e.value === v) || null; }
+    else {
+      const want = (Array.isArray(find) ? find : [find]).filter(Boolean).map((x) => String(x).toLowerCase());
+      for (const w of want) {
+        const m = all.filter((e) => ((e.getAttribute('aria-label') || '') + ' ' + (isIn(e) ? '' : (e.innerText || ''))).toLowerCase().indexOf(w) >= 0);
+        if (m.length) { hit = m.find(isIn) || m.find((e) => e.tagName === 'LABEL') || m[0]; break; }
+      }
+    }
+    if (!hit) return false;
+    const target = hit.tagName === 'LABEL' && hit.control ? hit.control : hit;
+    const y = target.getBoundingClientRect().top + (window.pageYOffset || 0) - (sb ? sb.offsetHeight : 0) - 18;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    const box = target.closest('label') || target.parentElement || target;
+    if (box.__srt) clearTimeout(box.__srt); box.classList.remove('srchflash'); void box.offsetWidth; box.classList.add('srchflash'); box.__srt = setTimeout(() => box.classList.remove('srchflash'), 2000);
+    if (isIn(target)) { try { target.focus({ preventScroll: true }); } catch (e) {} }
+    return true;
+  }
+
   installKeys() {
     if (typeof document === 'undefined' || window.__keysOn) return;
     window.__keysOn = true;
@@ -80,6 +240,16 @@ class Component extends DCLogic {
     const vis = (el) => el.getAttribute('tabindex') !== '-1' && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     const textual = (el) => !!el && el.tagName === 'INPUT' && /^(text|number|search|tel|email|date)$/.test(el.type || 'text') && el.getAttribute('role') !== 'combobox';
     document.addEventListener('keydown', (e) => {
+      const st = this.state || {};
+      const typing = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      if (!st.srchOpen && !e.isComposing && !e.altKey && ((e.key === '/' && !e.ctrlKey && !e.metaKey && !typing(e.target)) || ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k'))) { e.preventDefault(); this.openSearch(); return; }
+      if (st.srchOpen && !e.isComposing) {
+        if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); return; }
+        if (e.key === 'Tab') { e.preventDefault(); return; }
+        const list = this.srchResults(st.srchQ).slice(0, 8);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = list.length; if (n) this.setState({ srchI: (((st.srchI || 0) + (e.key === 'ArrowDown' ? 1 : -1)) % n + n) % n }); return; }
+        if (e.key === 'Enter' && list.length) { e.preventDefault(); this.searchGo(list[Math.min(st.srchI || 0, list.length - 1)]); return; }
+      }
       if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target;
       if (!textual(t)) return;
@@ -1389,6 +1559,7 @@ class Component extends DCLogic {
       heroKicker, costsTake: money(costsTakeMo), costsSpend: money(nowMo), costsLeft: money(Math.abs(costsLeft)), costsLeftLbl: costsLeft >= 0 ? 'Left over each month' : 'Short each month', costsLeftBg: costsLeft >= 0 ? '#C9F2E1' : '#FFB3A8', costsYr: money(Math.abs(costsLeft) * 12) + ' a year, ' + money(Math.abs(costsLeft) * 12 / 52) + ' a week', costsTrims: trimItems.slice(0, 3).map((t) => ({ name: t.name, text: t.text })), costsHasTrims: trimItems.length > 0, costsBills: comingUp.length + (comingUp.length === 1 ? ' bill' : ' bills') + ' due in the next 12 months',
       saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }, () => { if (!s.showBackup) { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }),
       saveTitle: (() => { if (s.storage === 'blocked') return 'Auto-save is blocked here. Tap to copy a backup code.'; if (s.storage !== 'ok') return 'Checking saving...'; if (!s.savedMs) return s.savedAt ? 'Loaded from this browser. Tap for backup and restore.' : 'Auto-saves in this browser as you go. Tap for backup and restore.'; const m = Math.floor((Date.now() - s.savedMs) / 60000); return 'Saved in this browser ' + (m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : 'over an hour ago') + '. Tap for backup and restore.'; })(), saveCls: s.storage === 'ok' ? 'savepulse' : '',
+      srchOpen: !!s.srchOpen, srchQ: s.srchQ || '', onSrchQ: (e) => this.setState({ srchQ: e.target.value, srchI: 0 }), openSearch: () => this.openSearch(), closeSearch: (e) => { if (!e || e.target === e.currentTarget) this.closeSearch(); }, srchList: this.srchRows(), srchNone: !!s.srchOpen && !!(s.srchQ || '').trim() && this.srchResults(s.srchQ).length === 0, srchHint: (s.srchQ || '').trim() ? '' : 'Try: super, loans, rent, school fees, crash test',
       backupJson: JSON.stringify(this.payload()), importText: s.importText, msg: s.msg,
       onImportText: (e) => this.setState({ importText: e.target.value }),
       restore: () => {
