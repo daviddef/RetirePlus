@@ -1889,7 +1889,7 @@ class Component extends DCLogic {
       const o = { on, bg: on ? '#FFFFFF' : '#EFE9D8', swText: on ? 'ON' : 'OFF', swBg: on ? '#7ED9B5' : '#FFFFFF', swAria: (on ? 'Switch off this change' : 'Switch on this change'), delAria: 'Remove this change',
         onToggle: () => updMod(m.id, { on: !on }), onDel: () => setMods((l) => l.filter((x) => x.id !== m.id)),
         isInh: m.type === 'inh', isCost: m.type === 'cost', isMove: m.type === 'move', title: '', summary: '', inhOpts: [], timeOpts: [], catOpts: [], lineOpts: [], debtOpts: [], hasLines: false,
-        pct: '', from: '', y: '', sale: '', sellPct: '', buy: '', delta: '', isProp: false, isSpend: false, propOpts: [], showPropFields: false, pv: '', loanV: '', yieldV: '', growV: '', name: '', amt: '', monthly: '', showSaveHint: false, onSave: () => this.updSh({ saveLeft: 50 }), effect: effOf(m) };
+        pct: '', from: '', y: '', sale: '', sellPct: '', buy: '', delta: '', isProp: false, isSpend: false, isRate: false, isSuper: false, loanOpts: [], drop: '', superAmt: '', payTaxV: '', conTaxV: '', propOpts: [], showPropFields: false, pv: '', loanV: '', yieldV: '', growV: '', name: '', amt: '', monthly: '', showSaveHint: false, onSave: () => this.updSh({ saveLeft: 50 }), effect: effOf(m) };
       if (m.type === 'inh') {
         const items = sh.inherit || [], offm = m.off || {};
         o.title = 'Inheritance';
@@ -1927,12 +1927,13 @@ class Component extends DCLogic {
         o.summary = (m.name || 'Extra spend') + ': ' + money(m.amt || 0) + ' once in ' + (Number(m.y) || YR0) + (Number(m.monthly) ? ', then ' + money(m.monthly) + ' a month more' : '') + '. Use a minus for a saving.';
       } else if (m.type === 'rate') {
         const dbr = (sh.debts || []).find((d) => d.id === m.loan);
-        o.title = 'Cheaper loan rate'; o.summary = (dbr ? dbr.name : 'Every loan') + ': ' + (Number(m.drop) || 0) + '% a year lower, with the same repayments, so it clears sooner and costs less interest.';
+        o.title = 'Cheaper loan rate'; o.isRate = true; o.drop = m.drop; o.loanOpts = [chip('All loans', !m.loan, () => updMod(m.id, { loan: '' }))].concat((sh.debts || []).map((d) => chip((d.name || 'Loan') + ' ' + (Number(d.rate) || 0) + '%', m.loan === d.id, () => updMod(m.id, { loan: d.id })))); o.summary = (dbr ? dbr.name : 'Every loan') + ': ' + (Number(m.drop) || 0) + '% a year lower, with the same repayments, so it clears sooner and costs less interest.';
       } else if (m.type === 'super') {
-        o.title = 'Extra super'; o.summary = money(m.amt || 0) + ' a year more into super until you stop work. It costs about ' + money((Number(m.amt) || 0) * (1 - (Number(m.payTax) || 0) / 100)) + ' a year of take-home pay and adds about ' + money((Number(m.amt) || 0) * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100)) + ' after contributions tax. It is locked away until 60.';
+        o.title = 'Extra super'; o.isSuper = true; o.superAmt = m.amt; o.payTaxV = m.payTax; o.conTaxV = m.conTax; o.summary = money(m.amt || 0) + ' a year more into super until you stop work. It costs about ' + money((Number(m.amt) || 0) * (1 - (Number(m.payTax) || 0) / 100)) + ' a year of take-home pay and adds about ' + money((Number(m.amt) || 0) * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100)) + ' after contributions tax. It is locked away until 60.';
       }
       o.onPv = (e) => updMod(m.id, { pv: nS(e) }); o.onLoanV = (e) => updMod(m.id, { loan: nS(e) }); o.onYield = (e) => updMod(m.id, { propY: nS(e) }); o.onGrow = (e) => updMod(m.id, { propG: nS(e) });
       o.onName = (e) => updMod(m.id, { name: e.target.value.slice(0, 40) }); o.onAmt = (e) => updMod(m.id, { amt: nS(e) }); o.onMonthly = (e) => updMod(m.id, { monthly: nS(e) });
+      o.onDrop = (e) => updMod(m.id, { drop: Math.max(0, Math.min(10, nS(e))) }); o.onSuperAmt = (e) => updMod(m.id, { amt: Math.max(0, nS(e)) }); o.onPayTax = (e) => updMod(m.id, { payTax: Math.max(0, Math.min(47, nS(e))) }); o.onConTax = (e) => updMod(m.id, { conTax: Math.max(0, Math.min(45, nS(e))) });
       o.onPct = (e) => updMod(m.id, { pct: nS(e) }); o.onFrom = (e) => updMod(m.id, { from: Math.round(nS(e)) });
       o.onY = (e) => updMod(m.id, { y: Math.round(nS(e)) }); o.onSale = (e) => updMod(m.id, { sale: nS(e) }); o.onSellPct = (e) => updMod(m.id, { sellPct: nS(e) }); o.onBuy = (e) => updMod(m.id, { buy: nS(e) }); o.onDelta = (e) => updMod(m.id, { delta: nS(e) });
       o.aria = o.title;
