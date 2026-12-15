@@ -54,6 +54,7 @@ html = f'''<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
+<script data-goatcounter="https://someday.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
 body{{margin:0;background:#FFF6E5}}
 button{{font-family:inherit;cursor:pointer}}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="9070720d2d">
+<meta name="build" content="dea90458c5">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -18,6 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
+<script data-goatcounter="https://someday.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
 body{margin:0;background:#FFF6E5}
 button{font-family:inherit;cursor:pointer}
@@ -1033,7 +1034,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;color:#3A4266;letter-spacing:.06em;text-transform:uppercase">Quick setup &middot; {{setupLabel}}</span><button onClick="{{setupSkip}}" style="min-height:40px;border:0;background:none;font-weight:800;font-size:14px;color:#3A4266;text-decoration:underline;cursor:pointer">Skip for now</button></div>
 <sc-if value="{{setupP1}}"><div style="display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">Let's set up Someday</h2>
-<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Two minutes now saves fiddling later. Everything stays in this browser. Nothing is sent anywhere. Who is this plan for?</p>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Two minutes now saves fiddling later. Your plan stays in this browser and is never sent anywhere. The site only counts visits, anonymously, with no cookies. Who is this plan for?</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px"><button aria-label="Just me" onClick="{{onSetupSingle}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:12px;background:{{setupSingleBg}};font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Just me</button><button aria-label="Me and my partner" onClick="{{onSetupCouple}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:12px;background:{{setupCoupleBg}};font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Me + partner</button></div>
 <div style="display:flex;flex-wrap:wrap;gap:10px"><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:4px"><label for="su-na" style="font-weight:800;font-size:14px">Your name</label><input id="su-na" enterkeyhint="next" type="text" value="{{setupNameA}}" onChange="{{onSetupNameA}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div><div style="flex:0 1 110px;display:flex;flex-direction:column;gap:4px"><label for="su-aa" style="font-weight:800;font-size:14px">Age</label><input id="su-aa" enterkeyhint="next" type="number" inputmode="numeric" value="{{setupAgeA}}" onChange="{{onSetupAgeA}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></div>
 <sc-if value="{{coupleOn}}"><div style="display:flex;flex-wrap:wrap;gap:10px"><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:4px"><label for="su-nb" style="font-weight:800;font-size:14px">Partner's name</label><input id="su-nb" enterkeyhint="next" type="text" value="{{setupNameB}}" onChange="{{onSetupNameB}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div><div style="flex:0 1 110px;display:flex;flex-direction:column;gap:4px"><label for="su-ab" style="font-weight:800;font-size:14px">Age</label><input id="su-ab" enterkeyhint="next" type="number" inputmode="numeric" value="{{setupAgeB}}" onChange="{{onSetupAgeB}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></div></sc-if>
