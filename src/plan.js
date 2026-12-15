@@ -374,7 +374,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
+      showBackup: false, popRow: null, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
   }
 
@@ -2310,6 +2310,7 @@ class Component extends DCLogic {
     const setNow = (c, v) => updCost(c.id, c.freq === 'e' ? eFix(c, { amt: r2(v * 12 * Math.max(1, Number(c.every) || 10)) }) : c.freq === 'once' ? { amt: v } : { now: v, amt: fr(c)[2] ? r2(v / fr(c)[2]) : v });
     const setAmt = (c, v) => updCost(c.id, c.freq === 'e' ? eFix(c, { amt: v }) : c.freq === 'once' ? { amt: v } : { amt: v, now: r2(v * fr(c)[2]) });
     const potAcct = accts.find((a) => a.pot) || null;
+    const ACOL = ['#FFD27A', '#7ED9B5', '#A7C4FF', '#FFB3C1', '#C9B8FF', '#9AD8F0', '#FFC9A3', '#B9E6A3'];
     const setFreq = (c, key) => {
       const f = FREQ.find((x) => x[0] === key), was = c.freq === 'once' ? 0 : c.now;
       let p;
@@ -2359,6 +2360,12 @@ class Component extends DCLogic {
         aBg: potAcct && c.acct === potAcct.id ? '#CFF5E3' : (isSave(c) ? '#FFE0B2' : (c.acct ? '#FFFFFF' : '#F3EEDD')),
         aTitle: isSave(c) && !(potAcct && c.acct === potAcct.id) ? 'Yearly and quarterly bills should be paid from your saving pot so the money is not spent' : 'Paid from account',
         aOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ v: a.id, label: a.name + (a.pot ? ' (saving pot)' : ''), sel: (c.acct || '') === a.id ? '' : null })), onAcctSel: (e) => updCost(c.id, { acct: e.target.value }),
+        fPop: !!(s.popRow && s.popRow.id === c.id && s.popRow.k === 'f'), onFPop: () => this.setState({ popRow: (s.popRow && s.popRow.id === c.id && s.popRow.k === 'f') ? null : { id: c.id, k: 'f' } }),
+        f1: fr(c)[0] === 'w', f2: fr(c)[0] === 'f', f3: fr(c)[0] === 'm', f4: fr(c)[0] === 'q', f5: fr(c)[0] === 'a', f6: fr(c)[0] === 'once', f7: fr(c)[0] === 'e', fWarnBg: isSave(c) ? '#E4F4FF' : '#FFFFFF',
+        fpOpts: FREQ.map((f) => ({ label: f[1], k1: f[0] === 'w', k2: f[0] === 'f', k3: f[0] === 'm', k4: f[0] === 'q', k5: f[0] === 'a', k6: f[0] === 'once', k7: f[0] === 'e', bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', pressed: (c.freq || 'm') === f[0], onClick: () => { setFreq(c, f[0]); this.setState({ popRow: null }); } })),
+        aPop: !!(s.popRow && s.popRow.id === c.id && s.popRow.k === 'a'), onAPop: () => this.setState({ popRow: (s.popRow && s.popRow.id === c.id && s.popRow.k === 'a') ? null : { id: c.id, k: 'a' } }),
+        aIni: c.acct ? (acctName(c.acct) || '?').charAt(0).toUpperCase() : '?', aCol: c.acct ? ACOL[Math.max(0, accts.findIndex((x) => x.id === c.acct)) % ACOL.length] : '#F3EEDD', aSet: !!c.acct, aRing: potAcct && c.acct === potAcct.id ? '#1F8A5B' : (isSave(c) && !(potAcct && c.acct === potAcct.id) ? '#E07B00' : '#1B2340'), aTip: 'Paid from: ' + (acctName(c.acct) || 'not set') + (isSave(c) && !(potAcct && c.acct === potAcct.id) ? '. Yearly and quarterly bills are safer in your saving pot.' : ''),
+        apOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a, i) => ({ label: a.name + (a.pot ? ' (saving pot)' : ''), ini: a.id ? a.name.charAt(0).toUpperCase() : '?', col: a.id ? ACOL[(i - 1) % ACOL.length] : '#F3EEDD', bg: (c.acct || '') === a.id ? '#FFC83D' : '#FFFFFF', pressed: (c.acct || '') === a.id, onClick: () => { updCost(c.id, { acct: a.id }); this.setState({ popRow: null }); } })),
         fpills: FREQ.map((f) => ({ short: ({ w: 'W', f: 'F', m: 'M', q: 'Q', a: 'Y', once: '1×', e: 'Ny' })[f[0]], title: f[1], aria: 'Repeats ' + f[1].toLowerCase() + ': ' + c.name, pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         freqOpts: FREQ.map((f) => ({ label: f[1], pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         acctOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ label: a.name, pressed: (c.acct || '') === a.id, bg: (c.acct || '') === a.id ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { acct: a.id }) })),
@@ -3342,7 +3349,7 @@ class Component extends DCLogic {
       cfEstS: 'Estimate: ' + money(cf.takeEstYr / 12) + ' a month, worked out from your pay using 2026-27 tax rates and the Medicare levy. Type your real take-home to replace it (bonuses, salary sacrifice and offsets can change it a lot).',
       cfPlace: money(cf.takeEstYr / 12), cfTakeVal: sh.takeHome > 0 ? sh.takeHome : '', onTake: (e) => this.updSh({ takeHome: Number(e.target.value) > 0 ? Number(e.target.value) : null }),
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
-      cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''),
+      cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''), closePop: () => this.setState({ popRow: null }),
       costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
       headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcBars: flowChart.bars, fcDots: flowChart.dots, fcMarks: flowChart.marks, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
