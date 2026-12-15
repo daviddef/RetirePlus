@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="8726147aa7">
+<meta name="build" content="733cd4977f">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -690,6 +690,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div style="font-size:16px;font-weight:700;line-height:1.35">{{paneSub}}</div>
 <sc-if value="{{paneHasBars}}" hint-placeholder-val="{{ false }}"><div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#3A4266"><sc-for list="{{paneBars}}" as="b" hint-placeholder-count="3"><div style="{{b.style}}"></div></sc-for></div></sc-if>
 <div style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{paneRows}}" as="r" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid #3A4266;padding-top:8px"><span style="{{r.lStyle}}">{{r.l}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:13px;font-weight:600;color:#C9CEE6;line-height:1.35">{{r.sub}}</span></sc-if></span><span style="{{r.vStyle}}">{{r.v}}</span></div></sc-for></div>
+<sc-if value="{{paneHasAccts}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:10px;border-top:2px solid #3A4266;padding-top:12px"><span style="font-weight:800;font-size:13px;letter-spacing:1.5px;color:#C9CEE6">WHERE EACH PAY GOES</span><sc-for list="{{paneAccts}}" as="a" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:5px"><div style="display:flex;align-items:center;gap:10px"><span style="{{a.dot}}">{{a.init}}</span><span style="flex:1;font-weight:700;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{a.name}}</span><span style="font-weight:800;font-size:15px">{{a.mo}}</span><span style="font-weight:700;font-size:13px;color:#C9CEE6;min-width:38px;text-align:right">{{a.pct}}</span></div><div style="height:8px;border-radius:99px;background:#3A4266;overflow:hidden"><div style="{{a.bar}}"></div></div></div></sc-for></div></sc-if>
 <sc-if value="{{paneHasNote}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;line-height:1.45;color:#E6E9F7;font-weight:600">{{paneNote}}</p></sc-if>
 </section>
 <sc-if value="{{hasTips}}" hint-placeholder-val="{{ false }}"><section class="tipcard" data-s="2 3 4 6 7" aria-label="Ideas to try" style="background:#FFF1C9;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:8px"><svg width="22" height="26" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2a8 8 0 0 0-4.6 14.5c.7.6 1.1 1.4 1.1 2.3v1.2h7v-1.2c0-.9.4-1.7 1.1-2.3A8 8 0 0 0 12 2z" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/><path d="M9 23h6M10 26h4" stroke="#1B2340" stroke-width="2" stroke-linecap="round"/></svg><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Ideas to try</span></div><sc-if value="{{showTrim}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:12px;border-top:2px dashed #C9C2AD;padding-top:10px"><div style="display:flex;align-items:center;gap:8px"><span style="font-weight:800;font-size:15px">Try trimming</span><span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span></div>
@@ -4694,9 +4695,13 @@ class Component extends DCLogic {
         P.bars = barOf(keys.map((k, i) => ({ v: sm((c) => c.cat === k), c: pal[i] })));
         P.rows = [row('In retirement', money(tR) + ' a month', { sub: 'loans end, kids grow up' }), row('Must-haves today', money(sm((c) => c.kind === 'must'))), row('Nice-to-haves today', money(sm((c) => c.kind === 'nice')))]
           .concat(keys.map((k, i) => ({ k, i, v: sm((c) => c.cat === k) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map((x) => row(gnames[x.k], money(x.v), { lStyle: col(pal[x.i]) })));
+        const aLs = accts.map((a, i) => ({ name: a.name, v: sm((c) => c.acct === a.id), col: ACOL[i % ACOL.length], init: (a.name || '?').trim().charAt(0).toUpperCase() })), aNo = sm((c) => !accts.some((a) => a.id === c.acct));
+        if (aNo > 0) aLs.push({ name: 'No account set', v: aNo, col: '#6B7399', init: '?' });
+        const aMx = Math.max(1, ...aLs.map((x) => x.v));
+        P.accts = aLs.filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map((x) => ({ name: x.name, init: x.init, mo: money(x.v), pct: Math.round(100 * x.v / Math.max(1, tN)) + '%', dot: 'width:26px;height:26px;border-radius:50%;border:2px solid #FFF6E5;background:' + x.col + ';color:#1B2340;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none', bar: 'height:100%;border-radius:99px;background:' + x.col + ';width:' + Math.max(3, Math.round(100 * x.v / aMx)) + '%' }));
       }
-      OUT.paneKicker = P.kicker; OUT.paneBig = P.big; OUT.paneSub = P.sub; OUT.paneRows = P.rows; OUT.paneBars = P.bars; OUT.paneHasBars = P.bars.length > 0; OUT.paneNote = P.note; OUT.paneHasNote = !!P.note;
-    } catch (e) { OUT.paneKicker = ''; OUT.paneBig = ''; OUT.paneSub = ''; OUT.paneRows = []; OUT.paneBars = []; OUT.paneHasBars = false; OUT.paneNote = ''; OUT.paneHasNote = false; }
+      OUT.paneKicker = P.kicker; OUT.paneBig = P.big; OUT.paneSub = P.sub; OUT.paneRows = P.rows; OUT.paneBars = P.bars; OUT.paneHasBars = P.bars.length > 0; OUT.paneAccts = P.accts || []; OUT.paneHasAccts = (P.accts || []).length > 1; OUT.paneNote = P.note; OUT.paneHasNote = !!P.note;
+    } catch (e) { OUT.paneKicker = ''; OUT.paneBig = ''; OUT.paneSub = ''; OUT.paneRows = []; OUT.paneBars = []; OUT.paneHasBars = false; OUT.paneAccts = []; OUT.paneHasAccts = false; OUT.paneNote = ''; OUT.paneHasNote = false; }
     try {
       const hp = sh.holdings || [];
       const sk = (k) => hp.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);

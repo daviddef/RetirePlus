@@ -3439,9 +3439,13 @@ class Component extends DCLogic {
         P.bars = barOf(keys.map((k, i) => ({ v: sm((c) => c.cat === k), c: pal[i] })));
         P.rows = [row('In retirement', money(tR) + ' a month', { sub: 'loans end, kids grow up' }), row('Must-haves today', money(sm((c) => c.kind === 'must'))), row('Nice-to-haves today', money(sm((c) => c.kind === 'nice')))]
           .concat(keys.map((k, i) => ({ k, i, v: sm((c) => c.cat === k) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map((x) => row(gnames[x.k], money(x.v), { lStyle: col(pal[x.i]) })));
+        const aLs = accts.map((a, i) => ({ name: a.name, v: sm((c) => c.acct === a.id), col: ACOL[i % ACOL.length], init: (a.name || '?').trim().charAt(0).toUpperCase() })), aNo = sm((c) => !accts.some((a) => a.id === c.acct));
+        if (aNo > 0) aLs.push({ name: 'No account set', v: aNo, col: '#6B7399', init: '?' });
+        const aMx = Math.max(1, ...aLs.map((x) => x.v));
+        P.accts = aLs.filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map((x) => ({ name: x.name, init: x.init, mo: money(x.v), pct: Math.round(100 * x.v / Math.max(1, tN)) + '%', dot: 'width:26px;height:26px;border-radius:50%;border:2px solid #FFF6E5;background:' + x.col + ';color:#1B2340;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none', bar: 'height:100%;border-radius:99px;background:' + x.col + ';width:' + Math.max(3, Math.round(100 * x.v / aMx)) + '%' }));
       }
-      OUT.paneKicker = P.kicker; OUT.paneBig = P.big; OUT.paneSub = P.sub; OUT.paneRows = P.rows; OUT.paneBars = P.bars; OUT.paneHasBars = P.bars.length > 0; OUT.paneNote = P.note; OUT.paneHasNote = !!P.note;
-    } catch (e) { OUT.paneKicker = ''; OUT.paneBig = ''; OUT.paneSub = ''; OUT.paneRows = []; OUT.paneBars = []; OUT.paneHasBars = false; OUT.paneNote = ''; OUT.paneHasNote = false; }
+      OUT.paneKicker = P.kicker; OUT.paneBig = P.big; OUT.paneSub = P.sub; OUT.paneRows = P.rows; OUT.paneBars = P.bars; OUT.paneHasBars = P.bars.length > 0; OUT.paneAccts = P.accts || []; OUT.paneHasAccts = (P.accts || []).length > 1; OUT.paneNote = P.note; OUT.paneHasNote = !!P.note;
+    } catch (e) { OUT.paneKicker = ''; OUT.paneBig = ''; OUT.paneSub = ''; OUT.paneRows = []; OUT.paneBars = []; OUT.paneHasBars = false; OUT.paneAccts = []; OUT.paneHasAccts = false; OUT.paneNote = ''; OUT.paneHasNote = false; }
     try {
       const hp = sh.holdings || [];
       const sk = (k) => hp.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
