@@ -109,3 +109,7 @@ The "Investment property" section lets you model a purchase you are only thinkin
 ## Entering costs by how often you pay them
 
 Each cost row has Wk, Fn, Mo, Qtr, Yr and Once buttons. Type the amount you actually pay each time and the app works out the monthly figure (weekly x 52 / 12, fortnightly x 26 / 12, quarterly / 3, yearly / 12). Switching the buttons keeps the monthly figure the same and recalculates the amount. Due dates for yearly, quarterly and once-off bills are in the row's more options.
+
+## What you leave behind
+
+Australia has no inheritance or estate tax. Super paid to adult children (non-dependants for tax) is taxed on its taxable part at 15% for a taxed element plus the 2% Medicare levy, which the app rounds to 17%; the tax-free part is not taxed. Super paid to a spouse or to children under 18 is tax-free. Capital gains tax does not apply on death: beneficiaries take over the deceased's cost base (assets bought after 20 September 1985) and pay tax only when they sell, and a main residence sold within two years of death is generally exempt. Sources: ATO pages on paying super death benefits, the taxation of super benefits, and inherited assets and CGT. Not modelled: untaxed-element super (30%), life insurance in super, testamentary trusts, family provision claims, state rules and anything announced after 2026.

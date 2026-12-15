@@ -4,11 +4,15 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], mode: 'plan', crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
       active: 1, nextId: 3, done: {},
       showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
+  }
+
+  defaultLegacy() {
+    return { kids: [{ id: 'k1', name: 'Child 1', pct: 50, dep: false }, { id: 'k2', name: 'Child 2', pct: 50, dep: false }], homeV: 900000, homeG: 0, superPct: 50, taxPct: 90, costs: 2, sexA: 'f', sexB: 'f', dieAge: null };
   }
 
   defaultAccounts() {
@@ -1252,7 +1256,51 @@ class Component extends DCLogic {
     const heroDate = modeNow === 'retired' ? (heroTr.ok ? 'You would still have about ' + short(heroEnd) + ' at 95 while spending about ' + money(spend / 52) + ' a week (today\'s dollars).' : (heroTr.dep - sh.age >= 1 ? 'That is about ' + (heroTr.dep - sh.age) + (heroTr.dep - sh.age === 1 ? ' year' : ' years') + ' from now, spending about ' + money(spend / 52) + ' a week. Trim costs or try a what-if.' : 'At about ' + money(spend / 52) + ' a week, what you hold today would not cover your spending. Check your balances, trim costs, or try a what-if.')) : dateLine;
     const costsTakeMo = cf.takeYr / 12, costsLeft = costsTakeMo - nowMo - act.extra * 52 / 12;
     const MODES = [['plan', 'Planning my retirement', 'I am still working. When can I stop, and what should I do?'], ['retired', 'I am already retired', 'Will my money last, and what can I spend?'], ['costs', 'Just managing costs', 'Where does the money go, who pays what, and where can I trim?']];
+    const legVals = (() => {
+      const L = Object.assign({ kids: [], homeV: 0, homeG: 0, superPct: 50, taxPct: 90, costs: 2, sexA: 'f', sexB: 'f', dieAge: null }, sh.legacy || {});
+      const setL = (patch) => this.updSh({ legacy: Object.assign({}, L, patch) });
+      const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const kids = Array.isArray(L.kids) ? L.kids : [];
+      const aMin = sh.age, aMax = 95;
+      const yA = this.lifeEnd(sh.age, L.sexA) - sh.age, yB = sh.who === 'couple' ? this.lifeEnd(sh.age2, L.sexB) - sh.age2 : 0;
+      const dieAuto = cl(Math.round(sh.age + Math.max(yA, yB)), aMin, aMax);
+      const dieAge = L.dieAge > 0 ? cl(Math.round(L.dieAge), aMin, aMax) : dieAuto;
+      const wSum = kids.reduce((t, k) => t + Math.max(0, Number(k.pct) || 0), 0);
+      const wOf = (k) => (wSum > 0 ? Math.max(0, Number(k.pct) || 0) / wSum : 1 / Math.max(1, kids.length));
+      const potAt = (a) => Math.max(0, labAct.ser[cl(a, A0l, A1l) - A0l] || 0);
+      const at = (a) => {
+        const pot = potAt(a), home = Math.max(0, Number(L.homeV) || 0) * Math.pow(1 + (Number(L.homeG) || 0) / 100, a - sh.age);
+        const sp = cl(Number(L.superPct) || 0, 0, 100) / 100, supV = pot * sp, oth = pot - supV;
+        const settle = (oth + home) * cl(Number(L.costs) || 0, 0, 10) / 100, taxP = cl(Number(L.taxPct) || 0, 0, 100) / 100;
+        const rows = kids.map((k) => { const x = wOf(k), sg = supV * x, st = k.dep ? 0 : sg * taxP * 0.17, ot = (oth + home - settle) * x; return { k, x, sg, st, ot, net: sg - st + ot }; });
+        return { pot, home, supV, oth, settle, rows, supTax: rows.reduce((t, r2) => t + r2.st, 0), net: rows.reduce((t, r2) => t + r2.net, 0), gross: pot + home };
+      };
+      const cur = at(dieAge), YR = new Date().getFullYear();
+      const ser2 = []; for (let a = aMin; a <= aMax; a++) ser2.push(at(a).net);
+      const mx = Math.max(1, ...ser2), lgX = (a) => 34 + (a - aMin) / Math.max(1, aMax - aMin) * 310, lgY = (v) => 142 - v / mx * 122, lgR = (n) => Math.round(n * 10) / 10;
+      const sexOpts = (field) => [['m', 'Male'], ['f', 'Female']].map((o) => ({ label: o[1], pressed: L[field] === o[0], bg: L[field] === o[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setL({ [field]: o[0] }) }));
+      const who = kids.length === 0 ? 'nobody yet' : kids.length === 1 ? (kids[0].name || 'your child') : 'your ' + kids.length + ' beneficiaries';
+      const setKid = (id, patch) => setL({ kids: kids.map((k) => (k.id === id ? Object.assign({}, k, patch) : k)) });
+      return {
+        legDieV: dieAge, legDieMin: aMin, legDieMax: aMax, legIsAuto: !(L.dieAge > 0), legNotAuto: L.dieAge > 0, onLegDie: (e) => setL({ dieAge: Number(e.target.value) }), onLegAuto: () => setL({ dieAge: null }),
+        legDieS: 'Age ' + dieAge + ' (about ' + (YR + dieAge - sh.age) + ')', legAutoS: 'Life expectancy points to about age ' + dieAuto + ' for the last of you.',
+        legSexA: sexOpts('sexA'), legSexB: sexOpts('sexB'), legSexLblA: sh.who === 'couple' ? nameA : 'You', legCouple: sh.who === 'couple', legSexLblB: nameB,
+        legHomeV: L.homeV > 0 ? L.homeV : '', onLegHomeV: (e) => setL({ homeV: num(e) }), legHomeG: L.homeG, onLegHomeG: (e) => setL({ homeG: Number(e.target.value) || 0 }),
+        legSuperPct: L.superPct, onLegSuperPct: (e) => setL({ superPct: Number(e.target.value) }), legSuperTxt: Math.round(cl(Number(L.superPct) || 0, 0, 100)) + '% of your pot still in super',
+        legTaxPct: L.taxPct, onLegTaxPct: (e) => setL({ taxPct: Number(e.target.value) }), legTaxTxt: Math.round(cl(Number(L.taxPct) || 0, 0, 100)) + '% of your super is the taxable part',
+        legCostsPct: L.costs, onLegCosts: (e) => setL({ costs: Number(e.target.value) }),
+        legKids: kids.map((k, i) => ({ name: k.name || '', pct: k.pct, depTxt: k.dep ? 'Under 18 or dependent' : 'Adult', depBg: k.dep ? '#CFF5E3' : '#FFFFFF', nameAria: 'Name of recipient ' + (i + 1), pctAria: 'Share percent, ' + (k.name || 'recipient ' + (i + 1)), depAria: 'Tap to switch between adult and under 18 or dependent: ' + (k.name || 'recipient ' + (i + 1)), delAria: 'Remove ' + (k.name || 'recipient ' + (i + 1)),
+          onName: (e) => setKid(k.id, { name: e.target.value.slice(0, 40) }), onPct: (e) => setKid(k.id, { pct: Math.max(0, Number(e.target.value) || 0) }), onDep: () => setKid(k.id, { dep: !k.dep }), onDel: () => setL({ kids: kids.filter((x) => x.id !== k.id) }) })),
+        onLegAddKid: () => setL({ kids: kids.concat([{ id: 'k' + Date.now(), name: 'Child ' + (kids.length + 1), pct: 50, dep: false }]) }),
+        legShareNote: wSum > 0 && Math.round(wSum) !== 100 ? 'Your shares add up to ' + Math.round(wSum) + '%, so we scale them to 100%.' : '',
+        legNetS: money(cur.net), legLine: 'If the last of you passes at ' + dieAge + ', about ' + money(cur.net) + ' reaches ' + who + ' after tax and costs, in today\'s dollars.',
+        legRowsOn: cur.rows.length > 0, legRows: cur.rows.map((r2) => ({ name: r2.k.name || 'Recipient', share: Math.round(r2.x * 100) + '%', net: money(r2.net), taxTxt: r2.st > 0 ? 'after ' + money(r2.st) + ' super tax' : 'no super tax' })),
+        legPotS: money(cur.pot), legHomeS: money(cur.home), legGrossS: money(cur.gross), legSupTaxS: money(cur.supTax), legSettleS: money(cur.settle), legCgtS: money(cur.oth * 0.30 * 0.15),
+        legPts: ser2.map((v, i) => lgR(lgX(aMin + i)) + ',' + lgR(lgY(v))).join(' '), legMX: lgR(lgX(dieAge)), legMY: lgR(lgY(cur.net)), legMaxS: short(mx), legAgeMinS: String(aMin), legAgeMaxS: String(aMax), legMarkLbl: short(cur.net), legMarkAnchor: dieAge > aMin + (aMax - aMin) * 0.6 ? 'end' : 'start', legMarkDX: dieAge > aMin + (aMax - aMin) * 0.6 ? -8 : 8
+      };
+    })();
     return {
+      ...legVals,
       modeAttr: modeNow, modeOpts: MODES.map((m) => ({ label: m[1], sub: m[2], pressed: modeNow === m[0], bg: modeNow === m[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.updSh({ mode: m[0] }) })), whoLabel: modeNow === 'retired' ? 'Who is retired?' : modeNow === 'costs' ? 'Who is in the household?' : 'Who\'s retiring?', showGoal: modeNow !== 'costs',
       heroKicker, costsTake: money(costsTakeMo), costsSpend: money(nowMo), costsLeft: money(Math.abs(costsLeft)), costsLeftLbl: costsLeft >= 0 ? 'Left over each month' : 'Short each month', costsLeftBg: costsLeft >= 0 ? '#C9F2E1' : '#FFB3A8', costsYr: money(Math.abs(costsLeft) * 12) + ' a year, ' + money(Math.abs(costsLeft) * 12 / 52) + ' a week', costsTrims: trimItems.slice(0, 3).map((t) => ({ name: t.name, text: t.text })), costsHasTrims: trimItems.length > 0, costsBills: comingUp.length + (comingUp.length === 1 ? ' bill' : ' bills') + ' due in the next 12 months',
       saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }, () => { if (!s.showBackup) { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }),
@@ -1310,11 +1358,11 @@ class Component extends DCLogic {
         const so = s.secOpen || {}, o = {};
         const sums = { prop: propSumTxt, lab: s.scenarios.length + ' what-ifs. Baseline: ' + baseSc.name + ' (earliest ' + (labBase.full.earliest === null ? 'not by 75' : 'age ' + labBase.full.earliest) + '). Viewing: ' + act.name + '.', bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
         ['lab', 'bills', 'sbs', 'inh', 'work', 'prop'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
-        o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['prop', 'Property'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
+        o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['leg', 'Legacy'], ['prop', 'Property'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
         const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
         const wiz = s.wiz !== false, step0 = Math.min(9, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Property', 'Investment property'], ['Inherit', 'Expected inheritance'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Property', 'Investment property'], ['Legacy', 'Inheritance, coming in and left behind'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
