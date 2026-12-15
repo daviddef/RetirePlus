@@ -1130,6 +1130,31 @@ class Component extends DCLogic {
         onAdd: () => { const pc = STMT.PLAN_CATS.includes(r.cat) ? r.cat : 'subs'; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
     });
     O.stmRec = rows; O.stmHasRec = rows.length > 0;
+    // ---- what the unplanned spending does to the retirement plan
+    O.impOn = false; O.impHead = 'Where unplanned spending hits your retirement'; O.impLines = [];
+    rows.forEach((x) => { x.hasImp = false; x.impTxt = ''; });
+    try {
+      const shp = this.withProps(sh), act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
+      if (shp.mode === 'retired') act.retire = shp.age;
+      const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+      const un = rows.filter((x) => !x.inP && !x.added && (STMT.PLAN_CATS.indexOf(x.cat) >= 0 || x.cat === 'other'));
+      const tot = un.reduce((t, x) => t + x.perMonth, 0), gap = acct === 'all' ? Math.max(0, stt - pt) : 0;
+      if (tot >= 1 || gap >= 1) {
+        O.impOn = true;
+        if (act.tier !== 'mine') O.impLines = ['Your plan is set to a Cosy, Comfy or Fancy week, not "My numbers", so your costs list does not drive it. Pick My numbers on the Goals step and this shows what these charges do to your retirement.'];
+        else {
+          const plus = (mo) => this.calcC(Object.assign({}, shp, { costs: (shp.costs || []).concat([{ id: 'stm-x', cat: 'ess', name: 'Extra spending', now: mo, ret: mo, kind: 'nice' }]) }), act, false, true);
+          const rB = this.calcC(shp, act, false, true), age = (n) => (Math.round(n * 10) / 10);
+          const tail = (rP) => rP.earliest !== null && rB.earliest !== null && rP.earliest > rB.earliest + 0.05 ? ' Your earliest retirement age moves from ' + age(rB.earliest) + ' to ' + age(rP.earliest) + '.' : ' Your earliest retirement age stays at ' + age(rB.earliest) + ', and you would still have ' + short(Math.max(0, rP.have - rP.needA)) + ' to spare at ' + rP.ra + '.';
+          if (tot >= 1) {
+            const rP = plus(tot), dN = rP.needA - rB.needA;
+            O.impLines.push('The ' + un.length + ' repeat charge' + (un.length === 1 ? '' : 's') + ' not in your plan come to about ' + money(tot) + ' a month. If they carry on in retirement, you would need about ' + short(dN) + ' more in your pot (' + short(rB.needA) + ' becomes ' + short(rP.needA) + ').' + tail(rP));
+            un.forEach((x) => { x.hasImp = true; x.impTxt = '+' + short(dN * x.perMonth / tot) + ' on the pot you need'; });
+          }
+          if (gap >= 1 && gap > tot * 1.2) { const rG = plus(gap); O.impLines.push('Across everything on this statement you spend about ' + money(gap) + ' a month more than your plan says. If that is real and carries on, you would need about ' + short(rG.needA - rB.needA) + ' more.' + tail(rG)); }
+        }
+      }
+    } catch (e) { O.impOn = false; O.impLines = []; }
     const missing = rows.filter((r) => !r.inP && !r.added);
     O.stmRecNote = rows.length ? (missing.length ? missing.length + ' of these do not obviously match a cost in your plan, about ' + money(missing.reduce((x, r) => x + r.perMonth, 0)) + ' a month (' + money(missing.reduce((x, r) => x + r.perMonth * 12, 0)) + ' a year). Cancel the ones you do not use, or add them to your costs.' : 'Everything that repeats already looks like it is in your plan.') : '';
     O.stmFees = a.fees.slice(0, 10).map((f) => ({ date: STMT.fmtDate(f.d), name: f.desc, amt: money(Math.abs(f.amt)) }));
