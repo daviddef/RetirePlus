@@ -478,6 +478,7 @@ class Component extends DCLogic {
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
+      T('Settings: your bank accounts and saving pot', 'settings accounts bank account saving pot paid from daily direct debit rename add delete', 0, [], '', { act: 'settings' }),
       T('Set up (names, accounts)', 'setup set up start welcome accounts bank names who getting started', 0, [], '', { act: 'setup' }),
       T('Backup and restore', 'backup restore save export import copy code data cloud', 0, [], '', { act: 'backup' }),
       T('Show everything on one page', 'one page long page all sections', 0, [], '', { act: 'wizoff' }),
@@ -560,6 +561,7 @@ class Component extends DCLogic {
     const s = this.state;
     const base = { srchOpen: false, srchQ: '', srchI: 0 };
     if (it.act === 'backup') { this.setState(Object.assign(base, { showBackup: true, msg: '' }), () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }); return; }
+    if (it.act === 'settings') { this.setState(Object.assign(base, { settingsOpen: true })); return; }
     if (it.act === 'setup') { this.setState(base, () => this.openSetup()); return; }
     if (it.act === 'wizoff') { this.setState(base); this.setWiz(false); return; }
     if (it.act === 'wizon') { this.setState(base); this.setWiz(true); return; }
@@ -863,6 +865,8 @@ class Component extends DCLogic {
   }
 
   openSetup() { this.setState({ setup: { open: true, page: 1 } }); }
+  openSettings() { this.setState({ settingsOpen: true, srchOpen: false, home: false }); }
+  closeSettings() { this.setState({ settingsOpen: false }); }
   closeSetup(done) {
     try { window.localStorage.setItem('someday-setup-v1', '1'); } catch (e) {}
     this.setState({ setup: { open: false, page: 1 } }, () => { if (done) this.goStep(1); });
@@ -881,6 +885,9 @@ class Component extends DCLogic {
       if (!st.srchOpen && !e.isComposing && !e.altKey && ((e.key === '/' && !e.ctrlKey && !e.metaKey && !typing(e.target)) || ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k'))) { e.preventDefault(); this.openSearch(); return; }
       if (st.srchOpen && !e.isComposing) {
         if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); return; }
+      }
+      if (st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.closeSettings(); return; }
+      if (st.srchOpen && !e.isComposing) {
         if (e.key === 'Tab') { e.preventDefault(); return; }
         const list = this.srchResults(st.srchQ).slice(0, 8);
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = list.length; if (n) this.setState({ srchI: (((st.srchI || 0) + (e.key === 'ArrowDown' ? 1 : -1)) % n + n) % n }); return; }
@@ -2553,6 +2560,9 @@ class Component extends DCLogic {
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
+      settingsOpen: !!s.settingsOpen, openSettings: () => this.openSettings(), closeSettings: () => this.closeSettings(), stopClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
+      acctSummary: (sh.accounts || []).map((a) => a.name).filter(Boolean).join(', ') || 'None yet',
+      onSettingsSetup: () => { this.setState({ settingsOpen: false }, () => this.openSetup()); }, onSettingsBackup: () => { this.setState({ settingsOpen: false, showBackup: true, home: false, msg: '' }, () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }); },
       setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3),
       setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 3', setupBackOn: !!(s.setup && s.setup.page > 1),
       setupBack: () => this.setupPage(((s.setup && s.setup.page) || 1) - 1), setupNext: () => this.setupPage(((s.setup && s.setup.page) || 1) + 1),
