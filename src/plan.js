@@ -1493,7 +1493,7 @@ class Component extends DCLogic {
       onStmPick: () => { const el = document.getElementById('stm-file'); if (el) el.click(); },
       onStmFile: (e) => { const fs = Array.prototype.slice.call((e.target && e.target.files) || []); try { e.target.value = ''; } catch (x) {} if (fs.length) { this.setState({ stmBusy: true, stmMsg: 'Reading ' + fs.length + (fs.length === 1 ? ' file' : ' files') + '...', bankOpen: true }, () => this.stmFiles(fs)); } },
       bankOpen: !!s.bankOpen, openBank: () => this.setState({ bankOpen: true }), closeBank: () => this.setState({ bankOpen: false }),
-      bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkTabs: [], bkNew: [], bkLow: [], bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
+      bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
       stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
@@ -1510,7 +1510,7 @@ class Component extends DCLogic {
     const opn = st.open || {};
     const txF = (key, what) => { const tx = txOf(key), isOpen = !!opn[key]; return { tx, isOpen, chev: isOpen ? '\u25be' : '\u25b8', togTxt: tx.length + (tx.length === 1 ? ' payment' : ' payments'), onTog: () => this.stmSet({ open: Object.assign({}, this.state.stm && this.state.stm.open || {}, { [key]: !(this.state.stm && this.state.stm.open || {})[key] }) }) }; };
     const acct = st.acct || 'all';
-    O.stmSummary = a.count + ' transactions from ' + STMT.fmtDate(a.first) + ' to ' + STMT.fmtDate(a.last) + ' (about ' + (Math.round(a.months * 10) / 10) + ' months). Money in ' + money(a.moneyIn) + ', spent ' + money(a.spend) + ', about ' + money(a.spendMonthly) + ' a month.';
+    O.stmSummary = a.count + ' transactions, ' + STMT.fmtDate(a.first) + ' to ' + STMT.fmtDate(a.last) + '. You spend about ' + money(a.spendMonthly) + ' a month.';
     O.stmGapNote = a.movedIn > a.moneyIn + 200 ? 'Heads up: ' + money(a.movedIn) + ' was moved in from your other accounts, more than the ' + money(a.moneyIn) + ' of pay and other money in. Savings or another account are covering the gap.' : '';
     O.stmOneNote = a.oneOffs.length ? 'Left out of the monthly figures as one-offs: ' + a.oneOffs.slice(0, 4).map((o) => o.name + ' ' + money(o.a)).join(', ') + '.' : '';
     O.stmAcctOpts = [{ v: 'all', label: 'All my costs', sel: acct === 'all' }].concat(accts.map((x) => ({ v: x.id, label: x.name, sel: acct === x.id })));
@@ -1542,13 +1542,13 @@ class Component extends DCLogic {
     const rows = a.rec.map((r) => {
       const mpl = STMT.matchPlan(r, costs, sh.debts || [], sh.merchLinks || {}), inP = !!mpl, added = !!st.added[r.key];
       return { ...txF(r.key), key: r.key, lnkOpts: linkOpts(mlinks[r.key] || ''), lnkCur: mlinks[r.key] || '', lnkAria: 'Already covered by, for ' + r.name, onLnk: (e) => setLink(r.key, e.target.value), kind: mkind[r.key] || '', mustOn: mkind[r.key] === 'must', niceOn: mkind[r.key] === 'nice', mustBg: mkind[r.key] === 'must' ? '#FFC93C' : '#FFFFFF', niceBg: mkind[r.key] === 'nice' ? '#CFF5E3' : '#FFFFFF', onMust: () => setKind(r.key, 'must'), onNice: () => setKind(r.key, 'nice'), name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(ids.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: ids.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
-        sub: r.freq + ', ' + money(r.typical) + ' each' + (r.other ? ', plus ' + r.other + ' other charge' + (r.other > 1 ? 's' : '') + ' (' + money(r.otherTotal) + ')' : '') + (r.changed ? ', went from ' + money(r.changed[0]) + ' to ' + money(r.changed[1]) : '') + ', last ' + STMT.fmtDate(r.last),
+        sub: String(r.freq).charAt(0).toUpperCase() + String(r.freq).slice(1) + ' \u00b7 ' + money(r.typical) + ' each' + (r.other ? ' \u00b7 plus ' + r.other + ' other (' + money(r.otherTotal) + ')' : '') + (r.changed ? ' \u00b7 was ' + money(r.changed[0]) + ', now ' + money(r.changed[1]) : '') + ' \u00b7 last ' + STMT.fmtDate(r.last),
         perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl.label : '', onPlanGo: () => { if (mpl) this.searchGo(mpl.go); },
         onAdd: () => { const pc = ids.includes(r.cat) ? r.cat : fbCat; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: (mkind[r.key] === 'must' ? 'must' : 'nice'), freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
     });
     O.stmRec = rows; O.stmHasRec = rows.length > 0;
     // ---- what the unplanned spending does to the retirement plan
-    O.impOn = false; O.impHead = 'Where unplanned spending hits your retirement'; O.impLines = [];
+    O.impOn = false; O.impHead = 'Where unplanned spending hits your retirement'; O.impLines = []; O.impTiles = [];
     rows.forEach((x) => { x.hasImp = false; x.impTxt = ''; });
     try {
       const shp = this.withProps(sh), act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
@@ -1565,20 +1565,22 @@ class Component extends DCLogic {
           const tail = (rP) => rP.earliest !== null && rB.earliest !== null && rP.earliest > rB.earliest + 0.05 ? ' Your earliest retirement age moves from ' + age(rB.earliest) + ' to ' + age(rP.earliest) + '.' : ' Your earliest retirement age stays at ' + age(rB.earliest) + ', and you would still have ' + short(Math.max(0, rP.have - rP.needA)) + ' to spare at ' + rP.ra + '.';
           if (tot >= 1) {
             const rP = plus(tot), dN = rP.needA - rB.needA;
-            O.impLines.push('The ' + un.length + ' repeat charge' + (un.length === 1 ? '' : 's') + ' not in your plan come to about ' + money(tot) + ' a month. If they carry on in retirement, you would need about ' + short(dN) + ' more in your pot (' + short(rB.needA) + ' becomes ' + short(rP.needA) + ').' + tail(rP));
-            un.forEach((x) => { x.hasImp = true; x.impTxt = '+' + short(dN * x.perMonth / tot) + ' on the pot you need'; });
+            const worse = (q) => q.earliest !== null && rB.earliest !== null && q.earliest > rB.earliest + 0.05, vt = (q) => worse(q) ? 'Retire at ' + age(q.earliest) + ' instead of ' + age(rB.earliest) : 'Still retire at ' + age(rB.earliest);
+            O.impTiles.push({ k: un.length + (un.length === 1 ? ' CHARGE' : ' CHARGES') + ' NOT IN YOUR PLAN', big: money(tot) + ' a month', sub: 'If they carry on in retirement you need about ' + short(dN) + ' more in your pot (' + short(rB.needA) + ' becomes ' + short(rP.needA) + ').', verdict: vt(rP), vbg: worse(rP) ? '#FF9F8F' : '#7ED9B5' });
+            O.impWorse = worse;
+            un.forEach((x) => { x.hasImp = true; x.impTxt = 'Needs +' + short(dN * x.perMonth / tot) + ' in your pot'; });
             const unM = un.filter((x) => mkind[x.key] === 'must'), unO = un.filter((x) => mkind[x.key] !== 'must'), tM = unM.reduce((t, x) => t + x.perMonth, 0), tO = unO.reduce((t, x) => t + x.perMonth, 0), nMk = un.filter((x) => mkind[x.key]).length, nUn = un.length - nMk;
             if (nMk > 0) {
               const parts = [];
-              if (tM >= 1) parts.push('Mandatory: ' + money(tM) + ' a month, about ' + short(plus(tM, 'must').needA - rB.needA) + ' more in your pot.');
-              if (tO >= 1) parts.push('Optional: ' + money(tO) + ' a month, about ' + short(plus(tO, 'nice').needA - rB.needA) + ' more. These are the easy ones to cancel.');
-              O.impLines.push(parts.join(' ') + (nUn > 0 ? ' (' + nUn + ' not marked yet count as optional.)' : ''));
+              if (tM >= 1) O.impTiles.push({ k: 'MUST PAY', big: money(tM) + ' a month', sub: 'About ' + short(plus(tM, 'must').needA - rB.needA) + ' more in your pot.', verdict: '', vbg: '' });
+              if (tO >= 1) O.impTiles.push({ k: 'COULD DROP', big: money(tO) + ' a month', sub: 'About ' + short(plus(tO, 'nice').needA - rB.needA) + ' more. The easy ones to cancel.', verdict: '', vbg: '' });
             }
           }
-          if (gap >= 1 && gap > tot * 1.2) { const rG = plus(gap); O.impLines.push('Across everything on this statement you spend about ' + money(gap) + ' a month more than your plan says. If that is real and carries on, you would need about ' + short(rG.needA - rB.needA) + ' more.' + tail(rG)); }
+          if (gap >= 1 && gap > tot * 1.2) { const rG = plus(gap), wG = rG.earliest !== null && rB.earliest !== null && rG.earliest > rB.earliest + 0.05; O.impTiles.push({ k: 'ALL SPENDING VS YOUR PLAN', big: money(gap) + ' a month more', sub: 'If that is real and carries on you need about ' + short(rG.needA - rB.needA) + ' more.', verdict: wG ? 'Retire at ' + age(rG.earliest) + ' instead of ' + age(rB.earliest) : 'Still retire at ' + age(rB.earliest), vbg: wG ? '#FF9F8F' : '#7ED9B5' }); }
         }
       }
-    } catch (e) { O.impOn = false; O.impLines = []; }
+    } catch (e) { O.impOn = false; O.impLines = []; O.impTiles = []; }
+    O.impHasTiles = O.impOn && O.impTiles.length > 0; O.impNoteOn = O.impOn && !O.impHasTiles && O.impLines.length > 0;
     const missing = rows.filter((r) => !r.inP && !r.added);
     O.stmRecNote = rows.length ? (missing.length ? missing.length + ' of these do not obviously match a cost in your plan, about ' + money(missing.reduce((x, r) => x + r.perMonth, 0)) + ' a month (' + money(missing.reduce((x, r) => x + r.perMonth * 12, 0)) + ' a year). Cancel the ones you do not use, or add them to your costs.' : 'Everything that repeats already looks like it is in your plan.') : '';
     O.stmFees = a.fees.slice(0, 10).map((f) => ({ date: STMT.fmtDate(f.d), name: f.desc, amt: money(Math.abs(f.amt)) }));
@@ -1603,16 +1605,16 @@ class Component extends DCLogic {
     const newRows = rows.filter((x) => !x.inP && !x.added);
     O.bkRawNew = newRows; O.bkRawLow = lowRaw; O.bkNew = newRows; O.bkLow = lowRaw;
     const nm = st.names || [];
-    O.bkFiles = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read: ' + nm.join(', ');
+    O.bkFiles = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read'; O.bkFileNames = nm.join(', ');
     const kTot = (f) => newRows.filter(f).reduce((t, x) => t + x.perMonth, 0);
-    O.bkKindNote = newRows.length ? 'Mark each one as mandatory (you have to pay it) or optional (you could drop it). Mandatory ' + money(kTot((x) => mkind[x.key] === 'must')) + ', optional ' + money(kTot((x) => mkind[x.key] === 'nice')) + ', not marked ' + money(kTot((x) => !mkind[x.key])) + ' a month.' : '';
+    O.bkKindNote = newRows.length ? 'Tap Must if you have to pay it, Nice if you could drop it. Unmarked count as nice.' : '';
     O.bkLinks = rows.filter((x) => mlinks[x.key] && x.inP).map((x) => ({ name: x.name, to: (x.inPlanTxt || '').replace('In your plan: ', '') || 'a cost', onUnlink: () => setLink(x.key, '') })); O.bkHasLinks = O.bkLinks.length > 0;
     const newTot = newRows.reduce((t, x) => t + x.perMonth, 0);
-    O.bkNewNote = newRows.length ? newRows.length + ' charge' + (newRows.length === 1 ? '' : 's') + ' repeat in your bank but are not in your plan: about ' + money(newTot) + ' a month (' + money(newTot * 12) + ' a year). Add the ones you want to keep. Cancel the rest.' : '';
+    O.bkNewNote = newRows.length ? newRows.length + ' repeat charge' + (newRows.length === 1 ? '' : 's') + ' that are not in your plan, about ' + money(newTot) + ' a month (' + money(newTot * 12) + ' a year). Add the ones you keep and cancel the rest.' : '';
     const okN = rows.filter((x) => x.inP || x.added).length;
     O.bkMatchedNote = okN ? okN + ' repeat charge' + (okN === 1 ? '' : 's') + ' already match your plan.' : '';
     O.bkNoNew = newRows.length === 0; O.bkNoLow = lowRaw.length === 0; O.bkNoSort = a.unsorted.length === 0;
-    const def = [['new', 'Not in your plan', newRows.length], ['low', 'Plan too low', lowRaw.length], ['fees', 'Fees', a.fees.length], ['sort', 'To sort', a.unsorted.length], ['cmp', 'By group', 0]];
+    const def = [['new', 'To add', newRows.length], ['low', 'Too low', lowRaw.length], ['fees', 'Fees', a.fees.length], ['sort', 'To sort', a.unsorted.length], ['cmp', 'Totals', 0]];
     const want = (s.bankTab && def.some((t) => t[0] === s.bankTab)) ? s.bankTab : (def.find((t) => t[2] > 0) || def[4])[0];
     O.bkTabs = def.map((t) => ({ label: t[1], n: t[2], showN: t[2] > 0, pressed: want === t[0], bg: want === t[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bankTab: t[0] }) }));
     O.bkIsNew = want === 'new'; O.bkIsLow = want === 'low'; O.bkIsFees = want === 'fees'; O.bkIsSort = want === 'sort'; O.bkIsCmp = want === 'cmp';
