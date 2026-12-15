@@ -51,7 +51,8 @@ html = f'''<!doctype html>
 <meta name="apple-mobile-web-app-title" content="Someday">
 <meta name="description" content="Work out when you can retire, what you need, and what to do about it. Super, shares, savings, the Age Pension and your own costs. Saves privately in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
 body{{margin:0;background:#FFF6E5}}
 button{{font-family:inherit;cursor:pointer}}
