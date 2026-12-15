@@ -125,7 +125,7 @@
 
 <sc-if value="{{showGoal}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px">
 <span style="font-weight:800;font-size:15px">What does a good week look like? <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px;vertical-align:middle">WHAT-IF</span></span>
-<div style="display:flex;flex-wrap:wrap;gap:10px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px">
 <sc-for list="{{tierOpts}}" as="o" hint-placeholder-count="3">
 <button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 160px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:22px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Fredoka',sans-serif;font-size:17px;font-weight:600">{{o.price}}</span><span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35;margin-top:2px">{{o.sub}}</span></button>
 </sc-for>

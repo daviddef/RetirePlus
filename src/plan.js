@@ -1036,6 +1036,9 @@ class Component extends DCLogic {
     const pm = lineMods(/electric|power|energy|\bgas\b/i, 10); if (pm.length) SCN.power = { name: 'Cut the power bill 10%', mods: pm };
     const cm = lineMods(/insur|phone|mobile|internet|nbn/i, 10); if (cm.length) SCN['cover'] = { name: 'Re-shop insurance, phone and internet 10%', mods: cm };
     const bm = lineMods(/./, 20, 'subs'); if (bm.length) SCN.subs = { name: 'Trim subscriptions 20%', mods: bm };
+    const rateLoans = debts.filter((d) => Number(d.rate) >= 5 && Number(d.bal) >= 50000);
+    if (rateLoans.length) SCN.rate = { name: 'Loan rates 0.5% lower', mods: rateLoans.map((d, n) => ({ id: qid('r' + n), type: 'rate', on: true, loan: d.id, drop: 0.5 })) };
+    if (roomRows.length) SCN['sup-room'] = { name: 'Extra super up to the cap', mods: roomRows.map((r, n) => ({ id: qid('u' + n), type: 'super', on: true, amt: Math.round(r.room / 100) * 100, payTax: Math.round(marg(r.p.sal) * 100), conTax: r.d ? 30 : 15 })) };
     if ((sh.deals || []).length) { const dd = sh.deals[0]; SCN.prop = { name: 'Buy ' + dd.name, mods: [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id, deal: Object.assign({}, dd) }] }; }
     const trySc = (id) => {
       const o = SCN[id]; if (!o) return;
@@ -1192,7 +1195,7 @@ class Component extends DCLogic {
     const YR0 = new Date().getFullYear();
     const retYear = YR0 + Math.max(sc.retire, sh.age) - sh.age;
     let inh = (sh.inherit || []).slice(), costs = (sh.costs || []).slice();
-    const moves = []; let prop = null;
+    const moves = []; let prop = null, debtsM = null, supCost = 0, supNet = 0;
     const scaleLine = (c, f, from) => {
       const cc = Object.assign({}, c);
       const steps = (c.steps || []).filter((s) => s && isFinite(s.y)).map((s) => ({ y: s.y, v: s.v }));
@@ -1219,9 +1222,13 @@ class Component extends DCLogic {
         const yy = Math.round(Number(m.y) || YR0), cat = m.cat || 'cars';
         if (Number(m.amt)) costs = costs.concat([{ id: 'sp' + m.id, cat, name: m.name || 'Extra spend', now: 0, ret: 0, kind: 'nice', freq: 'once', amt: Number(m.amt) || 0, due: yy + '-06-30' }]);
         if (Number(m.monthly)) costs = costs.concat([{ id: 'sm' + m.id, cat, name: (m.name || 'Extra') + ' running costs', now: 0, ret: Number(m.monthly) || 0, kind: 'nice', steps: [{ y: yy, v: Number(m.monthly) || 0 }] }]);
+      } else if (m.type === 'rate') {
+        debtsM = (debtsM || (sh.debts || [])).map((d) => (!m.loan || m.loan === d.id) ? Object.assign({}, d, { rate: Math.max(0, (Number(d.rate) || 0) - (Number(m.drop) || 0)) }) : d);
+      } else if (m.type === 'super') {
+        const a = Math.max(0, Number(m.amt) || 0); supCost += a * (1 - (Number(m.payTax) || 0) / 100); supNet += a * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100);
       } else if (m.type === 'move') moves.push(m);
     });
-    return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves });
+    return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves }, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {});
   }
 
   // Cached calc: the same inputs give the same answer, so repeat renders are cheap
@@ -1406,8 +1413,8 @@ class Component extends DCLogic {
       }
       for (let a = sh.age, t = 0; a < r; a++, t++) {
         const rent = pv * y - LOANR * loan + dealCF(t);
-        cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp; pv *= 1 + g; loan /= 1 + INF;
-        const net = takeYr - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0);
+        cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp + (sh.__supNet || 0); pv *= 1 + g; loan /= 1 + INF;
+        const net = takeYr - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0) - (sh.__supCost || 0);
         const svd = net > 0 ? net * svShare : 0; if (svd > 0) shares += svd;
         if (rec) rec.push({ age: a, pay: takeYr, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0) + svd, draw: Math.max(0, -net), left: Math.max(0, net) - svd, inh: inhMap[a] || 0 });
         if (net < 0) { cash += net; if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
@@ -1918,6 +1925,11 @@ class Component extends DCLogic {
       } else if (m.type === 'spend') {
         o.isSpend = true; o.title = 'Extra spend'; o.name = m.name; o.amt = m.amt; o.y = m.y; o.monthly = m.monthly;
         o.summary = (m.name || 'Extra spend') + ': ' + money(m.amt || 0) + ' once in ' + (Number(m.y) || YR0) + (Number(m.monthly) ? ', then ' + money(m.monthly) + ' a month more' : '') + '. Use a minus for a saving.';
+      } else if (m.type === 'rate') {
+        const dbr = (sh.debts || []).find((d) => d.id === m.loan);
+        o.title = 'Cheaper loan rate'; o.summary = (dbr ? dbr.name : 'Every loan') + ': ' + (Number(m.drop) || 0) + '% a year lower, with the same repayments, so it clears sooner and costs less interest.';
+      } else if (m.type === 'super') {
+        o.title = 'Extra super'; o.summary = money(m.amt || 0) + ' a year more into super until you stop work. It costs about ' + money((Number(m.amt) || 0) * (1 - (Number(m.payTax) || 0) / 100)) + ' a year of take-home pay and adds about ' + money((Number(m.amt) || 0) * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100)) + ' after contributions tax. It is locked away until 60.';
       }
       o.onPv = (e) => updMod(m.id, { pv: nS(e) }); o.onLoanV = (e) => updMod(m.id, { loan: nS(e) }); o.onYield = (e) => updMod(m.id, { propY: nS(e) }); o.onGrow = (e) => updMod(m.id, { propG: nS(e) });
       o.onName = (e) => updMod(m.id, { name: e.target.value.slice(0, 40) }); o.onAmt = (e) => updMod(m.id, { amt: nS(e) }); o.onMonthly = (e) => updMod(m.id, { monthly: nS(e) });
@@ -1966,7 +1978,7 @@ class Component extends DCLogic {
     const potDelta = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return sgn(endOf(l) - endOf(labBase), short) + ' at 95'; if (!a.ok && !b.ok) { const d = a.dep - b.dep; return d === 0 ? 'money runs out the same year' : 'money lasts ' + yrsTxt(Math.abs(d)) + (d > 0 ? 'longer' : 'shorter'); } return a.ok ? 'money now lasts to 95' : 'money runs out at ' + a.dep; };
     const potSign = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return Math.sign(Math.round((endOf(l) - endOf(labBase)) / 1000)); if (!a.ok && !b.ok) return Math.sign(a.dep - b.dep); return a.ok ? 1 : -1; };
     const endTxt2 = (l) => l.tr.trace.ok ? short(endOf(l)) + ' left at 95' : 'runs out at ' + l.tr.trace.dep;
-    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : (m.name || 'Extra spend');
+    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : (m.name || 'Extra spend');
     const labCards = labs.map((l) => {
       const on = l.sc.id === act.id, sm = (l.sc.mods || []).filter((m) => m.on !== false), wd = (l.full.spend - labBase.full.spend) / 52;
       return { isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, color: l.col, active: on, cardStyle: 'display:flex;flex-direction:column;gap:6px;border:2px solid #1B2340;border-left:10px solid ' + l.col + ';border-radius:14px;padding:10px 12px;background:' + (on ? '#FFE08A' : '#FFFFFF') + ';box-shadow:' + (on ? '3px 3px 0 #1B2340' : 'none'),
@@ -2478,7 +2490,7 @@ class Component extends DCLogic {
         optSc('tier', 'cosy', 'Cosy', 'Bills paid, a few treats, no big holidays', { price: money(tiers.cosy / 52) + ' a week' }),
         optSc('tier', 'comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car', { price: money(tiers.comfy / 52) + ' a week' }),
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
-      ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'Built from your own costs list further down', { price: money(tiers.mine / 52) + ' a week' })] : []),
+      ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'From your costs list', { price: money(tiers.mine / 52) + ' a week' })] : []),
       sliders1: modeNow !== 'plan' ? [] : [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
       propListOn: !!rawSh.hasProp, propRows, addPropRow, propSummary,
       sliders2, sliders2b, pairRows: pairRows.filter((r) => modeNow === 'costs' ? r.label !== 'Super balance' : modeNow === 'retired' ? r.label.indexOf('Pay a year') !== 0 : true), hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
