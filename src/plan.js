@@ -722,6 +722,9 @@ class Component extends DCLogic {
   // Things you own that you choose to count in the retirement pot are treated like shares
   withAssets(sh) {
     const add = (sh.assets || []).filter((a) => a && a.count).reduce((t, a) => t + Math.max(0, Number(a.val) || 0), 0);
+    // Things you replace every N years (cars): a monthly set-aside in retirement, in today's dollars
+    const swaps = (sh.assets || []).filter((a) => a && Number(a.rep) > 0 && Number(a.val) > 0).map((a) => ({ id: 'xrep' + a.id, cat: 'cars', name: 'Replace ' + (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' years', now: 0, ret: Number(a.val) / Number(a.rep) / 12, kind: 'must' }));
+    if (swaps.length) sh = Object.assign({}, sh, { costs: (sh.costs || []).concat(swaps) });
     if (add <= 0) return sh;
     if ((sh.holdings || []).length) return Object.assign({}, sh, { holdings: sh.holdings.concat([{ id: 'xassets', kind: 'shares', name: 'Counted assets', owner: 'joint', bal: add }]) });
     return Object.assign({}, sh, { shares: (Number(sh.shares) || 0) + add });
@@ -1969,7 +1972,11 @@ class Component extends DCLogic {
         onName: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { name: String(e.target.value || '').slice(0, 40) }) : x) }),
         onVal: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { val: num(e) }) : x) }),
         onCount: () => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { count: !x.count }) : x) }),
+        repVal: a.rep ? String(a.rep) : '', repAria: 'Replace ' + (a.name || 'this') + ' every how many years, 0 for never',
+        onRep: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rep: Math.max(0, Math.min(50, Math.round(num(e)))) }) : x) }),
         onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id) }) })),
+      hasRepNote: (sh.assets || []).some((a) => Number(a.rep) > 0 && Number(a.val) > 0),
+      assetRepNote: (() => { const l = (sh.assets || []).filter((a) => Number(a.rep) > 0 && Number(a.val) > 0), m = l.reduce((t, a) => t + Number(a.val) / Number(a.rep) / 12, 0); return l.length ? 'Replacing ' + l.map((a) => (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' yrs').join(', ') + ' adds about ' + money(m) + ' a month once you retire (in today\'s dollars, nothing taken off for a trade-in, so enter what you would really pay). Today\'s budget is unchanged.' : ''; })(),
       goHave: () => this.goStep(2),
       hasHomeLoanInfo: (sh.debts || []).length > 0,
       homeOweEdit: !this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)), homeOweRo: this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)),

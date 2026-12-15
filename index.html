@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="12b4707f88">
+<meta name="build" content="ce095a561c">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -44,7 +44,7 @@ input[type=range]{accent-color:#1B2340;width:100%;height:28px;margin:0}
 .lpanel{margin-top:8px;background:#F4F9F6;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .prow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;gap:8px;align-items:end;border:2px solid #1B2340;border-radius:14px;padding:10px 12px;background:#FFF6E5}.prow>input{grid-column:1/-1}.prow>label{min-width:0}@media (max-width:620px){.prow{grid-template-columns:repeat(2,minmax(0,1fr))}.prow>button{grid-column:1/-1;justify-self:end}}
-.arow,.ahead{display:grid;grid-template-columns:minmax(0,1fr) 88px 96px 44px;gap:8px;align-items:center}.ahead{font-weight:800;font-size:12px;color:#3A4266;letter-spacing:.04em;text-transform:uppercase}@media (max-width:620px){.ahead{display:none}.arow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.arow>.aname{grid-column:1/-1}.arow>button:nth-of-type(1){grid-column:2}}
+.arow,.ahead{display:grid;grid-template-columns:minmax(0,1fr) 88px 70px 96px 44px;gap:8px;align-items:center}.ahead{font-weight:800;font-size:12px;color:#3A4266;letter-spacing:.04em;text-transform:uppercase}@media (max-width:620px){.ahead{display:none}.arow{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr) 44px}.arow>.aname{grid-column:1/-1}}
 .lcell{background:#fff;border:2px solid #1B2340;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:1px}
 .lcell b{font-family:'Fredoka',sans-serif;font-size:16px}
 .lcell span{font-size:11px;font-weight:800;letter-spacing:.4px;color:#3A4266}
@@ -72,13 +72,13 @@ input[type=range]{accent-color:#1B2340;width:100%;height:28px;margin:0}
 @media (max-width:560px){.tbname{display:none}}
 input[type=range]:disabled{opacity:.45;cursor:not-allowed}
 [data-wiz][data-mode="retired"] .m-lever{display:none!important}
-[data-wiz][data-mode="costs"] .rcol>*:not(.m-cost):not(.pane){display:none!important}
-.pane{position:sticky;top:138px}
-[data-wiz]:not([data-wiz="1"]) .pane{display:none!important}
+[data-wiz][data-mode="costs"] .rcol>*:not(.m-cost):not(.rstick){display:none!important}
+.pane{position:static}.rstick{position:sticky;top:138px;display:flex;flex-direction:column;gap:24px;max-height:calc(100vh - 150px);overflow-y:auto;padding:0 8px 8px 0;margin:0 -8px -8px 0}
+[data-wiz]:not([data-wiz="1"]) .pane,[data-wiz]:not([data-wiz="1"]) .rstick{display:none!important}
 [data-wiz="1"][data-step="2"] .rcol,[data-wiz="1"][data-step="3"] .rcol,[data-wiz="1"][data-step="4"] .rcol,[data-wiz="1"][data-step="5"] .rcol,[data-wiz="1"][data-step="6"] .rcol{align-self:stretch}
 [data-wiz="1"][data-step="5"] .lcol,[data-wiz="1"][data-step="6"] .lcol{flex:2 1 560px!important}
 [data-wiz="1"][data-step="5"] .rcol,[data-wiz="1"][data-step="6"] .rcol{flex:1 1 280px!important}
-@media (max-width:900px){.pane{position:static}}
+@media (max-width:900px){.pane{position:static}.rstick{position:static;max-height:none;overflow:visible;padding:0;margin:0}}
 [data-wiz]:not([data-mode="costs"]) .m-cost{display:none!important}
 [data-wiz][data-mode="costs"] .m-quest,[data-wiz][data-mode="costs"] .hchips{display:none!important}
 .rfreq{display:flex;gap:3px;flex:1 1 100%}.rfreq button{min-height:44px;min-width:30px;padding:0 2px;border:2px solid #1B2340;border-radius:10px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}
@@ -280,8 +280,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div></sc-if>
 </div>
 
-<sc-if value="{{hasAssets}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px"><div class="ahead"><span>Thing</span><span>Worth $</span><span>In pot?</span><span></span></div>
-<sc-for list="{{assetRows}}" as="a" hint-placeholder-count="2"><div class="arow"><input class="aname" enterkeyhint="next" type="text" aria-label="{{a.nameAria}}" value="{{a.name}}" onChange="{{a.onName}}" style="width:100%;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340"><input enterkeyhint="next" type="text" inputmode="decimal" class="mny" aria-label="{{a.valAria}}" value="{{a.val}}" onChange="{{a.onVal}}" style="width:100%;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340"><button aria-label="{{a.countAria}}" onClick="{{a.onCount}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 6px;background:{{a.countBg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.countTxt}}</button><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="min-width:44px;min-height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&times;</button></div></sc-for></div></sc-if>
+<sc-if value="{{hasAssets}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px"><div class="ahead"><span>Thing</span><span>Worth $</span><span>Swap yrs</span><span>In pot?</span><span></span></div>
+<sc-for list="{{assetRows}}" as="a" hint-placeholder-count="2"><div class="arow"><input class="aname" enterkeyhint="next" type="text" aria-label="{{a.nameAria}}" value="{{a.name}}" onChange="{{a.onName}}" style="width:100%;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340"><input enterkeyhint="next" type="text" inputmode="decimal" class="mny" aria-label="{{a.valAria}}" value="{{a.val}}" onChange="{{a.onVal}}" style="width:100%;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340"><input enterkeyhint="next" type="text" inputmode="numeric" aria-label="{{a.repAria}}" title="Replace every how many years? Leave blank for never." placeholder="never" value="{{a.repVal}}" onChange="{{a.onRep}}" style="width:100%;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 6px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340;text-align:center"><button aria-label="{{a.countAria}}" onClick="{{a.onCount}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 6px;background:{{a.countBg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.countTxt}}</button><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="min-width:44px;min-height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&times;</button></div></sc-for></div></sc-if>
+<sc-if value="{{hasRepNote}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:600;color:#3A4266;line-height:1.4">{{assetRepNote}}</span></sc-if>
 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button aria-label="Add something you own" aria-expanded="{{assetPickOn}}" onClick="{{onAssetPick}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 16px;background:{{assetPickBg}};font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{assetPickTxt}}</button></div>
 <sc-if value="{{assetPickOn}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{assetChips}}" as="c" hint-placeholder-count="4"><button aria-label="{{c.aria}}" onClick="{{c.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{c.label}}</button></sc-for></div></sc-if>
 </section>
@@ -665,6 +666,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <!-- RIGHT: results -->
 <div class="rcol" data-s="1 2 3 4 5 6 7 9" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div class="rstick">
 <section class="pane" data-s="2 3 4 5 6" aria-label="{{paneKicker}}" style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px;display:flex;flex-direction:column;gap:12px">
 <span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{paneKicker}}</span>
 <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:52px;line-height:1;color:#FFC83D">{{paneBig}}</div>
@@ -674,6 +676,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-if value="{{paneHasNote}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;line-height:1.45;color:#E6E9F7;font-weight:600">{{paneNote}}</p></sc-if>
 </section>
 <sc-if value="{{hasTips}}" hint-placeholder-val="{{ false }}"><section class="tipcard" data-s="2 3 4 6 7" aria-label="Ideas to try" style="background:#FFF1C9;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:8px"><svg width="22" height="26" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2a8 8 0 0 0-4.6 14.5c.7.6 1.1 1.4 1.1 2.3v1.2h7v-1.2c0-.9.4-1.7 1.1-2.3A8 8 0 0 0 12 2z" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/><path d="M9 23h6M10 26h4" stroke="#1B2340" stroke-width="2" stroke-linecap="round"/></svg><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Ideas to try</span></div><sc-for list="{{tipsStep}}" as="tp" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:2px;border-top:2px dashed #C9C2AD;padding-top:10px"><span style="font-weight:800;font-size:15px">{{tp.h}}</span><span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{tp.t}}</span></div></sc-for><span style="font-size:11px;font-weight:700;color:#5A6385">General information, not advice. Check the details for your situation.</span></section></sc-if>
+</div>
 <section class="m-cost" data-s="1 7 9" style="display:flex;flex-direction:column;gap:12px;background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px">
 <span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">YOUR MONTH AT A GLANCE</span>
 <div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Take-home pay</span><span>{{costsTake}}</span></div>
@@ -1814,6 +1817,9 @@ class Component extends DCLogic {
   // Things you own that you choose to count in the retirement pot are treated like shares
   withAssets(sh) {
     const add = (sh.assets || []).filter((a) => a && a.count).reduce((t, a) => t + Math.max(0, Number(a.val) || 0), 0);
+    // Things you replace every N years (cars): a monthly set-aside in retirement, in today's dollars
+    const swaps = (sh.assets || []).filter((a) => a && Number(a.rep) > 0 && Number(a.val) > 0).map((a) => ({ id: 'xrep' + a.id, cat: 'cars', name: 'Replace ' + (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' years', now: 0, ret: Number(a.val) / Number(a.rep) / 12, kind: 'must' }));
+    if (swaps.length) sh = Object.assign({}, sh, { costs: (sh.costs || []).concat(swaps) });
     if (add <= 0) return sh;
     if ((sh.holdings || []).length) return Object.assign({}, sh, { holdings: sh.holdings.concat([{ id: 'xassets', kind: 'shares', name: 'Counted assets', owner: 'joint', bal: add }]) });
     return Object.assign({}, sh, { shares: (Number(sh.shares) || 0) + add });
@@ -3061,7 +3067,11 @@ class Component extends DCLogic {
         onName: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { name: String(e.target.value || '').slice(0, 40) }) : x) }),
         onVal: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { val: num(e) }) : x) }),
         onCount: () => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { count: !x.count }) : x) }),
+        repVal: a.rep ? String(a.rep) : '', repAria: 'Replace ' + (a.name || 'this') + ' every how many years, 0 for never',
+        onRep: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rep: Math.max(0, Math.min(50, Math.round(num(e)))) }) : x) }),
         onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id) }) })),
+      hasRepNote: (sh.assets || []).some((a) => Number(a.rep) > 0 && Number(a.val) > 0),
+      assetRepNote: (() => { const l = (sh.assets || []).filter((a) => Number(a.rep) > 0 && Number(a.val) > 0), m = l.reduce((t, a) => t + Number(a.val) / Number(a.rep) / 12, 0); return l.length ? 'Replacing ' + l.map((a) => (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' yrs').join(', ') + ' adds about ' + money(m) + ' a month once you retire (in today\'s dollars, nothing taken off for a trade-in, so enter what you would really pay). Today\'s budget is unchanged.' : ''; })(),
       goHave: () => this.goStep(2),
       hasHomeLoanInfo: (sh.debts || []).length > 0,
       homeOweEdit: !this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)), homeOweRo: this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)),
