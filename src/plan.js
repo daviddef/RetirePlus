@@ -237,8 +237,9 @@ const STMT = (() => {
     [/\b(NETFLIX|SPOTIFY|DISNEY|STAN\.?|BINGE|KAYO|PARAMOUNT|PRIME VIDEO|YOUTUBE|APPLE\.COM|ITUNES|ICLOUD|GOOGLE ?(ONE|STORAGE|PLAY|WORKSPACE)|MICROSOFT|OFFICE ?365|ADOBE|DROPBOX|CANVA|OPENAI|CHATGPT|ANTHROPIC|CLAUDE|GITHUB|CLOUDFLARE|GODADDY|AUDIBLE|KINDLE|SCRIBD|FINDMYPAST|ANCESTRY|GROK|XAI|MIDJOURNEY|NOTION|ZOOM|SLACK|NORDVPN|EXPRESSVPN|1PASSWORD|LASTPASS|DUOLINGO|PATREON|SUBSTACK|NEWS ?CORP|NYTIMES|FOXTEL|AMAZON PRIME|SOFTWARE|SUBSCRIPTION|MEMBERSHIP)\b/, 'Subscriptions', 'subs'],
     [/\b(GYM|FITNESS|F45|ANYTIME|CROSSFIT|PILATES|YOGA)\b/, 'Gym and fitness', 'indiv'],
     [/\b(BARBER|HAIR|SALON|BEAUTY|NAILS|MASSAGE)|\bSPA\b/, 'Hair and beauty', 'indiv'],
-    [/\b(LOTTER|TATTS|SPORTSBET|TAB\b|LADBROKES|BET365|NEDS|UNIBET|POINTSBET)\b/, 'Lotteries and betting', 'indiv'],
-    [/\b(FOUNDATION|RED CROSS|OXFAM|WORLD VISION|CHARITY|DONATION|UNICEF|SALVATION ARMY|GIVIT|CANCER COUNCIL)\b/, 'Giving', 'indiv'],
+    [/\b(LOTT\w*|TATTS|ART UNION|PRIZE HOME|POWERBALL)\b/, 'Lottery and charity draws', 'subs'],
+    [/\b(SPORTSBET|TAB\b|LADBROKES|BET365|NEDS|UNIBET|POINTSBET|BLUEBET|BETFAIR)\b/, 'Betting', 'indiv'],
+    [/\b(FOUNDATION|RED CROSS|OXFAM|WORLD VISION|CHARITY|DONATION|UNICEF|SALVATION ARMY|GIVIT|CANCER COUNCIL|YOURTOWN|RSPCA|VINNIES|ST VINCENT|LIFELINE|AMNESTY|GREENPEACE|WWF|GUIDE DOGS|BEYOND BLUE|MOVEMBER|ROYAL FLYING DOCTOR|HEART FOUNDATION|SMILE)\b/, 'Giving and charity', 'subs'],
     [/\b(AMAZON|KMART|TARGET|BIG W|REBEL|MYER|OFFICEWORKS|JB HI-?FI|IKEA|THE ICONIC|KOGAN|EBAY|CATCH|TEMU|SHEIN|ZARA|UNIQLO|COTTON ON|SUPER RETAIL)\b/, 'Shopping', 'indiv'],
     [/\b(ATM|CASH OUT|CASH WITHDRAWAL)\b/, 'Cash', 'indiv'],
     [/\b(COCA-?COLA|VENDING)\b/, 'Vending machines', 'ess'],
@@ -1089,8 +1090,11 @@ class Component extends DCLogic {
     };
     if (!O.stmHas) return O;
     const selfNames = [sh.nameA, sh.nameB].filter(Boolean).map((x) => String(x).trim().toLowerCase()).filter((x) => x.length >= 3);
-    const key = st.txns.length + '|' + JSON.stringify(st.catMap) + '|' + selfNames.join(',');
-    if (!this._stmC || this._stmC.key !== key) this._stmC = { key, a: STMT.analyse(st.txns, { catMap: st.catMap, selfNames }) };
+    const cmap = Object.assign({}, sh.merchCats || {}, st.catMap || {});
+    const key = st.txns.length + '|' + JSON.stringify(cmap) + '|' + selfNames.join(',');
+    if (!this._stmC || this._stmC.key !== key) this._stmC = { key, a: STMT.analyse(st.txns, { catMap: cmap, selfNames }) };
+    const setMerch = (k, v) => { if (!v) return; this.stmSet({ catMap: Object.assign({}, st.catMap, { [k]: v }) }); this.updSh({ merchCats: Object.assign({}, sh.merchCats || {}, { [k]: v }) }); };
+    const grpOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(STMT.PLAN_CATS.map((c) => ({ v: c, label: STMT.CAT_NAMES[c], sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
     const a = this._stmC.a;
     const acct = st.acct || 'all';
     O.stmSummary = a.count + ' transactions from ' + STMT.fmtDate(a.first) + ' to ' + STMT.fmtDate(a.last) + ' (about ' + (Math.round(a.months * 10) / 10) + ' months). Money in ' + money(a.moneyIn) + ', spent ' + money(a.spend) + ', about ' + money(a.spendMonthly) + ' a month.';
@@ -1120,7 +1124,7 @@ class Component extends DCLogic {
     O.stmCmpNote = acct === 'all' ? 'One account rarely shows everything, so the statement will look lower than the plan. Pick the account this statement belongs to and we compare only the costs you set to be paid from it.' : 'Compared with the costs you set to be paid from ' + ((accts.find((x) => x.id === acct) || {}).name || 'this account') + '.';
     const rows = a.rec.map((r) => {
       const mpl = STMT.matchPlan(r, costs, sh.debts || []), inP = !!mpl, added = !!st.added[r.key];
-      return { key: r.key, name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added,
+      return { key: r.key, name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(STMT.PLAN_CATS.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: STMT.PLAN_CATS.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
         sub: r.freq + ', ' + money(r.typical) + ' each' + (r.other ? ', plus ' + r.other + ' other charge' + (r.other > 1 ? 's' : '') + ' (' + money(r.otherTotal) + ')' : '') + (r.changed ? ', went from ' + money(r.changed[0]) + ' to ' + money(r.changed[1]) : '') + ', last ' + STMT.fmtDate(r.last),
         perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl.label : '', onPlanGo: () => { if (mpl) this.searchGo(mpl.go); },
         onAdd: () => { const pc = STMT.PLAN_CATS.includes(r.cat) ? r.cat : 'subs'; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
@@ -1133,7 +1137,7 @@ class Component extends DCLogic {
     O.stmFeeNote = a.fees.length ? 'Fees and interest charged: ' + money(a.fees.reduce((x, f) => x + Math.abs(f.amt), 0)) + ' in this statement. Ask the bank to waive them, or switch to an account without them.' : 'No bank fees or interest charges found in this statement.';
     O.stmTop = a.merchants.filter((m) => !['fee', 'tax'].includes(m.cat)).slice(0, 8).map((m) => ({ name: m.name, cat: STMT.CAT_NAMES[m.cat] || 'Not sorted', n: m.n + (m.n === 1 ? ' time' : ' times'), total: money(m.total) }));
     const catOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(STMT.PLAN_CATS.map((c) => ({ v: c, label: STMT.CAT_NAMES[c], sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
-    O.stmUns = a.unsorted.slice(0, 8).map((m) => ({ name: m.name, total: money(m.total), n: m.n + (m.n === 1 ? ' time' : ' times'), opts: catOpts(''), cur: '', aria: 'Category for ' + m.name, onCat: (e) => { const v = e.target.value; if (v) this.stmSet({ catMap: Object.assign({}, st.catMap, { [m.key]: v }) }); } }));
+    O.stmUns = a.unsorted.slice(0, 8).map((m) => ({ name: m.name, total: money(m.total), n: m.n + (m.n === 1 ? ' time' : ' times'), opts: catOpts(''), cur: '', aria: 'Category for ' + m.name, onCat: (e) => setMerch(m.key, e.target.value) }));
     O.stmHasUns = a.unsorted.length > 0;
     return O;
   }
