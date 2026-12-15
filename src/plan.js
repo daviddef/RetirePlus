@@ -12,7 +12,7 @@ class Component extends DCLogic {
   }
 
   defaultLegacy() {
-    return { kids: [{ id: 'k1', name: 'Child 1', pct: 50, dep: false }, { id: 'k2', name: 'Child 2', pct: 50, dep: false }], homeV: 900000, homeG: 0, superPct: 50, taxPct: 90, costs: 2, sexA: 'f', sexB: 'f', dieAge: null };
+    return { kids: [{ id: 'k1', name: 'Child 1', pct: 50, dep: false }, { id: 'k2', name: 'Child 2', pct: 50, dep: false }], homeV: 900000, homeG: 0, superPct: 50, taxPct: 90, costs: 2, sexA: 'f', sexB: 'f', dieAgeA: null, dieAgeB: null };
   }
 
   defaultAccounts() {
@@ -1257,14 +1257,16 @@ class Component extends DCLogic {
     const costsTakeMo = cf.takeYr / 12, costsLeft = costsTakeMo - nowMo - act.extra * 52 / 12;
     const MODES = [['plan', 'Planning my retirement', 'I am still working. When can I stop, and what should I do?'], ['retired', 'I am already retired', 'Will my money last, and what can I spend?'], ['costs', 'Just managing costs', 'Where does the money go, who pays what, and where can I trim?']];
     const legVals = (() => {
-      const L = Object.assign({ kids: [], homeV: 0, homeG: 0, superPct: 50, taxPct: 90, costs: 2, sexA: 'f', sexB: 'f', dieAge: null }, sh.legacy || {});
+      const L = Object.assign({ kids: [], homeV: 0, homeG: 0, superPct: 50, taxPct: 90, costs: 2, sexA: 'f', sexB: 'f', dieAgeA: null, dieAgeB: null }, sh.legacy || {});
       const setL = (patch) => this.updSh({ legacy: Object.assign({}, L, patch) });
       const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       const kids = Array.isArray(L.kids) ? L.kids : [];
       const aMin = sh.age, aMax = 95;
-      const yA = this.lifeEnd(sh.age, L.sexA) - sh.age, yB = sh.who === 'couple' ? this.lifeEnd(sh.age2, L.sexB) - sh.age2 : 0;
-      const dieAuto = cl(Math.round(sh.age + Math.max(yA, yB)), aMin, aMax);
-      const dieAge = L.dieAge > 0 ? cl(Math.round(L.dieAge), aMin, aMax) : dieAuto;
+      const lgYR = new Date().getFullYear(), couple2 = sh.who === 'couple', gap = couple2 ? sh.age - sh.age2 : 0;
+      const autoA = cl(Math.round(this.lifeEnd(sh.age, L.sexA)), sh.age, 100), autoB = couple2 ? cl(Math.round(this.lifeEnd(sh.age2, L.sexB)), sh.age2, 100) : autoA;
+      const dA = L.dieAgeA > 0 ? cl(Math.round(L.dieAgeA), sh.age, 100) : autoA, dB = couple2 ? (L.dieAgeB > 0 ? cl(Math.round(L.dieAgeB), sh.age2, 100) : autoB) : dA;
+      const lastAsA = couple2 ? Math.max(dA, dB + gap) : dA, dieAge = cl(lastAsA, aMin, aMax), lgCapped = lastAsA > aMax;
+      const yrA = lgYR + dA - sh.age, yrB = lgYR + dB - sh.age2, yrLast = lgYR + dieAge - sh.age;
       const wSum = kids.reduce((t, k) => t + Math.max(0, Number(k.pct) || 0), 0);
       const wOf = (k) => (wSum > 0 ? Math.max(0, Number(k.pct) || 0) / wSum : 1 / Math.max(1, kids.length));
       const potAt = (a) => Math.max(0, labAct.ser[cl(a, A0l, A1l) - A0l] || 0);
@@ -1275,15 +1277,15 @@ class Component extends DCLogic {
         const rows = kids.map((k) => { const x = wOf(k), sg = supV * x, st = k.dep ? 0 : sg * taxP * 0.17, ot = (oth + home - settle) * x; return { k, x, sg, st, ot, net: sg - st + ot }; });
         return { pot, home, supV, oth, settle, rows, supTax: rows.reduce((t, r2) => t + r2.st, 0), net: rows.reduce((t, r2) => t + r2.net, 0), gross: pot + home };
       };
-      const cur = at(dieAge), YR = new Date().getFullYear();
+      const cur = at(dieAge);
       const ser2 = []; for (let a = aMin; a <= aMax; a++) ser2.push(at(a).net);
       const mx = Math.max(1, ...ser2), lgX = (a) => 34 + (a - aMin) / Math.max(1, aMax - aMin) * 310, lgY = (v) => 142 - v / mx * 122, lgR = (n) => Math.round(n * 10) / 10;
       const sexOpts = (field) => [['m', 'Male'], ['f', 'Female']].map((o) => ({ label: o[1], pressed: L[field] === o[0], bg: L[field] === o[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setL({ [field]: o[0] }) }));
       const who = kids.length === 0 ? 'nobody yet' : kids.length === 1 ? (kids[0].name || 'your child') : 'your ' + kids.length + ' beneficiaries';
       const setKid = (id, patch) => setL({ kids: kids.map((k) => (k.id === id ? Object.assign({}, k, patch) : k)) });
       return {
-        legDieV: dieAge, legDieMin: aMin, legDieMax: aMax, legIsAuto: !(L.dieAge > 0), legNotAuto: L.dieAge > 0, onLegDie: (e) => setL({ dieAge: Number(e.target.value) }), onLegAuto: () => setL({ dieAge: null }),
-        legDieS: 'Age ' + dieAge + ' (about ' + (YR + dieAge - sh.age) + ')', legAutoS: 'Life expectancy points to about age ' + dieAuto + ' for the last of you.',
+        legDies: [{ label: (couple2 ? nameA : 'You') + ((couple2 ? nameA : 'You') === 'You' ? ' pass' : ' passes') + ' at age', value: dA, min: sh.age, max: 100, shown: 'Age ' + dA + ' (about ' + yrA + ')', custom: L.dieAgeA > 0, note: 'Life expectancy points to about ' + autoA + '.', onChange: (e) => setL({ dieAgeA: Number(e.target.value) }), onAuto: () => setL({ dieAgeA: null }) }].concat(couple2 ? [{ label: nameB + ' passes at age', value: dB, min: sh.age2, max: 100, shown: 'Age ' + dB + ' (about ' + yrB + ')', custom: L.dieAgeB > 0, note: 'Life expectancy points to about ' + autoB + '.', onChange: (e) => setL({ dieAgeB: Number(e.target.value) }), onAuto: () => setL({ dieAgeB: null }) }] : []),
+        legTimeline: couple2 ? (yrA <= yrB ? nameA : nameB) + ((yrA <= yrB ? nameA : nameB) === 'You' ? ' go first' : ' goes first') + ' (about ' + Math.min(yrA, yrB) + '), and the pot and super pass to the other with no tax. Your beneficiaries inherit after the second death, about ' + yrLast + '.' + (lgCapped ? ' The plan stops at your age 95, so we use that.' : '') : 'Your beneficiaries inherit about ' + yrLast + '.' + (lgCapped ? ' The plan stops at age 95, so we use that.' : ''),
         legSexA: sexOpts('sexA'), legSexB: sexOpts('sexB'), legSexLblA: sh.who === 'couple' ? nameA : 'You', legCouple: sh.who === 'couple', legSexLblB: nameB,
         legHomeV: L.homeV > 0 ? L.homeV : '', onLegHomeV: (e) => setL({ homeV: num(e) }), legHomeG: L.homeG, onLegHomeG: (e) => setL({ homeG: Number(e.target.value) || 0 }),
         legSuperPct: L.superPct, onLegSuperPct: (e) => setL({ superPct: Number(e.target.value) }), legSuperTxt: Math.round(cl(Number(L.superPct) || 0, 0, 100)) + '% of your pot still in super',
@@ -1293,7 +1295,7 @@ class Component extends DCLogic {
           onName: (e) => setKid(k.id, { name: e.target.value.slice(0, 40) }), onPct: (e) => setKid(k.id, { pct: Math.max(0, Number(e.target.value) || 0) }), onDep: () => setKid(k.id, { dep: !k.dep }), onDel: () => setL({ kids: kids.filter((x) => x.id !== k.id) }) })),
         onLegAddKid: () => setL({ kids: kids.concat([{ id: 'k' + Date.now(), name: 'Child ' + (kids.length + 1), pct: 50, dep: false }]) }),
         legShareNote: wSum > 0 && Math.round(wSum) !== 100 ? 'Your shares add up to ' + Math.round(wSum) + '%, so we scale them to 100%.' : '',
-        legNetS: money(cur.net), legLine: 'If the last of you passes at ' + dieAge + ', about ' + money(cur.net) + ' reaches ' + who + ' after tax and costs, in today\'s dollars.',
+        legNetS: money(cur.net), legLine: (couple2 ? 'After the second of you passes (about ' + yrLast + ')' : 'If you pass at ' + dA + ' (about ' + yrA + ')') + ', about ' + money(cur.net) + ' reaches ' + who + ' after tax and costs, in today\'s dollars.',
         legRowsOn: cur.rows.length > 0, legRows: cur.rows.map((r2) => ({ name: r2.k.name || 'Recipient', share: Math.round(r2.x * 100) + '%', net: money(r2.net), taxTxt: r2.st > 0 ? 'after ' + money(r2.st) + ' super tax' : 'no super tax' })),
         legPotS: money(cur.pot), legHomeS: money(cur.home), legGrossS: money(cur.gross), legSupTaxS: money(cur.supTax), legSettleS: money(cur.settle), legCgtS: money(cur.oth * 0.30 * 0.15),
         legPts: ser2.map((v, i) => lgR(lgX(aMin + i)) + ',' + lgR(lgY(v))).join(' '), legMX: lgR(lgX(dieAge)), legMY: lgR(lgY(cur.net)), legMaxS: short(mx), legAgeMinS: String(aMin), legAgeMaxS: String(aMax), legMarkLbl: short(cur.net), legMarkAnchor: dieAge > aMin + (aMax - aMin) * 0.6 ? 'end' : 'start', legMarkDX: dieAge > aMin + (aMax - aMin) * 0.6 ? -8 : 8
