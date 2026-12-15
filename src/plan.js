@@ -697,7 +697,7 @@ class Component extends DCLogic {
     H1('1. Key results (' + scLabel(act) + ')');
     const chips = v.hdrChips || [];
     kv([
-      ['Planned retirement age', String(act.retire || '')],
+      ['Planned retirement age', couple && Number(act.retireB) > 0 ? nameA + ' ' + String(act.retire || '') + ', ' + nameB + ' ' + act.retireB : String(act.retire || '')],
       ['Earliest age the plan works', chips[0] ? chips[0].big : ''],
       ['Savings and super at retirement', v.haveS],
       ['Needed at retirement', v.needS],
@@ -1949,7 +1949,10 @@ class Component extends DCLogic {
     const soldList = (sh.sold || []).map((q) => this.soldSim(q, sh));
     soldList.forEach((q) => { const as = sh.age + q.t; inhMap[as] = (inhMap[as] || 0) + q.net; });
     const dealCF = (t) => { let v = 0; for (let k = 0; k < dealList.length; k++) v += dealList[k].cf[t] || 0; for (let k = 0; k < soldList.length; k++) v += soldList[k].cf[t] || 0; return v; };
-    const emp = Math.min(sh.salary, 270830) * 0.12 * 0.85 + (couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0);
+    const empMe = Math.min(sh.salary, 270830) * 0.12 * 0.85, empB = couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0, emp = empMe + empB;
+    // Each partner can stop work in a different year. retireB is the partner's own age; unset means the same year as you.
+    const yB0 = couple && Number(sc.retireB) > 0 ? Math.max(0, Number(sc.retireB) - (Number(sh.age2) || 0)) : null;
+    const yBf = (r) => yB0 === null ? Math.max(0, r - sh.age) : yB0;
     const svShare = Math.max(0, Math.min(100, Number(sh.saveLeft) || 0)) / 100;
     const at = (r, extra, ov0, rec) => {
       const ov = ov0 === undefined ? (sc.payExtra || 0) : ov0;
@@ -1965,12 +1968,14 @@ class Component extends DCLogic {
         for (const d of ds) { if (pool <= 0) break; if (d.B > 0) { const p = Math.min(pool, d.B); d.B -= p; pool -= p; used += p; } }
         const yi = Math.floor(m / 12); ovY[yi] = (ovY[yi] || 0) + Math.max(0, used - freed);
       }
+      const yMe = r - sh.age, yBw = yBf(r);
       for (let a = sh.age, t = 0; a < r; a++, t++) {
         const rent = pv * y - LOANR * loan + dealCF(t);
-        cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + emp + (sh.__supNet || 0); pv *= 1 + g; loan /= 1 + INF;
-        const net = takeYr - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0) - (sh.__supCost || 0);
+        const tk = (t < yMe ? tMe : 0) + (t < yBw ? tB : 0), ep = (t < yMe ? empMe : 0) + (t < yBw ? empB : 0);
+        cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + ep + (sh.__supNet || 0); pv *= 1 + g; loan /= 1 + INF;
+        const net = tk - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0) - (sh.__supCost || 0);
         const svd = net > 0 ? net * svShare : 0; if (svd > 0) shares += svd;
-        if (rec) rec.push({ age: a, pay: takeYr, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0) + svd, draw: Math.max(0, -net), left: Math.max(0, net) - svd, inh: inhMap[a] || 0 });
+        if (rec) rec.push({ age: a, pay: tk, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0) + svd, draw: Math.max(0, -net), left: Math.max(0, net) - svd, inh: inhMap[a] || 0 });
         if (net < 0) { cash += net; if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
         { cash += (inhMap[a] || 0) - (payoffAt[a] || 0); if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
       }
@@ -1989,7 +1994,9 @@ class Component extends DCLogic {
       const PRES = 60; let two = r < PRES, O = two ? L * st.f : 0, S = two ? L - O : 0;
       const cp = (sh.crashPct || 0) / 100, cy = sh.crashYear || 0, rec = sh.crashRec || 0;
       const bump = rec > 0 && cp > 0 && cp < 1 ? Math.pow(1 / (1 - cp), 1 / rec) - 1 : 0;
+      const yBr = yBf(r), t0 = r - sh.age;
       for (let a = r, t = 0; a < END; a++, t++) {
+        const wk = couple && t0 + t < yBr ? tB : 0, wkE = wk > 0 ? empB : 0;
         if (two && a === PRES) { L = O + S; two = false; }
         { const iv = inhMap[a] || 0; if (iv) { if (two) O += iv; else L += iv; } }
         if (collect) bal.push(Math.max(0, two ? O + S : L));
@@ -2000,8 +2007,8 @@ class Component extends DCLogic {
           // Before 60 super is locked: spending has to come from money outside super
           if (crash && t === cy) { O -= O * st.wO * cp; S -= S * cp; }
           const spA = Math.max(0, sp + mvAdj(a));
-          if (rows) rows.push({ age: a, spend: spA + Math.max(0, -rent), pen: 0, rent: Math.max(0, rent), draw: Math.max(0, spA + Math.max(0, -rent) - Math.max(0, rent)), inh: inhMap[a] || 0 });
-          O = (O - (spA - rent)) * (1 + st.rO); S *= 1 + R;
+          if (rows) rows.push({ age: a, spend: spA + Math.max(0, -rent), pen: 0, rent: Math.max(0, rent), work: wk, draw: Math.max(0, spA + Math.max(0, -rent) - Math.max(0, rent) - wk), inh: inhMap[a] || 0 });
+          O = (O - (spA - rent - wk)) * (1 + st.rO); S = S * (1 + R) + wkE;
           if (crash && rec > 0 && t >= cy && t < cy + rec) { O += O * st.wO * bump; S += S * bump; }
           if (O < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
           continue;
@@ -2011,8 +2018,8 @@ class Component extends DCLogic {
         let spt = Math.max(0, sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1) + mvAdj(a));
         if (sh.care === 'home' && a >= sh.careAge) spt += 16250 - 13437 * pf;
         else if (sh.care === 'facility' && a >= sh.careAge && a < sh.careAge + sh.careYears) { const mt = Math.min(MTMAX * (1 - pf), mtLeft); mtLeft -= mt; spt = spt * living + BDF + mt + DAP; }
-        if (rows) rows.push({ age: a, spend: spt + Math.max(0, -rent), pen: p, rent: Math.max(0, rent), draw: Math.max(0, spt + Math.max(0, -rent) - p - Math.max(0, rent)), inh: inhMap[a] || 0 });
-        L = (L - (spt - p - rent)) * (1 + st.rL);
+        if (rows) rows.push({ age: a, spend: spt + Math.max(0, -rent), pen: p, rent: Math.max(0, rent), work: wk, draw: Math.max(0, spt + Math.max(0, -rent) - p - Math.max(0, rent) - wk), inh: inhMap[a] || 0 });
+        L = (L - (spt - p - rent - wk)) * (1 + st.rL) + wkE;
         if (crash && rec > 0 && t >= cy && t < cy + rec) L += L * st.w * bump;
         if (L < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
       }
@@ -2224,7 +2231,7 @@ class Component extends DCLogic {
     const flowChart = (() => {
       const cM = sh.crashOn ? cY : cN, byAge = {};
       (cM.preRows || []).forEach((q) => { byAge[q.age] = { age: q.age, pay: q.pay, rent: q.rent, pen: 0, draw: q.draw, cost: q.cost, save: q.save + q.rent, left: q.left, inh: q.inh }; });
-      (cM.rows || []).forEach((q) => { byAge[q.age] = { age: q.age, pay: 0, rent: q.rent, pen: q.pen, draw: q.draw, cost: q.spend, save: 0, left: Math.max(0, q.pen + q.rent + q.draw - q.spend), inh: q.inh }; });
+      (cM.rows || []).forEach((q) => { byAge[q.age] = { age: q.age, pay: q.work || 0, rent: q.rent, pen: q.pen, draw: q.draw, cost: q.spend, save: 0, left: Math.max(0, q.pen + q.rent + q.draw + (q.work || 0) - q.spend), inh: q.inh }; });
       const lastR = (cM.rows || []).slice(-1)[0];
       if (!cM.trace.ok && lastR) for (let a = lastR.age + 1; a <= 95; a++) byAge[a] = { age: a, pay: 0, rent: lastR.rent, pen: lastR.pen, draw: 0, cost: lastR.spend, save: 0, left: 0, gap: Math.max(0, lastR.spend - lastR.rent - lastR.pen), inh: 0 };
       const A0 = sh.age, A1 = 95, ages = []; for (let a = A0; a <= A1; a++) ages.push(a);
@@ -3184,7 +3191,19 @@ class Component extends DCLogic {
         optSc('tier', 'comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car', { price: money(tiers.comfy / 52) + ' a week' }),
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
       ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'From your costs list', { price: money(tiers.mine / 52) + ' a week' })] : []),
-      sliders1: modeNow !== 'plan' ? [] : [mkSl('retire', 'retire', 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act)],
+      sliders1: modeNow !== 'plan' ? [] : (() => {
+        const cpl = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner', nAl = nA === 'You' ? 'you' : nA, a2 = Number(sh.age2) || 0, yr0 = new Date().getFullYear();
+        const s1 = Object.assign(mkSl('retire', 'retire', cpl ? nA + (nA === 'You' ? ' retire at' : ' retires at') : 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act), { hasTog: false, togLabel: '', onTog: () => {} });
+        if (!cpl) return [s1];
+        const effB = (sc) => Number(sc.retireB) > 0 ? Number(sc.retireB) : Math.round(a2 + Math.max(sc.retire, sh.age) - sh.age);
+        const val = effB(act), base = effB(baseSc0), apart = Number(act.retireB) > 0, d = dev(val, base, 50, 72, retAge), chgS = cmpOn && d.devOn;
+        const dy = (a2 + 0) ? (val - a2) - (act.retire - sh.age) : 0;
+        const s2 = Object.assign({ key: 'retireB', label: nB + (nB === 'You' ? ' retire at' : ' retires at'), min: 50, max: 72, step: 1, value: val, display: retAge(val), chgCls: chgS ? 'chgp' : '',
+          hint: nB + ' stops work in ' + (yr0 + val - a2) + (apart ? (dy === 0 ? ', the same year as ' + nAl + '.' : ', ' + Math.abs(dy) + (Math.abs(dy) === 1 ? ' year ' : ' years ') + (dy > 0 ? 'after ' : 'before ') + nAl + '. Pay and super from work carry on until then.') : ', the same year as ' + nAl + '. Move this to retire at different times.'),
+          hasTog: apart, togLabel: 'Retire together', onTog: () => this.updSc({ retireB: 0 }),
+          onChange: (e) => { const v = Number(e.target.value); this.updSc({ retireB: v }); } }, d, { onReset: () => this.updSc({ retireB: baseSc0.retireB || 0 }) });
+        return [s1, s2];
+      })(),
       propListOn: !!rawSh.hasProp, propRows, addPropRow, propSummary,
       sliders2, sliders2b, pairRows: pairRows.filter((r) => modeNow === 'costs' ? r.label !== 'Super balance' : modeNow === 'retired' ? r.label.indexOf('Pay a year') !== 0 : true), hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
       sliders4: [
@@ -3538,7 +3557,7 @@ class Component extends DCLogic {
       const owe9 = dl9.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + oP9.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
       const pp9 = this.propPos(sh9), inh9 = (sh9.inherit || []).reduce((t, i) => t + (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * (Number(i.sure) || 0) / 100, 0);
       const cn9 = (sh9.costs || []).reduce((t, c) => t + (Number(c.now) || 0), 0), sf = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : n >= 1e4 ? '$' + Math.round(n / 1000) + 'k' : n >= 1000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n);
-      const M9 = { 1: 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (() => { let dE = []; try { dE = this.withMods(sh9, act).deals || []; } catch (e) { dE = []; } const cd = dE.filter((d) => d.on); if (cd.length) return 'Buy ' + sf(cd.reduce((t, d) => t + (Number(d.price) || 0), 0)); if (dE.length) return dE.length + (dE.length === 1 ? ' idea' : ' ideas'); return (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : ''; })(), 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '', 10: (OUT.acctIdeas || []).length ? (OUT.acctIdeas || []).length + ' ideas' : '' };
+      const M9 = { 1: sh9.who === 'couple' && Number(act.retireB) > 0 ? act.retire + ' & ' + act.retireB : 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (() => { let dE = []; try { dE = this.withMods(sh9, act).deals || []; } catch (e) { dE = []; } const cd = dE.filter((d) => d.on); if (cd.length) return 'Buy ' + sf(cd.reduce((t, d) => t + (Number(d.price) || 0), 0)); if (dE.length) return dE.length + (dE.length === 1 ? ' idea' : ' ideas'); return (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : ''; })(), 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '', 10: (OUT.acctIdeas || []).length ? (OUT.acctIdeas || []).length + ' ideas' : '' };
       const costsMode = sh9.mode === 'costs';
       M9[7] = (() => { const dn = sh9.ideasDone || {}, n = Object.keys(dn).filter((k) => dn[k]).length; return n > 0 ? n + ' done' : 'To do'; })();
       (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 1 ? 'Age ' + sh9.age : w.sn === 6 ? (M9[6] || '\u2013') : '\u2013') : (M9[w.sn] || '\u2013'); });

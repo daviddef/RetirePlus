@@ -141,6 +141,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}} <span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px;vertical-align:middle">WHAT-IF</span></label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
 <div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+<sc-if value="{{sl.hasTog}}" hint-placeholder-val="{{ false }}"><button onClick="{{sl.onTog}}" style="align-self:flex-start;min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:#FFFFFF;font-weight:800;font-size:13px;color:#1B2340">{{sl.togLabel}}</button></sc-if>
 </div>
 </sc-for>
 </section>
