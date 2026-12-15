@@ -2351,7 +2351,7 @@ class Component extends DCLogic {
         tags: [(c.freq && c.freq !== 'm') ? (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1]) : '', acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
         hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
         tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
-        fText: fr(c)[1], fCur: c.freq || 'm', fAria: 'How often: ' + c.name, fBg: isSave(c) ? '#E4F4FF' : '#FFFFFF',
+        fText: ({ w: 'Wk', f: 'Fn', m: 'Mth', q: 'Qtr', a: 'Yr', once: 'Once', e: 'N yrs' })[fr(c)[0]] || fr(c)[1], fTitle: 'How often: ' + fr(c)[1], fCur: c.freq || 'm', fAria: 'How often: ' + c.name, fBg: isSave(c) ? '#E4F4FF' : '#FFFFFF',
         fOpts: FREQ.map((f) => ({ v: f[0], label: f[1], sel: (c.freq || 'm') === f[0] ? '' : null })), onFreqSel: (e) => setFreq(c, e.target.value),
         aText: (isSave(c) && !(potAcct && c.acct === potAcct.id) ? '\u26a0 ' : '') + (acctName(c.acct) || 'Pick account'), aCur: c.acct || '', aAria: 'Paid from account: ' + c.name,
         aBg: potAcct && c.acct === potAcct.id ? '#CFF5E3' : (isSave(c) ? '#FFE0B2' : (c.acct ? '#FFFFFF' : '#F3EEDD')),
