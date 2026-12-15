@@ -1399,6 +1399,16 @@ class Component extends DCLogic {
           this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: this.normScen(p.scenarios), active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
+      copyBackup: () => {
+        const txt = JSON.stringify(this.payload());
+        const ok = () => this.setState({ msg: 'Copied. Paste it into a private note so you have a safe copy.' });
+        const fb = () => { const ta = document.getElementById('bk'); if (!ta) return this.setState({ msg: 'Could not copy. Select the code and copy it by hand.' }); ta.removeAttribute('readonly'); ta.focus(); ta.select(); try { ta.setSelectionRange(0, ta.value.length); } catch (e) {} let r = false; try { r = document.execCommand('copy'); } catch (e) {} ta.setAttribute('readonly', ''); this.setState({ msg: r ? 'Copied. Paste it into a private note so you have a safe copy.' : 'Selected. Now tap Copy in the pop-up that appears.' }); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fb); else fb();
+      },
+      pasteBackup: () => {
+        if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then((t) => this.setState({ importText: t || '', msg: t ? 'Pasted. Tap Restore to load it.' : 'Your clipboard is empty.' }), () => this.setState({ msg: 'Your browser blocked pasting. Tap the box below and paste by hand.' }));
+        else this.setState({ msg: 'Tap the box below and paste by hand.' });
+      },
       startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
       scenTabs: s.scenarios.map((sc) => ({ name: sc.name, pressed: sc.id === act.id, bg: sc.id === act.id ? YEL : WHITE, onClick: () => this.set({ active: sc.id }) })),
       addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [], sync: true, own: {} })]), active: id, nextId: id + 1 }); },

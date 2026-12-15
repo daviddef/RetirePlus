@@ -35,8 +35,10 @@
 <p style="margin:0;font-size:15px;line-height:1.5;color:#3A4266">Your plan saves itself in this browser as you go (on this computer only, and it disappears if you clear site data). To keep a safe copy or move to another device, copy this backup code somewhere safe.</p>
 <label for="bk" style="font-weight:800;font-size:14px">Backup code</label>
 <textarea id="bk" readonly rows="4" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:10px;font-family:monospace;font-size:12px" value="{{backupJson}}"></textarea>
+<button onClick="{{copyBackup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340;align-self:flex-start" aria-label="Copy the backup code">Copy backup code</button>
 <label for="rs" style="font-weight:800;font-size:14px">Restore from a backup code</label>
 <textarea id="rs" rows="3" placeholder="Paste a backup code here" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:10px;font-family:monospace;font-size:12px" value="{{importText}}" onChange="{{onImportText}}"></textarea>
+<button onClick="{{pasteBackup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#fff;font-weight:800;font-size:15px;color:#1B2340;align-self:flex-start" aria-label="Paste a backup code from the clipboard">Paste from clipboard</button>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
 <button onClick="{{restore}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340">Restore</button>
 <button onClick="{{startOver}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#fff;font-weight:800;font-size:15px;color:#1B2340">Start over with the example</button>

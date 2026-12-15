@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="85f52a4cc5">
+<meta name="build" content="367a3f3e49">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <meta name="description" content="Work out when you can retire, what you need, and what to do about it. Super, shares, savings, the Age Pension and your own costs. Saves privately in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -114,8 +114,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <p style="margin:0;font-size:15px;line-height:1.5;color:#3A4266">Your plan saves itself in this browser as you go (on this computer only, and it disappears if you clear site data). To keep a safe copy or move to another device, copy this backup code somewhere safe.</p>
 <label for="bk" style="font-weight:800;font-size:14px">Backup code</label>
 <textarea id="bk" readonly rows="4" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:10px;font-family:monospace;font-size:12px" value="{{backupJson}}"></textarea>
+<button onClick="{{copyBackup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340;align-self:flex-start" aria-label="Copy the backup code">Copy backup code</button>
 <label for="rs" style="font-weight:800;font-size:14px">Restore from a backup code</label>
 <textarea id="rs" rows="3" placeholder="Paste a backup code here" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:10px;font-family:monospace;font-size:12px" value="{{importText}}" onChange="{{onImportText}}"></textarea>
+<button onClick="{{pasteBackup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#fff;font-weight:800;font-size:15px;color:#1B2340;align-self:flex-start" aria-label="Paste a backup code from the clipboard">Paste from clipboard</button>
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
 <button onClick="{{restore}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340">Restore</button>
 <button onClick="{{startOver}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#fff;font-weight:800;font-size:15px;color:#1B2340">Start over with the example</button>
@@ -2399,6 +2401,16 @@ class Component extends DCLogic {
           const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
           this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: this.normScen(p.scenarios), active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
+      },
+      copyBackup: () => {
+        const txt = JSON.stringify(this.payload());
+        const ok = () => this.setState({ msg: 'Copied. Paste it into a private note so you have a safe copy.' });
+        const fb = () => { const ta = document.getElementById('bk'); if (!ta) return this.setState({ msg: 'Could not copy. Select the code and copy it by hand.' }); ta.removeAttribute('readonly'); ta.focus(); ta.select(); try { ta.setSelectionRange(0, ta.value.length); } catch (e) {} let r = false; try { r = document.execCommand('copy'); } catch (e) {} ta.setAttribute('readonly', ''); this.setState({ msg: r ? 'Copied. Paste it into a private note so you have a safe copy.' : 'Selected. Now tap Copy in the pop-up that appears.' }); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fb); else fb();
+      },
+      pasteBackup: () => {
+        if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then((t) => this.setState({ importText: t || '', msg: t ? 'Pasted. Tap Restore to load it.' : 'Your clipboard is empty.' }), () => this.setState({ msg: 'Your browser blocked pasting. Tap the box below and paste by hand.' }));
+        else this.setState({ msg: 'Tap the box below and paste by hand.' });
       },
       startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
       scenTabs: s.scenarios.map((sc) => ({ name: sc.name, pressed: sc.id === act.id, bg: sc.id === act.id ? YEL : WHITE, onClick: () => this.set({ active: sc.id }) })),
