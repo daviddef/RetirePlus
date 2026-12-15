@@ -7,11 +7,39 @@ tpl = (src / 'template.html').read_text()
 runtime = (src / 'runtime.js').read_text()
 plan = (src / 'plan.js').read_text()
 assert '</script' not in tpl and '</script' not in plan
+import hashlib
+stamp = hashlib.sha1((tpl + runtime + plan).encode()).hexdigest()[:10]
+newver = '''<script>
+(function () {
+  var m0 = document.querySelector('meta[name=build]');
+  if (!m0 || !window.fetch) return;
+  var cur = m0.getAttribute('content'), shown = false;
+  function banner() {
+    var d = document.createElement('button');
+    d.type = 'button';
+    d.textContent = 'A newer version is ready. Tap to refresh.';
+    d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;min-height:44px;padding:0 18px;border:2px solid #1B2340;border-radius:999px;background:#FFC83D;color:#1B2340;font:800 15px Nunito,sans-serif;box-shadow:3px 3px 0 #1B2340;cursor:pointer';
+    d.onclick = function () { location.reload(); };
+    document.body.appendChild(d);
+  }
+  function check() {
+    if (shown) return;
+    fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /<meta name="build" content="([a-z0-9]+)"/.exec(t);
+      if (m && m[1] !== cur) { shown = true; banner(); }
+    }).catch(function () {});
+  }
+  setTimeout(check, 4000);
+  setInterval(check, 300000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
+</script>'''
 html = f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="build" content="{stamp}">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <meta name="description" content="Work out when you can retire, what you need, and what to do about it. Super, shares, savings, the Age Pension and your own costs. Saves privately in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -95,6 +123,7 @@ var DCLogic = window.RetirePlus.DCLogic;
 {plan}
 window.RetirePlus.start(Component);
 </script>
+{newver}
 </body>
 </html>
 '''
