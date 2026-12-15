@@ -1625,9 +1625,23 @@ class Component extends DCLogic {
   payload() { const s = this.state; return { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }; }
   persist() {
     try {
+      const uj = JSON.stringify(this.payload());
+      if (this._lastJ === undefined) this._lastJ = uj;
+      else if (uj !== this._lastJ) { const tn = Date.now(); if (tn - (this._chgT || 0) > 1500) this._undo = (this._undo || []).concat([this._lastJ]).slice(-40); this._chgT = tn; this._lastJ = uj; }
       window.localStorage.setItem('someday-plan-v1', JSON.stringify(this.payload()));
       this.setState({ storage: 'ok', savedMs: Date.now(), savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
     } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
+  }
+  undo() {
+    const st = this._undo || []; if (!st.length) return;
+    const j = st[st.length - 1];
+    try {
+      const p = JSON.parse(j);
+      const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
+      const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a);
+      this._undo = st.slice(0, -1); this._lastJ = j; this._chgT = 0;
+      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, acctMsg: 'Undid your last change.' }, () => this.persist());
+    } catch (e) { this.setState({ acctMsg: 'Could not undo that one.' }); }
   }
   // Every scenario follows the baseline for each setting it has not changed itself. `own` lists what it overrides.
   normScen(list) {
@@ -2075,6 +2089,7 @@ class Component extends DCLogic {
   }
 
   renderVals() {
+    if (this._lastJ === undefined) { try { this._lastJ = JSON.stringify(this.payload()); } catch (e) { /* ignore */ } }
     const s = this.state, sh = this.withProps(s.sh), shB = this.withProps(s.bsh || s.sh);
     const act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
     const modeNow = sh.mode === 'retired' || sh.mode === 'costs' ? sh.mode : 'plan';
@@ -3273,6 +3288,7 @@ class Component extends DCLogic {
       ...(() => {
         const th = s.theme || 'auto', dark = this.isDarkNow(th);
         return {
+          undoOn: (this._undo || []).length > 0, onUndo: () => this.undo(), undoTitle: (this._undo || []).length ? 'Undo your last change (' + this._undo.length + ' to go back)' : 'Nothing to undo yet', undoStyle: 'flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:' + ((this._undo || []).length ? 'pointer' : 'default') + ';opacity:' + ((this._undo || []).length ? 1 : 0.4),
           themeIsDark: dark, themeIsLight: !dark, themeTitle: dark ? 'Switch to light mode' : 'Switch to dark mode',
           onTheme: () => this.setTheme(dark ? 'light' : 'dark'),
           themeOpts: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match my device']].map((o) => ({ label: o[1], pressed: th === o[0], bg: th === o[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setTheme(o[0]) }))

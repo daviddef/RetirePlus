@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="0f880f5db8">
+<meta name="build" content="e75665ca2e">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -127,6 +127,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div>
 
 
+<button onClick="{{onUndo}}" title="{{undoTitle}}" aria-label="{{undoTitle}}" style="{{undoStyle}}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="#1B2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
 <button onClick="{{openSearch}}" title="Search (press /)" aria-label="Search the planner" style="flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="#1B2340" stroke-width="2.2"/><path d="M15.2 15.2L20.5 20.5" stroke="#1B2340" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 <button onClick="{{openSettings}}" title="Settings: accounts and setup" aria-label="Settings: accounts and setup" style="flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="#1B2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 <button onClick="{{onTheme}}" title="{{themeTitle}}" aria-label="{{themeTitle}}" style="flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer"><sc-if value="{{themeIsDark}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="#1B2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg></sc-if><sc-if value="{{themeIsLight}}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="#1B2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></sc-if></button>
@@ -2881,9 +2882,23 @@ class Component extends DCLogic {
   payload() { const s = this.state; return { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }; }
   persist() {
     try {
+      const uj = JSON.stringify(this.payload());
+      if (this._lastJ === undefined) this._lastJ = uj;
+      else if (uj !== this._lastJ) { const tn = Date.now(); if (tn - (this._chgT || 0) > 1500) this._undo = (this._undo || []).concat([this._lastJ]).slice(-40); this._chgT = tn; this._lastJ = uj; }
       window.localStorage.setItem('someday-plan-v1', JSON.stringify(this.payload()));
       this.setState({ storage: 'ok', savedMs: Date.now(), savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
     } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
+  }
+  undo() {
+    const st = this._undo || []; if (!st.length) return;
+    const j = st[st.length - 1];
+    try {
+      const p = JSON.parse(j);
+      const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
+      const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a);
+      this._undo = st.slice(0, -1); this._lastJ = j; this._chgT = 0;
+      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, acctMsg: 'Undid your last change.' }, () => this.persist());
+    } catch (e) { this.setState({ acctMsg: 'Could not undo that one.' }); }
   }
   // Every scenario follows the baseline for each setting it has not changed itself. `own` lists what it overrides.
   normScen(list) {
@@ -3331,6 +3346,7 @@ class Component extends DCLogic {
   }
 
   renderVals() {
+    if (this._lastJ === undefined) { try { this._lastJ = JSON.stringify(this.payload()); } catch (e) { /* ignore */ } }
     const s = this.state, sh = this.withProps(s.sh), shB = this.withProps(s.bsh || s.sh);
     const act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
     const modeNow = sh.mode === 'retired' || sh.mode === 'costs' ? sh.mode : 'plan';
@@ -4529,6 +4545,7 @@ class Component extends DCLogic {
       ...(() => {
         const th = s.theme || 'auto', dark = this.isDarkNow(th);
         return {
+          undoOn: (this._undo || []).length > 0, onUndo: () => this.undo(), undoTitle: (this._undo || []).length ? 'Undo your last change (' + this._undo.length + ' to go back)' : 'Nothing to undo yet', undoStyle: 'flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:' + ((this._undo || []).length ? 'pointer' : 'default') + ';opacity:' + ((this._undo || []).length ? 1 : 0.4),
           themeIsDark: dark, themeIsLight: !dark, themeTitle: dark ? 'Switch to light mode' : 'Switch to dark mode',
           onTheme: () => this.setTheme(dark ? 'light' : 'dark'),
           themeOpts: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match my device']].map((o) => ({ label: o[1], pressed: th === o[0], bg: th === o[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setTheme(o[0]) }))
