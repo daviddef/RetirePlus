@@ -121,7 +121,7 @@ class Component extends DCLogic {
     const s = this.state, sh = s.sh || {};
     const modeNow = sh.mode || 'plan';
     const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const LAB = ['Goals', 'Have', 'Owe', 'Property', 'Legacy', 'Costs', 'Plan', 'What-ifs', 'Results'];
+    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Legacy', 'Costs', 'Plan', 'What-ifs', 'Results'];
     const CATN = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
     const fmt = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
     const tag = (st) => (st ? 'Step ' + st + ' · ' + LAB[st - 1] : '');
@@ -1981,7 +1981,7 @@ class Component extends DCLogic {
         const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
         const wiz = s.wiz !== false, step0 = Math.min(9, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Property', 'Investment property'], ['Legacy', 'Inheritance, coming in and left behind'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance, coming in and left behind'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
@@ -2059,7 +2059,7 @@ class Component extends DCLogic {
         const own = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
         const val = own.reduce((t, p) => t + (Number(p.pv) || 0), 0), lo = own.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
         const dls = sh.deals || [];
-        P.kicker = 'INVESTMENT PROPERTY';
+        P.kicker = 'PROPERTY IDEAS';
         if (own.length) { P.big = short(val - lo); P.sub = 'equity in what you own'; P.rows = [row('Value', short(val)), row('Owed', short(lo))]; }
         else { P.big = String(dls.length); P.sub = dls.length === 1 ? 'purchase idea' : dls.length ? 'purchase ideas' : 'No investment property yet'; }
         dls.forEach((d) => P.rows.push(row(d.name || 'Idea', short(Number(d.price) || 0), { sub: (d.on ? 'Counted in your plan' : 'Not counted yet') + ', ' + (Number(d.dep) || 0) + '% deposit', lStyle: col('#FFC83D') })));
