@@ -1157,11 +1157,12 @@ class Component extends DCLogic {
     const tags = ['all'].concat(Object.keys(tagBg).filter((t) => I.some((x) => x.tag === t)));
     const cur = s.acctTag && tags.indexOf(s.acctTag) >= 0 ? s.acctTag : 'all';
     const shown = I.filter((x) => cur === 'all' || x.tag === cur).sort((a, b) => (done[a.id] ? 1 : 0) - (done[b.id] ? 1 : 0));
-    const askText = () => 'Questions for my tax agent\n\n' + I.filter((x) => x.ask).map((x, i) => (i + 1) + '. ' + x.title + '\n   ' + x.ask).join('\n\n') + '\n\nGeneral information only. Figures are for 2026-27 and should be checked on ato.gov.au.';
+    const askText = () => 'Questions for my tax agent\n\n' + I.filter((x) => x.ask || (sh.ideaNotes || {})[x.id]).map((x, i) => (i + 1) + '. ' + x.title + (x.ask ? '\n   ' + x.ask : '') + ((sh.ideaNotes || {})[x.id] ? '\n   My note: ' + (sh.ideaNotes || {})[x.id] : '')).join('\n\n') + '\n\nGeneral information only. Figures are for 2026-27 and should be checked on ato.gov.au.';
     return {
       acctCount: I.length, acctMsg: s.acctMsg || '', acctMsgOn: !!s.acctMsg,
       acctTags: tags.map((t) => ({ label: (t === 'all' ? 'All' : t) + ' ' + (t === 'all' ? I.length : I.filter((x) => x.tag === t).length), pressed: cur === t, onClick: () => this.setState({ acctTag: t }) })),
       acctIdeas: shown.map((x) => ({ title: x.title, tag: x.tag, tagBg: tagBg[x.tag] || '#EEE', why: x.why, size: x.size, hasSize: !!x.size, ask: x.ask, hasAsk: !!x.ask, hasGo: !!x.goN, goLabel: x.goLabel || '', onGo: () => this.goStep(x.goN), hasSc: !!SCN[x.id], scTip: SCN[x.id] ? 'Add to a what-if: ' + SCN[x.id].name : '', onSc: () => trySc(x.id),
+        noteV: (sh.ideaNotes || {})[x.id] || '', noteShow: !!(sh.ideaNotes || {})[x.id] || s.noteOpen === 'a-' + x.id, noteBtn: (sh.ideaNotes || {})[x.id] ? 'Edit note' : 'Add note', onNote: (e) => this.updSh({ ideaNotes: Object.assign({}, sh.ideaNotes || {}, { [x.id]: String(e.target.value).slice(0, 600) }) }), onNoteOpen: () => this.setState({ noteOpen: s.noteOpen === 'a-' + x.id ? '' : 'a-' + x.id }),
         isDone: !!done[x.id], doneTxt: done[x.id] ? 'Checked ✓' : 'Mark as checked', cardBg: done[x.id] ? '#F3F0E6' : '#fff', cardOp: done[x.id] ? '0.7' : '1',
         onDone: () => this.updSh({ ideasDone: Object.assign({}, sh.ideasDone || {}, { [x.id]: !done[x.id] }) }) })),
       onAcctCopy: () => { const t = askText(); const ok = () => this.setState({ acctMsg: 'Copied. Paste it into an email or note for your tax agent.' }); const bad = () => this.setState({ acctMsg: 'Could not copy here. Select and copy the questions yourself.' }); try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, bad); } else bad(); } catch (e) { bad(); } }
@@ -1417,6 +1418,7 @@ class Component extends DCLogic {
     const open = (u) => { try { window.open(u, '_blank', 'noopener,noreferrer'); } catch (e) {} };
     const cards = shown.map((x) => { const t = TAGS[x.tag] || ['#EEE', 'k1']; const isOpen = s.pbOpenId === x.id; const dn = !!done[dk(x)]; const o = { dom: 'pb-' + x.id, title: x.title, hook: x.hook, tag: x.tag, tagBg: t[0], lvl: x.lvl, lvlBg: LV[x.lvl] || '#EEE', fact: x.f, hasFact: !!x.f, isOpen, chev: isOpen ? '−' : '+', bg: dn ? '#F3F0E6' : '#fff', isDone: dn, doneTxt: dn ? 'Checked' : 'Mark as checked',
       how: x.how.map((b) => ({ t: b })), watch: x.watch.map((b) => ({ t: b })), ask: x.ask || '', hasAsk: !!x.ask, links: (x.links || []).map((l) => ({ t: l[0], onOpen: () => open(l[1]) })), hasLinks: !!(x.links || []).length, hasGo: !!x.go, goLabel: x.go ? x.go.label : '', onGo: () => go(x.go),
+      noteV: (sh.ideaNotes || {})[dk(x)] || '', hasNote: !!(sh.ideaNotes || {})[dk(x)], noteShow: !!(sh.ideaNotes || {})[dk(x)] || s.noteOpen === dk(x), noteBtn: (sh.ideaNotes || {})[dk(x)] ? 'Edit note' : 'Add note', onNote: (e) => this.updSh({ ideaNotes: Object.assign({}, sh.ideaNotes || {}, { [dk(x)]: String(e.target.value).slice(0, 600) }) }), onNoteOpen: () => this.setState({ noteOpen: s.noteOpen === dk(x) ? '' : dk(x) }),
       onToggle: () => this.setState({ pbOpenId: isOpen ? '' : x.id }), onDone: () => this.updSh({ ideasDone: Object.assign({}, sh.ideasDone || {}, { [dk(x)]: !dn }) }) };
       ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'].forEach((k) => { o[k] = k === t[1]; }); return o; });
     // ---------------- property showdown
@@ -1640,7 +1642,7 @@ class Component extends DCLogic {
   set(patch) {
     const s = this.state; patch = patch || {};
     // Facts about the household, not about one scenario: these always change the baseline itself
-    const GL = { who: 1, age: 1, age2: 1, nameA: 1, nameB: 1, mode: 1, accounts: 1, cats: 1, merchCats: 1, merchLinks: 1, merchKind: 1, ideasDone: 1, saveLeft: 1, crashOn: 1, crashPct: 1, crashYear: 1, crashRec: 1 };
+    const GL = { who: 1, age: 1, age2: 1, nameA: 1, nameB: 1, mode: 1, accounts: 1, cats: 1, merchCats: 1, merchLinks: 1, merchKind: 1, ideasDone: 1, ideaNotes: 1, saveLeft: 1, crashOn: 1, crashPct: 1, crashYear: 1, crashRec: 1 };
     let scen = patch.scenarios ? this.normScen(patch.scenarios) : s.scenarios;
     const active = patch.active !== undefined ? patch.active : s.active;
     let truth = patch.baseSh ? patch.baseSh : (s.bsh || s.sh);
