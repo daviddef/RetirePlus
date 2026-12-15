@@ -3031,7 +3031,7 @@ class Component extends DCLogic {
         hNote: 'Adding up your ' + (n === 1 ? 'account' : n + ' accounts') + ': ' + money(tot) + '.' + ownTxt + ' The slider above is locked while you list accounts. Delete them all to use it again, or open a what-if to try a different total.',
         hToggle: () => { if (n === 0) start(); else this.setState({ holdOpen: Object.assign({}, holdOpenS, { [kind]: !holdOpenS[kind] }) }); },
         hAdd: () => setHold((l) => l.concat([{ id: 'h' + Date.now(), kind, name: '', owner: 'a', bal: 0 }])),
-        hRows: rows.map((h, i) => ({ ph: info.ph, name: h.name || '', bal: h.bal > 0 ? h.bal : '', showOwner: coupleP, ownerLabel: (h.owner || 'a') === 'b' ? nameB : (h.owner === 'joint' ? 'Joint' : nameA), ownerBg: (h.owner || 'a') === 'b' ? '#FFEAF1' : (h.owner === 'joint' ? '#FFF1C9' : '#EAF3FF'),
+        hRows: rows.map((h, i) => ({ chgCls: (cmpOn && Object.prototype.hasOwnProperty.call(ovAct, 'holdings') && (() => { const b0 = (shB.holdings || []).find((x) => x.id === h.id); return !b0 || JSON.stringify(b0) !== JSON.stringify(h); })()) ? 'chgp' : '', ph: info.ph, name: h.name || '', bal: h.bal > 0 ? h.bal : '', showOwner: coupleP, ownerLabel: (h.owner || 'a') === 'b' ? nameB : (h.owner === 'joint' ? 'Joint' : nameA), ownerBg: (h.owner || 'a') === 'b' ? '#FFEAF1' : (h.owner === 'joint' ? '#FFF1C9' : '#EAF3FF'),
           nameAria: 'Name of ' + info.nm.toLowerCase() + ' ' + (i + 1), ownerAria: 'Whose is ' + (h.name || info.nm.toLowerCase() + ' ' + (i + 1)), balAria: 'Balance of ' + (h.name || info.nm.toLowerCase() + ' ' + (i + 1)), delAria: 'Remove ' + (h.name || info.nm.toLowerCase() + ' ' + (i + 1)),
           onName: (e) => updHold(h.id, { name: e.target.value.slice(0, 40) }), onBal: (e) => updHold(h.id, { bal: num(e) }), onOwner: () => updHold(h.id, { owner: OWNERS[(OWNERS.indexOf(h.owner || 'a') + 1) % nOwn] }), onDel: () => setHold((l) => l.filter((x) => x.id !== h.id)) }))
       };
@@ -3352,14 +3352,17 @@ class Component extends DCLogic {
       } else if (stp === 4) {
         const pp = this.propPos(sh), dls = sh.deals || [], gold = 'font-weight:800;color:#FFC83D;text-align:right';
         P.kicker = 'PROPERTY IDEAS';
+        const dlsE = (() => { try { return this.withMods(sh, act).deals || dls; } catch (e) { return dls; } })();
+        const cntD = dlsE.filter((d) => d.on), cntP = cntD.reduce((t, d) => t + (Number(d.price) || 0), 0), yrN = new Date().getFullYear();
+        const ideaRow = (d) => row(d.name || 'Idea', short(Number(d.price) || 0), { sub: (d.on ? 'Counted' : 'Not counted yet') + ': buy ' + (yrN + Math.round(Number(d.buyIn) || 0)) + ', ' + (Number(d.dep) || 0) + '% deposit, rent ' + money(Number(d.rent) || 0) + ' a week, loan at ' + (Number(d.rate) || 0) + '%', lStyle: col('#FFC83D') });
         if (pp.homeV > 0 || pp.props.length) {
-          P.big = short(pp.homeEq + pp.propEq); P.sub = 'equity in your home and property'; P.rows = [];
+          if (dlsE.length) { P.big = cntD.length ? short(cntP) : String(dlsE.length); P.sub = cntD.length ? (cntD.length === 1 ? 'property idea counted in this plan' : 'property ideas counted in this plan') : (dlsE.length === 1 ? 'purchase idea, not counted yet' : 'purchase ideas, none counted yet'); P.rows = dlsE.map(ideaRow); }
+          else { P.big = short(pp.homeEq + pp.propEq); P.sub = 'equity in your home and property'; P.rows = []; }
           if (pp.homeV > 0) P.rows.push(row('Your home', short(pp.homeV), { sub: short(pp.homeOwe) + ' owed, ' + short(pp.homeEq) + ' equity', lStyle: col('#8FA8FF') }));
           pp.props.forEach((p) => P.rows.push(row(p.name, short(p.pv), { sub: short(p.loan) + ' owed, ' + short(p.eq) + ' equity', lStyle: col('#C9B6FF') })));
           P.rows.push(row('Usable equity', short(pp.usable), { sub: 'what you could borrow against (up to 80% of value)', vStyle: gold }));
           P.rows.push(row('You could afford', pp.price >= 50000 ? 'about ' + short(pp.price) : 'Not yet', { sub: pp.price >= 50000 ? 'another property, limited by your ' + pp.limit : 'your equity or borrowing room is used up', vStyle: gold }));
-        } else { P.big = String(dls.length); P.sub = dls.length === 1 ? 'purchase idea' : dls.length ? 'purchase ideas' : 'No property yet'; }
-        dls.forEach((d) => P.rows.push(row(d.name || 'Idea', short(Number(d.price) || 0), { sub: (d.on ? 'Counted in your plan' : 'Not counted yet') + ', ' + (Number(d.dep) || 0) + '% deposit', lStyle: col('#FFC83D') })));
+        } else { P.big = cntD.length ? short(cntP) : String(dlsE.length); P.sub = cntD.length ? 'property idea counted in this plan' : dlsE.length === 1 ? 'purchase idea' : dlsE.length ? 'purchase ideas' : 'No property yet'; P.rows = dlsE.map(ideaRow); }
         P.note = dsel && OUT.dealVerdict ? dsel.name + ': ' + OUT.dealVerdict : 'Add a purchase idea to see what it costs, what it earns and what it does to your retirement date.';
       } else if (stp === 5) {
         const inh = (sh.inherit || []);
@@ -3507,7 +3510,7 @@ class Component extends DCLogic {
       const owe9 = dl9.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + oP9.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
       const pp9 = this.propPos(sh9), inh9 = (sh9.inherit || []).reduce((t, i) => t + (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * (Number(i.sure) || 0) / 100, 0);
       const cn9 = (sh9.costs || []).reduce((t, c) => t + (Number(c.now) || 0), 0), sf = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : n >= 1e4 ? '$' + Math.round(n / 1000) + 'k' : n >= 1000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n);
-      const M9 = { 1: 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : '', 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '', 10: (OUT.acctIdeas || []).length ? (OUT.acctIdeas || []).length + ' ideas' : '' };
+      const M9 = { 1: 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (() => { let dE = []; try { dE = this.withMods(sh9, act).deals || []; } catch (e) { dE = []; } const cd = dE.filter((d) => d.on); if (cd.length) return 'Buy ' + sf(cd.reduce((t, d) => t + (Number(d.price) || 0), 0)); if (dE.length) return dE.length + (dE.length === 1 ? ' idea' : ' ideas'); return (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : ''; })(), 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '', 10: (OUT.acctIdeas || []).length ? (OUT.acctIdeas || []).length + ' ideas' : '' };
       const costsMode = sh9.mode === 'costs';
       M9[7] = (() => { const dn = sh9.ideasDone || {}, n = Object.keys(dn).filter((k) => dn[k]).length; return n > 0 ? n + ' done' : 'To do'; })();
       (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 1 ? 'Age ' + sh9.age : w.sn === 6 ? (M9[6] || '\u2013') : '\u2013') : (M9[w.sn] || '\u2013'); });
@@ -3571,6 +3574,18 @@ class Component extends DCLogic {
       const dm = byId(BT2.debts); (OUT.debtRows || []).forEach((r, i) => { const d = (sh.debts || [])[i]; r.chgCls = has('debts') && d && jd(d, dm[d.id]) ? 'chgp' : ''; });
       const im = byId(BT2.inherit); (OUT.inhRows || []).forEach((r, i) => { const d = (sh.inherit || [])[i]; r.chgCls = has('inherit') && d && jd(d, im[d.id]) ? 'chgp' : ''; });
       const am = byId(BT2.assets); (OUT.assetRows || []).forEach((r, i) => { const d = (sh.assets || [])[i]; r.chgCls = has('assets') && d && jd(d, am[d.id]) ? 'chgp' : ''; });
+      // property ideas, owned properties and legacy recipients
+      const dmods = {}, pmods = []; (isB2 ? [] : (act.mods || [])).forEach((m) => { if (m && m.on !== false && m.type === 'deal') dmods[m.dealId] = true; else if (m && m.on !== false && m.type === 'prop') pmods.push(m); });
+      const bdl = byId(BT2.deals), bpr = byId(BT2.props), nDm = Object.keys(dmods).length;
+      if (nDm || pmods.length) OUT.chgProp = 'chgs';
+      const dls = Array.isArray(sh.deals) ? sh.deals : [];
+      (OUT.dealChips || []).forEach((o, i) => { const x = dls[i]; if (!x || isB2) { o.chgCls = ''; return; } o.chgCls = (dmods[x.id] || (has('deals') && (!bdl[x.id] || jd(x, bdl[x.id])))) ? 'chgp' : ''; if (dmods[x.id] && !x.on) o.label = x.name + ' (bought in this what-if)'; });
+      const dsel2 = dls.find((x) => x.id === s.dealSel) || dls[0] || null;
+      if (dsel2 && !isB2) { const bd = bdl[dsel2.id]; ['dealA', 'dealB', 'dealC', 'dealD', 'dealE'].forEach((k) => (OUT[k] || []).forEach((sl) => { const f = String(sl.key || '').replace(/^d_/, ''); sl.chgCls = (has('deals') && bd && jd(dsel2[f], bd[f])) ? 'chgp' : ''; })); }
+      const pl2 = Array.isArray(sh.props) ? sh.props : [];
+      (OUT.propRows || []).forEach((r, i) => { const x = pl2[i]; r.chgCls = (!isB2 && x && has('props') && (!bpr[x.id] || jd(x, bpr[x.id]))) ? 'chgp' : ''; });
+      const bk = byId((BT2.legacy || {}).kids), lk = (sh.legacy && Array.isArray(sh.legacy.kids)) ? sh.legacy.kids : [];
+      (OUT.legKids || []).forEach((r, i) => { const x = lk[i]; r.chgCls = (!isB2 && x && has('legacy') && (!bk[x.id] || jd(x, bk[x.id]))) ? 'chgp' : ''; });
     } catch (e) { OUT.chgOwn = OUT.chgOwe = OUT.chgProp = OUT.chgCosts = OUT.chgSbs = OUT.chgInh = OUT.chgLeg = OUT.scSelCls = ''; }
     return OUT;
   }
