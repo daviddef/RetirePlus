@@ -180,7 +180,12 @@ class Component extends DCLogic {
   // A what-if is the base plan plus a stack of switchable changes (inheritance on/off, cost changes, a move to a cheaper home)
   withMods(sh, sc) {
     const dm = (sc.mods || []).filter((m) => m && m.on !== false && m.type === 'deal');
-    if (dm.length && Array.isArray(sh.deals)) sh = Object.assign({}, sh, { deals: sh.deals.map((d) => dm.some((m) => m.dealId === d.id) ? Object.assign({}, d, { on: true }) : d) });
+    if (dm.length) {
+      const base = Array.isArray(sh.deals) ? sh.deals : [], have = {};
+      base.forEach((d) => { have[d.id] = true; });
+      const extra = []; dm.forEach((m) => { if (m.deal && !have[m.dealId] && !extra.some((e) => e.id === m.dealId)) extra.push(Object.assign({}, m.deal, { id: m.dealId, on: true })); });
+      sh = Object.assign({}, sh, { deals: base.map((d) => dm.some((m) => m.dealId === d.id) ? Object.assign({}, d, { on: true }) : d).concat(extra) });
+    }
     const mods = (sc.mods || []).filter((m) => m && m.on !== false);
     if (!mods.length) return sh;
     const YR0 = new Date().getFullYear();
@@ -849,8 +854,8 @@ class Component extends DCLogic {
         o.propOpts = [chip(sh.hasProp ? 'Take them all out' : 'Take it out', !add, () => updMod(m.id, { mode: 'remove' })), chip('Add one', add, () => updMod(m.id, { mode: 'add', pv: m.pv || 700000, loan: m.loan || 350000, propY: isFinite(Number(m.propY)) ? m.propY : 3, propG: isFinite(Number(m.propG)) ? m.propG : 4.5 }))];
         o.summary = add ? (sh.hasProp ? 'On top of what you already own: one more worth ' : 'As if you owned one today: worth ') + money(m.pv || 0) + ', with ' + money(m.loan || 0) + ' owing. Its rent helps pay your bills and it counts for the Age Pension.' : (sh.hasProp ? 'Your investment property is taken out of this scenario.' : 'You have no investment property in the baseline, so this changes nothing.');
       } else if (m.type === 'deal') {
-        const dd = (sh.deals || []).find((x) => x.id === m.dealId);
-        o.title = 'Buy an investment property'; o.summary = dd ? dd.name + ': ' + money(dd.price || 0) + ' in ' + (YR0 + Math.round(Number(dd.buyIn) || 0)) + '. Change its details in the Investment property section.' : 'That purchase idea has been deleted.';
+        const dd0 = (sh.deals || []).find((x) => x.id === m.dealId), dd = dd0 || m.deal;
+        o.title = 'Buy an investment property'; o.summary = dd ? dd.name + ': ' + money(dd.price || 0) + ' in ' + (YR0 + Math.round(Number(dd.buyIn) || 0)) + '. ' + (dd0 ? 'Change its details in the Investment property section.' : 'It was removed from your baseline ideas, so this scenario keeps its own copy.') : 'That purchase idea has been deleted.';
       } else if (m.type === 'spend') {
         o.isSpend = true; o.title = 'Extra spend'; o.name = m.name; o.amt = m.amt; o.y = m.y; o.monthly = m.monthly;
         o.summary = (m.name || 'Extra spend') + ': ' + money(m.amt || 0) + ' once in ' + (Number(m.y) || YR0) + (Number(m.monthly) ? ', then ' + money(m.monthly) + ' a month more' : '') + '. Use a minus for a saving.';
@@ -922,7 +927,7 @@ class Component extends DCLogic {
       { label: 'No car', onClick: () => addScen('No car', [{ id: qid('c'), type: 'cost', on: true, cat: 'cars', line: '', pct: 100, from: YR0 + 1 }]) },
       { label: 'New car', onClick: () => addScen('New car', [{ id: qid('s'), type: 'spend', on: true, name: 'New car', amt: 45000, y: YR0 + 1, monthly: 0, cat: 'cars' }]) },
       { label: 'Downsize', onClick: () => addScen('Downsize', [{ id: qid('d'), type: 'move', on: true, y: Math.max(YR0, YR0 + Math.max(baseSc.retire, sh.age) - sh.age), sale: 1200000, sellPct: 3, buy: 800000, delta: -500, payoff: homeDebt ? homeDebt.id : '' }]) }
-    ].concat((sh.deals || []).map((dd) => ({ label: 'Buy: ' + dd.name, onClick: () => addScen('Buy ' + dd.name, [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id }]) }))).concat((sh.inherit || []).length ? [{ label: 'No inheritance', onClick: () => addScen('No inheritance', [{ id: qid('i'), type: 'inh', on: true, off: offAll, timing: 'keep' }]) }] : [],
+    ].concat((sh.deals || []).map((dd) => ({ label: 'Buy: ' + dd.name, onClick: () => addScen('Buy ' + dd.name, [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id, deal: Object.assign({}, dd) }]) }))).concat((sh.inherit || []).length ? [{ label: 'No inheritance', onClick: () => addScen('No inheritance', [{ id: qid('i'), type: 'inh', on: true, off: offAll, timing: 'keep' }]) }] : [],
       [{ label: 'Retire 3 years earlier', onClick: () => addScen('Retire at ' + Math.max(50, baseSc.retire - 3), [], { retire: Math.max(50, baseSc.retire - 3) }) }, { label: 'Retire 3 years later', onClick: () => addScen('Retire at ' + Math.min(72, baseSc.retire + 3), [], { retire: Math.min(72, baseSc.retire + 3) }) }]);
     const labAct = labs.find((l) => l.sc.id === act.id) || labBase;
     const labDelta = baseIsAct ? [] : (() => {
@@ -1033,7 +1038,7 @@ class Component extends DCLogic {
     const mkDeal = (id, name) => ({ id, name, on: false, buyIn: 1, price: 750000, dep: 20, buyCostPct: 5, rate: 6.2, ptype: 'pi', term: 30, extra: 0, rent: 600, vac: 2, mgmt: 7, cRates: 2400, cIns: 1600, cRep: 2000, cStrata: 0, cLand: 0, cOther: 0, growth: 4, rentG: 0, tax: 37, depr: 0, exit: 'keep', hold: 10, sellPct: 3 });
     const updDeal = (patch) => this.updSh({ deals: deals.map((x) => x.id === dealIdSel ? Object.assign({}, x, patch) : x) });
     const addDeal = (src) => { const id = 'd' + Date.now(); const nd = src ? Object.assign({}, src, { id, name: (src.name + ' copy').slice(0, 40), on: false }) : mkDeal(id, 'Investment idea ' + (deals.length + 1)); this.set({ sh: Object.assign({}, s.sh, { deals: deals.concat([nd]) }), dealSel: id }); };
-    const delDeal = () => { if (typeof window !== 'undefined' && window.confirm && !window.confirm('Delete "' + dsel.name + '"?')) return; this.set({ sh: Object.assign({}, s.sh, { deals: deals.filter((x) => x.id !== dealIdSel) }), dealSel: null, scenarios: s.scenarios.map((x) => Object.assign({}, x, { mods: (x.mods || []).filter((m) => !(m.type === 'deal' && m.dealId === dealIdSel)) })) }); };
+    const delDeal = () => { const usedBy = s.scenarios.filter((x) => (x.mods || []).some((m) => m && m.type === 'deal' && m.dealId === dealIdSel)); if (typeof window !== 'undefined' && window.confirm && !window.confirm('Delete "' + dsel.name + '" from your baseline ideas?' + (usedBy.length ? ' ' + (usedBy.length === 1 ? 'The scenario "' + usedBy[0].name + '" keeps its own copy.' : usedBy.length + ' scenarios keep their own copy.') : ''))) return; this.set({ sh: Object.assign({}, s.sh, { deals: deals.filter((x) => x.id !== dealIdSel) }), dealSel: null, scenarios: s.scenarios.map((x) => Object.assign({}, x, { mods: (x.mods || []).map((m) => (m && m.type === 'deal' && m.dealId === dealIdSel) ? Object.assign({}, m, { deal: Object.assign({}, dsel) }) : m) })) }); };
     const dkf = (n) => (n < 0 ? '−' : '') + money(Math.abs(n));
     const dSl = (field, label, min, max, step, fmt, hint) => ({ key: 'd_' + field, label, min, max, step, value: dsel ? (Number(dsel[field]) || 0) : 0, display: dsel ? fmt(Number(dsel[field]) || 0) : '', hint: hint || '', onChange: (e) => updDeal({ [field]: Number(e.target.value) }), dv: false, devOn: false });
     const propLab = (() => {
@@ -1088,7 +1093,21 @@ class Component extends DCLogic {
       ];
       o.dealImpactNote = 'Worked out in the plan with this scenario\'s settings (' + act.name + '). ' + (Number(dsel.buyIn) > 0 ? 'The deposit comes out of your savings and shares in ' + (yr0 + Math.round(Number(dsel.buyIn))) + '. ' : 'The deposit comes out of your savings and shares now. ') + 'Not counted: the property in the Age Pension assets test, lenders mortgage insurance, and any change to your own home.';
       o.dealOn = !!dsel.on; o.dealOnText = dsel.on ? 'Counted in my plan (tap to stop)' : 'Count it in my plan'; o.onDealOn = () => updDeal({ on: !dsel.on });
-      o.onDealScen = () => { addScen('Buy ' + dsel.name, [{ id: qid('b'), type: 'deal', on: true, dealId: dealIdSel }]); };
+      const dealEx = s.scenarios.find((x) => (x.mods || []).some((m) => m && m.type === 'deal' && m.dealId === dealIdSel));
+      o.dealScenText = dealEx ? 'Open its scenario' : 'Try it as a scenario';
+      o.onDealScen = () => {
+        const bid = baseSc.id, here = act.id, close = () => this.setState({ toast: null });
+        const go = (id) => { this.set({ active: id }); this.setState({ toast: null }); };
+        const back = (curr) => curr === bid ? { label: 'Stay in baseline', onClick: close } : { label: 'Back to baseline', onClick: () => go(bid) };
+        if (dealEx) {
+          this.set({ active: dealEx.id });
+          this.setState({ toast: { title: 'Opened the scenario', text: 'You are now looking at "' + dealEx.name + '": your baseline plus this purchase. Anything you change in the baseline still flows into it.', acts: [back(dealEx.id).label === 'Stay in baseline' ? { label: 'Close', onClick: close } : back(dealEx.id)] } });
+          return;
+        }
+        const id = s.nextId, nm = 'Buy ' + dsel.name;
+        this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id, name: nm, mods: [{ id: qid('b'), type: 'deal', on: true, dealId: dealIdSel, deal: Object.assign({}, dsel) }] })]), nextId: id + 1 });
+        this.setState({ toast: { title: 'Scenario created', text: '"' + nm + '" is your baseline plus this purchase. ' + (here === bid ? 'You are still looking at your baseline.' : 'You are looking at another scenario.') + ' Changes you make to the baseline flow into it, except what this scenario adds or overrides.', acts: [{ label: 'Move to "' + nm + '"', primary: true, onClick: () => go(id) }, back(here)] } });
+      };
       // chart: equity vs cash in
       const H = ms.rows.length, ser = [{ name: 'Property equity (value minus loan)', color: '#2E9E78', w: '3.5', dash: '', pts: ms.rows.map((q) => q.equity) }, { name: 'Cash in and out so far', color: '#E8683A', w: '3', dash: '', pts: ms.rows.map((q) => q.cum) }, { name: 'Total position', color: '#1B2340', w: '2.5', dash: '7 5', pts: ms.rows.map((q) => q.equity + q.cum) }];
       const start = [ -ms.upfront ]; // year 0 cash position
@@ -1329,6 +1348,7 @@ class Component extends DCLogic {
     })();
     return {
       ...legVals,
+      toastOn: !!s.toast, toastTitle: s.toast ? s.toast.title : '', toastText: s.toast ? s.toast.text : '', toastActs: s.toast ? (s.toast.acts || []).map((a) => ({ label: a.label, bg: a.primary ? '#FFC83D' : '#FFFFFF', onClick: a.onClick })) : [], onToastClose: () => this.setState({ toast: null }),
       modeAttr: modeNow, modeOpts: MODES.map((m) => ({ label: m[1], sub: m[2], pressed: modeNow === m[0], bg: modeNow === m[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.updSh({ mode: m[0] }) })), whoLabel: modeNow === 'retired' ? 'Who is retired?' : modeNow === 'costs' ? 'Who is in the household?' : 'Who\'s retiring?', showGoal: modeNow !== 'costs',
       heroKicker, costsTake: money(costsTakeMo), costsSpend: money(nowMo), costsLeft: money(Math.abs(costsLeft)), costsLeftLbl: costsLeft >= 0 ? 'Left over each month' : 'Short each month', costsLeftBg: costsLeft >= 0 ? '#C9F2E1' : '#FFB3A8', costsYr: money(Math.abs(costsLeft) * 12) + ' a year, ' + money(Math.abs(costsLeft) * 12 / 52) + ' a week', costsTrims: trimItems.slice(0, 3).map((t) => ({ name: t.name, text: t.text })), costsHasTrims: trimItems.length > 0, costsBills: comingUp.length + (comingUp.length === 1 ? ' bill' : ' bills') + ' due in the next 12 months',
       saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }, () => { if (!s.showBackup) { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }),
