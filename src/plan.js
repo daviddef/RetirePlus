@@ -553,7 +553,7 @@ class Component extends DCLogic {
 
   goStep(n) {
     n = Math.max(1, Math.min(9, n));
-    this.setState({ step: n, secOpen: this.stepOpens(n) }, () => {
+    this.setState({ step: n, home: false, secOpen: this.stepOpens(n) }, () => {
       this.saveUi();
       try {
         const bar = document.getElementById('wizbar'), sb = document.querySelector('[aria-label="Scenario bar"]');
@@ -1647,7 +1647,7 @@ class Component extends DCLogic {
     const billCards = groupsB.map((g) => {
       const ls = cf.costLines.filter((L) => (acctName(L.c.acct) ? L.c.acct : '') === g.id);
       const mo = ls.reduce((t, L) => t + cf.lineVal(L, sy), 0);
-      return { name: g.name, pot: !!(accts.find((a) => a.id === g.id) || {}).pot, has: ls.length > 0, moS: money(mo), foS: money(fort(mo)), n: ls.length + (ls.length === 1 ? ' bill' : ' bills'),
+      return { name: g.name, pot: !!(accts.find((a) => a.id === g.id) || {}).pot, has: ls.length > 0, moN: mo, moS: money(mo), foS: money(fort(mo)), n: ls.length + (ls.length === 1 ? ' bill' : ' bills'),
         lines: ls.filter((L) => (L.c.now || 0) > 0 || L.c.freq === 'once').map((L) => ({ name: L.c.name, what: lineText(L.c) + (L.c.via ? ' · ' + L.c.via : ''), mo: money(cf.lineVal(L, sy)) + '/mo' })) };
     }).filter((g) => g.has);
     const todayD = new Date(); todayD.setHours(0, 0, 0, 0);
@@ -1867,7 +1867,7 @@ class Component extends DCLogic {
       toastOn: !!s.toast, toastTitle: s.toast ? s.toast.title : '', toastText: s.toast ? s.toast.text : '', toastActs: s.toast ? (s.toast.acts || []).map((a) => ({ label: a.label, bg: a.primary ? '#FFC83D' : '#FFFFFF', onClick: a.onClick })) : [], onToastClose: () => this.setState({ toast: null }),
       modeAttr: modeNow, modeOpts: MODES.map((m) => ({ label: m[1], sub: m[2], pressed: modeNow === m[0], bg: modeNow === m[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.updSh({ mode: m[0] }) })), whoLabel: modeNow === 'retired' ? 'Who is retired?' : modeNow === 'costs' ? 'Who is in the household?' : 'Who\'s retiring?', showGoal: modeNow !== 'costs',
       heroKicker, costsTake: money(costsTakeMo), costsSpend: money(nowMo), costsLeft: money(Math.abs(costsLeft)), costsLeftLbl: costsLeft >= 0 ? 'Left over each month' : 'Short each month', costsLeftBg: costsLeft >= 0 ? '#C9F2E1' : '#FFB3A8', costsYr: money(Math.abs(costsLeft) * 12) + ' a year, ' + money(Math.abs(costsLeft) * 12 / 52) + ' a week', costsTrims: trimItems.slice(0, 3).map((t) => ({ name: t.name, text: t.text })), costsHasTrims: trimItems.length > 0, costsBills: comingUp.length + (comingUp.length === 1 ? ' bill' : ' bills') + ' due in the next 12 months',
-      saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, msg: '' }, () => { if (!s.showBackup) { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }),
+      saveStatus: storageText, showBackup: s.showBackup, toggleBackup: () => this.setState({ showBackup: !s.showBackup, home: false, msg: '' }, () => { if (!s.showBackup) { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }),
       saveTitle: (() => { if (s.storage === 'blocked') return 'Auto-save is blocked here. Tap to copy a backup code.'; if (s.storage !== 'ok') return 'Checking saving...'; if (!s.savedMs) return s.savedAt ? 'Loaded from this browser. Tap for backup and restore.' : 'Auto-saves in this browser as you go. Tap for backup and restore.'; const m = Math.floor((Date.now() - s.savedMs) / 60000); return 'Saved in this browser ' + (m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : 'over an hour ago') + '. Tap for backup and restore.'; })(), saveCls: s.storage === 'ok' ? 'savepulse' : '',
       srchOpen: !!s.srchOpen, srchQ: s.srchQ || '', onSrchQ: (e) => this.setState({ srchQ: e.target.value, srchI: 0 }), openSearch: () => this.openSearch(), closeSearch: (e) => { if (!e || e.target === e.currentTarget) this.closeSearch(); }, srchList: this.srchRows(), srchNone: !!s.srchOpen && !!(s.srchQ || '').trim() && this.srchResults(s.srchQ).length === 0, srchHint: (s.srchQ || '').trim() ? '' : 'Try: super, loans, rent, school fees, crash test',
       backupJson: JSON.stringify(this.payload()), importText: s.importText, msg: s.msg,
@@ -2079,6 +2079,44 @@ class Component extends DCLogic {
       }
       OUT.paneKicker = P.kicker; OUT.paneBig = P.big; OUT.paneSub = P.sub; OUT.paneRows = P.rows; OUT.paneBars = P.bars; OUT.paneHasBars = P.bars.length > 0; OUT.paneNote = P.note; OUT.paneHasNote = !!P.note;
     } catch (e) { OUT.paneKicker = ''; OUT.paneBig = ''; OUT.paneSub = ''; OUT.paneRows = []; OUT.paneBars = []; OUT.paneHasBars = false; OUT.paneNote = ''; OUT.paneHasNote = false; }
+    try {
+      const hp = sh.holdings || [];
+      const sk = (k) => hp.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
+      const sup0 = hp.length ? sk('super') : (Number(sh.sup) || 0), shr0 = hp.length ? sk('shares') : (Number(sh.shares) || 0), csh0 = hp.length ? sk('cash') : (Number(sh.cash) || 0);
+      const homeV = Number((sh.legacy || {}).homeV) || 0;
+      const ownP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
+      const propV = ownP.reduce((t, p) => t + (Number(p.pv) || 0), 0), propL = ownP.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
+      const astV = (sh.assets || []).reduce((t, a) => t + (Number(a.val) || 0), 0);
+      const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0);
+      const owedL = dl.reduce((t, d) => t + Number(d.bal), 0), owed = owedL + propL;
+      const own = sup0 + shr0 + csh0 + homeV + propV + astV;
+      const bar = (parts) => { const tot = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1; return parts.filter((p) => p.v > 0).map((p) => ({ style: 'height:100%;width:' + (100 * p.v / tot).toFixed(1) + '%;background:' + p.c })); };
+      OUT.hmNet = short(own - owed); OUT.hmOwn = short(own); OUT.hmOwe = owed > 0 ? short(owed) : '$0';
+      OUT.hmNwBars = bar([{ v: sup0, c: '#FFC83D' }, { v: shr0 + csh0, c: '#FF7A66' }, { v: homeV + propV, c: '#8FA8FF' }, { v: astV, c: '#FFB6D5' }]);
+      OUT.hmNwRows = [{ l: 'Super', v: short(sup0), c: '#B8860B' }, { l: 'Shares and savings', v: short(shr0 + csh0), c: '#D9503C' }, { l: 'Home and property', v: short(homeV + propV), c: '#3F5BD1' }].concat(astV > 0 ? [{ l: 'Other things', v: short(astV), c: '#C2417F' }] : []);
+      OUT.hmTake = money(costsTakeMo); OUT.hmCosts = money(nowMo); OUT.hmLeft = (costsLeft < 0 ? '-' : '') + money(Math.abs(costsLeft));
+      OUT.hmLeftColor = costsLeft < 0 ? '#C0392B' : '#1E7B4F';
+      OUT.hmLeftFn = (costsLeft < 0 ? '-' : '') + money(Math.abs(costsLeft) * 12 / 26);
+      OUT.hmCostBar = bar([{ v: Math.min(nowMo, Math.max(costsTakeMo, 1)), c: '#FF7A66' }, { v: act.extra * 52 / 12, c: '#7FD6B2' }, { v: Math.max(0, costsLeft), c: '#FFC83D' }]);
+      const lruns = dl.map((d) => loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0));
+      const lstuck = lruns.some((r) => r.n === null), lmax = lruns.filter((r) => r.n !== null).reduce((t, r) => Math.max(t, r.n), 0);
+      const lpay = dl.reduce((t, d) => t + (Number(d.pay) || 0), 0);
+      OUT.hmLoanBig = owedL > 0 ? short(owedL) : '$0';
+      OUT.hmLoanSub = dl.length ? dl.length + (dl.length === 1 ? ' loan, ' : ' loans, ') + money(lpay) + ' a month' : 'Nothing owing. Lovely.';
+      OUT.hmDebtFree = !dl.length ? 'Debt free now' : lstuck ? 'Not at these repayments' : (lmax ? 'Debt free ' + monthYear(lmax) : 'Debt free now');
+      OUT.hmLeg = OUT.legMarkLbl || '$0';
+      OUT.hmPctStyle = 'height:100%;border-radius:99px;background:#FFC83D;width:' + Math.max(3, Math.min(100, Math.round(pct))) + '%';
+      const bmx = Math.max(1, ...billCards.map((b) => b.moN));
+      const totMo = billCards.reduce((t, b) => t + b.moN, 0);
+      OUT.hmHasAccts = billCards.length > 0;
+      OUT.hmAccts = billCards.map((b) => ({ name: b.name, n: b.n, moS: b.moS, foS: b.foS, tag: b.pot ? 'Saving pot' : '', hasTag: !!b.pot, barStyle: 'height:100%;border-radius:99px;background:' + (b.pot ? '#7FD6B2' : '#FFC83D') + ';width:' + Math.max(3, Math.round(100 * b.moN / bmx)) + '%' }));
+      OUT.hmAcctTotMo = money(totMo); OUT.hmAcctTotFo = money(fort(totMo));
+      OUT.hmPotMsg = potMsg || '';
+      OUT.hmComing = comingUp.slice(0, 3); OUT.hmHasComing = comingUp.length > 0;
+    } catch (e) { OUT.hmNet = ''; OUT.hmNwBars = []; OUT.hmNwRows = []; OUT.hmCostBar = []; OUT.hmAccts = []; OUT.hmComing = []; OUT.hmHasAccts = false; OUT.hmHasComing = false; }
+    OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
+    OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
+    OUT.hmGo1 = () => this.goStep(1); OUT.hmGo2 = () => this.goStep(2); OUT.hmGo3 = () => this.goStep(3); OUT.hmGo5 = () => this.goStep(5); OUT.hmGo6 = () => this.goStep(6); OUT.hmGo9 = () => this.goStep(9);
     return OUT;
   }
 }
