@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="7aa9eece51">
+<meta name="build" content="7fc7e57c55">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -43,6 +43,7 @@ input[type=range]{accent-color:#1B2340;width:100%;height:28px;margin:0}
 .lcb{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340}
 .lpanel{margin-top:8px;background:#F4F9F6;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.arow,.ahead{display:grid;grid-template-columns:minmax(0,1fr) 88px 96px 44px;gap:8px;align-items:center}.ahead{font-weight:800;font-size:12px;color:#3A4266;letter-spacing:.04em;text-transform:uppercase}@media (max-width:620px){.ahead{display:none}.arow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.arow>.aname{grid-column:1/-1}.arow>button:nth-of-type(1){grid-column:2}}
 .lcell{background:#fff;border:2px solid #1B2340;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:1px}
 .lcell b{font-family:'Fredoka',sans-serif;font-size:16px}
 .lcell span{font-size:11px;font-weight:800;letter-spacing:.4px;color:#3A4266}
@@ -247,8 +248,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px;color:#1B2340">Things you own</h2>
 <p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">For the full picture: your home, cars and anything else of value. Use what you could sell it for today. These don't pay for your retirement unless you tick <b>In my pot</b>, so leave them unticked if you plan to keep them.</p>
 <div style="display:flex;flex-direction:column;gap:4px;max-width:260px"><label for="homeval" style="font-weight:800;font-size:14px">Your home today, $</label><input id="homeval" enterkeyhint="next" type="text" inputmode="decimal" class="mny" value="{{homeVal}}" onChange="{{onHomeVal}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit;font-weight:700;color:#1B2340"></div>
-<sc-for list="{{assetRows}}" as="a" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input enterkeyhint="next" type="text" aria-label="{{a.nameAria}}" value="{{a.name}}" onChange="{{a.onName}}" style="flex:2 1 160px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340"><input enterkeyhint="next" type="text" inputmode="decimal" class="mny" aria-label="{{a.valAria}}" value="{{a.val}}" onChange="{{a.onVal}}" style="flex:1 1 110px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340"><button aria-label="{{a.countAria}}" onClick="{{a.onCount}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;background:{{a.countBg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.countTxt}}</button><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="min-width:44px;min-height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&times;</button></div></sc-for>
-<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{assetChips}}" as="c" hint-placeholder-count="4"><button aria-label="{{c.aria}}" onClick="{{c.onClick}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:999px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{c.label}}</button></sc-for></div>
+<sc-if value="{{hasAssets}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px"><div class="ahead"><span>Thing</span><span>Worth $</span><span>In pot?</span><span></span></div>
+<sc-for list="{{assetRows}}" as="a" hint-placeholder-count="2"><div class="arow"><input class="aname" enterkeyhint="next" type="text" aria-label="{{a.nameAria}}" value="{{a.name}}" onChange="{{a.onName}}" style="width:100%;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340"><input enterkeyhint="next" type="text" inputmode="decimal" class="mny" aria-label="{{a.valAria}}" value="{{a.val}}" onChange="{{a.onVal}}" style="width:100%;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:15px;font-family:inherit;font-weight:700;color:#1B2340"><button aria-label="{{a.countAria}}" onClick="{{a.onCount}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 6px;background:{{a.countBg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.countTxt}}</button><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="min-width:44px;min-height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">&times;</button></div></sc-for></div></sc-if>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button aria-label="Add something you own" aria-expanded="{{assetPickOn}}" onClick="{{onAssetPick}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 16px;background:{{assetPickBg}};font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{assetPickTxt}}</button></div>
+<sc-if value="{{assetPickOn}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{assetChips}}" as="c" hint-placeholder-count="4"><button aria-label="{{c.aria}}" onClick="{{c.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{c.label}}</button></sc-for></div></sc-if>
 </section>
 
 <section data-s="3" id="sec-owe" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
@@ -3010,14 +3013,15 @@ class Component extends DCLogic {
       }),
       setupAcctCount: accts.length + (accts.length === 1 ? ' account' : ' accounts'),
       assetRows: (sh.assets || []).map((a) => ({ name: a.name || '', val: a.val || '', nameAria: 'Name of this thing you own', valAria: 'Value of ' + (a.name || 'this'), delAria: 'Delete ' + (a.name || 'this'),
-        countTxt: a.count ? 'In my pot ✓' : 'Not in my pot', countBg: a.count ? '#CFF5E3' : '#fff', countAria: (a.count ? 'Stop counting ' : 'Count ') + (a.name || 'this') + ' in my retirement pot',
+        countTxt: a.count ? 'In pot ✓' : 'Not in pot', countBg: a.count ? '#CFF5E3' : '#fff', countAria: (a.count ? 'Stop counting ' : 'Count ') + (a.name || 'this') + ' in my retirement pot',
         onName: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { name: String(e.target.value || '').slice(0, 40) }) : x) }),
         onVal: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { val: num(e) }) : x) }),
         onCount: () => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { count: !x.count }) : x) }),
         onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id) }) })),
       hasAssets: (sh.assets || []).length > 0,
-      assetChips: [['Car', 25000], ['Second car', 15000], ['Boat', 40000], ['Caravan', 30000], ['Jewellery', 10000], ['Art and collectables', 10000], ['Business', 100000], ['Crypto', 10000], ['Something else', 5000]].map((c) => ({ label: '+ ' + c[0], aria: 'Add ' + c[0],
-        onClick: () => this.updSh({ assets: (sh.assets || []).concat([{ id: 'as' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], val: c[1], count: false }]) }) })),
+      assetChips: [['Car', 25000], ['Second car', 15000], ['Boat', 40000], ['Caravan', 30000], ['Jewellery', 10000], ['Art and collectables', 10000], ['Business', 100000], ['Crypto', 10000], ['Something else', 5000]].map((c) => ({ label: c[0], aria: 'Add ' + c[0],
+        onClick: () => { this.updSh({ assets: (sh.assets || []).concat([{ id: 'as' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], val: c[1], count: false }]) }); this.setState({ assetPick: false }); } })),
+      assetPickOn: !!s.assetPick, assetPickBg: s.assetPick ? '#FFE08A' : '#FFF6E5', assetPickTxt: s.assetPick ? 'Close' : '+ Add something you own', onAssetPick: () => this.setState({ assetPick: !s.assetPick }),
       homeVal: (sh.legacy || {}).homeV || '', onHomeVal: (e) => this.updSh({ legacy: Object.assign({}, sh.legacy || {}, { homeV: num(e) }) }),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       ...(() => {

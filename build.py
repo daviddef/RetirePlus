@@ -79,6 +79,7 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 .lcb{{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340}}
 .lpanel{{margin-top:8px;background:#F4F9F6;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}}
 .lgrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}}
+.arow,.ahead{{display:grid;grid-template-columns:minmax(0,1fr) 88px 96px 44px;gap:8px;align-items:center}}.ahead{{font-weight:800;font-size:12px;color:#3A4266;letter-spacing:.04em;text-transform:uppercase}}@media (max-width:620px){{.ahead{{display:none}}.arow{{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}}.arow>.aname{{grid-column:1/-1}}.arow>button:nth-of-type(1){{grid-column:2}}}}
 .lcell{{background:#fff;border:2px solid #1B2340;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:1px}}
 .lcell b{{font-family:'Fredoka',sans-serif;font-size:16px}}
 .lcell span{{font-size:11px;font-weight:800;letter-spacing:.4px;color:#3A4266}}
