@@ -1029,6 +1029,23 @@ class Component extends DCLogic {
     if (cover > 0) add({ id: 'cover', tag: 'Bills', title: 'Re-shop insurance, phone and internet', why: 'Insurance, phone and internet cost you about ' + money(cover) + ' a year. Prices creep up for loyal customers, so quote again every year and ask for a better price before you switch.', size: '10% off is about ' + money(cover * 0.1) + ' a year', ask: '' });
     const subsYr = costs.filter((c) => c.cat === 'subs').reduce((t, c) => t + (Number(c.now) || 0) * 12, 0);
     add({ id: 'subs', tag: 'Bills', title: 'Find forgotten subscriptions', why: (subsYr > 0 ? 'You list about ' + money(subsYr) + ' a year of subscriptions. ' : '') + 'Your bank statements show what really repeats. The statement check on the Costs step finds repeat charges you may have forgotten and any fees.', size: '', ask: '', goN: 6, goLabel: 'Open the statement check' });
+    // ---- ideas that can become a what-if (only where the model really supports it)
+    const YR0 = new Date().getFullYear(), qid = (k) => 'm' + Date.now() + k;
+    const lineMods = (re, pct, only) => costs.filter((c) => re.test(c.name || '') && (!only || c.cat === only) && ((Number(c.now) || 0) > 0 || (Number(c.ret) || 0) > 0)).map((c, n) => ({ id: qid('c' + n), type: 'cost', on: true, cat: c.cat, line: c.id, pct, from: YR0 }));
+    const SCN = {};
+    const pm = lineMods(/electric|power|energy|\bgas\b/i, 10); if (pm.length) SCN.power = { name: 'Cut the power bill 10%', mods: pm };
+    const cm = lineMods(/insur|phone|mobile|internet|nbn/i, 10); if (cm.length) SCN['cover'] = { name: 'Re-shop insurance, phone and internet 10%', mods: cm };
+    const bm = lineMods(/./, 20, 'subs'); if (bm.length) SCN.subs = { name: 'Trim subscriptions 20%', mods: bm };
+    if ((sh.deals || []).length) { const dd = sh.deals[0]; SCN.prop = { name: 'Buy ' + dd.name, mods: [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id, deal: Object.assign({}, dd) }] }; }
+    const trySc = (id) => {
+      const o = SCN[id]; if (!o) return;
+      const ex = s.scenarios.find((x) => x.name === o.name);
+      if (ex) { this.set({ active: ex.id }); this.setState({ acctMsg: '"' + o.name + '" is already in your What-ifs. Switched to it.' }); this.goStep(8); return; }
+      const baseSc = s.scenarios[0], nid = s.nextId;
+      this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id: nid, name: o.name, mods: o.mods, sync: true, own: {} })]), active: nid, nextId: nid + 1 });
+      this.setState({ acctMsg: 'Added the what-if "' + o.name + '". Here are the results.' });
+      this.goStep(8);
+    };
     // ---- shape for the page
     const tagBg = { Super: '#D8E1FF', Tax: '#FFE9A8', Bills: '#CFF5E3', Property: '#FFD2C7', Retire: '#E7DBFF' };
     const tags = ['all'].concat(Object.keys(tagBg).filter((t) => I.some((x) => x.tag === t)));
@@ -1038,7 +1055,7 @@ class Component extends DCLogic {
     return {
       acctCount: I.length, acctMsg: s.acctMsg || '', acctMsgOn: !!s.acctMsg,
       acctTags: tags.map((t) => ({ label: (t === 'all' ? 'All' : t) + ' ' + (t === 'all' ? I.length : I.filter((x) => x.tag === t).length), pressed: cur === t, onClick: () => this.setState({ acctTag: t }) })),
-      acctIdeas: shown.map((x) => ({ title: x.title, tag: x.tag, tagBg: tagBg[x.tag] || '#EEE', why: x.why, size: x.size, hasSize: !!x.size, ask: x.ask, hasAsk: !!x.ask, hasGo: !!x.goN, goLabel: x.goLabel || '', onGo: () => this.goStep(x.goN),
+      acctIdeas: shown.map((x) => ({ title: x.title, tag: x.tag, tagBg: tagBg[x.tag] || '#EEE', why: x.why, size: x.size, hasSize: !!x.size, ask: x.ask, hasAsk: !!x.ask, hasGo: !!x.goN, goLabel: x.goLabel || '', onGo: () => this.goStep(x.goN), hasSc: !!SCN[x.id], scTip: SCN[x.id] ? 'Try it as a what-if: ' + SCN[x.id].name : '', onSc: () => trySc(x.id),
         isDone: !!done[x.id], doneTxt: done[x.id] ? 'Checked ✓' : 'Mark as checked', cardBg: done[x.id] ? '#F3F0E6' : '#fff', cardOp: done[x.id] ? '0.7' : '1',
         onDone: () => this.updSh({ ideasDone: Object.assign({}, sh.ideasDone || {}, { [x.id]: !done[x.id] }) }) })),
       onAcctCopy: () => { const t = askText(); const ok = () => this.setState({ acctMsg: 'Copied. Paste it into an email or note for your tax agent.' }); const bad = () => this.setState({ acctMsg: 'Could not copy here. Select and copy the questions yourself.' }); try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, bad); } else bad(); } catch (e) { bad(); } }
