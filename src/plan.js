@@ -869,15 +869,26 @@ class Component extends DCLogic {
   }
 
   openSetup() { this.setState({ setup: { open: true, page: 1 } }); }
-  askScen(name, mods) { this.setState({ pick: { name, mods }, pickQ: '', pickNew: null }); }
+  // Put the two trim sliders back to 0 on one scenario (so a trim moved into a what-if is not counted twice)
+  resetTrims(list, id) {
+    if (id === null || id === undefined) return list;
+    const base = list[0];
+    return list.map((x, i) => {
+      if (x.id !== id) return x;
+      const nx = Object.assign({}, x, { trimNice: 0, trimMust: 0 });
+      if (i > 0) { const own = Object.assign({}, x.own || {}); ['trimNice', 'trimMust'].forEach((k) => { if ((base[k] || 0) === 0) delete own[k]; else own[k] = true; }); nx.own = own; }
+      return nx;
+    });
+  }
+  askScen(name, mods, reset) { this.setState({ pick: { name, mods, reset: reset === undefined ? null : reset }, pickQ: '', pickNew: null }); }
   closePick() { this.setState({ pick: null }); }
   pickAdd(id) {
     const s = this.state, pk = s.pick; if (!pk) return;
-    const tgt = s.scenarios.find((x) => x.id === id); if (!tgt) return;
-    const key = (m) => m.type === 'cost' ? 'cost:' + m.cat + ':' + (m.line || '') : m.type === 'rate' ? 'rate:' + m.loan : m.type === 'deal' ? 'deal:' + m.dealId : null;
+    const scl = this.resetTrims(s.scenarios, pk.reset), tgt = scl.find((x) => x.id === id); if (!tgt) return;
+    const key = (m) => m.type === 'cost' ? 'cost:' + m.cat + ':' + (m.line || '') : m.type === 'rate' ? 'rate:' + m.loan : m.type === 'deal' ? 'deal:' + m.dealId : m.type === 'trim' ? 'trim' : null;
     const mods = (tgt.mods || []).slice();
     pk.mods.forEach((m) => { const k = key(m), i = k ? mods.findIndex((z) => key(z) === k) : -1; if (i >= 0) mods[i] = Object.assign({}, m, { id: mods[i].id }); else mods.push(m); });
-    this.set({ scenarios: s.scenarios.map((x) => x.id === id ? Object.assign({}, x, { mods }) : x), active: id });
+    this.set({ scenarios: scl.map((x) => x.id === id ? Object.assign({}, x, { mods }) : x), active: id });
     this.setState({ cmpPick: [id].concat((Array.isArray(s.cmpPick) ? s.cmpPick : s.scenarios.slice(1, 3).map((x) => x.id)).filter((x) => x !== id && x !== null)).slice(0, 2), pick: null, acctMsg: 'Added "' + pk.name + '" to "' + tgt.name + '". It now has ' + mods.length + (mods.length === 1 ? ' change' : ' changes') + '. Here are the results.' });
     this.goStep(8);
   }
@@ -885,8 +896,8 @@ class Component extends DCLogic {
     const s = this.state, pk = s.pick; if (!pk) return;
     const nm = String(name == null ? pk.name : name).trim().slice(0, 40) || pk.name;
     const ex = s.scenarios.slice(1).find((x) => x.name.toLowerCase() === nm.toLowerCase()); if (ex) { this.pickAdd(ex.id); return; }
-    const baseSc = s.scenarios[0], nid = s.nextId;
-    this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id: nid, name: nm, mods: pk.mods.slice(), sync: true, own: {} })]), active: nid, nextId: nid + 1 });
+    const scl = this.resetTrims(s.scenarios, pk.reset), baseSc = scl[0], nid = s.nextId;
+    this.set({ scenarios: scl.concat([Object.assign({}, baseSc, { id: nid, name: nm, mods: pk.mods.slice(), sync: true, own: {} })]), active: nid, nextId: nid + 1 });
     this.setState({ cmpPick: [nid].concat((Array.isArray(s.cmpPick) ? s.cmpPick : s.scenarios.slice(1, 3).map((x) => x.id)).filter((x) => x !== nid && x !== null)).slice(0, 2), pick: null, acctMsg: 'Created the what-if "' + nm + '". Here are the results.' });
     this.goStep(8);
   }
@@ -1375,6 +1386,9 @@ class Component extends DCLogic {
         debtsM = (debtsM || (sh.debts || [])).map((d) => (!m.loan || m.loan === d.id) ? Object.assign({}, d, { rate: Math.max(0, (Number(d.rate) || 0) - (Number(m.drop) || 0)) }) : d);
       } else if (m.type === 'super') {
         const a = Math.max(0, Number(m.amt) || 0); supCost += a * (1 - (Number(m.payTax) || 0) / 100); supNet += a * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100);
+      } else if (m.type === 'trim') {
+        const tn = Math.max(0, Math.min(100, Number(m.nice) || 0)) / 100, tmu = Math.max(0, Math.min(100, Number(m.must) || 0)) / 100;
+        costs = costs.map((c) => (c.ret > 0 ? Object.assign({}, c, { ret: c.ret * (1 - (c.kind === 'nice' ? tn : tmu)) }) : c));
       } else if (m.type === 'move') moves.push(m);
     });
     return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves }, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {});
@@ -2099,9 +2113,13 @@ class Component extends DCLogic {
       } else if (m.type === 'rate') {
         const dbr = (sh.debts || []).find((d) => d.id === m.loan);
         o.title = 'Cheaper loan rate'; o.isRate = true; o.drop = m.drop; o.loanOpts = [chip('All loans', !m.loan, () => updMod(m.id, { loan: '' }))].concat((sh.debts || []).map((d) => chip((d.name || 'Loan') + ' ' + (Number(d.rate) || 0) + '%', m.loan === d.id, () => updMod(m.id, { loan: d.id })))); o.summary = (dbr ? dbr.name : 'Every loan') + ': ' + (Number(m.drop) || 0) + '% a year lower, with the same repayments, so it clears sooner and costs less interest.';
+      } else if (m.type === 'trim') {
+        o.title = 'Trim costs'; o.isTrim = true; o.trimN = m.nice; o.trimM = m.must;
+        o.summary = 'Trims your nice-to-have costs by ' + (Number(m.nice) || 0) + '% and your must-have costs by ' + (Number(m.must) || 0) + '% in retirement.';
       } else if (m.type === 'super') {
         o.title = 'Extra super'; o.isSuper = true; o.superAmt = m.amt; o.payTaxV = m.payTax; o.conTaxV = m.conTax; o.summary = money(m.amt || 0) + ' a year more into super until you stop work. It costs about ' + money((Number(m.amt) || 0) * (1 - (Number(m.payTax) || 0) / 100)) + ' a year of take-home pay and adds about ' + money((Number(m.amt) || 0) * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100)) + ' after contributions tax. It is locked away until 60.';
       }
+      o.onTrimN = (e) => updMod(m.id, { nice: Math.max(0, Math.min(100, nS(e))) }); o.onTrimM = (e) => updMod(m.id, { must: Math.max(0, Math.min(100, nS(e))) });
       o.onPv = (e) => updMod(m.id, { pv: nS(e) }); o.onLoanV = (e) => updMod(m.id, { loan: nS(e) }); o.onYield = (e) => updMod(m.id, { propY: nS(e) }); o.onGrow = (e) => updMod(m.id, { propG: nS(e) });
       o.onName = (e) => updMod(m.id, { name: e.target.value.slice(0, 40) }); o.onAmt = (e) => updMod(m.id, { amt: nS(e) }); o.onMonthly = (e) => updMod(m.id, { monthly: nS(e) });
       o.onDrop = (e) => updMod(m.id, { drop: Math.max(0, Math.min(10, nS(e))) }); o.onSuperAmt = (e) => updMod(m.id, { amt: Math.max(0, nS(e)) }); o.onPayTax = (e) => updMod(m.id, { payTax: Math.max(0, Math.min(47, nS(e))) }); o.onConTax = (e) => updMod(m.id, { conTax: Math.max(0, Math.min(45, nS(e))) });
@@ -2150,7 +2168,7 @@ class Component extends DCLogic {
     const potDelta = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return sgn(endOf(l) - endOf(labBase), short) + ' at 95'; if (!a.ok && !b.ok) { const d = a.dep - b.dep; return d === 0 ? 'money runs out the same year' : 'money lasts ' + yrsTxt(Math.abs(d)) + (d > 0 ? 'longer' : 'shorter'); } return a.ok ? 'money now lasts to 95' : 'money runs out at ' + a.dep; };
     const potSign = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return Math.sign(Math.round((endOf(l) - endOf(labBase)) / 1000)); if (!a.ok && !b.ok) return Math.sign(a.dep - b.dep); return a.ok ? 1 : -1; };
     const endTxt2 = (l) => l.tr.trace.ok ? short(endOf(l)) + ' left at 95' : 'runs out at ' + l.tr.trace.dep;
-    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : (m.name || 'Extra spend');
+    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : m.type === 'trim' ? 'Trim costs' : (m.name || 'Extra spend');
     const labCards = labs.map((l) => {
       const on = l.sc.id === act.id, sm = (l.sc.mods || []).filter((m) => m.on !== false), wd = (l.full.spend - labBase.full.spend) / 52;
       return { isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, color: l.col, active: on, cardStyle: 'display:flex;flex-direction:column;gap:6px;border:2px solid #1B2340;border-left:10px solid ' + l.col + ';border-radius:14px;padding:10px 12px;background:' + (on ? '#FFE08A' : '#FFFFFF') + ';box-shadow:' + (on ? '3px 3px 0 #1B2340' : 'none'),
@@ -3025,7 +3043,10 @@ class Component extends DCLogic {
       if (levers[2]) add(7, 'Spend a little smarter: ' + levers[2].big, levers[2].text);
       const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Plan' };
       OUT.tipsStep = (tips[s.step] || []).filter((t) => !t.hide).slice(0, s.step === 6 ? 6 : 3); OUT.showTrim = s.step === 6 || !s.wiz; OUT.hasTips = OUT.tipsStep.length > 0 || OUT.showTrim;
-      OUT.trimIdeas = trimItems; OUT.trimLive = trimLive; OUT.trimMsg = s.trimMsg || ''; OUT.hasTrimMsg = !!s.trimMsg;
+      OUT.trimIdeas = trimItems; OUT.trimLive = trimLive;
+      OUT.trimAddOn = (act.trimNice || 0) > 0 || (act.trimMust || 0) > 0;
+      OUT.trimNote = act.id === s.scenarios[0].id ? 'These sliders change your baseline plan. To try a trim without changing the baseline, add it to a what-if.' : 'These sliders change the what-if "' + act.name + '".';
+      OUT.onTrimAdd = () => { const tn = Number(act.trimNice) || 0, tmv = Number(act.trimMust) || 0; this.askScen('Trim ' + [tn ? 'nice-to-haves ' + tn + '%' : '', tmv ? 'must-haves ' + tmv + '%' : ''].filter(Boolean).join(' and '), [{ id: 'm' + Date.now() + 'tr', type: 'trim', on: true, nice: tn, must: tmv }], act.id); }; OUT.trimMsg = s.trimMsg || ''; OUT.hasTrimMsg = !!s.trimMsg;
       OUT.onTrimUndo = () => { const u = s.trimUndo; if (u) updCost(u.id, { ret: u.ret }); this.setState({ trimMsg: '', trimUndo: null }); };
       OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
       OUT.hasActions = OUT.actionList.length > 0;
