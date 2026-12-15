@@ -1848,6 +1848,7 @@ class Component extends DCLogic {
     const rentWk = Math.max(0, n0(d.rent, 0)), vac = Math.max(0, Math.min(52, n0(d.vac, 0))), mg = Math.max(0, n0(d.mgmt, 0)) / 100, depr = Math.max(0, n0(d.depr, 0));
     let loan = loan0, cum = -upfrontNom / nom(buyT);
     let carry = 0;
+    const liveY = Math.max(0, Math.round(n0(d.live, 0)));
     const cf = new Array(T + 1).fill(0), rows = [];
     for (let t = buyT; t < endT; t++) {
       const k = t - buyT; let intYr = 0, prinYr = 0;
@@ -1856,12 +1857,12 @@ class Component extends DCLogic {
         intYr += it; prinYr += pay - it; loan = Math.max(0, loan - (pay - it));
       }
       const f = 1 / nom(t + 0.5), fe = 1 / nom(t + 1);
-      const rent = rentWk * (52 - vac) * Math.pow(1 + rentG, k), mgmtC = rent * mg;
+      const home = k < liveY, rent = home ? 0 : rentWk * (52 - vac) * Math.pow(1 + rentG, k), mgmtC = rent * mg;
       const interest = intYr * f, principal = prinYr * f;
       const pre = rent - mgmtC - fixedYr - interest - principal;
       const prof = rent - mgmtC - fixedYr - interest - depr;
       let taxAmt;
-      if (d.noDeduct) taxAmt = 0;
+      if (d.noDeduct || home) taxAmt = 0;
       else if (d.ngOff) { if (prof >= 0) { const use = Math.min(carry, prof); carry -= use; taxAmt = tax * (prof - use); } else { carry -= prof; taxAmt = 0; } }
       else taxAmt = tax * prof;
       const net = pre - taxAmt; cf[t] = net; cum += net;
@@ -1871,14 +1872,15 @@ class Component extends DCLogic {
     let saleNet = 0, sale = null;
     if (sellT !== null) {
       const held = sellT - buyT, Psell = P0 * Math.pow(1 + G, held), costs = Psell * Math.max(0, n0(d.sellPct, 3)) / 100;
-      const gain = Psell - costs - (P0 + buyCost); let cgt = 0;
+      const gain = Psell - costs - (P0 + buyCost); let cgt = 0; const free = Math.min(1, liveY / Math.max(1, held));
       if (!d.noCgt && gain > 0) {
         const carryNom = d.ngOff ? carry * nom(sellT) : 0;
         if (d.cgtRule === 'new' && held >= 1) { const idx = (P0 + buyCost) * (Math.pow(1 + INF, held) - 1); cgt = Math.max(0, gain - idx - carryNom) * Math.max(0.3, tax); }
         else cgt = Math.max(0, gain - carryNom) * (held >= 1 ? 0.5 : 1) * tax;
+        cgt *= 1 - free;
       }
       const netN = Psell - costs - loan - cgt; saleNet = netN / nom(sellT);
-      sale = { price: Psell / nom(sellT), costs: costs / nom(sellT), loan: loan / nom(sellT), cgt: cgt / nom(sellT), net: saleNet, gain: gain / nom(sellT) };
+      sale = { price: Psell / nom(sellT), costs: costs / nom(sellT), loan: loan / nom(sellT), cgt: cgt / nom(sellT), net: saleNet, gain: gain / nom(sellT), free };
     }
     return { buyT, sellT, upfront: upfrontNom / nom(buyT), saleNet, sale, cf, rows, fixedYr, loan0: loan0 / nom(buyT), T };
   }
@@ -2507,7 +2509,7 @@ class Component extends DCLogic {
         o.summary = pmode === 'sell' ? (ps0 ? (() => { const q = this.soldSim({ t: Math.max(1, Math.round(o.sellY - YR0)), pv: Number(ps0.pv) || 0, loan: Math.min(Number(ps0.loan) || 0, Number(ps0.pv) || 0), propY: isFinite(Number(ps0.propY)) ? Number(ps0.propY) : sh.propY, propG: isFinite(Number(ps0.propG)) ? Number(ps0.propG) : sh.propG, sellPct: spc, cb: m.cb, tax: m.tax, rule: m.cgtRule }, sh), sl = q.sale; return (ps0.name || 'Property') + ' is sold in ' + o.sellY + ' and its rent carries on until then. In today\'s money it sells for about ' + money(sl.price) + '. After ' + money(sl.costs) + ' selling costs, ' + money(sl.loan) + ' of loan and ' + money(sl.cgt) + ' capital gains tax you keep about ' + money(sl.net) + (m.cb === undefined || m.cb === '' ? '. Put in what you paid for it so the tax is right (until then it assumes 60% of today\'s value).' : '.'); })() : 'Pick which property to sell.') : add ? (sh.hasProp ? 'On top of what you already own: one more worth ' : 'As if you owned one today: worth ') + money(m.pv || 0) + ', with ' + money(m.loan || 0) + ' owing. Its rent helps pay your bills and it counts for the Age Pension.' : (sh.hasProp ? 'Your investment property is taken out of this scenario.' : 'You have no investment property in the baseline, so this changes nothing.');
       } else if (m.type === 'deal') {
         const dd0 = (sh.deals || []).find((x) => x.id === m.dealId), dd = dd0 || m.deal;
-        o.isDeal = !m.life; o.isLife = !!m.life; { const ld = m.deal || {}, setLd = (f, v) => updMod(m.id, { deal: Object.assign({}, m.deal || {}, { [f]: v }) }); o.lifeP = ld.price; o.lifeDep = ld.dep; o.lifeRun = ld.cOther; o.lifeG = ld.growth; o.lifeRate = ld.rate; o.lifeIn = ld.buyIn; o.onLifeP = (e) => setLd('price', nS(e)); o.onLifeDep = (e) => setLd('dep', Math.max(0, Math.min(100, nS(e)))); o.onLifeRun = (e) => setLd('cOther', Math.max(0, nS(e))); o.onLifeG = (e) => setLd('growth', nS(e)); o.onLifeRate = (e) => setLd('rate', Math.max(0, Math.min(20, nS(e)))); o.onLifeIn = (e) => setLd('buyIn', Math.max(0, Math.min(15, Math.round(nS(e))))); o.onLifeName = (e) => setLd('name', String(e.target.value).slice(0, 40)); o.lifeName = ld.name; }
+        o.isDeal = !m.life; o.isLife = !!m.life; { const ld = m.deal || {}, setLd = (f, v) => updMod(m.id, { deal: Object.assign({}, m.deal || {}, { [f]: v }) }); o.lifeP = ld.price; o.lifeDep = ld.dep; o.lifeRun = ld.cOther; o.lifeG = ld.growth; o.lifeRate = ld.rate; o.lifeIn = ld.buyIn; o.lifeLive = ld.live || ''; o.onLifeLive = (e) => setLd('live', Math.max(0, Math.min(40, Math.round(nS(e))))); o.onLifeP = (e) => setLd('price', nS(e)); o.onLifeDep = (e) => setLd('dep', Math.max(0, Math.min(100, nS(e)))); o.onLifeRun = (e) => setLd('cOther', Math.max(0, nS(e))); o.onLifeG = (e) => setLd('growth', nS(e)); o.onLifeRate = (e) => setLd('rate', Math.max(0, Math.min(20, nS(e)))); o.onLifeIn = (e) => setLd('buyIn', Math.max(0, Math.min(15, Math.round(nS(e))))); o.onLifeName = (e) => setLd('name', String(e.target.value).slice(0, 40)); o.lifeName = ld.name; }
         o.dealOpts = (sh.deals || []).map((d) => chip(d.name || 'Idea', m.dealId === d.id, () => updMod(m.id, { dealId: d.id, deal: Object.assign({}, d) }))); o.hasDealOpts = o.dealOpts.length > 1; o.onDealGo = () => this.goStep(4);
         o.title = 'Buy a property: ' + (dd ? dd.name : 'one of your ideas'); o.summary = dd ? dd.name + ': ' + money(dd.price || 0) + ' in ' + (YR0 + Math.round(Number(dd.buyIn) || 0)) + ', ' + (Number(dd.dep) || 0) + '% deposit, rent ' + money(dd.rent || 0) + ' a week, loan at ' + (Number(dd.rate) || 0) + '%. ' + (dd0 ? 'Change its details in the Investment property section.' : 'It was removed from your baseline ideas, so this scenario keeps its own copy.') : 'That purchase idea has been deleted.';
         if (m.life && dd) { o.title = 'Lifestyle or rural property'; o.hasDealOpts = false; o.summary = money(dd.price || 0) + ' in ' + (YR0 + Math.round(Number(dd.buyIn) || 0)) + ', ' + (Number(dd.dep) || 0) + '% deposit (' + money((Number(dd.price) || 0) * (Number(dd.dep) || 0) / 100) + '), loan at ' + (Number(dd.rate) || 0) + '% interest only, plus ' + (Number(dd.buyCostPct) || 0) + '% buying costs. No rent comes in and running costs are about ' + money(dd.cOther || 0) + ' a year, with no tax deduction. Growth ' + (Number(dd.growth) || 0) + '% a year before inflation. Stamp duty and land tax vary by state, so adjust the buying costs and running costs to suit.'; }
@@ -2833,7 +2835,7 @@ class Component extends DCLogic {
       o.dealCosts = [['cRates', 'Council rates and water'], ['cIns', 'Landlord insurance'], ['cRep', 'Repairs and maintenance'], ['cStrata', 'Strata or body corporate'], ['cLand', 'Land tax'], ['cOther', 'Anything else']].map((c) => ({ label: c[1] + ', $ a year', aria: c[1] + ' dollars a year', value: dsel[c[0]] || '', onChange: (e) => updDeal({ [c[0]]: Math.max(0, Number(e.target.value) || 0) }) }));
       o.dealD = [dSl('growth', 'Price growth a year', 0, 8, 0.5, pcs, 'Before inflation. Long-run averages are often quoted at 5% to 6%; 4% is a cautious start.'), dSl('rentG', 'Rent growth above inflation', -2, 3, 0.25, pcs, '0% means rent just keeps up with prices.'), dSl('tax', 'Your tax rate on extra income', 0, 47, 1, (n) => n === 0 ? 'Ignore tax' : n + '%', 'Rental profit is taxed at your rate, and a rental loss can reduce your tax. Rates for 2026-27 are assumed. Please check yours; the Medicare levy adds about 2%. Set 0 to ignore tax.'), dSl('depr', 'Tax depreciation a year', 0, 15000, 250, money, 'A tax deduction with no cash cost, for the building and fittings. A quantity surveyor can estimate it.')];
       o.exitOpts = [['keep', 'Keep it'], ['years', 'Sell after the years below'], ['retire', 'Sell when I retire']].map((t) => ({ label: t[1], pressed: (dsel.exit || 'keep') === t[0], bg: (dsel.exit || 'keep') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updDeal({ exit: t[0] }) }));
-      o.dealE = [dSl('hold', 'Years to look at', 2, 30, 1, (n) => n + ' years', 'The results below look at what you would have if you sold after this long. It is also the sale date if you pick "Sell after the years below".'), dSl('sellPct', 'Selling costs', 0, 6, 0.25, pcs, 'Agent commission, marketing and legals.')];
+      o.dealE = [dSl('hold', 'Years to look at', 2, 30, 1, (n) => n + ' years', 'The results below look at what you would have if you sold after this long. It is also the sale date if you pick "Sell after the years below".'), dSl('sellPct', 'Selling costs', 0, 6, 0.25, pcs, 'Agent commission, marketing and legals.'), dSl('live', 'Years you live in it', 0, 30, 1, (n) => n === 0 ? 'Never' : n + (n === 1 ? ' year' : ' years'), 'While it is your main home it earns no rent, and the share of the gain from those years is free of capital gains tax. One year of 15 frees about one fifteenth, not all of it. Only one main home at a time, and the exemption covers up to 2 hectares. Check with your accountant.')];
       const horizon = Math.max(1, Math.min(Math.round(Number(dsel.hold) || 10), 95 - sh.age - Math.round(Number(dsel.buyIn) || 0) - 1));
       const ms = this.dealSim(Object.assign({}, dsel, { exit: 'years', hold: horizon }), sh, raD);
       const r1 = ms.rows[0];
@@ -2855,7 +2857,7 @@ class Component extends DCLogic {
         { k: 'EACH MONTH, AFTER TAX', v: (Number(dsel.tax) || 0) > 0 ? dkf(cfM) : 'Tax ignored', sub: (Number(dsel.tax) || 0) > 0 ? (r1.tax > 0 ? 'About ' + money(r1.tax / 12) + ' a month of tax on the profit' : 'A loss lowers your tax by about ' + money(-r1.tax / 12) + ' a month') : 'Set your tax rate below to see it', c: cfM >= 0 ? '#157A55' : '#B3261E' },
         { k: 'RENT TO BREAK EVEN', v: money(be) + ' a week', sub: (Number(dsel.rent) || 0) >= be ? 'Your rent is above this' : 'Your rent is below this, so it costs you each month', c: (Number(dsel.rent) || 0) >= be ? '#157A55' : '#B3261E' },
         { k: 'IF INTEREST RATES RISE 2%', v: dkf(stress.pre / 12) + ' a month', sub: 'Before tax, in the first year', c: stress.pre / 12 >= 0 ? '#157A55' : '#B3261E' },
-        { k: 'IF YOU SOLD AFTER ' + horizon + ' YEARS', v: dkf(sale.net), sub: 'In your pocket: ' + money(sale.price) + ' sale price, less ' + money(sale.costs) + ' selling costs, ' + money(sale.loan) + ' loan' + (sale.cgt > 0 ? ' and ' + money(sale.cgt) + ' capital gains tax' : ''), c: '#1B2340' },
+        { k: 'IF YOU SOLD AFTER ' + horizon + ' YEARS', v: dkf(sale.net), sub: 'In your pocket: ' + money(sale.price) + ' sale price, less ' + money(sale.costs) + ' selling costs, ' + money(sale.loan) + ' loan' + (sale.cgt > 0 ? ' and ' + money(sale.cgt) + ' capital gains tax' : '') + (sale.free > 0 ? '. About ' + Math.round(sale.free * 100) + '% of the gain is free because you lived there' : ''), c: '#1B2340' },
         { k: 'TOTAL PROFIT, ' + horizon + ' YEARS', v: dkf(profit), sub: 'All cash in and out, including the sale', c: profit >= 0 ? '#157A55' : '#B3261E' },
         { k: 'YOUR RETURN A YEAR', v: irr === null ? 'n/a' : (irr * 100).toFixed(1) + '%', sub: 'After inflation, on the cash you put in (includes the sale)', c: irr !== null && irr > 0.02 ? '#157A55' : '#3A4266' }
       ];
