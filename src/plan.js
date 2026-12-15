@@ -462,6 +462,7 @@ class Component extends DCLogic {
       T('Investment property idea (buying)', 'investment property purchase buy idea deal rental', 4, ['prop'], 'purchase', {}),
       T('Property purchase ideas', 'buy purchase idea deal rural property deposit stamp duty yield', 4, ['prop'], ['purchase idea', 'investment idea']),
       T('Expected inheritance', 'inheritance inherit family money parents will receive', 5, ['inh'], 'inheritance', { top: 1 }),
+      T('Funeral and final costs', 'funeral funerals burial cremation final costs end of life death dying passing estate cost provision', 5, [], 'funeral and final costs'),
       T('What you leave behind', 'legacy estate leave children kids beneficiaries death tax', 5, [], 'what you leave behind'),
       T('Your real costs', 'costs spending expenses budget bills living', 6, [], 'your real costs', { top: 1 }),
       T('Ideas for your accountant: tax, super and savings', 'accountant tax agent super superannuation deductions deduct claim negative gearing capital gains medicare levy surcharge division 293 salary sacrifice offset power bills save pdf export settings ledger', 10, [], 'ideas to take to your accountant', { top: 1 }),
