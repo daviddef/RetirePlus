@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="e536dea39f">
+<meta name="build" content="4945268ffd">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -3076,7 +3076,7 @@ class Component extends DCLogic {
         o.onPrev = () => this.goStep(VIS[Math.max(0, vi - 1)]); o.onNext = () => this.goStep(VIS[Math.min(VIS.length - 1, vi + 1)]); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
         return o;
       })(),
-      hasDebts: (sh.debts || []).length > 0, debtSummary: (() => { const ds = sh.debts || []; if (!ds.length) return 'No loans yet. Add one if you owe anything.'; const tb = ds.reduce((a, d) => a + (d.bal || 0), 0), tp = ds.reduce((a, d) => a + (d.pay || 0), 0); return 'You owe about ' + money(tb) + ' across ' + ds.length + (ds.length === 1 ? ' loan' : ' loans') + ', paying about ' + money(tp) + ' a month.'; })(), loanNote,
+      hasDebts: (sh.debts || []).length > 0, debtSummary: (() => { const ds = sh.debts || []; if (!ds.length) return 'No loans yet. Add one if you owe anything.'; const tb = ds.reduce((a, d) => a + (d.bal || 0), 0), tp = ds.reduce((a, d) => a + (d.pay || 0), 0); const oP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [], pl = oP.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0); return 'You owe about ' + money(tb + pl) + ' in total: ' + money(tb) + ' across ' + ds.length + (ds.length === 1 ? ' loan' : ' loans') + (pl > 0 ? ' plus ' + money(pl) + ' on your investment property' : '') + ', paying about ' + money(tp) + ' a month on the loans.'; })(), loanNote,
       cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
       cfPeakS: 'Your costs peak in ' + cfPeak.y + ' at about ' + money(cfPeak.sp) + ' a month (today\'s dollars).',
       cfEstS: 'Estimate: ' + money(cf.takeEstYr / 12) + ' a month, worked out from your pay using 2026-27 tax rates and the Medicare levy. Type your real take-home to replace it (bonuses, salary sacrifice and offsets can change it a lot).',
@@ -3127,7 +3127,8 @@ class Component extends DCLogic {
         const stuck = runs.filter((x) => x.f.n === null), okr = runs.filter((x) => x.f.n !== null);
         const intr = okr.reduce((t, x) => t + x.f.interest, 0), maxN = okr.reduce((t, x) => Math.max(t, x.f.n), 0);
         const balRet = runs.reduce((t, x) => t + x.r.balRet, 0);
-        P.kicker = 'WHAT YOU OWE'; P.big = short(owe); P.sub = dl.length ? dl.length + (dl.length === 1 ? ' loan' : ' loans') + ', ' + money(pay) + ' a month in repayments' : 'Nothing owing. Lovely.';
+        const oP3 = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [], pL3 = oP3.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
+        P.kicker = 'WHAT YOU OWE'; P.big = short(owe + pL3); P.sub = dl.length ? dl.length + (dl.length === 1 ? ' loan' : ' loans') + ', ' + money(pay) + ' a month in repayments' + (pL3 > 0 ? ', plus ' + short(pL3) + ' on your investment property' : '') : (pL3 > 0 ? short(pL3) + ' on your investment property' : 'Nothing owing. Lovely.');
         if (dl.length) {
           P.bars = barOf([{ v: owe, c: '#FFC83D' }, { v: intr, c: '#FF7A66' }]);
           P.rows = [
@@ -3189,8 +3190,8 @@ class Component extends DCLogic {
       const lruns = dl.map((d) => loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0));
       const lstuck = lruns.some((r) => r.n === null), lmax = lruns.filter((r) => r.n !== null).reduce((t, r) => Math.max(t, r.n), 0);
       const lpay = dl.reduce((t, d) => t + (Number(d.pay) || 0), 0);
-      OUT.hmLoanBig = owedL > 0 ? short(owedL) : '$0';
-      OUT.hmLoanSub = dl.length ? dl.length + (dl.length === 1 ? ' loan, ' : ' loans, ') + money(lpay) + ' a month' : 'Nothing owing. Lovely.';
+      OUT.hmLoanBig = owed > 0 ? short(owed) : '$0';
+      OUT.hmLoanSub = dl.length ? dl.length + (dl.length === 1 ? ' loan, ' : ' loans, ') + money(lpay) + ' a month' + (propL > 0 ? ', plus ' + short(propL) + ' on your investment property' : '') : (propL > 0 ? short(propL) + ' on your investment property' : 'Nothing owing. Lovely.');
       OUT.hmDebtFree = !dl.length ? 'Debt free now' : lstuck ? 'Not at these repayments' : (lmax ? 'Debt free ' + monthYear(lmax) : 'Debt free now');
       OUT.hmLeg = OUT.legMarkLbl || '$0';
       OUT.hmPctStyle = 'height:100%;border-radius:99px;background:#FFC83D;width:' + Math.max(3, Math.min(100, Math.round(pct))) + '%';
