@@ -1760,13 +1760,14 @@ class Component extends DCLogic {
       const base = isSh ? shB[field] : (baseSc0[field] != null ? baseSc0[field] : 0);
       const val = target[field];
       const d = (ovK || !isSh) ? dev(val, base, min, max, fmt) : noDev;
-      return Object.assign({ key, label, min, max, step, value: val, display: fmt(val), hint: hint || '',
+      const chgS = cmpOn && (d.devOn || (isSh && !ovK && Object.prototype.hasOwnProperty.call(ovAct, field)));
+      return Object.assign({ key, label, min, max, step, value: val, display: fmt(val), hint: hint || '', chgCls: chgS ? 'chgp' : '',
         onChange: (e) => { const v = Number(e.target.value); if (ovK) setF({ [field]: v }); else if (isSh) this.updSh({ [field]: v }); else this.updSc({ [field]: v }); } }, d,
         { onReset: () => { if (ovK) setF({ [field]: base }); else this.updSc({ [field]: base }); } });
     };
     const yrs = (n) => n + ' yrs old', retAge = (n) => 'Age ' + n, pc = (n) => n.toFixed(2).replace(/0$/, '') + '%';
     const optSh = (field, id, label, sub) => ({ label, sub: sub || '', pressed: sh[field] === id, bg: sh[field] === id ? YEL : WHITE, onClick: () => this.updSh({ [field]: id }) });
-    const optSc = (field, id, label, sub, extra) => Object.assign({ label, sub: sub || '', pressed: act[field] === id, bg: act[field] === id ? YEL : WHITE, onClick: () => this.updSc({ [field]: id }) }, extra || {});
+    const optSc = (field, id, label, sub, extra) => Object.assign({ label, sub: sub || '', pressed: act[field] === id, bg: act[field] === id ? YEL : WHITE, chgCls: cmpOn && act[field] === id && String(act[field]) !== String(baseSc0[field]) ? 'chgp' : '', onClick: () => this.updSc({ [field]: id }) }, extra || {});
 
     // nest egg pieces
     const st = r.st;
@@ -3208,6 +3209,21 @@ class Component extends DCLogic {
       row('Property purchase ideas', (GA.deals || []).length ? (GA.deals || []).length + ((GA.deals || []).length === 1 ? ' idea' : ' ideas') : 'None', '', (GA.deals || []).length ? 'set' : 'off');
       OUT.ledRows = L; OUT.ledName = act.name || 'your plan'; OUT.ledIsBase = isB;
     } catch (e) { OUT.ledRows = []; OUT.ledName = ''; OUT.ledIsBase = true; }
+        try {
+      const isB2 = baseSc.id === act.id, ov2 = isB2 ? {} : (act.ov || {}), has = (k) => Object.prototype.hasOwnProperty.call(ov2, k), BT2 = this.state.bsh || this.state.sh;
+      const jd = (a, b) => JSON.stringify(a) !== JSON.stringify(b), anyK = (ks) => ks.some(has) ? 'chgs' : '';
+      const lgD = has('legacy') ? Object.keys(Object.assign({}, ov2.legacy, BT2.legacy || {})).filter((k) => jd((ov2.legacy || {})[k], (BT2.legacy || {})[k])) : [];
+      const lgHome = lgD.some((k) => k === 'homeV' || k === 'homeG'), lgOther = lgD.some((k) => k !== 'homeV' && k !== 'homeG');
+      OUT.chgOwn = (anyK(['holdings', 'assets', 'props', 'hasProp', 'homeLoans', 'sup', 'supB', 'shares', 'cash']) || (lgHome ? 'chgs' : ''));
+      OUT.chgOwe = anyK(['debts']); OUT.chgProp = anyK(['deals', 'props', 'hasProp']); OUT.chgCosts = anyK(['costs']); OUT.chgSbs = anyK(['salary', 'salary2', 'takeMe', 'takeB', 'takeHome']); OUT.chgInh = anyK(['inherit']); OUT.chgLeg = lgOther ? 'chgs' : '';
+      OUT.scSelCls = isB2 ? '' : 'scpulse';
+      const byId = (arr) => { const m = {}; (arr || []).forEach((x) => { m[x.id] = x; }); return m; };
+      const cm = byId(BT2.costs), cur = byId(sh.costs);
+      (OUT.costGroups || []).forEach((g) => (g.rows || []).forEach((r) => { r.chgCls = has('costs') && cur[r.cid] && jd(cur[r.cid], cm[r.cid]) ? 'chgp' : ''; }));
+      const dm = byId(BT2.debts); (OUT.debtRows || []).forEach((r, i) => { const d = (sh.debts || [])[i]; r.chgCls = has('debts') && d && jd(d, dm[d.id]) ? 'chgp' : ''; });
+      const im = byId(BT2.inherit); (OUT.inhRows || []).forEach((r, i) => { const d = (sh.inherit || [])[i]; r.chgCls = has('inherit') && d && jd(d, im[d.id]) ? 'chgp' : ''; });
+      const am = byId(BT2.assets); (OUT.assetRows || []).forEach((r, i) => { const d = (sh.assets || [])[i]; r.chgCls = has('assets') && d && jd(d, am[d.id]) ? 'chgp' : ''; });
+    } catch (e) { OUT.chgOwn = OUT.chgOwe = OUT.chgProp = OUT.chgCosts = OUT.chgSbs = OUT.chgInh = OUT.chgLeg = OUT.scSelCls = ''; }
     return OUT;
   }
 }
