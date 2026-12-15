@@ -2925,13 +2925,14 @@ class Component extends DCLogic {
         const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         const wiz = s.wiz !== false, step0 = Math.min(10, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance, coming in and left behind'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests'], ['Tax pack', 'Accountant ready: tax ideas, every setting and the PDF']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance and legacy'], ['Costs', 'Your real costs'], ['Plan', 'Your plan'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#C9F0DD' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5') }));
-        o.wizTitle = 'Step ' + (vi + 1) + ' of ' + VIS.length + ': ' + (modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]);
+        const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'What may come to you, and what you leave behind.', 'What you spend now and in retirement, line by line.', 'The quickest ways to get there sooner.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.'];
+        o.wizTitle = modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]; o.wizSub = modeNow === 'costs' && step === 9 ? 'Where your money goes each month.' : WSUB[step - 1]; o.wizPos = (vi + 1) + ' of ' + VIS.length;
         o.hasPrev = vi > 0; o.hasNext = vi < VIS.length - 1; o.prevLabel = vi > 0 ? lab(VIS[vi - 1]) : ''; o.nextLabel = vi < VIS.length - 1 ? lab(VIS[vi + 1]) : '';
         o.onPrev = () => this.goStep(VIS[Math.max(0, vi - 1)]); o.onNext = () => this.goStep(VIS[Math.min(VIS.length - 1, vi + 1)]); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
         return o;

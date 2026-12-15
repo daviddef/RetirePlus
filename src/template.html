@@ -10,8 +10,8 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 @container lc (max-width:520px){.ghd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ghd .gt{grid-column:1/-1}}
 .lcol{container-type:inline-size;container-name:lc}@container lc (min-width:900px){.chdr{display:flex}.rlab{display:none}.rtags{display:block!important;flex:0 0 190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div data-home="{{homeAttr}}" data-wiz="{{wizAttr}}" data-step="{{stepAttr}}" data-mode="{{modeAttr}}" style="font-family:'Nunito',system-ui,sans-serif;color:#1B2340;background:#FFF6E5;padding:28px 36px 48px;box-sizing:border-box">
-<div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:26px">
+<div data-home="{{homeAttr}}" data-wiz="{{wizAttr}}" data-step="{{stepAttr}}" data-mode="{{modeAttr}}" style="font-family:'Nunito',system-ui,sans-serif;color:#1B2340;background:#FFF6E5;padding:10px 36px 48px;box-sizing:border-box">
+<div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:18px">
 
 <div id="topbar" aria-label="Scenario bar" style="position:sticky;top:0;z-index:30;background:#FFF6E5;box-shadow:0 -24px 0 0 #FFF6E5,-16px -24px 0 0 #FFF6E5,16px -24px 0 0 #FFF6E5;padding:4px 0 8px;display:flex;flex-direction:column;gap:8px">
 <div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap">
@@ -73,10 +73,10 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </section>
 </sc-if>
 
-<div style="display:flex;flex-direction:column;gap:10px;max-width:820px">
+<sc-if value="{{wizOff}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:10px;max-width:820px">
 <h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:700;font-size:48px;line-height:1.1">Let's work out when you get to stop working.</h1>
 <p style="margin:0;font-size:19px;line-height:1.5;color:#3A4266">Say what you want, say what you've got, and we'll show you the date, the gap, and exactly what to do about it. Everything is in today's dollars, per week, like real life.</p>
-</div>
+</div></sc-if>
 
 <sc-if value="{{showJump}}" hint-placeholder-val="{{ false }}"><nav aria-label="Jump to a section" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">Jump to</span><sc-for list="{{navItems}}" as="n" hint-placeholder-count="6"><button onClick="{{n.onClick}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:2px 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">{{n.label}}</button></sc-for></nav></sc-if>
 
@@ -85,8 +85,8 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div id="wizbar" style="display:flex;flex-direction:column;gap:10px">
 <sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between">
-<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><sc-if value="{{hasPrev}}" hint-placeholder-val="{{ false }}"><button onClick="{{onPrev}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#fff">&larr; Back</button></sc-if><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px">{{wizTitle}}</span></div>
-<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button onClick="{{onWizOff}}" style="min-height:40px;border:0;background:none;text-decoration:underline;font-weight:700;font-size:13px;color:#3A4266;cursor:pointer;font-family:'Nunito',sans-serif">Show everything on one page</button><sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}"><button onClick="{{onNext}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFC83D">Next: {{nextLabel}} &rarr;</button></sc-if></div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><sc-if value="{{hasPrev}}" hint-placeholder-val="{{ false }}"><button onClick="{{onPrev}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#fff">&larr; Back</button></sc-if><span style="display:flex;flex-direction:column;gap:1px;line-height:1.15;min-width:0"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">{{wizTitle}}</span><span style="font-size:14px;font-weight:700;color:#3A4266">{{wizSub}}</span></span></div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="wzone" onClick="{{onWizOff}}" style="min-height:40px;border:0;background:none;text-decoration:underline;font-weight:700;font-size:13px;color:#3A4266;cursor:pointer;font-family:'Nunito',sans-serif">Show everything on one page</button><sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}"><button onClick="{{onNext}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFC83D">Next: {{nextLabel}} &rarr;</button></sc-if></div>
 </div>
 </sc-if>
 <sc-if value="{{wiBanner}}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#FFE08A;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;font-weight:800;font-size:14px;line-height:1.4;color:#1B2340"><span style="flex:1 1 260px;min-width:0">You are editing the what-if "{{wiName}}". Changes you make here stay in this what-if. Your baseline is not touched.</span><button onClick="{{onWiBack}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#fff;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">Back to baseline</button></div></sc-if>
