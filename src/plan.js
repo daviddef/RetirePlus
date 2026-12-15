@@ -372,7 +372,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
+      showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
   }
 
@@ -876,7 +876,7 @@ class Component extends DCLogic {
     const mods = (tgt.mods || []).slice();
     pk.mods.forEach((m) => { const k = key(m), i = k ? mods.findIndex((z) => key(z) === k) : -1; if (i >= 0) mods[i] = Object.assign({}, m, { id: mods[i].id }); else mods.push(m); });
     this.set({ scenarios: s.scenarios.map((x) => x.id === id ? Object.assign({}, x, { mods }) : x), active: id });
-    this.setState({ pick: null, acctMsg: 'Added "' + pk.name + '" to "' + tgt.name + '". It now has ' + mods.length + (mods.length === 1 ? ' change' : ' changes') + '. Here are the results.' });
+    this.setState({ cmpPick: [id].concat((Array.isArray(s.cmpPick) ? s.cmpPick : s.scenarios.slice(1, 3).map((x) => x.id)).filter((x) => x !== id && x !== null)).slice(0, 2), pick: null, acctMsg: 'Added "' + pk.name + '" to "' + tgt.name + '". It now has ' + mods.length + (mods.length === 1 ? ' change' : ' changes') + '. Here are the results.' });
     this.goStep(8);
   }
   pickCreate(name) {
@@ -885,7 +885,7 @@ class Component extends DCLogic {
     const ex = s.scenarios.slice(1).find((x) => x.name.toLowerCase() === nm.toLowerCase()); if (ex) { this.pickAdd(ex.id); return; }
     const baseSc = s.scenarios[0], nid = s.nextId;
     this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id: nid, name: nm, mods: pk.mods.slice(), sync: true, own: {} })]), active: nid, nextId: nid + 1 });
-    this.setState({ pick: null, acctMsg: 'Created the what-if "' + nm + '". Here are the results.' });
+    this.setState({ cmpPick: [nid].concat((Array.isArray(s.cmpPick) ? s.cmpPick : s.scenarios.slice(1, 3).map((x) => x.id)).filter((x) => x !== nid && x !== null)).slice(0, 2), pick: null, acctMsg: 'Created the what-if "' + nm + '". Here are the results.' });
     this.goStep(8);
   }
   openSettings() { this.setState({ settingsOpen: true, srchOpen: false, home: false }); }
@@ -2144,7 +2144,7 @@ class Component extends DCLogic {
         showTxt: hid[l.sc.id] ? 'Show on chart' : 'On chart', onSelect: () => this.set({ active: l.sc.id }), onShow: () => this.set({ ovHide: Object.assign({}, hid, { [l.sc.id]: !hid[l.sc.id] }) }),
         onDel: () => { const rest = s.scenarios.filter((x) => x.id !== l.sc.id); this.set({ scenarios: rest, active: act.id === l.sc.id ? rest[0].id : act.id }); } };
     });
-    const addScen = (name, modsArr, o) => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id, name, mods: modsArr, sync: true, own: {} }, o || {})]), active: id, nextId: id + 1 }); };
+    const addScen = (name, modsArr, o) => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id, name, mods: modsArr, sync: true, own: {} }, o || {})]), active: id, nextId: id + 1 }); this.setState({ cmpPick: [id].concat((Array.isArray(s.cmpPick) ? s.cmpPick : s.scenarios.slice(1, 3).map((x) => x.id)).filter((x) => x !== id && x !== null)).slice(0, 2) }); };
     const qid = (k) => 'm' + Date.now() + k;
     const offAll = {}; (sh.inherit || []).forEach((x) => { offAll[x.id] = true; });
     const quickAdd = [
@@ -2156,6 +2156,40 @@ class Component extends DCLogic {
       { label: 'Downsize', onClick: () => addScen('Downsize', [{ id: qid('d'), type: 'move', on: true, y: Math.max(YR0, YR0 + Math.max(baseSc.retire, sh.age) - sh.age), sale: 1200000, sellPct: 3, buy: 800000, delta: -500, payoff: homeDebt ? homeDebt.id : '' }]) }
     ].concat((sh.deals || []).map((dd) => ({ label: 'Buy: ' + dd.name, onClick: () => addScen('Buy ' + dd.name, [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id, deal: Object.assign({}, dd) }]) }))).concat((sh.inherit || []).length ? [{ label: 'No inheritance', onClick: () => addScen('No inheritance', [{ id: qid('i'), type: 'inh', on: true, all: true, timing: 'keep' }]) }] : [],
       [{ label: 'Retire 3 years earlier', onClick: () => addScen('Retire at ' + Math.max(50, baseSc.retire - 3), [], { retire: Math.max(50, baseSc.retire - 3) }) }, { label: 'Retire 3 years later', onClick: () => addScen('Retire at ' + Math.min(72, baseSc.retire + 3), [], { retire: Math.min(72, baseSc.retire + 3) }) }]);
+    // ---- side-by-side compare (baseline plus two what-ifs)
+    const othersSc = s.scenarios.slice(1);
+    const cmpStored = Array.isArray(s.cmpPick) ? s.cmpPick : null;
+    const cmpIds = (cmpStored ? cmpStored.slice(0, 2) : othersSc.slice(0, 2).map((x) => x.id)).map((id) => (id !== null && id !== undefined && othersSc.some((x) => x.id === id) ? id : null));
+    while (cmpIds.length < 2) cmpIds.push(null);
+    const cmpLs = [labs[0]].concat(cmpIds.map((id) => (id === null ? null : labs.find((l) => l.sc.id === id) || null)));
+    const cmpLive = cmpLs.filter(Boolean), cmpStar = cmpLive.length > 1;
+    const distinctN = (a) => a.filter((v, i) => a.indexOf(v) === i).length;
+    const bestAge = Math.min.apply(null, cmpLive.filter((l) => l.full.earliest !== null).map((l) => l.full.earliest).concat([999]));
+    const okLs = cmpLive.filter((l) => l.tr.trace.ok), bestEnd = okLs.length ? Math.max.apply(null, okLs.map((l) => endOf(l))) : null;
+    const cmpSel = (k) => (e) => { const v = e.target.value, np = cmpIds.slice(); np[k] = v === '' ? null : Number(v); this.setState({ cmpPick: np }); };
+    const cmpCols = cmpLs.map((l, k) => {
+      const cur = k === 0 ? null : cmpIds[k - 1], opts = [{ v: '', label: 'None', sel: cur === null ? '' : null }].concat(othersSc.map((x) => ({ v: String(x.id), label: x.name, sel: x.id === cur ? '' : null })));
+      if (!l) return { isEmpty: true, hasData: false, isBase: false, notBase: true, cardStyle: 'display:flex;flex-direction:column;gap:10px;border:2px dashed #1B2340;border-radius:16px;padding:14px 16px;background:#FFFDF6', cur: '', opts, hasOpts: othersSc.length > 0, onSel: cmpSel(k - 1), showQuick: k === 1 && othersSc.length === 0, quick: quickAdd.slice(0, 4) };
+      const lc = labCards[l.i], ea = l.full.earliest, eb = labBase.full.earliest, dy = dYears(l), wd = (l.full.spend - labBase.full.spend) / 52, ok = l.tr.trace.ok;
+      const ageDelta = l.i === 0 ? '' : dy === null ? (ea === null && eb !== null ? 'Out of reach' : ea !== null && eb === null ? 'Now reachable' : '') : dy === 0 ? 'Same as baseline' : yrsTxt(Math.abs(dy)) + (dy > 0 ? 'sooner' : 'later');
+      return { isEmpty: false, hasData: true, isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, cur: String(l.sc.id), opts, onSel: cmpSel(k - 1),
+        cardStyle: 'display:flex;flex-direction:column;gap:12px;border:2px solid #1B2340;border-top:10px solid ' + l.col + ';border-radius:16px;padding:14px 16px;background:#fff;box-shadow:4px 4px 0 #1B2340',
+        age: ea === null ? 'Not by 75' : 'Age ' + ea, starAge: cmpStar && ea !== null && ea === bestAge && distinctN(cmpLive.map((q) => q.full.earliest)) > 1, ageDelta, ageDc: l.i === 0 ? '#3A4266' : dy === null ? (ea === null && eb !== null ? '#B3261E' : '#157A55') : dCol(dy), retireTxt: 'Plan to retire at ' + l.tr.ra,
+        weekly: money(l.full.spend / 52), weeklyDelta: l.i === 0 ? 'a week' : Math.abs(wd) >= 1 ? sgn(wd, money) + ' a week' : 'a week, same as baseline',
+        end: ok ? short(endOf(l)) : 'Runs out at ' + l.tr.trace.dep, endCol: ok ? '#1B2340' : '#B3261E', starEnd: cmpStar && ok && bestEnd !== null && Math.round(endOf(l)) === Math.round(bestEnd) && distinctN(cmpLive.map((q) => (q.tr.trace.ok ? Math.round(endOf(q)) : 'x'))) > 1, endDelta: l.i === 0 ? '' : potDelta(l), endDc: l.i === 0 ? '#3A4266' : dCol(potSign(l)),
+        mods: lc.mods, editLabel: l.i === 0 ? 'Edit baseline' : 'Edit this what-if', onEdit: () => { this.set({ active: l.sc.id }); this.setState({ labEdit: true }); } };
+    });
+    const cmpChart = (() => {
+      const W = 1000, H = 220, PL = 8, PR = 8, PT = 24, PB = 8, n = A1l - A0l;
+      let mx = 0, mn = 0; cmpLive.forEach((l) => l.ser.forEach((v) => { if (v > mx) mx = v; if (v < mn) mn = v; }));
+      if (mx <= mn) mx = mn + 1;
+      const X = (i) => PL + (W - PL - PR) * i / n, Y = (v) => PT + (H - PT - PB) * (1 - (v - mn) / (mx - mn));
+      const lines = cmpLive.map((l) => ({ pts: l.ser.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), color: l.col, w: l.i === 0 ? 3 : 4, dash: l.i === 0 ? '9 7' : '' }));
+      const dots = cmpLive.map((l) => { const i = Math.max(0, Math.min(n, l.tr.ra - A0l)); return { xp: (X(i) / W * 100).toFixed(2), yp: (Y(l.ser[i] || 0) / H * 100).toFixed(2), color: l.col, title: l.sc.name + ' retires at ' + l.tr.ra }; });
+      const ticks = []; for (let a = Math.ceil(A0l / 10) * 10; a <= A1l; a += 10) ticks.push({ xp: (X(a - A0l) / W * 100).toFixed(2), lbl: a });
+      return { lines, dots, ticks, zeroOn: mn < 0, zeroY: Y(0).toFixed(1), topLbl: short(mx) + (mn < 0 ? ' · below zero is overdrawn' : ''), aria: 'Your money over the years for ' + cmpLive.map((l) => l.sc.name).join(', ') };
+    })();
+    const cmpLegend = cmpLive.map((l) => ({ name: l.sc.name + (l.i === 0 ? ' (baseline)' : ''), color: l.col, line: l.i === 0 ? 'dashed' : 'solid' }));
     const labAct = labs.find((l) => l.sc.id === act.id) || labBase;
     const labDelta = baseIsAct ? [] : (() => {
       const l = labAct, d = dYears(l), wd = (l.full.spend - labBase.full.spend) / 52, ed = endOf(l) - endOf(labBase);
@@ -2665,6 +2699,7 @@ class Component extends DCLogic {
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
+      cmpCols, cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
       pickOpen: !!s.pick, closePick: () => this.closePick(), pickName: s.pick ? s.pick.name : '', pickCount: s.pick ? s.pick.mods.length + (s.pick.mods.length === 1 ? ' change' : ' changes') : '',
