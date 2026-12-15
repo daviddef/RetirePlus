@@ -2930,7 +2930,7 @@ class Component extends DCLogic {
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
-        o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#C9F0DD' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5') }));
+        o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#C9F0DD' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5') }));
         o.wizTitle = 'Step ' + (vi + 1) + ' of ' + VIS.length + ': ' + (modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]);
         o.hasPrev = vi > 0; o.hasNext = vi < VIS.length - 1; o.prevLabel = vi > 0 ? lab(VIS[vi - 1]) : ''; o.nextLabel = vi < VIS.length - 1 ? lab(VIS[vi + 1]) : '';
         o.onPrev = () => this.goStep(VIS[Math.max(0, vi - 1)]); o.onNext = () => this.goStep(VIS[Math.min(VIS.length - 1, vi + 1)]); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
@@ -3150,6 +3150,17 @@ class Component extends DCLogic {
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
     OUT.hmGo1 = () => this.goStep(1); OUT.hmGo2 = () => this.goStep(2); OUT.hmGo3 = () => this.goStep(3); OUT.hmGo5 = () => this.goStep(5); OUT.hmGo6 = () => this.goStep(6); OUT.hmGo9 = () => this.goStep(9);
+    try {
+      const sh9 = sh, hp9 = sh9.holdings || [], sk9 = (k) => hp9.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
+      const pot9 = hp9.length ? sk9('super') + sk9('shares') + sk9('cash') : (Number(sh9.sup) || 0) + (Number(sh9.shares) || 0) + (Number(sh9.cash) || 0);
+      const dl9 = sh9.debts || [], oP9 = sh9.hasProp ? (Array.isArray(sh9.props) ? sh9.props : [{ pv: sh9.pv, loan: sh9.loan }]) : [];
+      const owe9 = dl9.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + oP9.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
+      const pp9 = this.propPos(sh9), inh9 = (sh9.inherit || []).reduce((t, i) => t + (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * (Number(i.sure) || 0) / 100, 0);
+      const cn9 = (sh9.costs || []).reduce((t, c) => t + (Number(c.now) || 0), 0), sf = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : n >= 1e4 ? '$' + Math.round(n / 1000) + 'k' : n >= 1000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n);
+      const M9 = { 1: 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : '', 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '' };
+      const costsMode = sh9.mode === 'costs';
+      (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 6 ? M9[6] : '') : (M9[w.sn] || ''); });
+    } catch (e) { /* metrics are optional */ }
     return OUT;
   }
 }
