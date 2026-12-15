@@ -351,11 +351,12 @@ const STMT = (() => {
     const toks = norm(r.name).split(' ').filter((w) => w.length >= 4 && STOP.indexOf(w) < 0);
     const amt = Number(r.perMonth) || 0, near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) <= Math.max(2, b * 0.04);
     const hit = (nm) => { const n = norm(nm || ''); return toks.length > 0 && toks.some((w) => n.includes(w)); };
-    const d1 = (debts || []).find((x) => hit(x.name)); if (d1) return (d1.name || 'Loan') + ' (loan)';
-    const d2 = amt >= 50 ? (debts || []).find((x) => near(amt, Number(x.pay) || 0)) : null; if (d2) return (d2.name || 'Loan') + ' repayment';
-    const c1 = (costs || []).find((c) => hit(c.name)); if (c1) return c1.name;
-    const c2 = amt >= 200 ? (costs || []).find((c) => near(amt, Number(c.now) || 0)) : null; if (c2) return c2.name;
-    return '';
+    const goL = (d, lab) => ({ label: lab, go: { step: 3, find: { val: d.name } } }), goC = (c) => ({ label: c.name, go: { step: 6, cat: c.cat, find: { val: c.name } } });
+    const d1 = (debts || []).find((x) => hit(x.name)); if (d1) return goL(d1, (d1.name || 'Loan') + ' (loan)');
+    const d2 = amt >= 50 ? (debts || []).find((x) => near(amt, Number(x.pay) || 0)) : null; if (d2) return goL(d2, (d2.name || 'Loan') + ' repayment');
+    const c1 = (costs || []).find((c) => hit(c.name)); if (c1) return goC(c1);
+    const c2 = amt >= 200 ? (costs || []).find((c) => near(amt, Number(c.now) || 0)) : null; if (c2) return goC(c2);
+    return null;
   };
   const fmtDate = (ms) => { const d = new Date(ms); return d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
   return { parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
@@ -1121,7 +1122,7 @@ class Component extends DCLogic {
       const mpl = STMT.matchPlan(r, costs, sh.debts || []), inP = !!mpl, added = !!st.added[r.key];
       return { key: r.key, name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added,
         sub: r.freq + ', ' + money(r.typical) + ' each' + (r.other ? ', plus ' + r.other + ' other charge' + (r.other > 1 ? 's' : '') + ' (' + money(r.otherTotal) + ')' : '') + (r.changed ? ', went from ' + money(r.changed[0]) + ' to ' + money(r.changed[1]) : '') + ', last ' + STMT.fmtDate(r.last),
-        perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl : '',
+        perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl.label : '', onPlanGo: () => { if (mpl) this.searchGo(mpl.go); },
         onAdd: () => { const pc = STMT.PLAN_CATS.includes(r.cat) ? r.cat : 'subs'; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
     });
     O.stmRec = rows; O.stmHasRec = rows.length > 0;
