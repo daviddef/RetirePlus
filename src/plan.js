@@ -234,6 +234,262 @@ class Component extends DCLogic {
     return true;
   }
 
+  reportPdf() {
+    const s = this.state, sh = s.sh || {}, v = this.renderVals();
+    const couple = sh.who === 'couple';
+    const scs = s.scenarios || [], act = scs.find((x) => x.id === s.active) || scs[0] || {}, base = scs[0] || {};
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const W = 595.28, H = 841.89, M = 42, CW = W - 2 * M;
+    const cv = document.createElement('canvas').getContext('2d');
+    const tw = (t, sz, b) => { cv.font = (b ? 'bold ' : '') + sz + 'px Arial, Helvetica, sans-serif'; return cv.measureText(t).width; };
+    const clean = (x) => String(x == null ? '' : x).replace(/[–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/·/g, '-').replace(/→/g, '->').replace(/×/g, 'x').replace(/[✓✔]/g, '').replace(/⚠/g, '!').replace(/ /g, ' ').replace(/\s+/g, ' ').replace(/[^\x20-\x7e]/g, '').trim();
+    const esc = (t) => t.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+    const money2 = (n) => { const x = Math.round((Number(n) || 0) * 100) / 100; return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    const pc = (n) => (Math.round((Number(n) || 0) * 100) / 100) + '%';
+    const now = new Date(), dstr = now.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+    const pages = []; let cur = null, y = 0;
+    const newPage = () => { cur = []; pages.push(cur); y = H - M - 4; };
+    const need = (h) => { if (!cur || y - h < M + 24) newPage(); };
+    const text = (t, x, yy, sz, b, gray) => { cur.push('BT /F' + (b ? 2 : 1) + ' ' + sz + ' Tf ' + (gray || 0) + ' g ' + x.toFixed(2) + ' ' + yy.toFixed(2) + ' Td (' + esc(clean(t)) + ') Tj ET'); };
+    const line = (x1, y1, x2, y2, wd, gray) => { cur.push((gray === undefined ? 0 : gray) + ' G ' + wd + ' w ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' l S'); };
+    const wrap = (t, wd, sz, b) => {
+      const out = []; let ln = '';
+      clean(t).split(' ').forEach((w0) => {
+        let w = w0;
+        while (tw(w, sz, b) > wd && w.length > 1) { let k = w.length - 1; while (k > 1 && tw(w.slice(0, k), sz, b) > wd) k--; if (ln) { out.push(ln); ln = ''; } out.push(w.slice(0, k)); w = w.slice(k); }
+        const tr = ln ? ln + ' ' + w : w;
+        if (!ln || tw(tr, sz, b) <= wd) ln = tr; else { out.push(ln); ln = w; }
+      });
+      if (ln) out.push(ln);
+      return out.length ? out : [''];
+    };
+    const H1 = (t) => { need(60); y -= 12; text(t, M, y, 12, true); y -= 5; line(M, y, W - M, y, 0.9, 0); y -= 14; };
+    const para = (t, sz, gray) => { sz = sz || 8.5; y -= 5; wrap(t, CW, sz).forEach((l) => { need(sz + 8); y -= sz; text(l, M, y, sz, false, gray === undefined ? 0.25 : gray); y -= 3.5; }); y -= 3; };
+    const table = (cols, rows, opt) => {
+      opt = opt || {};
+      const sz = 8, pad = 3, lead = 10.5, xs = []; let acc = M;
+      cols.forEach((c) => { xs.push(acc); acc += c.w; });
+      const cellText = (c, i, t, yy, b, gray) => { const wv = tw(clean(t), sz, b); text(t, c.a === 'r' ? xs[i] + c.w - pad - wv : xs[i] + pad, yy, sz, b, gray); };
+      const hdr = () => {
+        if (opt.noHead) return;
+        const hl = cols.map((c) => wrap(c.h || '', c.w - 2 * pad, sz, true));
+        const n = Math.max.apply(null, hl.map((l) => l.length));
+        hl.forEach((ls, i) => ls.forEach((l, k) => cellText(cols[i], i, l, y - sz - k * lead, true, 0)));
+        y -= n * lead + 3; line(M, y, W - M, y, 0.8, 0); y -= 1;
+      };
+      need(50); hdr();
+      rows.forEach((r0) => {
+        const r = Array.isArray(r0) ? { c: r0 } : r0;
+        const cells = r.c.map((t, i) => wrap(t, cols[i].w - 2 * pad, sz, !!r.b));
+        const n = Math.max.apply(null, cells.map((l) => l.length));
+        const h = n * lead + 4;
+        if (y - h < M + 24) { newPage(); hdr(); }
+        if (r.rule) { line(M, y, W - M, y, 0.6, 0); }
+        const top = y - 3 - sz;
+        cells.forEach((ls, i) => ls.forEach((l, k) => cellText(cols[i], i, l, top - k * lead, !!r.b, r.gray === undefined ? 0 : r.gray)));
+        y -= h; line(M, y, W - M, y, 0.3, 0.75);
+      });
+      y -= 6;
+    };
+    const kv = (rows) => table([{ w: 190 }, { w: CW - 190 }], rows.filter((r) => r && r[1] !== undefined && r[1] !== ''), { noHead: true });
+    const C = (h, w, a) => ({ h, w, a });
+
+    newPage();
+    text('Retirement and cash flow summary', M, y - 16, 18, true); y -= 34;
+    const scLabel = (x) => (x === base ? 'Baseline' : (x.name || 'Scenario'));
+    text('Prepared ' + dstr + '. All amounts in Australian dollars, in today\'s money unless stated.', M, y, 9, false, 0.3); y -= 12;
+    text('People: ' + (couple ? nameA + ' (' + sh.age + ') and ' + nameB + ' (' + sh.age2 + ')' : nameA + ' (' + sh.age + ')') + '.   Scenario shown: ' + scLabel(act) + '.', M, y, 9, false, 0.3); y -= 6;
+    line(M, y, W - M, y, 1.2, 0); y -= 4;
+
+    H1('1. Key results (' + scLabel(act) + ')');
+    const chips = v.hdrChips || [];
+    kv([
+      ['Planned retirement age', String(act.retire || '')],
+      ['Earliest age the plan works', chips[0] ? chips[0].big : ''],
+      ['Savings and super at retirement', v.haveS],
+      ['Needed at retirement', v.needS],
+      ['Result', v.status],
+      ['Spending target', (v.weekly || '') + ' a week in today\'s dollars'],
+      ['In future dollars', v.futureLine],
+      ['Age Pension', v.pensionLine],
+      ['Balance at age 95', chips[1] ? chips[1].big : '']
+    ]);
+    if ((v.pieces || []).length) { para('What the pot is made of at retirement:', 8.5, 0); table([C('Part', 260), C('Amount', 120, 'r')], v.pieces.map((p) => [p.label, p.val])); }
+
+    H1('2. Scenarios compared');
+    const cmp = v.compare || [], labs = v.labCards || [];
+    table([C('Scenario', 112), C('Retire at', 42, 'r'), C('Earliest age', 62, 'r'), C('Weekly spend', 62, 'r'), C('Left at 95', 70, 'r'), C('What differs', CW - 348)],
+      cmp.map((c) => { const lb = labs.find((x) => x.name === c.name) || {}; return [c.name, String(c.retire), c.earliest, c.weekly, (lb.l2 || '').replace(/ left at 95/, ''), lb.mods || '']; }));
+
+    H1('3. People and income');
+    const entered = (x) => x !== null && x !== undefined && x !== '' && Number(x) > 0;
+    const holds = Array.isArray(sh.holdings) ? sh.holdings : [];
+    const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
+    const people = [[nameA, sh.age, sh.salary, entered(sh.takeMe) ? money(sh.takeMe) + ' a month' : (v.takeMePh ? v.takeMePh + ' a month (estimate)' : 'Not entered'), money(supOf('a'))]];
+    if (couple) people.push([nameB, sh.age2, sh.salary2, entered(sh.takeB) ? money(sh.takeB) + ' a month' : (v.takeBPh ? v.takeBPh + ' a month (estimate)' : 'Not entered'), money(supOf('b'))]);
+    table([C('Person', 110), C('Age', 40, 'r'), C('Pay a year, before tax', 100, 'r'), C('Take-home pay', 150, 'r'), C('Super balance', CW - 400, 'r')], people.map((p) => [p[0], String(p[1]), money(p[2]), p[3], p[4]]));
+    para('Pay includes any bonus. Employer super is assumed at 12% of pay up to the maximum contribution base of $270,830, taxed at 15% on the way in. Take-home pay marked estimate is calculated by the planner from 2026-27 resident tax rates and the Medicare levy.');
+
+    H1('4. Assets and liabilities');
+    const kinds = [['super', 'Superannuation'], ['shares', 'Shares and investments'], ['cash', 'Savings and cash']];
+    const ownL = (o) => (o === 'a' ? nameA : o === 'b' ? nameB : 'Joint');
+    const arows = [];
+    if (holds.length) {
+      kinds.forEach((k) => { const hs = holds.filter((h) => h.kind === k[0]); if (!hs.length) return; hs.forEach((h) => arows.push([h.name, k[1], ownL(h.owner), money(h.bal)])); arows.push({ c: ['Total ' + k[1].toLowerCase(), '', '', money(hs.reduce((t, h) => t + (Number(h.bal) || 0), 0))], b: true, rule: true }); });
+    } else {
+      arows.push(['Superannuation', 'Superannuation', couple ? 'Both' : nameA, money(sh.sup)]);
+      arows.push(['Shares and investments', 'Shares and investments', 'Joint', money(sh.shares)]);
+      arows.push(['Savings in the bank', 'Savings and cash', 'Joint', money(sh.cash)]);
+    }
+    const potTot = (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0);
+    arows.push({ c: ['Total retirement pot (super, shares, savings)', '', '', money(potTot)], b: true, rule: true });
+    table([C('Account', 210), C('Type', 120), C('Owner', 80), C('Balance', CW - 410, 'r')], arows);
+    const props = Array.isArray(sh.props) ? sh.props : (sh.hasProp ? [{ name: 'Investment property', pv: sh.pv, loan: sh.loan, propY: sh.propY, propG: sh.propG }] : []);
+    const propRows = []; if (sh.home && sh.legacy) propRows.push(['Main home (not counted in the retirement pot)', money(sh.legacy.homeV), '', '', '']);
+    props.forEach((p, k) => propRows.push([p.name || ('Investment property ' + (k + 1)), money(p.pv), money(p.loan), pc(p.propY), pc(p.propG)]));
+    if (propRows.length) { para('Property (at today\'s values):', 8.5, 0); table([C('Property', 210), C('Value', 80, 'r'), C('Loan owing', 80, 'r'), C('Net rent yield', 70, 'r'), C('Growth a year', CW - 440, 'r')], propRows); }
+    const debts = sh.debts || [];
+    para('Liabilities:', 8.5, 0);
+    table([C('Loan', 190), C('Balance owing', 90, 'r'), C('Interest rate', 70, 'r'), C('Repayment a month', CW - 350, 'r')],
+      debts.map((d) => [d.name, money2(d.bal), pc(d.rate), money2(d.pay)]).concat([{ c: ['Total loans', money2(debts.reduce((t, d) => t + (Number(d.bal) || 0), 0)), '', money2(debts.reduce((t, d) => t + (Number(d.pay) || 0), 0))], b: true, rule: true }]));
+    kv([['Retirement pot less loans', money(potTot - debts.reduce((t, d) => t + (Number(d.bal) || 0), 0))]]);
+
+    H1('5. Spending (a month, in today\'s dollars)');
+    const CATN = [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions']];
+    const FQ = { w: 'Weekly', f: 'Fortnightly', m: 'Monthly', q: 'Quarterly', a: 'Yearly', once: 'Once-off' };
+    const accts = sh.accounts || [], acctN = (id) => (accts.find((a) => a.id === id) || {}).name || '';
+    const costs = sh.costs || [];
+    const crow = [], notes = []; let tNow = 0, tRet = 0;
+    const byTxt = (c) => (c.by === 'a' ? nameA : c.by === 'b' ? nameB : 'Both');
+    CATN.forEach((cat) => {
+      const ls = costs.filter((c) => c.cat === cat[0]); if (!ls.length) return;
+      crow.push({ c: [cat[1], '', '', '', '', '', ''], b: true, rule: true });
+      ls.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).forEach((c) => {
+        const f = c.freq || 'm', amt = f === 'm' ? c.now : (c.amt !== undefined ? c.amt : c.now);
+        crow.push([c.name, FQ[f], money2(amt), f === 'once' ? '-' : money2(c.now), money2(c.ret), [acctN(c.acct), c.via && c.via !== acctN(c.acct) ? c.via : ''].filter(Boolean).join(', ') + (couple ? (acctN(c.acct) || c.via ? ' / ' : '') + byTxt(c) : ''), c.kind === 'nice' ? 'Nice' : 'Must']);
+        if ((c.steps || []).length) notes.push(c.name + ': starts at ' + money2(c.now) + ' a month, then ' + c.steps.slice().sort((a, b) => a.y - b.y).map((x) => 'from ' + x.y + ' ' + money2(x.v)).join(', ') + '.');
+        if (c.rise !== null && c.rise !== undefined && c.rise !== '') notes.push(c.name + ': rises ' + c.rise + '% a year instead of inflation.');
+      });
+      const sn = ls.reduce((t, c) => t + (Number(c.now) || 0), 0), sr = ls.reduce((t, c) => t + (Number(c.ret) || 0), 0); tNow += sn; tRet += sr;
+      crow.push({ c: ['Total ' + cat[1].toLowerCase(), '', '', money2(sn), money2(sr), '', ''], b: true });
+    });
+    crow.push({ c: ['Total a month', '', '', money2(tNow), money2(tRet), '', ''], b: true, rule: true });
+    crow.push({ c: ['Total a year', '', '', money(tNow * 12), money(tRet * 12), '', ''], b: true });
+    table([C('Item', 150), C('How often', 52), C('Amount', 56, 'r'), C('A month now', 58, 'r'), C('A month retired', 58, 'r'), C(couple ? 'Paid from / by' : 'Paid from', CW - 400), C('Type', 26)], crow);
+    para('Amount is what is paid each time. A month now is that amount converted to a monthly figure. A month retired is the amount the plan uses after retirement. Must means a must-have cost and Nice means a nice-to-have cost. Loan repayments are included here until retirement.');
+    if (notes.length) { para('Changes over time:', 8.5, 0); notes.forEach((n) => para('- ' + n, 8, 0.25)); }
+
+    H1('6. Bills and accounts');
+    const bc = (v.billCards || []).filter((b) => b.has);
+    table([C('Account', 170), C('Bills', 60, 'r'), C('A month', 80, 'r'), C('A fortnight', 80, 'r'), C('Note', CW - 390)], bc.map((b) => [b.name, b.n, b.moS, b.foS, b.pot ? 'Saving pot for yearly and quarterly bills' : '']));
+    para('A fortnight is a month times 12, divided by 26. Yearly and quarterly bills are smoothed into a monthly amount so they can be set aside in the saving pot.');
+    const cu = v.comingUp || [];
+    if (cu.length) { para('Bills due in the next 12 months:', 8.5, 0); table([C('Date', 70), C('Bill', 190), C('Amount', 70, 'r'), C('Paid from', CW - 330)], cu.slice(0, 60).map((x) => [x.date, x.name, x.amt, x.where])); }
+
+    H1('7. Expected inheritances');
+    const inh = sh.inherit || [], ir = v.inhRows || [];
+    if (!inh.length) para('None entered.'); else {
+      table([C('Source', 90), C('Total', 78, 'r'), C('Shared between', 50, 'r'), C('Likelihood', 50, 'r'), C('Timing', 80), C('Counted in the plan', CW - 348)],
+        inh.map((i, k) => [i.name, money(i.amount), String(i.split || 1), pc(i.sure), i.timing === 'year' ? 'In ' + i.year : 'When their age reaches ' + (i.fromAge || ''), (ir[k] && ir[k].summary) || '']));
+      para(v.inhVerdict);
+    }
+
+    H1('8. Investment property and purchase ideas');
+    const deals = sh.deals || [];
+    if (!propRows.length && !deals.length) para('None entered.');
+    if (deals.length) {
+      table([C('Idea', 100), C('Price', 60, 'r'), C('Deposit', 40, 'r'), C('Rate', 34, 'r'), C('Term', 32, 'r'), C('Rent a week', 52, 'r'), C('Holding costs a year', 66, 'r'), C('Growth', 36, 'r'), C('In baseline', CW - 420)],
+        deals.map((d) => [d.name, money(d.price), pc(d.dep), pc(d.rate), String(d.term) + ' yrs', money(d.rent), money((Number(d.cRates) || 0) + (Number(d.cIns) || 0) + (Number(d.cRep) || 0) + (Number(d.cStrata) || 0) + (Number(d.cLand) || 0) + (Number(d.cOther) || 0)), pc(d.growth), d.on ? 'Yes' : 'No']));
+      para('Purchase ideas are only counted in a scenario that includes them. Holding costs are rates, insurance, repairs, strata, land tax and other costs, before management fees and vacancy. Stamp duty and capital gains tax are not modelled in detail; check them with your adviser.');
+    }
+
+    H1('9. Assumptions');
+    const riskN = { cautious: 'Cautious (2.0% a year above inflation)', balanced: 'Balanced (3.5% a year above inflation)', bold: 'Bold (4.5% a year above inflation)' };
+    const careN = { none: 'No care budget', home: 'Care at home from age ' + sh.careAge, facility: 'Aged care home from age ' + sh.careAge + ' for ' + sh.careYears + ' years, room price ' + money(sh.room) };
+    kv([
+      ['Everyday inflation', pc(sh.inf) + ' a year'],
+      ['Interest on savings', pc(sh.bank) + ' a year'],
+      ['Investment return used (' + scLabel(act) + ')', riskN[act.risk] || String(act.risk || '')],
+      ['Spending after age 75', (sh.drift > 0 ? '+' : '') + pc(sh.drift) + ' a year change in real spending'],
+      ['Aged care', careN[sh.care] || ''],
+      ['Super access', 'Super can only be used from age 60. Before then, spending comes from savings, shares and property.'],
+      ['Planning horizon', 'To age 95'],
+      ['Extra saving each week (' + scLabel(act) + ')', money(act.extra || 0)],
+      ['Extra loan payments a month (' + scLabel(act) + ')', money(act.payExtra || 0)],
+      ['Trim nice-to-haves / must-haves', (act.trimNice || 0) + '% / ' + (act.trimMust || 0) + '%'],
+      ['Crash test', sh.crashOn ? 'On: markets fall ' + sh.crashPct + '%, ' + (sh.crashYear ? sh.crashYear + ' years in' : 'on day one') + ', recovering over ' + sh.crashRec + ' years' : 'Off']
+    ]);
+    para('Age Pension is estimated using the assets test only. The planner is a simple model: it does not model income tax on investment earnings, capital gains tax, stamp duty, transfer balance cap or contribution caps beyond what is stated here.');
+
+    H1('10. What would be left for your beneficiaries');
+    kv([
+      ['Order of events', v.legTimeline],
+      ['Pot at the second death', v.legPotS],
+      ['Home', v.legHomeS],
+      ['Gross estate', v.legGrossS],
+      ['Tax on super paid to non-dependants', v.legSupTaxS],
+      ['Costs of settling the estate', v.legSettleS],
+      ['Possible capital gains tax if investments are sold', v.legCgtS],
+      ['Net to beneficiaries', v.legNetS]
+    ]);
+    if ((v.legRows || []).length) table([C('Beneficiary', 200), C('Share', 60, 'r'), C('Receives', 100, 'r'), C('Super tax', CW - 360)], v.legRows.map((r) => [r.name, r.share, r.net, r.taxTxt]));
+    para('Estate figures are in today\'s dollars and are only a guide. Check super nominations and your will with a solicitor.');
+
+    H1('11. Scenario settings');
+    table([C('Scenario', 110), C('Settings', CW - 110)], scs.map((x) => {
+      const lb = labs.find((l) => l.name === (x === base ? 'Baseline' : x.name)) || {};
+      const parts = ['Retire at ' + x.retire, 'extra saving ' + money(x.extra || 0) + ' a week', 'extra loan payments ' + money(x.payExtra || 0) + ' a month', 'trim nice ' + (x.trimNice || 0) + '%', 'trim must ' + (x.trimMust || 0) + '%', 'return ' + (x.risk || '')];
+      return [scLabel(x), parts.join('; ') + (lb.mods && lb.mods !== 'No changes' ? '. Changes: ' + lb.mods : '')];
+    }));
+
+    H1('12. Basis of preparation');
+    ['Prepared by the Someday planner from the figures entered by the user. Nothing here has been checked against bank, super or tax records.',
+      'Figures are projections, not guarantees. They depend on the assumptions in section 9 and on the numbers entered.',
+      'Rates and thresholds (super, tax, Medicare levy, Age Pension, aged care fees) are taken from ASFA, the ATO and Services Australia for 2026-27 and have not been independently verified. Confirm them before relying on this report.',
+      'This is general information only and is not tax, legal or financial advice.'].forEach((t) => para('- ' + t, 8.5, 0.2));
+
+    const total = pages.length;
+    pages.forEach((p, i) => {
+      cur = p;
+      text('Someday retirement summary. Prepared ' + dstr + '. Confidential: personal financial information.', M, M - 10, 7, false, 0.4);
+      const lab = 'Page ' + (i + 1) + ' of ' + total; text(lab, W - M - tw(lab, 7, false), M - 10, 7, false, 0.4);
+      line(M, M + 2, W - M, M + 2, 0.4, 0.6);
+    });
+    const objs = [];
+    const add = (str) => { objs.push(str); return objs.length; };
+    add('<< /Type /Catalog /Pages 2 0 R >>'); add('PLACEHOLDER');
+    add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const kids = [];
+    pages.forEach((p) => {
+      const body = p.join('\n');
+      const cid = add('<< /Length ' + body.length + ' >>\nstream\n' + body + '\nendstream');
+      const pid = add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W.toFixed(2) + ' ' + H.toFixed(2) + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + cid + ' 0 R >>');
+      kids.push(pid + ' 0 R');
+    });
+    objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
+    let out = '%PDF-1.4\n'; const offs = [];
+    objs.forEach((o, i) => { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+    const xr = out.length; out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+    offs.forEach((o) => { out += String(o).padStart(10, '0') + ' 00000 n \n'; });
+    out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R /Info << /Title (Retirement and cash flow summary) /Creator (Someday) >> >>\nstartxref\n' + xr + '\n%%EOF';
+    const bytes = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+    return bytes;
+  }
+
+  downloadReport() {
+    try {
+      const bytes = this.reportPdf();
+      const d = new Date(), ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'Someday-retirement-summary-' + ymd + '.pdf';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { try { a.remove(); URL.revokeObjectURL(url); } catch (e) {} }, 5000);
+      this.setState({ msg: 'Summary downloaded as a PDF. Check your Downloads or Files.' });
+    } catch (e) { this.setState({ msg: 'Could not make the summary: ' + (e && e.message ? e.message : e) }); }
+  }
+
   installKeys() {
     if (typeof document === 'undefined' || window.__keysOn) return;
     window.__keysOn = true;
@@ -1598,6 +1854,7 @@ class Component extends DCLogic {
           this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: this.normScen(p.scenarios), active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
+      downloadReport: () => this.downloadReport(),
       copyBackup: () => {
         const txt = JSON.stringify(this.payload());
         const ok = () => this.setState({ msg: 'Copied. Paste it into a private note so you have a safe copy.' });
