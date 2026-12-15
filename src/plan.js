@@ -59,7 +59,7 @@ class Component extends DCLogic {
       if (v === '') { delete el.dataset.raw; return; }
       if (NUM.test(v)) { el.dataset.raw = v; const f = fmt(v); if (f) el.value = f; }
     };
-    const all = () => { document.querySelectorAll('input.mny').forEach(show); };
+    const all = () => { document.querySelectorAll('input.mny').forEach(show); document.querySelectorAll('select[data-cur]').forEach((el) => { if (el.value !== el.getAttribute('data-cur')) el.value = el.getAttribute('data-cur'); }); };
     document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) { if (el.dataset.raw !== undefined && !NUM.test(el.value)) el.value = el.dataset.raw; setTimeout(() => { try { el.select(); } catch (x) {} }, 0); } });
     document.addEventListener('focusout', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) show(el); });
     document.addEventListener('input', (e) => {
@@ -97,6 +97,7 @@ class Component extends DCLogic {
       T('Trim your costs', 'trim cut reduce nice-to-have must-have saving', 6, [], 'trim all your nice'),
       T('Bills and accounts', 'bills accounts direct debit due dates paid from', 6, ['bills'], 'bills and accounts'),
       T('Income and spending, side by side', 'partners side by side income spending couple each', 6, ['sbs'], 'side by side'),
+      T('Saving pot for yearly bills', 'saving pot annual yearly quarterly bills set aside sinking fund separate account do not spend', 6, ['bills'], 'bills and accounts'),
       T('Working years check', 'working years cash flow shortfall', 6, ['work'], 'working years'),
       T('Extra savings each week', 'extra save weekly top up contribute saving', 7, [], 'extra you put away'),
       T('Extra on your loans', 'extra loan repayments pay down mortgage faster', 7, [], 'extra you put on your loans'),
@@ -894,12 +895,17 @@ class Component extends DCLogic {
     const acctName = (id) => (accts.find((a) => a.id === id) || {}).name || '';
     const setNow = (c, v) => updCost(c.id, c.freq === 'once' ? { amt: v } : { now: v, amt: fr(c)[2] ? r2(v / fr(c)[2]) : v });
     const setAmt = (c, v) => updCost(c.id, c.freq === 'once' ? { amt: v } : { amt: v, now: r2(v * fr(c)[2]) });
+    const potAcct = accts.find((a) => a.pot) || null;
     const setFreq = (c, key) => {
       const f = FREQ.find((x) => x[0] === key), was = c.freq === 'once' ? 0 : c.now;
-      if (key === 'once') updCost(c.id, { freq: key, amt: r2(c.freq === 'once' ? c.amt || 0 : c.now), now: 0 });
-      else if (c.freq === 'once') updCost(c.id, { freq: key, now: r2((c.amt || 0) * f[2]) });
-      else updCost(c.id, { freq: key, amt: r2(was / f[2]) });
+      let p;
+      if (key === 'once') p = { freq: key, amt: r2(c.freq === 'once' ? c.amt || 0 : c.now), now: 0 };
+      else if (c.freq === 'once') p = { freq: key, now: r2((c.amt || 0) * f[2]) };
+      else p = { freq: key, amt: r2(was / f[2]) };
+      if ((key === 'q' || key === 'a' || key === 'once') && !c.acct && potAcct) p.acct = potAcct.id;
+      updCost(c.id, p);
     };
+    const isSave = (c) => c.freq === 'q' || c.freq === 'a';
     const timeLabel = (c) => (c.freq && c.freq !== 'm') || c.acct ? fr(c)[1] + (c.acct && acctName(c.acct) ? ' · ' + acctName(c.acct) : '') : 'Account and timing';
     const hasChg = (c) => (c.steps || []).length > 0 || (c.rise !== null && c.rise !== undefined && c.rise !== '');
     const chgLabel = (c) => (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes') + ((c.rise !== null && c.rise !== undefined && c.rise !== '') ? ' + rise' : '')) : (hasChg(c) ? 'Rises ' + c.rise + '% a year' : 'Changes over time');
@@ -928,6 +934,12 @@ class Component extends DCLogic {
         tags: [(c.freq && c.freq !== 'm') ? fr(c)[1] : '', acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
         hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
         tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
+        fText: fr(c)[1], fCur: c.freq || 'm', fAria: 'How often: ' + c.name, fBg: isSave(c) ? '#E4F4FF' : '#FFFFFF',
+        fOpts: FREQ.map((f) => ({ v: f[0], label: f[1], sel: (c.freq || 'm') === f[0] ? '' : null })), onFreqSel: (e) => setFreq(c, e.target.value),
+        aText: (isSave(c) && !(potAcct && c.acct === potAcct.id) ? '\u26a0 ' : '') + (acctName(c.acct) || 'Pick account'), aCur: c.acct || '', aAria: 'Paid from account: ' + c.name,
+        aBg: potAcct && c.acct === potAcct.id ? '#CFF5E3' : (isSave(c) ? '#FFE0B2' : (c.acct ? '#FFFFFF' : '#F3EEDD')),
+        aTitle: isSave(c) && !(potAcct && c.acct === potAcct.id) ? 'Yearly and quarterly bills should be paid from your saving pot so the money is not spent' : 'Paid from account',
+        aOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ v: a.id, label: a.name + (a.pot ? ' (saving pot)' : ''), sel: (c.acct || '') === a.id ? '' : null })), onAcctSel: (e) => updCost(c.id, { acct: e.target.value }),
         fpills: FREQ.map((f) => ({ short: ({ w: 'W', f: 'F', m: 'M', q: 'Q', a: 'Y', once: '1×' })[f[0]], title: f[1], aria: 'Repeats ' + f[1].toLowerCase() + ': ' + c.name, pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         freqOpts: FREQ.map((f) => ({ label: f[1], pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         acctOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ label: a.name, pressed: (c.acct || '') === a.id, bg: (c.acct || '') === a.id ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { acct: a.id }) })),
@@ -1334,10 +1346,26 @@ class Component extends DCLogic {
     const fort = (n) => n * 12 / 26;
     const lineText = (c) => c.freq === 'once' ? money(c.amt || 0) + ' once' : money(amtOf(c)) + ' ' + fr(c)[1].toLowerCase();
     const groupsB = accts.map((a) => ({ id: a.id, name: a.name })).concat([{ id: '', name: 'Not assigned yet' }]);
+    const saveBills = costs.filter(isSave);
+    const looseBills = saveBills.filter((c) => !(potAcct && c.acct === potAcct.id));
+    const sumNow = (l) => l.reduce((t, c) => t + (Number(c.now) || 0), 0);
+    const potMoNow = sumNow(saveBills.filter((c) => potAcct && c.acct === potAcct.id));
+    const potOn = saveBills.length > 0;
+    const potLoose = looseBills.length > 0;
+    const potMsg = !potOn ? '' : potLoose
+      ? looseBills.length + (looseBills.length === 1 ? ' yearly or quarterly bill' : ' yearly or quarterly bills') + ' (' + money(sumNow(looseBills)) + ' a month) ' + (looseBills.length === 1 ? 'is' : 'are') + ' not going into a saving pot, so that money could get spent before the bill arrives. ' + (potAcct ? 'Move ' + (looseBills.length === 1 ? 'it' : 'them') + ' to ' + potAcct.name + '?' : 'Create a saving pot and move ' + (looseBills.length === 1 ? 'it' : 'them') + ' there?')
+      : '\u2713 Move ' + money(fort(potMoNow)) + ' a fortnight (' + money(potMoNow) + ' a month) into ' + potAcct.name + ' to cover your yearly and quarterly bills. Treat it as already spent.';
+    const potBtn = potLoose ? (potAcct ? 'Move to ' + potAcct.name : 'Create a saving pot') : '';
+    const onPot = () => {
+      let acc = accts, pot = potAcct;
+      if (!pot) { pot = { id: 'ac' + Date.now(), name: 'Saving pot', pot: true }; acc = accts.concat([pot]); }
+      const ids = {}; looseBills.forEach((c) => { ids[c.id] = 1; });
+      this.updSh({ accounts: acc, costs: costs.map((c) => ids[c.id] ? Object.assign({}, c, { acct: pot.id }) : c) });
+    };
     const billCards = groupsB.map((g) => {
       const ls = cf.costLines.filter((L) => (acctName(L.c.acct) ? L.c.acct : '') === g.id);
       const mo = ls.reduce((t, L) => t + cf.lineVal(L, sy), 0);
-      return { name: g.name, has: ls.length > 0, moS: money(mo), foS: money(fort(mo)), n: ls.length + (ls.length === 1 ? ' bill' : ' bills'),
+      return { name: g.name, pot: !!(accts.find((a) => a.id === g.id) || {}).pot, has: ls.length > 0, moS: money(mo), foS: money(fort(mo)), n: ls.length + (ls.length === 1 ? ' bill' : ' bills'),
         lines: ls.filter((L) => (L.c.now || 0) > 0 || L.c.freq === 'once').map((L) => ({ name: L.c.name, what: lineText(L.c) + (L.c.via ? ' · ' + L.c.via : ''), mo: money(cf.lineVal(L, sy)) + '/mo' })) };
     }).filter((g) => g.has);
     const todayD = new Date(); todayD.setHours(0, 0, 0, 0);
@@ -1354,7 +1382,7 @@ class Component extends DCLogic {
     coming.sort((p, q) => p.d - q.d);
     const comingUp = coming.map((x) => ({ date: x.d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), name: x.c.name, amt: money(amtOf(x.c)), where: [acctName(x.c.acct), x.c.via].filter(Boolean).join(' · ') || 'No account set' }));
     const undated = costs.filter((c) => ['q', 'a'].indexOf(c.freq) >= 0 && !c.due).length;
-    const acctRows = accts.map((a) => ({ name: a.name, aria: 'Account name', delAria: 'Delete account ' + a.name, onName: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { name: e.target.value.slice(0, 30) }) : x) }), onDel: () => this.updSh({ accounts: accts.filter((x) => x.id !== a.id) }) }));
+    const acctRows = accts.map((a) => ({ potTxt: a.pot ? 'Saving pot \u2713' : 'Saving pot?', potBg: a.pot ? '#CFF5E3' : '#FFFFFF', potAria: (a.pot ? 'Stop using ' : 'Use ') + a.name + ' as your saving pot for yearly bills', onPot: () => this.updSh({ accounts: accts.map((x) => Object.assign({}, x, { pot: x.id === a.id ? !a.pot : false })) }), name: a.name, aria: 'Account name', delAria: 'Delete account ' + a.name, onName: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { name: e.target.value.slice(0, 30) }) : x) }), onDel: () => this.updSh({ accounts: accts.filter((x) => x.id !== a.id) }) }));
     const inhAges = inh.some((x) => x.fromAge > 0);
     const scenRow = (label, mode) => { const cc = this.calc(Object.assign({}, sh, { inherit: inh.map((x) => Object.assign({}, x, { timing: mode })) }), act, false, true); return { label, text: cc.pct + '% ready at ' + ra + ', earliest ' + eaOf(cc) + '.' }; };
     const inhScen = inh.length && inhAges ? [{ label: 'Without any inheritance', text: noInh.pct + '% ready at ' + ra + ', earliest ' + eaOf(noInh) + '.' }, scenRow('If it arrives earlier than expected', 'early'), scenRow('If it arrives when expected', 'exp'), scenRow('If it arrives later than expected', 'late')] : [];
@@ -1618,6 +1646,7 @@ class Component extends DCLogic {
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
+      potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       ...(() => {
         const so = s.secOpen || {}, o = {};

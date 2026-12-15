@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="35af7bd3ec">
+<meta name="build" content="af3a1ed19e">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -74,7 +74,8 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
 [data-wiz]:not([data-mode="costs"]) .m-cost{display:none!important}
 [data-wiz][data-mode="costs"] .m-quest,[data-wiz][data-mode="costs"] .hchips{display:none!important}
 .rfreq{display:flex;gap:3px;flex:1 1 100%}.rfreq button{min-height:44px;min-width:30px;padding:0 2px;border:2px solid #1B2340;border-radius:10px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}
-@media (min-width:980px){.rfreq{flex:0 0 196px}}
+@media (min-width:980px){.rfreq{flex:0 0 232px}}
+.rfreq{gap:6px}.rsel{position:relative;display:block;height:44px;flex:none}.rsel.rf{width:96px}.rsel.ra{width:130px}.rselv{display:flex;align-items:center;justify-content:space-between;gap:4px;height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:0 8px;font-weight:800;font-size:13px;color:#1B2340;white-space:nowrap;overflow:hidden;font-family:'Nunito',sans-serif}.rselv>span:first-child{overflow:hidden;text-overflow:ellipsis}.rsel select{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}@media (max-width:620px){.rfreq .rsel{flex:1 1 0;width:auto!important}}
 @media (max-width:620px){.rbx{display:contents!important}.rbx>button{order:1}.rfreq{order:2}.rbx>label{order:3;flex:1 1 28%;min-width:0}.rbx input{width:100%!important;min-width:0}}
 @media (max-width:620px){.rname{flex:1 1 90px!important}}
 @media (max-width:560px){[data-wiz]{padding:14px 12px 40px!important}}
@@ -587,6 +588,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div>
 
 <div style="display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{potOn}}"><div role="status" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;background:{{potBg}}"><span style="flex:1 1 320px;font-size:14px;font-weight:700;line-height:1.4;color:#1B2340">{{potMsg}}</span><sc-if value="{{potBtn}}"><button onClick="{{onPot}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{potBtn}}</button></sc-if></div></sc-if>
 <sc-for list="{{costGroups}}" as="g" hint-placeholder-count="3">
 <div style="border:2px solid #1B2340;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
 <button aria-expanded="{{g.isOpen}}" onClick="{{g.onToggleCat}}" style="width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;color:#1B2340;cursor:pointer">
@@ -595,14 +597,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </button>
 <sc-if value="{{g.isOpen}}" hint-placeholder-val="{{ true }}">
 <div role="group" aria-label="Sort these costs" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#3A4266"><span>Order:</span><sc-for list="{{g.sortOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" title="{{o.title}}" onClick="{{o.onClick}}" style="min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:{{o.bg}};font-weight:800;font-size:12px;color:#1B2340;cursor:pointer">{{o.label}}</button></sc-for></div>
-<div class="chdr" style="gap:10px;align-items:flex-end;font-size:11px;font-weight:800;color:#3A4266;padding-bottom:2px"><span style="width:44px;flex:0 0 44px"></span><span style="flex:1 1 180px;min-width:0"></span><span style="flex:0 0 196px">How often</span><div style="display:flex;gap:10px"><span style="width:104px;text-align:right;padding-right:8px;box-sizing:border-box">Amount $</span><span style="width:104px;text-align:right;padding-right:8px;box-sizing:border-box">Per month</span><span style="width:104px;text-align:right;padding-right:8px;box-sizing:border-box">Retired $/mo</span><span style="width:44px"></span></div></div>
+<div class="chdr" style="gap:10px;align-items:flex-end;font-size:11px;font-weight:800;color:#3A4266;padding-bottom:2px"><span style="width:44px;flex:0 0 44px"></span><span style="flex:1 1 180px;min-width:0"></span><span style="flex:0 0 232px;display:flex;gap:6px"><span style="width:96px">How often</span><span style="width:130px">Paid from</span></span><div style="display:flex;gap:10px"><span style="width:104px;text-align:right;padding-right:8px;box-sizing:border-box">Amount $</span><span style="width:104px;text-align:right;padding-right:8px;box-sizing:border-box">Per month</span><span style="width:104px;text-align:right;padding-right:8px;box-sizing:border-box">Retired $/mo</span><span style="width:44px"></span></div></div>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
 <div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px">
 <div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end">
 <button aria-label="{{r.kindAria}}" title="{{r.kind}}" onClick="{{r.onKind}}" style="width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:{{r.kindBg}};font-size:20px;padding:0;line-height:1">{{r.kindIcon}}</button>
 <input class="rname" type="text" aria-label="{{r.nameAria}}" value="{{r.name}}" onChange="{{r.onName}}" style="flex:1 1 180px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340">
-<div class="rfreq" role="group" aria-label="How often">
-<sc-for list="{{r.fpills}}" as="o" hint-placeholder-count="6"><button aria-pressed="{{o.pressed}}" aria-label="{{o.aria}}" title="{{o.title}}" onClick="{{o.onClick}}" style="background:{{o.bg}}">{{o.short}}</button></sc-for></div>
+<div class="rfreq" role="group" aria-label="How often and paid from">
+<label class="rsel rf" title="How often"><span class="rselv" style="background:{{r.fBg}}"><span>{{r.fText}}</span><span aria-hidden="true">&#9662;</span></span><select aria-label="{{r.fAria}}" data-cur="{{r.fCur}}" onChange="{{r.onFreqSel}}"><sc-for list="{{r.fOpts}}" as="o" hint-placeholder-count="6"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label>
+<label class="rsel ra" title="{{r.aTitle}}"><span class="rselv" style="background:{{r.aBg}}"><span>{{r.aText}}</span><span aria-hidden="true">&#9662;</span></span><select aria-label="{{r.aAria}}" data-cur="{{r.aCur}}" onChange="{{r.onAcctSel}}"><sc-for list="{{r.aOpts}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label>
+</div>
 <div class="rbx" style="display:flex;gap:10px;align-items:flex-end;flex:0 0 auto"><label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px"><span class="rlab">Amount $</span><input enterkeyhint="next" type="number" min="0" step="10" aria-label="{{r.amtAria}}" value="{{r.amtV}}" onChange="{{r.onAmtT}}" style="width:104px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
 <label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px"><span class="rlab">Per month</span><input enterkeyhint="next" type="number" min="0" step="10" aria-label="{{r.nowAria}}" value="{{r.now}}" readonly tabindex="-1" style="width:104px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#3A4266;background:#F3EEDD"></label>
 <label style="display:flex;flex-direction:column;font-size:11px;font-weight:800;gap:2px"><span class="rlab">Retired $/mo</span><input enterkeyhint="next" type="number" min="0" step="10" aria-label="{{r.retAria}}" value="{{r.ret}}" onChange="{{r.onRet}}" style="width:104px;text-align:right;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"></label>
@@ -641,7 +645,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-if value="{{open_bills}}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Which account pays what, and what to move into each one. On each cost line above, tap <b>Account and timing</b> to say how often it is paid, from which account and how. Yearly bills are smoothed into a monthly amount. Showing {{billYear}} (use the year slider in the side-by-side table).</p>
 <sc-for list="{{billCards}}" as="b" hint-placeholder-count="3"><div style="border:2px solid #1B2340;border-radius:14px;padding:12px 14px;background:#FFF6E5;display:flex;flex-direction:column;gap:6px">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">{{b.name}} <span style="font-size:13px;font-weight:800;color:#3A4266">{{b.n}}</span></span><span style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-weight:800;font-size:13px;background:#FFE9A8;border:2px solid #1B2340;border-radius:999px;padding:2px 12px">{{b.moS}} a month</span><span style="font-weight:800;font-size:13px;background:#D6F0E2;border:2px solid #1B2340;border-radius:999px;padding:2px 12px">{{b.foS}} a fortnight</span></span></div>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">{{b.name}} <span style="font-size:13px;font-weight:800;color:#3A4266">{{b.n}}</span> <sc-if value="{{b.pot}}"><span style="font-size:12px;font-weight:800;background:#CFF5E3;border:2px solid #1B2340;border-radius:999px;padding:1px 10px">Saving pot</span></sc-if></span><span style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-weight:800;font-size:13px;background:#FFE9A8;border:2px solid #1B2340;border-radius:999px;padding:2px 12px">{{b.moS}} a month</span><span style="font-weight:800;font-size:13px;background:#D6F0E2;border:2px solid #1B2340;border-radius:999px;padding:2px 12px">{{b.foS}} a fortnight</span></span></div>
 <sc-for list="{{b.lines}}" as="l" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:14px;font-weight:700;border-top:1px solid #E3DCC8;padding-top:4px"><span style="flex:2 1 220px">{{l.name}}</span><span style="flex:2 1 200px;color:#3A4266">{{l.what}}</span><span style="flex:0 0 auto">{{l.mo}}</span></div></sc-for>
 </div></sc-for>
 <h3 style="margin:6px 0 0;font-family:'Fredoka',sans-serif;font-size:22px">Coming up in the next 12 months</h3>
@@ -651,7 +655,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-if value="{{noComing}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;color:#3A4266">Nothing dated yet. Set a yearly, quarterly or once-off bill and its due date to see it here.</p></sc-if>
 <p style="margin:0;font-size:13px;color:#3A4266;line-height:1.45">{{undatedNote}}</p>
 <h3 style="margin:6px 0 0;font-family:'Fredoka',sans-serif;font-size:22px">Your accounts</h3>
-<sc-for list="{{acctRows}}" as="a" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:flex-end"><input enterkeyhint="next" type="text" aria-label="{{a.aria}}" value="{{a.name}}" onChange="{{a.onName}}" style="flex:1 1 220px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:18px;color:#1B2340">×</button></div></sc-for>
+<sc-for list="{{acctRows}}" as="a" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:flex-end"><input enterkeyhint="next" type="text" aria-label="{{a.aria}}" value="{{a.name}}" onChange="{{a.onName}}" style="flex:1 1 220px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340"><button aria-label="{{a.potAria}}" title="Yearly and quarterly bills should be paid from your saving pot" onClick="{{a.onPot}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;background:{{a.potBg}};padding:0 12px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.potTxt}}</button><button aria-label="{{a.delAria}}" onClick="{{a.onDel}}" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;padding:0;font-weight:800;font-size:18px;color:#1B2340">×</button></div></sc-for>
 <div><button onClick="{{onAddAcct}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ Add an account</button></div>
 </sc-if>
 </section>
@@ -1073,7 +1077,7 @@ class Component extends DCLogic {
       if (v === '') { delete el.dataset.raw; return; }
       if (NUM.test(v)) { el.dataset.raw = v; const f = fmt(v); if (f) el.value = f; }
     };
-    const all = () => { document.querySelectorAll('input.mny').forEach(show); };
+    const all = () => { document.querySelectorAll('input.mny').forEach(show); document.querySelectorAll('select[data-cur]').forEach((el) => { if (el.value !== el.getAttribute('data-cur')) el.value = el.getAttribute('data-cur'); }); };
     document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) { if (el.dataset.raw !== undefined && !NUM.test(el.value)) el.value = el.dataset.raw; setTimeout(() => { try { el.select(); } catch (x) {} }, 0); } });
     document.addEventListener('focusout', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) show(el); });
     document.addEventListener('input', (e) => {
@@ -1111,6 +1115,7 @@ class Component extends DCLogic {
       T('Trim your costs', 'trim cut reduce nice-to-have must-have saving', 6, [], 'trim all your nice'),
       T('Bills and accounts', 'bills accounts direct debit due dates paid from', 6, ['bills'], 'bills and accounts'),
       T('Income and spending, side by side', 'partners side by side income spending couple each', 6, ['sbs'], 'side by side'),
+      T('Saving pot for yearly bills', 'saving pot annual yearly quarterly bills set aside sinking fund separate account do not spend', 6, ['bills'], 'bills and accounts'),
       T('Working years check', 'working years cash flow shortfall', 6, ['work'], 'working years'),
       T('Extra savings each week', 'extra save weekly top up contribute saving', 7, [], 'extra you put away'),
       T('Extra on your loans', 'extra loan repayments pay down mortgage faster', 7, [], 'extra you put on your loans'),
@@ -1908,12 +1913,17 @@ class Component extends DCLogic {
     const acctName = (id) => (accts.find((a) => a.id === id) || {}).name || '';
     const setNow = (c, v) => updCost(c.id, c.freq === 'once' ? { amt: v } : { now: v, amt: fr(c)[2] ? r2(v / fr(c)[2]) : v });
     const setAmt = (c, v) => updCost(c.id, c.freq === 'once' ? { amt: v } : { amt: v, now: r2(v * fr(c)[2]) });
+    const potAcct = accts.find((a) => a.pot) || null;
     const setFreq = (c, key) => {
       const f = FREQ.find((x) => x[0] === key), was = c.freq === 'once' ? 0 : c.now;
-      if (key === 'once') updCost(c.id, { freq: key, amt: r2(c.freq === 'once' ? c.amt || 0 : c.now), now: 0 });
-      else if (c.freq === 'once') updCost(c.id, { freq: key, now: r2((c.amt || 0) * f[2]) });
-      else updCost(c.id, { freq: key, amt: r2(was / f[2]) });
+      let p;
+      if (key === 'once') p = { freq: key, amt: r2(c.freq === 'once' ? c.amt || 0 : c.now), now: 0 };
+      else if (c.freq === 'once') p = { freq: key, now: r2((c.amt || 0) * f[2]) };
+      else p = { freq: key, amt: r2(was / f[2]) };
+      if ((key === 'q' || key === 'a' || key === 'once') && !c.acct && potAcct) p.acct = potAcct.id;
+      updCost(c.id, p);
     };
+    const isSave = (c) => c.freq === 'q' || c.freq === 'a';
     const timeLabel = (c) => (c.freq && c.freq !== 'm') || c.acct ? fr(c)[1] + (c.acct && acctName(c.acct) ? ' · ' + acctName(c.acct) : '') : 'Account and timing';
     const hasChg = (c) => (c.steps || []).length > 0 || (c.rise !== null && c.rise !== undefined && c.rise !== '');
     const chgLabel = (c) => (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes') + ((c.rise !== null && c.rise !== undefined && c.rise !== '') ? ' + rise' : '')) : (hasChg(c) ? 'Rises ' + c.rise + '% a year' : 'Changes over time');
@@ -1942,6 +1952,12 @@ class Component extends DCLogic {
         tags: [(c.freq && c.freq !== 'm') ? fr(c)[1] : '', acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
         hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
         tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
+        fText: fr(c)[1], fCur: c.freq || 'm', fAria: 'How often: ' + c.name, fBg: isSave(c) ? '#E4F4FF' : '#FFFFFF',
+        fOpts: FREQ.map((f) => ({ v: f[0], label: f[1], sel: (c.freq || 'm') === f[0] ? '' : null })), onFreqSel: (e) => setFreq(c, e.target.value),
+        aText: (isSave(c) && !(potAcct && c.acct === potAcct.id) ? '\u26a0 ' : '') + (acctName(c.acct) || 'Pick account'), aCur: c.acct || '', aAria: 'Paid from account: ' + c.name,
+        aBg: potAcct && c.acct === potAcct.id ? '#CFF5E3' : (isSave(c) ? '#FFE0B2' : (c.acct ? '#FFFFFF' : '#F3EEDD')),
+        aTitle: isSave(c) && !(potAcct && c.acct === potAcct.id) ? 'Yearly and quarterly bills should be paid from your saving pot so the money is not spent' : 'Paid from account',
+        aOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ v: a.id, label: a.name + (a.pot ? ' (saving pot)' : ''), sel: (c.acct || '') === a.id ? '' : null })), onAcctSel: (e) => updCost(c.id, { acct: e.target.value }),
         fpills: FREQ.map((f) => ({ short: ({ w: 'W', f: 'F', m: 'M', q: 'Q', a: 'Y', once: '1×' })[f[0]], title: f[1], aria: 'Repeats ' + f[1].toLowerCase() + ': ' + c.name, pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         freqOpts: FREQ.map((f) => ({ label: f[1], pressed: (c.freq || 'm') === f[0], bg: (c.freq || 'm') === f[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFreq(c, f[0]) })),
         acctOpts: [{ id: '', name: 'Not set' }].concat(accts).map((a) => ({ label: a.name, pressed: (c.acct || '') === a.id, bg: (c.acct || '') === a.id ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { acct: a.id }) })),
@@ -2348,10 +2364,26 @@ class Component extends DCLogic {
     const fort = (n) => n * 12 / 26;
     const lineText = (c) => c.freq === 'once' ? money(c.amt || 0) + ' once' : money(amtOf(c)) + ' ' + fr(c)[1].toLowerCase();
     const groupsB = accts.map((a) => ({ id: a.id, name: a.name })).concat([{ id: '', name: 'Not assigned yet' }]);
+    const saveBills = costs.filter(isSave);
+    const looseBills = saveBills.filter((c) => !(potAcct && c.acct === potAcct.id));
+    const sumNow = (l) => l.reduce((t, c) => t + (Number(c.now) || 0), 0);
+    const potMoNow = sumNow(saveBills.filter((c) => potAcct && c.acct === potAcct.id));
+    const potOn = saveBills.length > 0;
+    const potLoose = looseBills.length > 0;
+    const potMsg = !potOn ? '' : potLoose
+      ? looseBills.length + (looseBills.length === 1 ? ' yearly or quarterly bill' : ' yearly or quarterly bills') + ' (' + money(sumNow(looseBills)) + ' a month) ' + (looseBills.length === 1 ? 'is' : 'are') + ' not going into a saving pot, so that money could get spent before the bill arrives. ' + (potAcct ? 'Move ' + (looseBills.length === 1 ? 'it' : 'them') + ' to ' + potAcct.name + '?' : 'Create a saving pot and move ' + (looseBills.length === 1 ? 'it' : 'them') + ' there?')
+      : '\u2713 Move ' + money(fort(potMoNow)) + ' a fortnight (' + money(potMoNow) + ' a month) into ' + potAcct.name + ' to cover your yearly and quarterly bills. Treat it as already spent.';
+    const potBtn = potLoose ? (potAcct ? 'Move to ' + potAcct.name : 'Create a saving pot') : '';
+    const onPot = () => {
+      let acc = accts, pot = potAcct;
+      if (!pot) { pot = { id: 'ac' + Date.now(), name: 'Saving pot', pot: true }; acc = accts.concat([pot]); }
+      const ids = {}; looseBills.forEach((c) => { ids[c.id] = 1; });
+      this.updSh({ accounts: acc, costs: costs.map((c) => ids[c.id] ? Object.assign({}, c, { acct: pot.id }) : c) });
+    };
     const billCards = groupsB.map((g) => {
       const ls = cf.costLines.filter((L) => (acctName(L.c.acct) ? L.c.acct : '') === g.id);
       const mo = ls.reduce((t, L) => t + cf.lineVal(L, sy), 0);
-      return { name: g.name, has: ls.length > 0, moS: money(mo), foS: money(fort(mo)), n: ls.length + (ls.length === 1 ? ' bill' : ' bills'),
+      return { name: g.name, pot: !!(accts.find((a) => a.id === g.id) || {}).pot, has: ls.length > 0, moS: money(mo), foS: money(fort(mo)), n: ls.length + (ls.length === 1 ? ' bill' : ' bills'),
         lines: ls.filter((L) => (L.c.now || 0) > 0 || L.c.freq === 'once').map((L) => ({ name: L.c.name, what: lineText(L.c) + (L.c.via ? ' · ' + L.c.via : ''), mo: money(cf.lineVal(L, sy)) + '/mo' })) };
     }).filter((g) => g.has);
     const todayD = new Date(); todayD.setHours(0, 0, 0, 0);
@@ -2368,7 +2400,7 @@ class Component extends DCLogic {
     coming.sort((p, q) => p.d - q.d);
     const comingUp = coming.map((x) => ({ date: x.d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), name: x.c.name, amt: money(amtOf(x.c)), where: [acctName(x.c.acct), x.c.via].filter(Boolean).join(' · ') || 'No account set' }));
     const undated = costs.filter((c) => ['q', 'a'].indexOf(c.freq) >= 0 && !c.due).length;
-    const acctRows = accts.map((a) => ({ name: a.name, aria: 'Account name', delAria: 'Delete account ' + a.name, onName: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { name: e.target.value.slice(0, 30) }) : x) }), onDel: () => this.updSh({ accounts: accts.filter((x) => x.id !== a.id) }) }));
+    const acctRows = accts.map((a) => ({ potTxt: a.pot ? 'Saving pot \u2713' : 'Saving pot?', potBg: a.pot ? '#CFF5E3' : '#FFFFFF', potAria: (a.pot ? 'Stop using ' : 'Use ') + a.name + ' as your saving pot for yearly bills', onPot: () => this.updSh({ accounts: accts.map((x) => Object.assign({}, x, { pot: x.id === a.id ? !a.pot : false })) }), name: a.name, aria: 'Account name', delAria: 'Delete account ' + a.name, onName: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { name: e.target.value.slice(0, 30) }) : x) }), onDel: () => this.updSh({ accounts: accts.filter((x) => x.id !== a.id) }) }));
     const inhAges = inh.some((x) => x.fromAge > 0);
     const scenRow = (label, mode) => { const cc = this.calc(Object.assign({}, sh, { inherit: inh.map((x) => Object.assign({}, x, { timing: mode })) }), act, false, true); return { label, text: cc.pct + '% ready at ' + ra + ', earliest ' + eaOf(cc) + '.' }; };
     const inhScen = inh.length && inhAges ? [{ label: 'Without any inheritance', text: noInh.pct + '% ready at ' + ra + ', earliest ' + eaOf(noInh) + '.' }, scenRow('If it arrives earlier than expected', 'early'), scenRow('If it arrives when expected', 'exp'), scenRow('If it arrives later than expected', 'late')] : [];
@@ -2632,6 +2664,7 @@ class Component extends DCLogic {
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
+      potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       ...(() => {
         const so = s.secOpen || {}, o = {};

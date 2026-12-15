@@ -110,7 +110,8 @@ input[type=range]:disabled{{opacity:.45;cursor:not-allowed}}
 [data-wiz]:not([data-mode="costs"]) .m-cost{{display:none!important}}
 [data-wiz][data-mode="costs"] .m-quest,[data-wiz][data-mode="costs"] .hchips{{display:none!important}}
 .rfreq{{display:flex;gap:3px;flex:1 1 100%}}.rfreq button{{min-height:44px;min-width:30px;padding:0 2px;border:2px solid #1B2340;border-radius:10px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}}
-@media (min-width:980px){{.rfreq{{flex:0 0 196px}}}}
+@media (min-width:980px){{.rfreq{{flex:0 0 232px}}}}
+.rfreq{{gap:6px}}.rsel{{position:relative;display:block;height:44px;flex:none}}.rsel.rf{{width:96px}}.rsel.ra{{width:130px}}.rselv{{display:flex;align-items:center;justify-content:space-between;gap:4px;height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:0 8px;font-weight:800;font-size:13px;color:#1B2340;white-space:nowrap;overflow:hidden;font-family:'Nunito',sans-serif}}.rselv>span:first-child{{overflow:hidden;text-overflow:ellipsis}}.rsel select{{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}}@media (max-width:620px){{.rfreq .rsel{{flex:1 1 0;width:auto!important}}}}
 @media (max-width:620px){{.rbx{{display:contents!important}}.rbx>button{{order:1}}.rfreq{{order:2}}.rbx>label{{order:3;flex:1 1 28%;min-width:0}}.rbx input{{width:100%!important;min-width:0}}}}
 @media (max-width:620px){{.rname{{flex:1 1 90px!important}}}}
 @media (max-width:560px){{[data-wiz]{{padding:14px 12px 40px!important}}}}
