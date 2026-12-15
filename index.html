@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="b12e6d17ae">
+<meta name="build" content="85f52a4cc5">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <meta name="description" content="Work out when you can retire, what you need, and what to do about it. Super, shares, savings, the Age Pension and your own costs. Saves privately in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1006,7 +1006,7 @@ class Component extends DCLogic {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
-      scenarios: [mk(1, 'Base plan'), mk(2, 'Retire early at 60', { retire: 60 })],
+      scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
       showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
@@ -1138,7 +1138,7 @@ class Component extends DCLogic {
         const p = JSON.parse(raw);
         if (p && p.sh && Array.isArray(p.scenarios) && p.scenarios.length) {
           const act = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: p.scenarios, active: act, nextId: p.nextId || 100, done: p.done || {}, storage: 'ok', savedAt: 'earlier', msg: '' });
+          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: this.normScen(p.scenarios), active: act, nextId: p.nextId || 100, done: p.done || {}, storage: 'ok', savedAt: 'earlier', msg: '' });
           return;
         }
       }
@@ -1154,9 +1154,34 @@ class Component extends DCLogic {
       this.setState({ storage: 'ok', savedMs: Date.now(), savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
     } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
   }
-  set(patch) { this.setState(patch, () => this.persist()); }
+  // Every scenario follows the baseline for each setting it has not changed itself. `own` lists what it overrides.
+  normScen(list) {
+    if (!Array.isArray(list) || list.length < 2) return list;
+    const base = list[0], skip = { id: 1, name: 1, mods: 1, ov: 1, sync: 1, own: 1, desc: 1 };
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    let changed = false;
+    const out = list.map((x, i) => {
+      if (i === 0 || !x) return x;
+      let nx = x;
+      if (!x.sync) { const own = {}; Object.keys(x).forEach((k) => { if (!skip[k] && !eq(x[k], base[k])) own[k] = true; }); nx = Object.assign({}, x, { sync: true, own }); changed = true; }
+      const own = nx.own || {}, up = {};
+      Object.keys(base).forEach((k) => { if (!skip[k] && !own[k] && !eq(nx[k], base[k])) up[k] = base[k]; });
+      if (Object.keys(up).length) { nx = Object.assign({}, nx, up); changed = true; }
+      return nx;
+    });
+    return changed ? out : list;
+  }
+  set(patch) { if (patch && patch.scenarios) patch = Object.assign({}, patch, { scenarios: this.normScen(patch.scenarios) }); this.setState(patch, () => this.persist()); }
   updSh(patch) { this.set({ sh: Object.assign({}, this.state.sh, patch) }); }
-  updSc(patch) { const id = this.state.active; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id ? Object.assign({}, x, patch) : x) }); }
+  updSc(patch) {
+    const id = this.state.active, list = this.state.scenarios, base = list[0], skip = { id: 1, name: 1, mods: 1, ov: 1, sync: 1, own: 1, desc: 1 };
+    this.set({ scenarios: list.map((x, i) => {
+      if (x.id !== id) return x;
+      const nx = Object.assign({}, x, patch);
+      if (i > 0) { const own = Object.assign({}, x.own || {}); Object.keys(patch).forEach((k) => { if (skip[k]) return; if (JSON.stringify(patch[k]) === JSON.stringify(base[k])) delete own[k]; else own[k] = true; }); nx.sync = true; nx.own = own; }
+      return nx;
+    }) });
+  }
 
   // Rough expected age at death by current age, from ABS-style life tables (approximate, check before relying on it)
   lifeEnd(age, sex) {
@@ -1207,7 +1232,7 @@ class Component extends DCLogic {
     };
     mods.forEach((m) => {
       if (m.type === 'inh') {
-        inh = inh.filter((x) => !(m.off || {})[x.id]).map((x) => (m.timing && m.timing !== 'keep') ? Object.assign({}, x, { timing: m.timing }) : x);
+        inh = m.all ? [] : inh.filter((x) => !(m.off || {})[x.id]).map((x) => (m.timing && m.timing !== 'keep') ? Object.assign({}, x, { timing: m.timing }) : x);
       } else if (m.type === 'cost') {
         const f = 1 - (Number(m.pct) || 0) / 100, from = Number(m.from) || YR0;
         costs = costs.map((c) => (c.cat === m.cat && (!m.line || m.line === c.id)) || m.cat === 'all' ? scaleLine(c, f, from) : c);
@@ -1829,10 +1854,11 @@ class Component extends DCLogic {
       if (m.type === 'inh') {
         const items = sh.inherit || [], offm = m.off || {};
         o.title = 'Inheritance';
-        o.inhOpts = items.map((x) => chip(x.name + (offm[x.id] ? ' · left out' : ' · counted'), !offm[x.id], () => updMod(m.id, { off: Object.assign({}, offm, { [x.id]: !offm[x.id] }) })));
+        const allOff = {}; items.forEach((x) => { allOff[x.id] = true; });
+        o.inhOpts = m.all ? [chip('All left out (tap to choose which)', true, () => updMod(m.id, { all: false, off: allOff }))] : items.map((x) => chip(x.name + (offm[x.id] ? ' · left out' : ' · counted'), !offm[x.id], () => updMod(m.id, { off: Object.assign({}, offm, { [x.id]: !offm[x.id] }) })));
         o.timeOpts = [['keep', 'As planned'], ['early', 'Earlier'], ['exp', 'Expected'], ['late', 'Later']].map((t) => chip(t[1], (m.timing || 'keep') === t[0], () => updMod(m.id, { timing: t[0] })));
         const left = items.filter((x) => offm[x.id]).length;
-        o.summary = items.length ? (items.length - left) + ' counted, ' + left + ' left out. Tap a name to leave it out of this what-if.' : 'You have no inheritances yet. Add them in the Expected inheritance section.';
+        o.summary = m.all ? 'All inheritance is left out, including any you add later. Everything else follows the baseline.' : items.length ? (items.length - left) + ' counted, ' + left + ' left out. Tap a name to leave it out of this what-if.' : 'You have no inheritances yet. Add them in the Expected inheritance section.';
       } else if (m.type === 'cost') {
         const cat = m.cat || 'all', lines = (sh.costs || []).filter((c) => c.cat === cat), p = Number(m.pct) || 0;
         const cn = (MCATS.find((c) => c[0] === cat) || ['', 'Costs'])[1], ln = (lines.find((c) => c.id === m.line) || {}).name;
@@ -1918,7 +1944,7 @@ class Component extends DCLogic {
         showTxt: hid[l.sc.id] ? 'Show on chart' : 'On chart', onSelect: () => this.set({ active: l.sc.id }), onShow: () => this.set({ ovHide: Object.assign({}, hid, { [l.sc.id]: !hid[l.sc.id] }) }),
         onDel: () => { const rest = s.scenarios.filter((x) => x.id !== l.sc.id); this.set({ scenarios: rest, active: act.id === l.sc.id ? rest[0].id : act.id }); } };
     });
-    const addScen = (name, modsArr, o) => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id, name, mods: modsArr }, o || {})]), active: id, nextId: id + 1 }); };
+    const addScen = (name, modsArr, o) => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, baseSc, { id, name, mods: modsArr, sync: true, own: {} }, o || {})]), active: id, nextId: id + 1 }); };
     const qid = (k) => 'm' + Date.now() + k;
     const offAll = {}; (sh.inherit || []).forEach((x) => { offAll[x.id] = true; });
     const quickAdd = [
@@ -1928,7 +1954,7 @@ class Component extends DCLogic {
       { label: 'No car', onClick: () => addScen('No car', [{ id: qid('c'), type: 'cost', on: true, cat: 'cars', line: '', pct: 100, from: YR0 + 1 }]) },
       { label: 'New car', onClick: () => addScen('New car', [{ id: qid('s'), type: 'spend', on: true, name: 'New car', amt: 45000, y: YR0 + 1, monthly: 0, cat: 'cars' }]) },
       { label: 'Downsize', onClick: () => addScen('Downsize', [{ id: qid('d'), type: 'move', on: true, y: Math.max(YR0, YR0 + Math.max(baseSc.retire, sh.age) - sh.age), sale: 1200000, sellPct: 3, buy: 800000, delta: -500, payoff: homeDebt ? homeDebt.id : '' }]) }
-    ].concat((sh.deals || []).map((dd) => ({ label: 'Buy: ' + dd.name, onClick: () => addScen('Buy ' + dd.name, [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id, deal: Object.assign({}, dd) }]) }))).concat((sh.inherit || []).length ? [{ label: 'No inheritance', onClick: () => addScen('No inheritance', [{ id: qid('i'), type: 'inh', on: true, off: offAll, timing: 'keep' }]) }] : [],
+    ].concat((sh.deals || []).map((dd) => ({ label: 'Buy: ' + dd.name, onClick: () => addScen('Buy ' + dd.name, [{ id: qid('b'), type: 'deal', on: true, dealId: dd.id, deal: Object.assign({}, dd) }]) }))).concat((sh.inherit || []).length ? [{ label: 'No inheritance', onClick: () => addScen('No inheritance', [{ id: qid('i'), type: 'inh', on: true, all: true, timing: 'keep' }]) }] : [],
       [{ label: 'Retire 3 years earlier', onClick: () => addScen('Retire at ' + Math.max(50, baseSc.retire - 3), [], { retire: Math.max(50, baseSc.retire - 3) }) }, { label: 'Retire 3 years later', onClick: () => addScen('Retire at ' + Math.min(72, baseSc.retire + 3), [], { retire: Math.min(72, baseSc.retire + 3) }) }]);
     const labAct = labs.find((l) => l.sc.id === act.id) || labBase;
     const labDelta = baseIsAct ? [] : (() => {
@@ -1981,7 +2007,8 @@ class Component extends DCLogic {
       const promoted = Object.assign({}, nb, { ov: {} });
       this.set({ sh: nsh, scenarios: [promoted].concat(others), active: act.id === id ? promoted.id : act.id, scQ: null, scOpen: false });
     };
-    const scList = s.scenarios.map((sc, i) => ({ id: sc.id, name: sc.name, canDel: s.scenarios.length > 1, onDel: (e) => { stop(e); if (e && e.stopPropagation) e.stopPropagation(); removeSc(sc.id); }, hasTag: i === 0, note: i === 0 ? 'Your starting point' : dTxt(labs[i]), col: labs[i].col, on: sc.id === act.id, bg: sc.id === act.id ? '#FFE08A' : '#FFFFFF', onPick: (e) => { stop(e); pickSc(sc.id); } })).filter((o) => !scq || o.name.toLowerCase().indexOf(scq) >= 0).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    const baseDesc = (sc) => sc.desc || (sc.name && !/^(baseline|base plan)$/i.test(sc.name) ? sc.name + ' · your starting point' : 'Your starting point: retire at ' + sc.retire);
+    const scList = s.scenarios.map((sc, i) => ({ id: sc.id, name: i === 0 ? 'Baseline' : sc.name, canDel: s.scenarios.length > 1, onDel: (e) => { stop(e); if (e && e.stopPropagation) e.stopPropagation(); removeSc(sc.id); }, hasTag: i === 0, note: i === 0 ? baseDesc(sc) : dTxt(labs[i]), col: labs[i].col, on: sc.id === act.id, bg: sc.id === act.id ? '#FFE08A' : '#FFFFFF', onPick: (e) => { stop(e); pickSc(sc.id); } })).filter((o) => !scq || o.name.toLowerCase().indexOf(scq) >= 0).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     const scIdeas = quickAdd.filter((it) => !scq || it.label.toLowerCase().indexOf(scq) >= 0).map((it) => ({ label: it.label, onPick: (e) => { stop(e); it.onClick(); this.set({ scQ: null, scOpen: false }); } }));
     const scCanCreate = !!scNew && !s.scenarios.some((x) => x.name.toLowerCase() === scNew.toLowerCase());
     const createSc = (e) => { stop(e); addScen(scNew, [], { ov: {} }); this.set({ scQ: null, scOpen: false }); };
@@ -2001,7 +2028,7 @@ class Component extends DCLogic {
       const nxt = s.scenarios.filter((x) => !(x.id in gone));
       this.set({ scenarios: nxt, active: gone[s.active] !== undefined ? gone[s.active] : s.active, scQ: null, scOpen: false });
     };
-    const dupSc = () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: (act.name + ' copy').slice(0, 30), ov: Object.assign({}, act.ov || {}), mods: (act.mods || []).map((m, k) => Object.assign({}, m, { id: qid('x' + k) })) })]), active: id, nextId: id + 1 }); };
+    const dupSc = () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: (act.name + ' copy').slice(0, 30), sync: true, own: act.id === baseSc.id ? {} : Object.assign({}, act.own || {}), ov: Object.assign({}, act.ov || {}), mods: (act.mods || []).map((m, k) => Object.assign({}, m, { id: qid('x' + k) })) })]), active: id, nextId: id + 1 }); };
     const resetSc = () => this.updSc(Object.assign({}, baseSc, { id: act.id, name: act.name, mods: [], ov: {} }));
     const delSc = () => removeSc(act.id);
     const nameBase = () => this.set({ scenarios: s.scenarios.map((x) => x.id === baseSc.id ? Object.assign({}, x, { name: 'Baseline' }) : x) });
@@ -2370,13 +2397,13 @@ class Component extends DCLogic {
           const p = JSON.parse(s.importText);
           if (!p || !p.sh || !Array.isArray(p.scenarios) || !p.scenarios.length) throw new Error('bad');
           const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: p.scenarios, active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
+          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: this.normScen(p.scenarios), active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
       startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
       scenTabs: s.scenarios.map((sc) => ({ name: sc.name, pressed: sc.id === act.id, bg: sc.id === act.id ? YEL : WHITE, onClick: () => this.set({ active: sc.id }) })),
-      addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [] })]), active: id, nextId: id + 1 }); },
-      scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? act.name : scQraw,
+      addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [], sync: true, own: {} })]), active: id, nextId: id + 1 }); },
+      scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? (act.id === baseSc.id ? 'Baseline' : act.name) : scQraw,
       onScInput: (e) => this.set({ scQ: e.target.value, scOpen: true }), onScFocus: (e) => { this.set({ scOpen: true, scQ: null }); try { e.target.select(); } catch (x) { /* ignore */ } }, onScClick: () => { if (!s.scOpen) this.set({ scOpen: true }); }, onScBlur: () => { setTimeout(() => this.set({ scOpen: false, scQ: null }), 180); }, onScKey,
       scIsCmp: !baseIsAct, dupOn: dupPairs.length > 0, dupText: 'Remove ' + dupPairs.length + (dupPairs.length === 1 ? ' duplicate' : ' duplicates'), onTidy: tidyDups, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, canDelAny: s.scenarios.length > 1, delLabel: baseIsAct ? 'Delete baseline' : 'Delete', canNameBase: baseIsAct && baseSc.name !== 'Baseline', onNameBase: nameBase, onMakeBase: makeBase, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 110, hdrNoteOn: baseIsAct, hdr, hdrChips,
       ...propLab,
