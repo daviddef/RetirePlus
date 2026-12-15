@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="f1a93f99aa">
+<meta name="build" content="b12e6d17ae">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <meta name="description" content="Work out when you can retire, what you need, and what to do about it. Super, shares, savings, the Age Pension and your own costs. Saves privately in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -745,6 +745,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <sc-if value="{{open_lab}}" hint-placeholder-val="{{ false }}">
 <div style="border:2px solid #1B2340;border-radius:16px;padding:14px;background:#FFF6E5;display:flex;flex-direction:column;gap:10px"><div style="font-weight:800;font-size:14px">Manage scenarios</div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input enterkeyhint="next" type="text" maxlength="30" aria-label="Scenario name" value="{{scName}}" onChange="{{renameScenario}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:4px 10px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;color:#1B2340">
 <button onClick="{{onDup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Duplicate</button>
+<sc-if value="{{dupOn}}" hint-placeholder-val="{{ false }}"><button onClick="{{onTidy}}" style="min-height:44px;border:2px solid #B3261E;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#B3261E">{{dupText}}</button></sc-if>
 <sc-if value="{{scIsCmp}}"><button onClick="{{onMakeBase}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#FFC83D;font-weight:800;font-size:13px;color:#1B2340">Make this the baseline</button><button onClick="{{onResetSc}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340">Clear all changes</button></sc-if><sc-if value="{{canNameBase}}"><button onClick="{{onNameBase}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#FFC83D;font-weight:800;font-size:13px;color:#1B2340">Call it &quot;Baseline&quot;</button></sc-if><sc-if value="{{canDelAny}}"><button onClick="{{onDelSc}}" style="min-height:44px;border:2px solid #B3261E;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#B3261E">{{delLabel}}</button></sc-if>
 </div><div style="display:flex;flex-direction:column;gap:6px">
 <div style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><sc-for list="{{hdrChips}}" as="c" hint-placeholder-count="3"><span style="display:flex;gap:6px;align-items:baseline;border:2px solid #1B2340;border-radius:12px;padding:2px 10px;background:#fff"><span style="font-size:11px;font-weight:800;letter-spacing:.5px;color:#3A4266">{{c.title}}</span><b style="font-family:'Fredoka',sans-serif;font-size:15px;color:{{c.color}}">{{c.big}}</b><span style="font-size:12px;font-weight:700;color:#3A4266">{{c.sub}}</span></span></sc-for>
@@ -1991,6 +1992,15 @@ class Component extends DCLogic {
       const exact = s.scenarios.find((x) => x.name.toLowerCase() === scNew.toLowerCase());
       if (exact) pickSc(exact.id); else if (scq && scList.length) scList[0].onPick(); else if (scq && scIdeas.length && !scCanCreate) scIdeas[0].onPick(); else if (scCanCreate) createSc(); else this.set({ scOpen: false, scQ: null });
     };
+    const scSig = (x) => JSON.stringify(Object.assign({}, x, { id: 0, mods: (x.mods || []).map((m) => Object.assign({}, m, { id: 0 })) }));
+    const dupPairs = []; { const seen = {}; s.scenarios.forEach((x, i) => { const k = scSig(x); if (seen[k] === undefined) seen[k] = x.id; else if (i > 0) dupPairs.push([x.id, seen[k]]); }); }
+    const tidyDups = () => {
+      if (!dupPairs.length) return;
+      if (typeof window !== 'undefined' && window.confirm && !window.confirm('Remove ' + dupPairs.length + (dupPairs.length === 1 ? ' duplicate scenario' : ' duplicate scenarios') + '? You keep one of each, and your baseline is not touched.')) return;
+      const gone = {}; dupPairs.forEach((d) => { gone[d[0]] = d[1]; });
+      const nxt = s.scenarios.filter((x) => !(x.id in gone));
+      this.set({ scenarios: nxt, active: gone[s.active] !== undefined ? gone[s.active] : s.active, scQ: null, scOpen: false });
+    };
     const dupSc = () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: (act.name + ' copy').slice(0, 30), ov: Object.assign({}, act.ov || {}), mods: (act.mods || []).map((m, k) => Object.assign({}, m, { id: qid('x' + k) })) })]), active: id, nextId: id + 1 }); };
     const resetSc = () => this.updSc(Object.assign({}, baseSc, { id: act.id, name: act.name, mods: [], ov: {} }));
     const delSc = () => removeSc(act.id);
@@ -2368,7 +2378,7 @@ class Component extends DCLogic {
       addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [] })]), active: id, nextId: id + 1 }); },
       scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? act.name : scQraw,
       onScInput: (e) => this.set({ scQ: e.target.value, scOpen: true }), onScFocus: (e) => { this.set({ scOpen: true, scQ: null }); try { e.target.select(); } catch (x) { /* ignore */ } }, onScClick: () => { if (!s.scOpen) this.set({ scOpen: true }); }, onScBlur: () => { setTimeout(() => this.set({ scOpen: false, scQ: null }), 180); }, onScKey,
-      scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, canDelAny: s.scenarios.length > 1, delLabel: baseIsAct ? 'Delete baseline' : 'Delete', canNameBase: baseIsAct && baseSc.name !== 'Baseline', onNameBase: nameBase, onMakeBase: makeBase, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 110, hdrNoteOn: baseIsAct, hdr, hdrChips,
+      scIsCmp: !baseIsAct, dupOn: dupPairs.length > 0, dupText: 'Remove ' + dupPairs.length + (dupPairs.length === 1 ? ' duplicate' : ' duplicates'), onTidy: tidyDups, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, canDelAny: s.scenarios.length > 1, delLabel: baseIsAct ? 'Delete baseline' : 'Delete', canNameBase: baseIsAct && baseSc.name !== 'Baseline', onNameBase: nameBase, onMakeBase: makeBase, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 110, hdrNoteOn: baseIsAct, hdr, hdrChips,
       ...propLab,
       scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
       canDelete: s.scenarios.length > 1,

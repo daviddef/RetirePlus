@@ -991,6 +991,15 @@ class Component extends DCLogic {
       const exact = s.scenarios.find((x) => x.name.toLowerCase() === scNew.toLowerCase());
       if (exact) pickSc(exact.id); else if (scq && scList.length) scList[0].onPick(); else if (scq && scIdeas.length && !scCanCreate) scIdeas[0].onPick(); else if (scCanCreate) createSc(); else this.set({ scOpen: false, scQ: null });
     };
+    const scSig = (x) => JSON.stringify(Object.assign({}, x, { id: 0, mods: (x.mods || []).map((m) => Object.assign({}, m, { id: 0 })) }));
+    const dupPairs = []; { const seen = {}; s.scenarios.forEach((x, i) => { const k = scSig(x); if (seen[k] === undefined) seen[k] = x.id; else if (i > 0) dupPairs.push([x.id, seen[k]]); }); }
+    const tidyDups = () => {
+      if (!dupPairs.length) return;
+      if (typeof window !== 'undefined' && window.confirm && !window.confirm('Remove ' + dupPairs.length + (dupPairs.length === 1 ? ' duplicate scenario' : ' duplicate scenarios') + '? You keep one of each, and your baseline is not touched.')) return;
+      const gone = {}; dupPairs.forEach((d) => { gone[d[0]] = d[1]; });
+      const nxt = s.scenarios.filter((x) => !(x.id in gone));
+      this.set({ scenarios: nxt, active: gone[s.active] !== undefined ? gone[s.active] : s.active, scQ: null, scOpen: false });
+    };
     const dupSc = () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, act, { id, name: (act.name + ' copy').slice(0, 30), ov: Object.assign({}, act.ov || {}), mods: (act.mods || []).map((m, k) => Object.assign({}, m, { id: qid('x' + k) })) })]), active: id, nextId: id + 1 }); };
     const resetSc = () => this.updSc(Object.assign({}, baseSc, { id: act.id, name: act.name, mods: [], ov: {} }));
     const delSc = () => removeSc(act.id);
@@ -1368,7 +1377,7 @@ class Component extends DCLogic {
       addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [] })]), active: id, nextId: id + 1 }); },
       scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? act.name : scQraw,
       onScInput: (e) => this.set({ scQ: e.target.value, scOpen: true }), onScFocus: (e) => { this.set({ scOpen: true, scQ: null }); try { e.target.select(); } catch (x) { /* ignore */ } }, onScClick: () => { if (!s.scOpen) this.set({ scOpen: true }); }, onScBlur: () => { setTimeout(() => this.set({ scOpen: false, scQ: null }), 180); }, onScKey,
-      scIsCmp: !baseIsAct, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, canDelAny: s.scenarios.length > 1, delLabel: baseIsAct ? 'Delete baseline' : 'Delete', canNameBase: baseIsAct && baseSc.name !== 'Baseline', onNameBase: nameBase, onMakeBase: makeBase, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 110, hdrNoteOn: baseIsAct, hdr, hdrChips,
+      scIsCmp: !baseIsAct, dupOn: dupPairs.length > 0, dupText: 'Remove ' + dupPairs.length + (dupPairs.length === 1 ? ' duplicate' : ' duplicates'), onTidy: tidyDups, onDup: dupSc, onResetSc: resetSc, onDelSc: delSc, canDelAny: s.scenarios.length > 1, delLabel: baseIsAct ? 'Delete baseline' : 'Delete', canNameBase: baseIsAct && baseSc.name !== 'Baseline', onNameBase: nameBase, onMakeBase: makeBase, hdrOpen, onHdrToggle: () => this.set({ hdrOpen: !hdrOpen }), hdrToggleText: hdrOpen ? 'Hide chart' : 'Show chart', hdrH: 110, hdrNoteOn: baseIsAct, hdr, hdrChips,
       ...propLab,
       scName: act.name, renameScenario: (e) => this.updSc({ name: e.target.value.slice(0, 30) || 'My plan' }),
       canDelete: s.scenarios.length > 1,
