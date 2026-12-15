@@ -1984,6 +1984,7 @@ class Component extends DCLogic {
         const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance, coming in and left behind'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
+        if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#C9F0DD' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5') }));
         o.wizTitle = 'Step ' + (vi + 1) + ' of ' + VIS.length + ': ' + (modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]);

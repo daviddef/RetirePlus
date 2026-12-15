@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="c350114758">
+<meta name="build" content="071eb5d07b">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -322,7 +322,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </section>
 
 <section data-s="4" id="sec-prop" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0"><button aria-expanded="{{open_prop}}" onClick="{{tog_prop}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Property ideas</span><span aria-hidden="true" style="font-size:22px">{{chev_prop}}</span></button></h2>
+<sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#C9B6FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">4</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Property ideas</h2></div></sc-if><sc-if value="{{wizOff}}" hint-placeholder-val="{{ false }}"><h2 style="margin:0"><button aria-expanded="{{open_prop}}" onClick="{{tog_prop}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Property ideas</span><span aria-hidden="true" style="font-size:22px">{{chev_prop}}</span></button></h2></sc-if>
 <sc-if value="{{shut_prop}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_prop}}</p></sc-if>
 <sc-if value="{{open_prop}}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Thinking of buying an investment property? Enter the numbers, then see the verdict. Nothing changes your plan until you tick <b>Count it in my plan</b>.</p>
@@ -409,7 +409,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </section>
 
 <section data-s="7" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
-<div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#8CC9FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">4</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What are you doing about it?</h2><span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span></div>
+<div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#8CC9FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">7</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What are you doing about it?</h2><span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span></div>
 <sc-for list="{{sliders3}}" as="sl" hint-placeholder-count="1">
 <div style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#CFE8FF;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
@@ -432,7 +432,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </section>
 
 <section data-s="7" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
-<div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FFC83D;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">5</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What will the world be like?</h2></div>
+<div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What will the world be like?</h2></div>
 <p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Prices keep rising, but spending usually eases as you age, and later life can bring aged care costs. These dials make the plan tougher or kinder. They are the same in every what-if.</p>
 <sc-for list="{{sliders4}}" as="sl" hint-placeholder-count="2">
 <div style="display:flex;flex-direction:column;gap:4px">
@@ -584,7 +584,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <!-- INHERITANCE -->
 <section data-s="5" id="sec-inh" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0"><button aria-expanded="{{open_inh}}" onClick="{{tog_inh}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Expected inheritance</span><span aria-hidden="true" style="font-size:22px">{{chev_inh}}</span></button></h2>
+<sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FFC83D;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">5</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Inheritance, coming in and left behind</h2></div></sc-if><sc-if value="{{wizOff}}" hint-placeholder-val="{{ false }}"><h2 style="margin:0"><button aria-expanded="{{open_inh}}" onClick="{{tog_inh}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Expected inheritance</span><span aria-hidden="true" style="font-size:22px">{{chev_inh}}</span></button></h2></sc-if>
 <sc-if value="{{shut_inh}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_inh}}</p></sc-if>
 <sc-if value="{{open_inh}}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Money or property you might receive one day. Use today's dollars, after any tax or selling costs. Put in the <b>total</b> estate and how many people share it, and the plan counts your share. Give their age and we guess the year from a life table, with an earlier and a later case. "How sure" is your honest chance of it arriving: only that share counts, so 50 means half.</p>
@@ -802,7 +802,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <!-- SCENARIO LAB -->
 <section data-s="8" id="sec-lab" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0"><button aria-expanded="{{open_lab}}" onClick="{{tog_lab}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Scenario lab</span><span aria-hidden="true" style="font-size:22px">{{chev_lab}}</span></button></h2>
+<sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#8CC9FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">8</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Scenario lab</h2></div></sc-if><sc-if value="{{wizOff}}" hint-placeholder-val="{{ false }}"><h2 style="margin:0"><button aria-expanded="{{open_lab}}" onClick="{{tog_lab}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Scenario lab</span><span aria-hidden="true" style="font-size:22px">{{chev_lab}}</span></button></h2></sc-if>
 <sc-if value="{{shut_lab}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_lab}}</p></sc-if>
 <sc-if value="{{open_lab}}" hint-placeholder-val="{{ false }}">
 <div style="border:2px solid #1B2340;border-radius:16px;padding:14px;background:#FFF6E5;display:flex;flex-direction:column;gap:10px"><div style="font-weight:800;font-size:14px">Manage scenarios</div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input enterkeyhint="next" type="text" maxlength="30" aria-label="Scenario name" value="{{scName}}" onChange="{{renameScenario}}" style="width:150px;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:12px;padding:4px 10px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;color:#1B2340">
@@ -3074,6 +3074,7 @@ class Component extends DCLogic {
         const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance, coming in and left behind'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
+        if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#C9F0DD' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5') }));
         o.wizTitle = 'Step ' + (vi + 1) + ' of ' + VIS.length + ': ' + (modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]);
