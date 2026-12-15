@@ -73,6 +73,32 @@ class Component extends DCLogic {
     setInterval(all, 500); all();
   }
 
+  installKeys() {
+    if (typeof document === 'undefined' || window.__keysOn) return;
+    window.__keysOn = true;
+    const FOC = 'input:not([type=hidden]):not([disabled]),button:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])';
+    const vis = (el) => el.getAttribute('tabindex') !== '-1' && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const textual = (el) => !!el && el.tagName === 'INPUT' && /^(text|number|search|tel|email|date)$/.test(el.type || 'text') && el.getAttribute('role') !== 'combobox';
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target;
+      if (!textual(t)) return;
+      const isTab = e.key === 'Tab', isEnter = e.key === 'Enter';
+      if (!isTab && !isEnter) return;
+      const list = Array.prototype.filter.call(document.querySelectorAll(FOC), vis);
+      const i = list.indexOf(t);
+      if (i < 0) return;
+      let j = i + (isTab && e.shiftKey ? -1 : 1);
+      if (isEnter) { while (j < list.length && !textual(list[j])) j++; }
+      const nx = list[j];
+      if (!nx) return;
+      e.preventDefault();
+      nx.focus();
+      try { if (nx.select) nx.select(); } catch (x) {}
+      try { const r = nx.getBoundingClientRect(); if (r.top < 150 || r.bottom > window.innerHeight - 20) nx.scrollIntoView({ block: 'center' }); } catch (x) {}
+    });
+  }
+
   loadUi() {
     try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) this.setState({ wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {} }); } catch (e) {}
   }
@@ -103,7 +129,7 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
-    this.installShort(); this.loadUi();
+    this.installShort(); this.installKeys(); this.loadUi();
     const KEY = 'someday-plan-v1';
     try {
       const raw = window.localStorage.getItem(KEY);
