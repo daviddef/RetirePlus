@@ -998,7 +998,7 @@ class Component extends DCLogic {
         const p = JSON.parse(raw);
         if (p && p.sh && Array.isArray(p.scenarios) && p.scenarios.length) {
           const act = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: this.normScen(p.scenarios), active: act, nextId: p.nextId || 100, done: p.done || {}, storage: 'ok', savedAt: 'earlier', msg: '' });
+          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, act); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: act, nextId: p.nextId || 100, done: p.done || {}, storage: 'ok', savedAt: 'earlier', msg: '' });
           return;
         }
       }
@@ -1289,7 +1289,7 @@ class Component extends DCLogic {
     O.bkBar = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read (' + a.count + ' transactions). ' + (nAct ? newRows.length + ' not in your plan, ' + lowRaw.length + ' too low.' : 'Nothing needs fixing.');
     return O;
   }
-  payload() { const s = this.state; return { v: 1, sh: s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }; }
+  payload() { const s = this.state; return { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }; }
   persist() {
     try {
       window.localStorage.setItem('someday-plan-v1', JSON.stringify(this.payload()));
@@ -1313,7 +1313,34 @@ class Component extends DCLogic {
     });
     return changed ? out : list;
   }
-  set(patch) { if (patch && patch.scenarios) patch = Object.assign({}, patch, { scenarios: this.normScen(patch.scenarios) }); this.setState(patch, () => this.persist()); }
+  // What you see (state.sh) is the baseline plus the open what-if's own changes (its "ov").
+  // The real baseline is kept safe in state.bsh while a what-if is open, so editing a what-if can never change it.
+  viewOf(truth, scen, active) {
+    const a = scen.find((x) => x.id === active) || scen[0];
+    return a.id === scen[0].id ? { sh: truth, bsh: null } : { sh: Object.assign({}, truth, a.ov || {}), bsh: truth };
+  }
+  set(patch) {
+    const s = this.state; patch = patch || {};
+    // Facts about the household, not about one scenario: these always change the baseline itself
+    const GL = { who: 1, age: 1, age2: 1, nameA: 1, nameB: 1, mode: 1, accounts: 1, cats: 1, merchCats: 1, merchLinks: 1, merchKind: 1, ideasDone: 1, saveLeft: 1, crashOn: 1, crashPct: 1, crashYear: 1, crashRec: 1 };
+    let scen = patch.scenarios ? this.normScen(patch.scenarios) : s.scenarios;
+    const active = patch.active !== undefined ? patch.active : s.active;
+    let truth = patch.baseSh ? patch.baseSh : (s.bsh || s.sh);
+    if (patch.sh && !patch.baseSh) {
+      if (s.bsh && s.active !== s.scenarios[0].id) {
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const ov = Object.assign({}, (scen.find((x) => x.id === s.active) || {}).ov || {}), nt = Object.assign({}, truth);
+        Object.keys(patch.sh).forEach((k) => {
+          if (GL[k]) { if (!same(patch.sh[k], truth[k])) nt[k] = patch.sh[k]; delete ov[k]; }
+          else if (!same(patch.sh[k], truth[k])) ov[k] = patch.sh[k]; else delete ov[k];
+        });
+        truth = nt; scen = scen.map((x) => x.id === s.active ? Object.assign({}, x, { ov }) : x);
+      } else truth = patch.sh;
+    }
+    const v = this.viewOf(truth, scen, active);
+    const out = Object.assign({}, patch, { scenarios: scen, sh: v.sh, bsh: v.bsh }); delete out.baseSh;
+    this.setState(out, () => this.persist());
+  }
   updSh(patch) { this.set({ sh: Object.assign({}, this.state.sh, patch) }); }
   updSc(patch) {
     const id = this.state.active, list = this.state.scenarios, base = list[0], skip = { id: 1, name: 1, mods: 1, ov: 1, sync: 1, own: 1, desc: 1 };
@@ -1677,7 +1704,7 @@ class Component extends DCLogic {
   }
 
   renderVals() {
-    const s = this.state, sh = this.withProps(s.sh);
+    const s = this.state, sh = this.withProps(s.sh), shB = this.withProps(s.bsh || s.sh);
     const act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
     const modeNow = sh.mode === 'retired' || sh.mode === 'costs' ? sh.mode : 'plan';
     if (modeNow === 'retired') act.retire = sh.age;
@@ -1720,12 +1747,7 @@ class Component extends DCLogic {
     const baseSc0 = s.scenarios[0], cmpOn = act.id !== baseSc0.id, ovAct = cmpOn ? (act.ov || {}) : {};
     const OVK = ['salary', 'salary2', 'sup', 'supB', 'shares', 'cash', 'bank', 'inf', 'drift'];
     const DEVCOL = '#FF8F70';
-    const setF = (patch) => {
-      if (!cmpOn) { this.updSh(patch); return; }
-      const o = Object.assign({}, act.ov || {}, patch);
-      Object.keys(patch).forEach((k) => { if (o[k] == null || o[k] === sh[k]) delete o[k]; });
-      this.updSc({ ov: o });
-    };
+    const setF = (patch) => this.updSh(patch);
     const noDev = { dv: false, devOn: false, devStyle: '', bStyle: '', baseTxt: '' };
     const dev = (val, base, min, max, fmt) => {
       if (!cmpOn) return noDev;
@@ -1735,8 +1757,8 @@ class Component extends DCLogic {
     };
     const mkSl = (field, key, label, min, max, step, fmt, hint, target) => {
       const isSh = target === sh, ovK = isSh && OVK.indexOf(field) >= 0;
-      const base = isSh ? sh[field] : (baseSc0[field] != null ? baseSc0[field] : 0);
-      const val = ovK && field in ovAct ? ovAct[field] : target[field];
+      const base = isSh ? shB[field] : (baseSc0[field] != null ? baseSc0[field] : 0);
+      const val = target[field];
       const d = (ovK || !isSh) ? dev(val, base, min, max, fmt) : noDev;
       return Object.assign({ key, label, min, max, step, value: val, display: fmt(val), hint: hint || '',
         onChange: (e) => { const v = Number(e.target.value); if (ovK) setF({ [field]: v }); else if (isSh) this.updSh({ [field]: v }); else this.updSc({ [field]: v }); } }, d,
@@ -1781,7 +1803,7 @@ class Component extends DCLogic {
 
     // what-if compare
     const compare = s.scenarios.map((sc) => {
-      const c = sc.id === act.id ? r : this.calcC(sh, sc);
+      const c = sc.id === act.id ? r : this.calcC(shB, sc);
       const on = sc.id === act.id;
       return { name: sc.name, retire: c.ra, earliest: c.earliest === null ? 'not by 75' : 'age ' + c.earliest, pct: c.pct, gap: c.have >= c.needA ? 'On track' : c.needA >= 8.9e6 ? 'Super locked until 60' : short(c.needA - c.have) + ' short', weekly: money(c.spend / 52), pressed: on, bg: on ? '#FFE08A' : WHITE, onClick: () => this.set({ active: sc.id }) };
     });
@@ -2142,7 +2164,7 @@ class Component extends DCLogic {
     const addSpend = () => setMods((l) => l.concat([{ id: newId(), type: 'spend', on: true, name: 'New car', amt: 45000, y: YR0 + 1, monthly: 0, cat: 'cars' }]));
 
     // Live bar: every what-if at a glance, against the first one
-    const liveFull = (sc) => sc.id === act.id ? r : this.calcC(sh, sc);
+    const liveFull = (sc) => sc.id === act.id ? r : this.calcC(shB, sc);
     const liveBase = liveFull(s.scenarios[0]);
     const liveBar = s.scenarios.map((sc, i) => {
       const c = liveFull(sc), ea = c.earliest, eb = liveBase.earliest, nm = (sc.mods || []).filter((m) => m.on !== false).length;
@@ -2164,7 +2186,7 @@ class Component extends DCLogic {
     const hid = s.ovHide || {};
     const A0l = sh.age, A1l = 95;
     const serOf = (c) => c._ser || (c._ser = (() => { const pre = c.path(), out = []; for (let a = A0l; a <= A1l; a++) out.push(a < c.ra ? (pre[a - A0l] || 0) : ((c.trace.bal[a - c.ra]) || 0)); return out; })());
-    const labs = s.scenarios.map((sc, i) => { const sx = sc.id === act.id ? act : sc, tr = this.calcC(sh, sx, true, true); return { sc, i, full: liveFull(sc), tr, ser: serOf(tr), col: i === 0 ? '#1B2340' : SCOL[(i - 1) % SCOL.length] }; });
+    const labs = s.scenarios.map((sc, i) => { const sx = sc.id === act.id ? act : sc, tr = this.calcC(shB, sx, true, true); return { sc, i, full: liveFull(sc), tr, ser: serOf(tr), col: i === 0 ? '#1B2340' : SCOL[(i - 1) % SCOL.length] }; });
     const labBase = labs[0], endOf = (l) => l.ser[l.ser.length - 1];
     const sgn = (n, f) => (n >= 0 ? '+' : '−') + f(Math.abs(n));
     const dYears = (l) => { const ea = l.full.earliest, eb = labBase.full.earliest; return ea !== null && eb !== null ? eb - ea : null; };
@@ -2341,10 +2363,10 @@ class Component extends DCLogic {
       if (typeof window !== 'undefined' && window.confirm && !window.confirm(msg)) return;
       if (!isBase) { this.set({ scenarios: s.scenarios.filter((x) => x.id !== id), active: act.id === id ? baseSc.id : act.id, scQ: null, scOpen: false }); return; }
       const ov = nb.ov || {}, keys = Object.keys(ov);
-      const nsh = Object.assign({}, s.sh, ov);
-      const others = s.scenarios.filter((x) => x.id !== id && x.id !== nb.id).map((x) => { const o2 = Object.assign({}, x.ov || {}); keys.forEach((k) => { if (!(k in o2)) o2[k] = s.sh[k]; }); return Object.assign({}, x, { ov: o2 }); });
+      const T0 = s.bsh || s.sh, nsh = Object.assign({}, T0, ov);
+      const others = s.scenarios.filter((x) => x.id !== id && x.id !== nb.id).map((x) => { const o2 = Object.assign({}, x.ov || {}); keys.forEach((k) => { if (!(k in o2)) o2[k] = T0[k]; }); return Object.assign({}, x, { ov: o2 }); });
       const promoted = Object.assign({}, nb, { ov: {} });
-      this.set({ sh: nsh, scenarios: [promoted].concat(others), active: act.id === id ? promoted.id : act.id, scQ: null, scOpen: false });
+      this.set({ baseSh: nsh, scenarios: [promoted].concat(others), active: act.id === id ? promoted.id : act.id, scQ: null, scOpen: false });
     };
     const baseDesc = (sc) => sc.desc || (sc.name && !/^(baseline|base plan)$/i.test(sc.name) ? sc.name + ' · your starting point' : 'Your starting point: retire at ' + sc.retire);
     const scList = s.scenarios.map((sc, i) => ({ id: sc.id, name: i === 0 ? 'Baseline' : sc.name, canDel: s.scenarios.length > 1, onDel: (e) => { stop(e); if (e && e.stopPropagation) e.stopPropagation(); removeSc(sc.id); }, hasTag: i === 0, note: i === 0 ? baseDesc(sc) : dTxt(labs[i]), col: labs[i].col, on: sc.id === act.id, bg: sc.id === act.id ? '#FFE08A' : '#FFFFFF', onPick: (e) => { stop(e); pickSc(sc.id); } })).filter((o) => !scq || o.name.toLowerCase().indexOf(scq) >= 0).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
@@ -2375,10 +2397,10 @@ class Component extends DCLogic {
       if (baseIsAct) return;
       if (typeof window !== 'undefined' && window.confirm && !window.confirm('Make "' + act.name + '" your baseline? Its changes become your main plan, and "' + baseSc.name + '" stays as a scenario you can compare against.')) return;
       const ov = act.ov || {}, keys = Object.keys(ov);
-      const nsh = Object.assign({}, s.sh, ov);
-      const others = s.scenarios.filter((x) => x.id !== act.id).map((x) => { const o2 = Object.assign({}, x.ov || {}); keys.forEach((k) => { if (!(k in o2)) o2[k] = s.sh[k]; }); return Object.assign({}, x, { ov: o2 }, (x.id === baseSc.id && x.name === 'Baseline') ? { name: 'Previous baseline' } : {}); });
+      const T0 = s.bsh || s.sh, nsh = Object.assign({}, T0, ov);
+      const others = s.scenarios.filter((x) => x.id !== act.id).map((x) => { const o2 = Object.assign({}, x.ov || {}); keys.forEach((k) => { if (!(k in o2)) o2[k] = T0[k]; }); return Object.assign({}, x, { ov: o2 }, (x.id === baseSc.id && x.name === 'Baseline') ? { name: 'Previous baseline' } : {}); });
       const promoted = Object.assign({}, act, { ov: {} });
-      this.set({ sh: nsh, scenarios: [promoted].concat(others), active: promoted.id, scQ: null, scOpen: false });
+      this.set({ baseSh: nsh, scenarios: [promoted].concat(others), active: promoted.id, scQ: null, scOpen: false });
     };
     const hdrOpen = s.hdrOpen == null ? (typeof window === 'undefined' || window.innerWidth >= 700) : s.hdrOpen;
     const hdr = (() => {
@@ -2753,7 +2775,7 @@ class Component extends DCLogic {
           const p = JSON.parse(s.importText);
           if (!p || !p.sh || !Array.isArray(p.scenarios) || !p.scenarios.length) throw new Error('bad');
           const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          this.setState({ sh: Object.assign({}, this.freshState().sh, p.sh), scenarios: this.normScen(p.scenarios), active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
+          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
       downloadReport: () => this.downloadReport(),
@@ -2767,7 +2789,7 @@ class Component extends DCLogic {
         if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then((t) => this.setState({ importText: t || '', msg: t ? 'Pasted. Tap Restore to load it.' : 'Your clipboard is empty.' }), () => this.setState({ msg: 'Your browser blocked pasting. Tap the box below and paste by hand.' }));
         else this.setState({ msg: 'Tap the box below and paste by hand.' });
       },
-      startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
+      startOver: () => { const f = this.freshState(); this.setState({ sh: f.sh, bsh: null, scenarios: f.scenarios, active: f.active, nextId: f.nextId, done: {}, msg: 'Back to the example.' }, () => this.persist()); },
       scenTabs: s.scenarios.map((sc) => ({ name: sc.name, pressed: sc.id === act.id, bg: sc.id === act.id ? YEL : WHITE, onClick: () => this.set({ active: sc.id }) })),
       addScenario: () => { const id = s.nextId; this.set({ scenarios: s.scenarios.concat([Object.assign({}, s.scenarios[0], { id, name: 'Scenario ' + s.scenarios.length, mods: [], sync: true, own: {} })]), active: id, nextId: id + 1 }); },
       scList, scIdeas, hasIdeas: scIdeas.length > 0, scCanCreate, scCreateLabel: '+ Create “' + scNew + '”', onCreate: createSc, scNothing: !scList.length && !scIdeas.length && !scCanCreate, scOpen: !!s.scOpen, scInputV: scQraw == null ? (act.id === baseSc.id ? 'Baseline' : act.name) : scQraw,
@@ -2804,7 +2826,7 @@ class Component extends DCLogic {
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
-      cmpCols, toastOn: !!s.toast, toastMsg: s.toast || '', cmpSecs, cmpNoDiff, cmpSameNote, hasSameNote: cmpSame > 0 && !cmpAllOn, cmpAllOn, cmpAllLabel: cmpAllOn ? 'Only show what is different' : 'Show every row', onCmpAll: () => this.setState({ cmpAll: !s.cmpAll }), cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
+      cmpCols, wiBanner: cmpOn && (!s.wiz || [2, 3, 4, 5, 6].indexOf(s.step) >= 0), wiName: act.name, onWiBack: () => this.set({ active: baseSc0.id }), toastOn: !!s.toast, toastMsg: s.toast || '', cmpSecs, cmpNoDiff, cmpSameNote, hasSameNote: cmpSame > 0 && !cmpAllOn, cmpAllOn, cmpAllLabel: cmpAllOn ? 'Only show what is different' : 'Show every row', onCmpAll: () => this.setState({ cmpAll: !s.cmpAll }), cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
       modCards, noMods: mods.length === 0, addInh, addCost, addMove, addProp, addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
       pickOpen: !!s.pick, closePick: () => this.closePick(), pickName: s.pick ? s.pick.name : '', pickCount: s.pick ? s.pick.mods.length + (s.pick.mods.length === 1 ? ' change' : ' changes') : '',
