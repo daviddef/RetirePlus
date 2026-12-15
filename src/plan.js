@@ -4,7 +4,7 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
       showBackup: false, openCost: null, openTime: null, openRow: null, openCats: {}, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
@@ -82,6 +82,7 @@ class Component extends DCLogic {
       T('Your age and your partner age', 'age old birthday how old', 2, [], 'how old'),
       T('Pay and salary', 'salary pay income earn wage bonus', 2, [], ['pay a year', 'earn a year']),
       T('Real take-home pay', 'take home takehome after tax net income monthly', 2, [], 'take-home'),
+      T('Things you own: home, cars, boat, business', 'assets things own car cars boat caravan home house value net worth valuables jewellery art business crypto equity', 2, [], 'things you own', {}),
       T('Super balance', 'super superannuation retirement fund balance', 2, [], 'super balance', { top: 1 }),
       T('Shares and investments', 'shares stocks etf investments portfolio', 2, [], 'shares and investments'),
       T('Savings in the bank', 'savings cash bank deposit', 2, [], 'savings in the bank'),
@@ -695,6 +696,14 @@ class Component extends DCLogic {
   }
 
   // Several investment properties are folded into one pool: values and loans add up, rent and growth are value-weighted
+  // Things you own that you choose to count in the retirement pot are treated like shares
+  withAssets(sh) {
+    const add = (sh.assets || []).filter((a) => a && a.count).reduce((t, a) => t + Math.max(0, Number(a.val) || 0), 0);
+    if (add <= 0) return sh;
+    if ((sh.holdings || []).length) return Object.assign({}, sh, { holdings: sh.holdings.concat([{ id: 'xassets', kind: 'shares', name: 'Counted assets', owner: 'joint', bal: add }]) });
+    return Object.assign({}, sh, { shares: (Number(sh.shares) || 0) + add });
+  }
+
   withProps(sh) {
     if (!sh.hasProp) return sh;
     const ps = Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan, propY: sh.propY, propG: sh.propG }];
@@ -752,7 +761,7 @@ class Component extends DCLogic {
 
   calc(sh, sc, withTrace, light) {
     if (sh && sh.mode === 'retired' && sc) sc = Object.assign({}, sc, { retire: sh.age });
-    sh = this.withMods(this.withProps(sc && sc.ov ? Object.assign({}, sh, sc.ov) : sh), sc);
+    sh = this.withMods(this.withAssets(this.withProps(sc && sc.ov ? Object.assign({}, sh, sc.ov) : sh)), sc);
     const INF = sh.inf / 100, LOANR = 0.06, END = 95, drift = sh.drift / 100;
     const real = (n) => (1 + n) / (1 + INF) - 1;
     const R = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[sc.risk];
@@ -1932,6 +1941,16 @@ class Component extends DCLogic {
           onClick: () => { if (have) this.updSh({ accounts: accts.filter((a) => a.id !== have.id) }); else this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], pot: !!c[1] && !accts.some((a) => a.pot) }]) }); } };
       }),
       setupAcctCount: accts.length + (accts.length === 1 ? ' account' : ' accounts'),
+      assetRows: (sh.assets || []).map((a) => ({ name: a.name || '', val: a.val || '', nameAria: 'Name of this thing you own', valAria: 'Value of ' + (a.name || 'this'), delAria: 'Delete ' + (a.name || 'this'),
+        countTxt: a.count ? 'In my pot ✓' : 'Not in my pot', countBg: a.count ? '#CFF5E3' : '#fff', countAria: (a.count ? 'Stop counting ' : 'Count ') + (a.name || 'this') + ' in my retirement pot',
+        onName: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { name: String(e.target.value || '').slice(0, 40) }) : x) }),
+        onVal: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { val: num(e) }) : x) }),
+        onCount: () => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { count: !x.count }) : x) }),
+        onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id) }) })),
+      hasAssets: (sh.assets || []).length > 0,
+      assetChips: [['Car', 25000], ['Second car', 15000], ['Boat', 40000], ['Caravan', 30000], ['Jewellery', 10000], ['Art and collectables', 10000], ['Business', 100000], ['Crypto', 10000], ['Something else', 5000]].map((c) => ({ label: '+ ' + c[0], aria: 'Add ' + c[0],
+        onClick: () => this.updSh({ assets: (sh.assets || []).concat([{ id: 'as' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], val: c[1], count: false }]) }) })),
+      homeVal: (sh.legacy || {}).homeV || '', onHomeVal: (e) => this.updSh({ legacy: Object.assign({}, sh.legacy || {}, { homeV: num(e) }) }),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
       ...(() => {
         const so = s.secOpen || {}, o = {};
@@ -1973,12 +1992,27 @@ class Component extends DCLogic {
         const hp = sh.holdings || [];
         const sk = (k) => hp.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
         const sup0 = hp.length ? sk('super') : (Number(sh.sup) || 0), shr0 = hp.length ? sk('shares') : (Number(sh.shares) || 0), csh0 = hp.length ? sk('cash') : (Number(sh.cash) || 0);
-        P.kicker = 'WHAT YOU HAVE'; P.big = short(sup0 + shr0 + csh0); P.sub = 'in super, shares and savings today';
-        P.bars = barOf([{ v: sup0, c: '#FFC83D' }, { v: shr0, c: '#FF7A66' }, { v: csh0, c: '#7FD6B2' }]);
-        P.rows = [row('Super', short(sup0), { sub: 'Locked until age 60', lStyle: col('#FFC83D') }), row('Shares and investments', short(shr0), { lStyle: col('#FF7A66') }), row('Savings in the bank', short(csh0), { lStyle: col('#7FD6B2') })];
-        if (hp.length) P.rows.push(row('Accounts listed', String(hp.length)));
-        const hv = Number((sh.legacy || {}).homeV) || 0;
-        P.note = hv > 0 ? 'Your home (' + short(hv) + ') is not counted in this pot. It is tracked separately and only used if you downsize.' : '';
+        const homeV = Number((sh.legacy || {}).homeV) || 0;
+        const ownP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
+        const propV = ownP.reduce((t, p) => t + (Number(p.pv) || 0), 0), propL = ownP.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
+        const ast = (sh.assets || []).filter((a) => (Number(a.val) || 0) > 0), astV = ast.reduce((t, a) => t + Number(a.val), 0);
+        const counted = ast.filter((a) => a.count).reduce((t, a) => t + Number(a.val), 0);
+        const owed = (sh.debts || []).reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + propL;
+        const own = sup0 + shr0 + csh0 + homeV + propV + astV;
+        P.kicker = 'WHAT YOU HAVE'; P.big = short(own - owed); P.sub = 'net worth: everything you own, less everything you owe';
+        P.bars = barOf([{ v: sup0, c: '#FFC83D' }, { v: shr0, c: '#FF7A66' }, { v: csh0, c: '#7FD6B2' }, { v: homeV, c: '#8FA8FF' }, { v: propV, c: '#C9B6FF' }, { v: astV, c: '#FFB6D5' }]);
+        P.rows = [
+          row('Super', short(sup0), { sub: 'Locked until age 60', lStyle: col('#FFC83D') }),
+          row('Shares and investments', short(shr0), { lStyle: col('#FF7A66') }),
+          row('Savings in the bank', short(csh0), { lStyle: col('#7FD6B2') }),
+          row('Your home', short(homeV), { sub: homeV > 0 ? 'Not in your retirement pot' : 'Add its value below', lStyle: col('#8FA8FF') })
+        ];
+        if (propV > 0) P.rows.push(row('Investment property', short(propV), { sub: short(propL) + ' owed, ' + short(propV - propL) + ' equity', lStyle: col('#C9B6FF') }));
+        ast.slice(0, 6).forEach((a) => P.rows.push(row(a.name || 'Other', short(Number(a.val)), { sub: a.count ? 'Counted in your retirement pot' : 'Not counted in your pot', lStyle: col('#FFB6D5') })));
+        if (ast.length > 6) P.rows.push(row('And ' + (ast.length - 6) + ' more', short(ast.slice(6).reduce((t, a) => t + Number(a.val), 0)), { lStyle: col('#FFB6D5') }));
+        P.rows.push(row('Everything you own', short(own), { sub: 'Retirement pot ' + short(sup0 + shr0 + csh0 + counted), vStyle: 'font-weight:800;color:#FFC83D;text-align:right' }));
+        P.rows.push(row('Everything you owe', owed > 0 ? '-' + short(owed) : '$0', { sub: 'Loans from step 3' + (propL > 0 ? ' and your property loan' : '') }));
+        P.note = 'Only super, shares, savings and anything you tick "In my pot" pay for your retirement. Your home and other things are your safety net.';
       } else if (stp === 3) {
         const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0);
         const runs = dl.map((d) => ({ d, r: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, Math.max(0, Math.round((act.retire - sh.age) * 12))) , f: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0) }));
