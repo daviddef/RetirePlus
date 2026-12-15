@@ -33,13 +33,13 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 .dvn button{{min-height:32px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:#fff;font-weight:800;font-size:12px;color:#1B2340}}
 .scx{{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;border:0;background:transparent;padding:8px 12px;text-align:left;color:#1B2340;font-family:inherit;border-top:1px solid #E4DDC8}}
 .scx:hover{{background:#FFF1C9}}
-.lrow,.lhead{{display:grid;grid-template-columns:minmax(0,1fr) 120px 84px 110px 44px;gap:8px;align-items:center}}
+.lrow,.lhead{{display:grid;grid-template-columns:minmax(0,1fr) 120px 84px 110px 44px 44px;gap:8px;align-items:center}}
 .lhead{{font-size:11px;font-weight:800;color:#3A4266;padding:0 2px}}
 .lrow{{border-top:1px solid #D9D3C3;padding-top:8px}}
 .lc{{display:flex;flex-direction:column;gap:2px;min-width:0}}
 .lcap{{display:none;font-size:11px;font-weight:800}}
-@media (max-width:620px){{.lhead{{display:none}}.lrow{{grid-template-columns:1.5fr .8fr 1.1fr}}.lrow>.lname{{grid-column:1/3;grid-row:1}}.lrow>.ldel{{grid-column:3;grid-row:1;justify-self:end;width:44px}}.lcap{{display:block}}}}
-.lcalc{{padding:4px 0 10px}}
+@media (max-width:620px){{.lhead{{display:none}}.lrow{{grid-template-columns:repeat(6,minmax(0,1fr))}}.lrow>.lname{{grid-column:1/5;grid-row:1}}.lrow>.lcic{{grid-column:5;grid-row:1;justify-self:end;width:44px}}.lrow>.ldel{{grid-column:6;grid-row:1;justify-self:end;width:44px}}.lrow>.lc{{grid-column:span 2}}.lcap{{display:block}}}}
+.lcalc{{padding:0 0 6px}}
 .lcb{{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340}}
 .lpanel{{margin-top:8px;background:#F4F9F6;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}}
 .lgrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}}

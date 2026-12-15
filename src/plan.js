@@ -1158,7 +1158,7 @@ class Component extends DCLogic {
       const lc = (s.lcalc || {})[d.id] || {};
       const open = !!lc.open, lump = Math.max(0, Number(lc.lump) || 0), extra = Math.max(0, Number(lc.extra) || 0);
       const setLc = (patch) => this.set({ lcalc: Object.assign({}, s.lcalc || {}, { [d.id]: Object.assign({}, lc, patch) }) });
-      const out = { calcOpen: open, calcBtn: open ? 'Hide loan calculator' : 'Loan calculator', onCalcToggle: () => setLc({ open: !open }), calcStats: [], calcRes: [], hasRes: false, lumpV: lump || '', extraV: extra || '', onLump: (e) => setLc({ lump: num(e) }), onExtra: (e) => setLc({ extra: num(e) }), lumpAria: 'One-off payment now: ' + d.name, extraAria: 'Extra each month: ' + d.name, chips: [], calcNote: '' };
+      const out = { calcOpen: open, calcBg: open ? '#FFE08A' : '#fff', calcBtn: open ? 'Hide loan calculator' : 'Loan calculator', onCalcToggle: () => setLc({ open: !open }), calcStats: [], calcRes: [], hasRes: false, lumpV: lump || '', extraV: extra || '', onLump: (e) => setLc({ lump: num(e) }), onExtra: (e) => setLc({ extra: num(e) }), lumpAria: 'One-off payment now: ' + d.name, extraAria: 'Extra each month: ' + d.name, chips: [], calcNote: '' };
       if (!open) return out;
       const mRet = Math.max(0, Math.round((act.retire - sh.age) * 12));
       const cur = loanRun(d.bal, d.rate, d.pay, mRet);
