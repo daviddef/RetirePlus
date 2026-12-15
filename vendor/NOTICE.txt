@@ -1,0 +1,4 @@
+pdf.min.mjs and pdf.worker.min.mjs are the "legacy" builds of PDF.js (pdfjs-dist 4.10.38),
+Copyright Mozilla Foundation and contributors, licensed under the Apache License 2.0
+(https://github.com/mozilla/pdf.js/blob/master/LICENSE).
+They are loaded only when you choose a PDF bank statement, and run entirely in your browser.
