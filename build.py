@@ -48,6 +48,7 @@ html = f'''<!doctype html>
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFC83D">
+<script>try{{var __u=JSON.parse(localStorage.getItem("someday-ui-v1")||"null"),__t=__u&&__u.theme;if(__t==="dark"||(__t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}}catch(e){{}}</script>
 <meta name="apple-mobile-web-app-title" content="Someday">
 <meta name="description" content="Work out when you can retire, what you need, and what to do about it. Super, shares, savings, the Age Pension and your own costs. Saves privately in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -478,6 +478,7 @@ class Component extends DCLogic {
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
+      T('Dark mode or light mode', 'dark mode light mode theme appearance night colours', 0, [], '', { act: 'settings' }),
       T('Settings: cost groups (rename, add, remove)', 'cost groups categories category rename add remove reorder home kids cars subscriptions', 0, [], '', { act: 'settings' }),
       T('Settings: your bank accounts and saving pot', 'settings accounts bank account saving pot paid from daily direct debit rename add delete', 0, [], '', { act: 'settings' }),
       T('Set up (names, accounts)', 'setup set up start welcome accounts bank names who getting started', 0, [], '', { act: 'setup' }),
@@ -914,12 +915,18 @@ class Component extends DCLogic {
     });
   }
 
+  prefersDark() { try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; } }
+  isDarkNow(t) { return t === 'dark' || (t !== 'light' && this.prefersDark()); }
+  applyTheme(t) { try { document.documentElement.classList.toggle('dark', this.isDarkNow(t)); } catch (e) {} }
+  setTheme(t) { this.setState({ theme: t }, () => { this.applyTheme(t); this.saveUi(); }); }
   loadUi() {
-    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) this.setState({ wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {} }); } catch (e) {}
+    let th = 'auto';
+    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {} }); } } catch (e) {}
+    this.applyTheme(th);
   }
 
   saveUi() {
-    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {} })); } catch (e) {}
+    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto' })); } catch (e) {}
   }
 
   stepOpens(n) {
@@ -2644,6 +2651,14 @@ class Component extends DCLogic {
           onAddCat: () => setCats(cl.concat([{ id: 'u' + Date.now().toString(36), name: 'New group' }])),
           catsCustom: !!(sh.cats && sh.cats.length),
           onCatReset: () => { const std = ['home', 'loans', 'kids', 'cars', 'ess', 'indiv', 'subs']; this.updSh({ cats: undefined, costs: (sh.costs || []).map((c) => (std.indexOf(c.cat) >= 0 ? c : Object.assign({}, c, { cat: 'ess' }))) }); }
+        };
+      })(),
+      ...(() => {
+        const th = s.theme || 'auto', dark = this.isDarkNow(th);
+        return {
+          themeIsDark: dark, themeIsLight: !dark, themeTitle: dark ? 'Switch to light mode' : 'Switch to dark mode',
+          onTheme: () => this.setTheme(dark ? 'light' : 'dark'),
+          themeOpts: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match my device']].map((o) => ({ label: o[1], pressed: th === o[0], bg: th === o[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setTheme(o[0]) }))
         };
       })(),
       acctSummary: (sh.accounts || []).map((a) => a.name).filter(Boolean).join(', ') || 'None yet',
