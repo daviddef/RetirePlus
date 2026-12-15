@@ -464,7 +464,7 @@ class Component extends DCLogic {
       T('Expected inheritance', 'inheritance inherit family money parents will receive', 5, ['inh'], 'inheritance', { top: 1 }),
       T('What you leave behind', 'legacy estate leave children kids beneficiaries death tax', 5, [], 'what you leave behind'),
       T('Your real costs', 'costs spending expenses budget bills living', 6, [], 'your real costs', { top: 1 }),
-      T('Ideas for your accountant: tax, super and savings', 'accountant tax agent super superannuation deductions deduct claim negative gearing capital gains medicare levy surcharge division 293 salary sacrifice offset power bills save', 7, [], 'ideas to take to your accountant', { top: 1 }),
+      T('Ideas for your accountant: tax, super and savings', 'accountant tax agent super superannuation deductions deduct claim negative gearing capital gains medicare levy surcharge division 293 salary sacrifice offset power bills save pdf export settings ledger', 10, [], 'ideas to take to your accountant', { top: 1 }),
       T('Check against my bank statements', 'bank statement statements import csv pdf upload subscriptions forgotten fees compare real spending transactions ing commbank anz westpac nab', 6, [], 'bank check', { top: 1 }),
       T('Trim your costs', 'trim cut reduce nice-to-have must-have saving', 6, [], 'trim all your nice'),
       T('Bills and accounts', 'bills accounts direct debit due dates paid from', 6, ['bills'], 'bills and accounts'),
@@ -493,8 +493,8 @@ class Component extends DCLogic {
   srchResults(q) {
     const s = this.state, sh = s.sh || {};
     const modeNow = sh.mode || 'plan';
-    const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Legacy', 'Costs', 'Plan', 'What-ifs', 'Results'];
+    const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Legacy', 'Costs', 'Plan', 'What-ifs', 'Results', 'Tax pack'];
     const CATN = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
     const fmt = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
     const tag = (st) => (st ? 'Step ' + st + ' · ' + LAB[st - 1] : '');
@@ -975,7 +975,7 @@ class Component extends DCLogic {
   }
 
   goStep(n) {
-    n = Math.max(1, Math.min(9, n));
+    n = Math.max(1, Math.min(10, n));
     this.setState({ step: n, home: false, secOpen: this.stepOpens(n) }, () => {
       this.saveUi();
       try {
@@ -2922,10 +2922,10 @@ class Component extends DCLogic {
         const sums = { prop: propSumTxt, lab: s.scenarios.length + ' what-ifs. Baseline: ' + baseSc.name + ' (earliest ' + (labBase.full.earliest === null ? 'not by 75' : 'age ' + labBase.full.earliest) + '). Viewing: ' + act.name + '.', bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
         ['lab', 'bills', 'sbs', 'inh', 'work', 'prop'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
         o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['leg', 'Legacy'], ['prop', 'Property'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
-        const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
-        const wiz = s.wiz !== false, step0 = Math.min(9, Math.max(1, Number(s.step) || 1));
+        const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 5, 6, 8, 9, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const wiz = s.wiz !== false, step0 = Math.min(10, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance, coming in and left behind'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance, coming in and left behind'], ['Costs', 'Your real costs'], ['Plan', 'What are you doing about it?'], ['What-ifs', 'Scenario lab'], ['Results', 'Your results and quests'], ['Tax pack', 'Accountant ready: tax ideas, every setting and the PDF']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
@@ -3157,11 +3157,56 @@ class Component extends DCLogic {
       const owe9 = dl9.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + oP9.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
       const pp9 = this.propPos(sh9), inh9 = (sh9.inherit || []).reduce((t, i) => t + (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * (Number(i.sure) || 0) / 100, 0);
       const cn9 = (sh9.costs || []).reduce((t, c) => t + (Number(c.now) || 0), 0), sf = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : n >= 1e4 ? '$' + Math.round(n / 1000) + 'k' : n >= 1000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n);
-      const M9 = { 1: 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : '', 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '' };
+      const M9 = { 1: 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : '', 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '', 10: (OUT.acctIdeas || []).length ? (OUT.acctIdeas || []).length + ' ideas' : '' };
       const costsMode = sh9.mode === 'costs';
       M9[7] = (() => { const dn = sh9.ideasDone || {}, n = Object.keys(dn).filter((k) => dn[k]).length; return n > 0 ? n + ' done' : 'To do'; })();
       (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 1 ? 'Age ' + sh9.age : w.sn === 6 ? (M9[6] || '\u2013') : '\u2013') : (M9[w.sn] || '\u2013'); });
     } catch (e) { /* metrics are optional */ }
+    try {
+      const mo9 = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU'), isB = baseSc.id === act.id;
+      const TN = { cosy: 'Cosy', comfy: 'Comfy', fancy: 'Fancy', mine: 'My numbers' }, RN = { cautious: 'Cautious', balanced: 'Balanced', bold: 'Bold' };
+      const ST = { chg: ['Changed', '#FFE08A', '#1B2340'], same: ['Same as baseline', '#EAF2FF', '#2B5FA8'], off: ['Not chosen', '#F1ECDD', '#6B7391'], on: ['Chosen', '#E1F5EA', '#157A55'], set: ['Set', '#E1F5EA', '#157A55'], offm: ['Switched off', '#F1ECDD', '#6B7391'] };
+      const L = [], head = (t, sub) => L.push({ isHead: true, isRow: false, title: t, sub: sub || '' });
+      const row = (label, val, base, st) => L.push({ isHead: false, isRow: true, label, val, base: base === undefined || base === null ? '' : base, stTxt: ST[st][0], stBg: ST[st][1], stFg: ST[st][2] });
+      const cmpRow = (label, a, b, f, isOff) => { const same = String(a) === String(b); row(label, f(a), f(b), !isB && !same ? 'chg' : isOff(a) ? 'off' : isB ? 'on' : 'same'); };
+      head('THIS PLAN’S SETTINGS', isB ? 'This is your baseline' : 'Compared with your baseline');
+      cmpRow('Retire at', act.retire, baseSc.retire, (v) => 'Age ' + v, () => false);
+      cmpRow('Weekly spending level', act.tier, baseSc.tier, (v) => TN[v] || v, () => false);
+      cmpRow('Extra put away each week', Number(act.extra) || 0, Number(baseSc.extra) || 0, (v) => v > 0 ? mo9(v) : 'None', (v) => !(v > 0));
+      cmpRow('Investment risk', act.risk, baseSc.risk, (v) => RN[v] || v, () => false);
+      cmpRow('Sell your home at retirement', !!act.sell, !!baseSc.sell, (v) => v ? 'Yes' : 'No', (v) => !v);
+      cmpRow('Trim nice-to-haves', Number(act.trimNice) || 0, Number(baseSc.trimNice) || 0, (v) => v > 0 ? v + '%' : 'None', (v) => !(v > 0));
+      cmpRow('Trim must-haves', Number(act.trimMust) || 0, Number(baseSc.trimMust) || 0, (v) => v > 0 ? v + '%' : 'None', (v) => !(v > 0));
+      cmpRow('Extra on your loans each month', Number(act.payExtra) || 0, Number(baseSc.payExtra) || 0, (v) => v > 0 ? mo9(v) : 'None', (v) => !(v > 0));
+      head('CHANGES YOU ADDED TO THIS PLAN', modCards.length ? modCards.length + (modCards.length === 1 ? ' change' : ' changes') : 'None yet');
+      if (modCards.length) modCards.forEach((c) => row(c.title || 'Change', c.summary || '', '', c.on ? 'on' : 'offm')); else row('Nothing added', 'This plan follows the baseline exactly.', '', 'off');
+      const used = {}; (act.mods || []).forEach((m) => { used[m.type === 'deal' || m.type === 'prop' ? 'prop' : m.type] = true; });
+      const AV = [['inh', 'Inheritance', 'Leave an inheritance out, or change when it arrives'], ['cost', 'Cost change', 'Make a group or a single cost cheaper or dearer'], ['move', 'Move or downsize', 'Sell your home and buy a cheaper one'], ['prop', 'Investment property', 'Buy one, or take your property out of the plan'], ['spend', 'Extra spend', 'Add a trip, a car or any other big cost'], ['rate', 'Cheaper loan rate', 'See what a lower interest rate does'], ['super', 'Extra super', 'Put more into super each year'], ['trim', 'Trim costs', 'Cut nice-to-haves or must-haves by a percentage']];
+      const un = AV.filter((x) => !used[x[0]]);
+      head('CHANGES YOU COULD ADD', un.length ? un.length + ' not used in this plan' : 'You have used every kind');
+      un.forEach((x) => row(x[1], x[2], '', 'off'));
+      if (!isB) {
+        const ov = act.ov || {}, ks = Object.keys(ov), KN = { inherit: 'Inheritances', costs: 'Your costs list', debts: 'Your loans', holdings: 'Accounts and balances', assets: 'Things you own', deals: 'Property purchase ideas', props: 'Investment properties you own', hasProp: 'Own an investment property', salary: 'Salary', salary2: 'Partner salary', sup: 'Super', supB: 'Partner super', shares: 'Shares', cash: 'Cash', bank: 'Interest on cash', inf: 'Inflation', drift: 'Spending drift', homeLoans: 'Loans on your home', legacy: 'Home and estate', care: 'Aged care', takeMe: 'Take-home pay', takeB: 'Partner take-home pay', takeHome: 'Take-home pay' };
+        const fv = (v) => Array.isArray(v) ? v.length + (v.length === 1 ? ' item' : ' items') : (v && typeof v === 'object') ? 'Edited' : typeof v === 'number' ? (Math.abs(v) >= 1000 ? mo9(v) : String(v)) : String(v);
+        head('EDITED INSIDE THIS PLAN ONLY', ks.length ? 'Your baseline is untouched' : 'Nothing edited');
+        if (ks.length) ks.forEach((k) => row(KN[k] || k, fv(ov[k]), fv((baseSc.ov && baseSc.ov[k] !== undefined) ? baseSc.ov[k] : (this.state.bsh || this.state.sh)[k]), 'chg')); else row('No separate edits', 'Costs, loans, accounts and inheritances all follow the baseline.', '', 'same');
+      }
+      const GA = this.state.bsh || this.state.sh, cpl = GA.who === 'couple', lg = GA.legacy || {}, CARE = { home: 'Care at home', facility: 'Aged care home', none: 'No aged care' };
+      head('SETTINGS SHARED BY EVERY PLAN', 'Changing these changes your baseline');
+      row('Planning mode', GA.mode === 'costs' ? 'Just managing costs' : GA.mode === 'retired' ? 'Already retired' : 'Planning retirement', '', 'set');
+      row('People', cpl ? (GA.nameA || 'You') + ' (' + GA.age + ') and ' + (GA.nameB || 'Partner') + ' (' + GA.age2 + ')' : (GA.nameA || 'You') + ' (' + GA.age + ')', '', 'set');
+      row('Interest on cash', (Number(GA.bank) || 0) + '% a year', '', (Number(GA.bank) || 0) > 0 ? 'set' : 'off');
+      row('Inflation', (Number(GA.inf) || 0) + '% a year', '', 'set');
+      row('Spending drift in retirement', (Number(GA.drift) || 0) + '% a year', '', (Number(GA.drift) || 0) !== 0 ? 'set' : 'off');
+      row('Aged care', GA.care && GA.care !== 'none' ? (CARE[GA.care] || GA.care) + ' from ' + GA.careAge + (GA.care === 'facility' ? ' for ' + GA.careYears + ' years' : '') : 'Not included', '', GA.care && GA.care !== 'none' ? 'set' : 'off');
+      row('Crash test', GA.crashOn ? GA.crashPct + '% fall in ' + (GA.crashYear ? 'year ' + GA.crashYear : 'the first year') : 'Off', '', GA.crashOn ? 'set' : 'off');
+      row('Home growth above inflation', (Number(lg.homeG) || 0) + '% a year', '', 'set');
+      row('Children and estate', (lg.kids || []).length ? (lg.kids || []).length + ' beneficiaries, ' + (Number(lg.taxPct) || 0) + '% of the estate kept after tax and costs' : 'No beneficiaries added', '', (lg.kids || []).length ? 'set' : 'off');
+      row('Expected inheritances', (GA.inherit || []).length ? (GA.inherit || []).length + (GA.inherit.length === 1 ? ' counted' : ' counted') : 'None entered', '', (GA.inherit || []).length ? 'set' : 'off');
+      row('Property you own', GA.hasProp ? 'Yes, in your plan' : 'None entered', '', GA.hasProp ? 'set' : 'off');
+      row('Property purchase ideas', (GA.deals || []).length ? (GA.deals || []).length + ((GA.deals || []).length === 1 ? ' idea' : ' ideas') : 'None', '', (GA.deals || []).length ? 'set' : 'off');
+      OUT.ledRows = L; OUT.ledName = act.name || 'your plan'; OUT.ledIsBase = isB;
+    } catch (e) { OUT.ledRows = []; OUT.ledName = ''; OUT.ledIsBase = true; }
     return OUT;
   }
 }

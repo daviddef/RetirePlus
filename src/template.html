@@ -96,7 +96,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
 
 <!-- LEFT: controls -->
-<div class="lcol" data-s="1 2 3 4 5 6 7" style="flex:1 1 500px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div class="lcol" data-s="1 2 3 4 5 6 7 10" style="flex:1 1 500px;min-width:0;display:flex;flex-direction:column;gap:24px">
 
 <section data-s="1" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
 <span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">First, what are you here for?</span>
@@ -372,8 +372,20 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div>
 </sc-for>
 </section>
+<!-- TAX PACK -->
+<section data-s="10" id="sec-pack" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340">Accountant pack</h2>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Everything an accountant would ask for, in one place: a boring black and white PDF of your whole plan, the tax ideas worth raising, and a sheet showing every setting in the plan you have open, including the ones you did not choose.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center"><button onClick="{{downloadReport}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 18px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;box-shadow:3px 3px 0 #1B2340">Download accountant summary (PDF)</button><span style="font-size:13px;font-weight:700;color:#3A4266">People, income, assets, loans, spending by line, bills and accounts, inheritances, assumptions and plans.</span></div>
+</section>
+<section data-s="10" id="sec-ledger" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px;font-weight:600;color:#1B2340">Every setting in &ldquo;{{ledName}}&rdquo;</h2>
+<p style="margin:0 0 6px;font-size:14px;color:#3A4266;line-height:1.45">What you chose, what you did not, and how it differs from your baseline. To see another plan, pick it in the selector at the top.</p>
+<div class="ledc"><span>SETTING</span><span>THIS PLAN</span><span>BASELINE</span><span>STATUS</span></div>
+<sc-for list="{{ledRows}}" as="r" hint-placeholder-count="8"><sc-if value="{{r.isHead}}" hint-placeholder-val="{{ false }}"><div class="ledh"><b>{{r.title}}</b><span>{{r.sub}}</span></div></sc-if><sc-if value="{{r.isRow}}" hint-placeholder-val="{{ true }}"><div class="ledr"><span class="ll">{{r.label}}</span><span class="lv">{{r.val}}</span><span class="lb">{{r.base}}</span><span class="ls" style="background:{{r.stBg}};color:{{r.stFg}}">{{r.stTxt}}</span></div></sc-if></sc-for>
+</section>
 <!-- ACCOUNTANT IDEAS -->
-<section data-s="7" id="sec-acct" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<section data-s="10" id="sec-acct" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340">Ideas to take to your accountant</h2>
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Ways people legally pay less tax and keep more, worked out from <b>your</b> numbers. Tick each one off once you have asked. The yellow flask on a card tries it as a what-if so you can see what it does to your plan. This is general information, not tax advice. Rates, caps and thresholds change, most on 1 July, so the figures are rounded (2026-27 settings) and need checking on ato.gov.au or with a registered tax agent.</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
