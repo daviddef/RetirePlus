@@ -220,7 +220,7 @@ const STMT = (() => {
     [/\b(UBER ?EATS|DOORDASH|MENULOG|MCDONALDS?|KFC|HUNGRY JACK|SUBWAY|DOMINOS?|PIZZA|CAFE|COFFEE|ESPRES|RESTAURANT|BAKERY|SUSHI|BURGER|KEBAB|THAI|PUB\b|TAVERN|HOTEL|BAR\b|7-?ELEVEN CAFE|GUZMAN|NANDOS?|BOOST JUICE|GLORIA JEAN|STARBUCKS)\b/, 'Eating out', 'ess'],
     [/\b(BP|SHELL|AMPOL|CALTEX|7-?ELEVEN|SEVEN-?ELEVEN|UNITED PETROLEUM|PUMA ENERGY|LIBERTY OIL|COLES EXPRESS|EG AMPOL|METRO PETROLEUM)\b/, 'Fuel', 'cars'],
     [/\b(LINKT|TRANSURBAN|ETOLL|E-?TOLL|GO VIA|TOLL)\b/, 'Tolls', 'cars'],
-    [/\b(TRANSPORT AND MAIN ROADS|SERVICE NSW|VICROADS|REGISTRATION|CTP|RACQ|NRMA|RACV)\b/, 'Registration and roadside', 'cars'],
+    [/\b(TRANSPORT AND MAIN ROADS|SERVICE NSW|VICROADS|REGISTRATION|REGO|CTP|RACQ|NRMA|RACV)\b/, 'Registration and roadside', 'cars'],
     [/\b(REPCO|SUPERCHEAP|BURSON|MIDAS|BRIDGESTONE|BEAUREPAIRES|AUTOBARN|MOTORCYCLE|MECHANIC|SERVICING|TYRE)\b/, 'Car and bike parts', 'cars'],
     [/\b(UBER|DIDI|13CABS|TAXI|TRANSLINK|OPAL|MYKI|GO CARD|PARKING|WILSON PARKING|SECURE PARKING)\b/, 'Transport', 'cars'],
     [/\b(AGL|ORIGIN ENERGY|ENERGY AUSTRALIA|ALINTA|RED ENERGY|SIMPLY ENERGY|POWERSHOP|ERGON|ENERGEX|SYNERGY|ACTEWAGL|LUMO|MOMENTUM|DIAMOND ENERGY|ELECTRICITY|GAS BILL)\b/, 'Electricity and gas', 'home'],
@@ -325,7 +325,6 @@ const STMT = (() => {
       const gap = median(gaps);
       const f = FREQS.find((x) => gap >= x.lo && gap <= x.hi);
       if (!f) return;
-      if (f.code === 'y') return;
       let typical = median(near.map((r) => r.a));
       const nearTotal = near.reduce((x, r) => x + r.a, 0);
       const latest = rows[rows.length - 1];
