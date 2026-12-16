@@ -370,9 +370,11 @@ const LOAN_LINE = /loan|repay|mortgage|credit card|\bcard\b|afterpay|zip ?pay|hu
 const loanDupes = (sh) => (sh.debts || []).some((d) => Number(d.pay) > 0) ? (sh.costs || []).filter((c) => c.cat === 'loans' && LOAN_LINE.test(c.name || '')) : [];
 const allCosts = (sh) => {
   const raw = sh.costs || [], dupIds = {}; loanDupes(sh).forEach((c) => { dupIds[c.id] = 1; });
-  const lc = (sh.debts || []).filter((d) => Number(d.pay) > 0).map((d) => ({ id: 'debt:' + d.id, cat: 'loans', name: d.name || 'Loan', now: Number(d.pay) || 0, ret: 0, kind: 'must', freq: 'm', ro: true, debt: d.id, bal: Number(d.bal) || 0, rate: Number(d.rate) || 0 }));
+  const lc = (sh.debts || []).filter((d) => Number(d.pay) > 0).map((d) => ({ src: 'owe', id: 'debt:' + d.id, cat: 'loans', name: d.name || 'Loan', now: Number(d.pay) || 0, ret: 0, kind: 'must', freq: 'm', ro: true, debt: d.id, bal: Number(d.bal) || 0, rate: Number(d.rate) || 0 }));
   return raw.filter((c) => !dupIds[c.id]).concat(lc);
 };
+const assetCosts = (sh) => (sh.assets || []).filter((a) => a && Number(a.rep) > 0 && Number(a.val) > 0).map((a) => ({ id: 'xrep' + a.id, cat: 'cars', name: 'Replace ' + (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' years', now: 0, ret: Number(a.val) / Number(a.rep) / 12, kind: 'must' }));
+const uiCosts = (sh) => allCosts(sh).concat(assetCosts(sh).map((c) => Object.assign({}, c, { ro: true, src: 'have' })));
 class Component extends DCLogic {
   state = this.freshState();
 
@@ -1826,7 +1828,7 @@ class Component extends DCLogic {
   withAssets(sh) {
     const add = (sh.assets || []).filter((a) => a && a.count).reduce((t, a) => t + Math.max(0, Number(a.val) || 0), 0);
     // Things you replace every N years (cars): a monthly set-aside in retirement, in today's dollars
-    const swaps = (sh.assets || []).filter((a) => a && Number(a.rep) > 0 && Number(a.val) > 0).map((a) => ({ id: 'xrep' + a.id, cat: 'cars', name: 'Replace ' + (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' years', now: 0, ret: Number(a.val) / Number(a.rep) / 12, kind: 'must' }));
+    const swaps = assetCosts(sh);
     if (swaps.length) sh = Object.assign({}, sh, { costs: (sh.costs || []).concat(swaps) });
     if (add <= 0) return sh;
     if ((sh.holdings || []).length) return Object.assign({}, sh, { holdings: sh.holdings.concat([{ id: 'xassets', kind: 'shares', name: 'Counted assets', owner: 'joint', bal: add }]) });
@@ -2316,7 +2318,7 @@ class Component extends DCLogic {
     ];
 
     // Your real costs
-    const costs = allCosts(sh);
+    const costs = uiCosts(sh);
     const CATS = this.catsOf(sh).map((c) => [c.id, c.name]);
     const setCosts = (fn) => this.updSh({ costs: fn(costs) });
     const updCost = (id, patch) => setCosts((cs) => cs.map((c) => c.id === id ? Object.assign({}, c, patch) : c));
@@ -2364,6 +2366,20 @@ class Component extends DCLogic {
       this.updSh({ costs: costs.map((c) => (c.cat === cat ? byId[o[k++]] : c)) });
       this.setState({ catSort: Object.assign({}, s.catSort, { [cat]: 'mine' }) }, () => this.saveUi());
     };
+    const nnv = (v, f) => (v === undefined || v === null || v === '' || !isFinite(Number(v))) ? f : Number(v), yr0 = new Date().getFullYear();
+    const invRows = [];
+    (Array.isArray(sh.props) ? sh.props : (sh.hasProp ? [{ name: 'Investment property', pv: sh.pv, loan: sh.loan, propY: sh.propY }] : [])).forEach((p) => {
+      if (!(Number(p.pv) > 0)) return;
+      const net = Number(p.pv) * nnv(p.propY, 3) / 100 / 12;
+      invRows.push({ name: p.name || 'Investment property', sub: money(p.pv) + ' worth' + (Number(p.loan) > 0 ? ', ' + money(p.loan) + ' loan' : ''), cols: [{ l: 'Rent after its running costs', v: money(net) + '/mo', bad: false }] });
+    });
+    (sh.deals || []).filter((d) => d && d.on).forEach((d) => {
+      const lvr = Math.max(0, Math.min(100, 100 - nnv(d.dep, 20))) / 100, loan0 = nnv(d.price, 0) * lvr, i = nnv(d.rate, 6) / 1200, nMon = Math.max(12, Math.round(nnv(d.term, 30) * 12)), ex = Math.max(0, nnv(d.extra, 0));
+      const pmt = (d.ptype === 'pi' ? (i > 0 ? loan0 * i / (1 - Math.pow(1 + i, -nMon)) : loan0 / nMon) : loan0 * i) + ex;
+      const fixed = ['cRates', 'cIns', 'cRep', 'cStrata', 'cLand', 'cOther'].reduce((a, k) => a + Math.max(0, nnv(d[k], 0)), 0) / 12;
+      const rentMo = Math.max(0, nnv(d.rent, 0)) * (52 - Math.max(0, Math.min(52, nnv(d.vac, 0)))) / 12, mgmt = rentMo * Math.max(0, nnv(d.mgmt, 0)) / 100, left = rentMo - fixed - mgmt - pmt;
+      invRows.push({ name: d.name || 'Investment idea', sub: 'Idea: ' + (Math.round(nnv(d.buyIn, 0)) > 0 ? 'bought in ' + (yr0 + Math.round(nnv(d.buyIn, 0))) : 'bought now') + ', ' + money(nnv(d.price, 0)), cols: [{ l: 'Rent in', v: money(rentMo) + '/mo', bad: false }, { l: 'Running costs', v: money(fixed + mgmt) + '/mo', bad: false }, { l: 'Loan repayment', v: money(pmt) + '/mo', bad: false }, { l: left < 0 ? 'You top up' : 'Left over', v: money(Math.abs(left)) + '/mo', bad: left < 0 }] });
+    });
     const costGroups = CATS.map((cat) => {
       const rows0 = costs.filter((c) => c.cat === cat[0]);
       const sortBy = (s.catSort || {})[cat[0]] || 'az';
@@ -2379,7 +2395,7 @@ class Component extends DCLogic {
         title: cat[1], mustS: money(rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)), niceS: money(rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)),
         hasMix: rows.reduce((a, c) => a + (Number(c.now) || 0), 0) > 0, mustW: Math.round(100 * rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%', niceW: Math.round(100 * rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%',
         isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c, ci) => ({ isRo: !!c.ro, notRo: !c.ro, roAmt: money(c.now), roNote: c.ro ? (c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go') : '', onRoGo: () => this.goStep(3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
+        rows: rows.map((c, ci) => ({ isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
         isNice: c.kind === 'nice', isMust: c.kind !== 'nice',
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
         typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
@@ -3384,7 +3400,7 @@ class Component extends DCLogic {
       cfPlace: money(cf.takeEstYr / 12), cfTakeVal: sh.takeHome > 0 ? sh.takeHome : '', onTake: (e) => this.updSh({ takeHome: Number(e.target.value) > 0 ? Number(e.target.value) : null }),
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
       cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''), closePop: () => this.setState({ popRow: null }),
-      costGroups, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
+      onInvGo: () => this.goStep(4), costGroups, invRows: invRows.map((r) => Object.assign({}, r, { cols: r.cols.map((c) => Object.assign({}, c, { vCol: c.bad ? '#C23A26' : '#1B2340' })) })), invHas: invRows.length > 0, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
       headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcBars: flowChart.bars, fcDots: flowChart.dots, fcMarks: flowChart.marks, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
@@ -3465,7 +3481,7 @@ class Component extends DCLogic {
         P.rows.push(row('Left for your beneficiaries', OUT.legNetS || '', { sub: 'after tax and costs, in today\'s dollars' }));
         P.note = OUT.legLine || '';
       } else if (stp === 6) {
-        const cs = allCosts(sh), gnames = { home: 'Home', loans: 'Loans', kids: 'Kids', cars: 'Cars', ess: 'Everyday', indiv: 'Fun and personal', subs: 'Subscriptions' };
+        const cs = uiCosts(sh), gnames = { home: 'Home', loans: 'Loans', kids: 'Kids', cars: 'Cars', ess: 'Everyday', indiv: 'Fun and personal', subs: 'Subscriptions' };
         const pal = ['#FFC83D', '#FF7A66', '#7FD6B2', '#8FA8FF', '#FFB6D5', '#C9B6FF', '#9AD1F5'], keys = Object.keys(gnames);
         const sm = (f) => cs.filter(f).reduce((t, c) => t + (Number(c.now) || 0), 0);
         const tN = sm(() => true), tR = cs.reduce((t, c) => t + (Number(c.ret) || 0), 0);
