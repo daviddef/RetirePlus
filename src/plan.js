@@ -2447,10 +2447,12 @@ class Component extends DCLogic {
         vehsL.forEach((a) => {
           const mine = arr.filter((r) => r.veh === a.id), mc = costs.filter((c) => c.veh === a.id);
           const addV = (label) => setCosts((cs) => cs.concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: 'cars', veh: a.id, name: (a.name || 'Vehicle') + ' ' + label.toLowerCase(), now: 0, ret: 0, kind: 'must' }]));
-          const chips = ['Fuel', 'Insurance', 'Rego', 'Servicing', 'Tolls', 'Parking'].map((l) => ({ label: '+ ' + l, aria: 'Add ' + l.toLowerCase() + ' for ' + (a.name || 'this vehicle'), onClick: () => addV(l) }));
-          if (!mc.some((c) => c.repl)) chips.push({ label: '+ Replacement', aria: 'Add a replacement set-aside for ' + (a.name || 'this vehicle'), onClick: () => setCosts((cs) => cs.concat([replLine(a, a.rep || 10)])) });
-          chips.push({ label: 'Car loan: What you owe', aria: 'Add a vehicle loan on What you owe', onClick: () => this.goStep(3) });
-          out.push({ isVeh: true, isRo: false, notRo: false, vName: a.name || 'Vehicle', vSub: Number(a.val) > 0 ? 'worth ' + money(a.val) : '', vNow: 'Today ' + money(mc.reduce((t, c) => t + (Number(c.now) || 0), 0)), vRet: 'Retired ' + money(mc.reduce((t, c) => t + (Number(c.ret) || 0), 0)), chips });
+          const shut = () => this.setState({ popRow: null });
+          const chips = ['Fuel', 'Insurance', 'Rego', 'Servicing', 'Tolls', 'Parking'].map((l) => ({ label: l, aria: 'Add ' + l.toLowerCase() + ' for ' + (a.name || 'this vehicle'), onClick: () => { shut(); addV(l); } }));
+          if (!mc.some((c) => c.repl)) chips.push({ label: 'Replacement (every ' + (Math.round(Number(a.rep)) || 10) + ' yrs)', aria: 'Add a replacement set-aside for ' + (a.name || 'this vehicle'), onClick: () => { shut(); setCosts((cs) => cs.concat([replLine(a, a.rep || 10)])); } });
+          chips.push({ label: 'A loan on it (What you owe)', aria: 'Add a vehicle loan on What you owe', onClick: () => { shut(); this.goStep(3); } });
+          const vOpen = !!(s.popRow && s.popRow.k === 'v' && s.popRow.id === a.id);
+          out.push({ isVeh: true, isRo: false, notRo: false, vOpen, vAria: 'Add a cost for ' + (a.name || 'this vehicle'), onVMenu: () => this.setState({ popRow: vOpen ? null : { id: a.id, k: 'v' } }), vName: a.name || 'Vehicle', vSub: Number(a.val) > 0 ? 'worth ' + money(a.val) : '', vNow: 'Today ' + money(mc.reduce((t, c) => t + (Number(c.now) || 0), 0)), vRet: 'Retired ' + money(mc.reduce((t, c) => t + (Number(c.ret) || 0), 0)), chips });
           mine.forEach((r) => out.push(r));
         });
         g.rows = out;
