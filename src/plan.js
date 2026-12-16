@@ -855,7 +855,7 @@ class Component extends DCLogic {
       return [scLabel(x), parts.join('; ') + (lb.mods && lb.mods !== 'No changes' ? '. Changes: ' + lb.mods : '')];
     }));
 
-    let acIdeas = []; try { acIdeas = (this.acctVals(s).acctIdeas || []); } catch (e) { acIdeas = []; }
+    let acIdeas = []; try { acIdeas = (this.acctVals(Object.assign({}, s, { acctAll: true })).acctIdeas || []); } catch (e) { acIdeas = []; }
     let pbNotes = []; try { const pbv = this.playVals(s); pbNotes = (pbv.pbCards || []).filter((c) => c.noteV).map((c) => ({ title: c.title, note: c.noteV })); } catch (e) { pbNotes = []; }
     H1('12. Ideas to discuss with your accountant');
     if (acIdeas.length) {
@@ -1016,7 +1016,7 @@ class Component extends DCLogic {
 
   stepOpens(n) {
     const so = Object.assign({}, this.state.secOpen || {});
-    (({ 4: ['prop'], 5: ['inh'], 6: ['bills', 'sbs', 'work'], 8: ['lab'] })[n] || []).forEach((k) => { so[k] = true; });
+    (({ 4: ['prop'], 5: ['inh'], 8: ['lab'] })[n] || []).forEach((k) => { so[k] = true; });
     return so;
   }
 
@@ -1192,7 +1192,8 @@ class Component extends DCLogic {
     return {
       acctCount: I.length, acctMsg: s.acctMsg || '', acctMsgOn: !!s.acctMsg,
       acctTags: tags.map((t) => ({ label: (t === 'all' ? 'All' : t) + ' ' + (t === 'all' ? I.length : I.filter((x) => x.tag === t).length), pressed: cur === t, onClick: () => this.setState({ acctTag: t }) })),
-      acctIdeas: shown.map((x) => ({ title: x.title, tag: x.tag, tagBg: tagBg[x.tag] || '#EEE', why: x.why, size: x.size, hasSize: !!x.size, ask: x.ask, hasAsk: !!x.ask, hasGo: !!x.goN, goLabel: x.goLabel || '', onGo: () => this.goStep(x.goN), hasSc: !!SCN[x.id], scTip: SCN[x.id] ? 'Add to a what-if: ' + SCN[x.id].name : '', onSc: () => trySc(x.id),
+      acctTotal: shown.length, acctMore: shown.length > 5, acctMoreLabel: s.acctAll ? 'Show fewer' : 'Show all ' + shown.length + ' ideas', onAcctMore: () => this.setState({ acctAll: !s.acctAll }),
+      acctIdeas: (s.acctAll ? shown : shown.slice(0, 5)).map((x) => ({ title: x.title, tag: x.tag, tagBg: tagBg[x.tag] || '#EEE', why: x.why, size: x.size, hasSize: !!x.size, ask: x.ask, hasAsk: !!x.ask, hasGo: !!x.goN, goLabel: x.goLabel || '', onGo: () => this.goStep(x.goN), hasSc: !!SCN[x.id], scTip: SCN[x.id] ? 'Add to a what-if: ' + SCN[x.id].name : '', onSc: () => trySc(x.id),
         noteV: (sh.ideaNotes || {})[x.id] || '', noteShow: !!(sh.ideaNotes || {})[x.id] || s.noteOpen === 'a-' + x.id, noteBtn: (sh.ideaNotes || {})[x.id] ? 'Edit note' : 'Add note', onNote: (e) => this.updSh({ ideaNotes: Object.assign({}, sh.ideaNotes || {}, { [x.id]: String(e.target.value).slice(0, 600) }) }), onNoteOpen: () => this.setState({ noteOpen: s.noteOpen === 'a-' + x.id ? '' : 'a-' + x.id }),
         isDone: !!done[x.id], doneTxt: done[x.id] ? 'Checked ✓' : 'Mark as checked', cardBg: done[x.id] ? '#F3F0E6' : '#fff', cardOp: done[x.id] ? '0.7' : '1',
         onDone: () => this.updSh({ ideasDone: Object.assign({}, sh.ideasDone || {}, { [x.id]: !done[x.id] }) }) })),
@@ -3406,7 +3407,8 @@ class Component extends DCLogic {
       ...(() => {
         const so = s.secOpen || {}, o = {};
         const sums = { prop: propSumTxt, lab: s.scenarios.length + ' what-ifs. Baseline: ' + baseSc.name + ' (earliest ' + (labBase.full.earliest === null ? 'not by 75' : 'age ' + labBase.full.earliest) + '). Viewing: ' + act.name + '.', bills: billCards.filter((b) => b.name !== 'Not assigned yet').length + ' accounts, ' + comingUp.length + ' bills in the next 12 months', sbs: 'Together you have about ' + money(lT) + ' a month left over after costs', inh: inh.length ? 'Counting ' + money(inhExpected) + ' of expected inheritance' : 'Nothing added yet', work: cfShort.length ? 'Some years are tight: costs go above take-home pay' : 'You are never short before you retire' };
-        ['lab', 'bills', 'sbs', 'inh', 'work', 'prop'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
+        sums.led = 'See what you chose and what you left out, for this plan.';
+        ['lab', 'bills', 'sbs', 'inh', 'work', 'prop', 'led'].forEach((k) => { o['open_' + k] = !!so[k]; o['shut_' + k] = !so[k]; o['tog_' + k] = () => this.setState({ secOpen: Object.assign({}, so, { [k]: !so[k] }) }); o['chev_' + k] = so[k] ? '▾' : '▸'; o['sum_' + k] = sums[k]; });
         o.navItems = [['costs', 'Costs'], ['bills', 'Bills'], ['sbs', 'Partners'], ['inh', 'Inheritance'], ['leg', 'Legacy'], ['prop', 'Property'], ['work', 'Working years'], ['lab', 'Scenarios']].map((n) => ({ label: n[1], onClick: () => this.setState({ secOpen: Object.assign({}, so, { [n[0]]: true }) }, () => { const el = document.getElementById('sec-' + n[0]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) }));
         const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 10, 5];
         const wiz = s.wiz !== false, step0 = Math.min(10, Math.max(1, Number(s.step) || 1));
@@ -3652,7 +3654,7 @@ class Component extends DCLogic {
       const owe9 = dl9.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + oP9.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
       const pp9 = this.propPos(sh9), inh9 = (sh9.inherit || []).reduce((t, i) => t + (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * (Number(i.sure) || 0) / 100, 0);
       const cn9 = (sh9.costs || []).reduce((t, c) => t + (Number(c.now) || 0), 0), sf = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : n >= 1e4 ? '$' + Math.round(n / 1000) + 'k' : n >= 1000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n);
-      const M9 = { 1: sh9.who === 'couple' && Number(act.retireB) > 0 ? act.retire + ' & ' + act.retireB : 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (() => { let dE = []; try { dE = this.withMods(sh9, act).deals || []; } catch (e) { dE = []; } const cd = dE.filter((d) => d.on); if (cd.length) return 'Buy ' + sf(cd.reduce((t, d) => t + (Number(d.price) || 0), 0)); if (dE.length) return dE.length + (dE.length === 1 ? ' idea' : ' ideas'); return (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : ''; })(), 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '', 10: (OUT.acctIdeas || []).length ? (OUT.acctIdeas || []).length + ' ideas' : '' };
+      const M9 = { 1: sh9.who === 'couple' && Number(act.retireB) > 0 ? act.retire + ' & ' + act.retireB : 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (() => { let dE = []; try { dE = this.withMods(sh9, act).deals || []; } catch (e) { dE = []; } const cd = dE.filter((d) => d.on); if (cd.length) return 'Buy ' + sf(cd.reduce((t, d) => t + (Number(d.price) || 0), 0)); if (dE.length) return dE.length + (dE.length === 1 ? ' idea' : ' ideas'); return (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : ''; })(), 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '', 10: OUT.acctTotal ? OUT.acctTotal + ' ideas' : '' };
       const costsMode = sh9.mode === 'costs';
       M9[7] = (() => { const dn = sh9.ideasDone || {}, n = Object.keys(dn).filter((k) => dn[k]).length; return n > 0 ? n + ' done' : 'To do'; })();
       (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 1 ? 'Age ' + sh9.age : w.sn === 6 ? (M9[6] || '\u2013') : '\u2013') : (M9[w.sn] || '\u2013'); });
