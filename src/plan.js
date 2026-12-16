@@ -447,10 +447,11 @@ class Component extends DCLogic {
       if (NUM.test(v)) { el.dataset.raw = v; const f = fmt(v); if (f) el.value = f; }
     };
     const all = () => { document.querySelectorAll('input.mny').forEach(show); document.querySelectorAll('select[data-cur]').forEach((el) => { if (el.value !== el.getAttribute('data-cur')) el.value = el.getAttribute('data-cur'); }); };
-    document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) { if (el.dataset.raw !== undefined && !NUM.test(el.value)) el.value = el.dataset.raw; setTimeout(() => { try { el.select(); } catch (x) {} }, 0); } });
+    document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) { if (el.dataset.raw !== undefined && !NUM.test(el.value)) { el.value = el.dataset.raw; try { el.select(); } catch (x) {} } setTimeout(() => { try { if (Date.now() - (window.__mnyTyped || 0) > 700) el.select(); } catch (x) {} }, 0); } });
     document.addEventListener('focusout', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('mny')) show(el); });
     document.addEventListener('input', (e) => {
       const el = e.target; if (!el || !el.classList || !el.classList.contains('mny')) return;
+      window.__mnyTyped = Date.now();
       let v = el.value; const m = /^\s*\$?\s*(-?[\d,]*\.?\d+)\s*([kKmM])\s*$/.exec(v);
       if (m) v = String(Math.round(parseFloat(m[1].replace(/,/g, '')) * (/[kK]/.test(m[2]) ? 1e3 : 1e6))); else v = v.replace(/[^0-9.\-]/g, '');
       if (v !== el.value) el.value = v;
@@ -1098,7 +1099,15 @@ class Component extends DCLogic {
     }
   }
 
-  catsOf(sh) { return (sh && Array.isArray(sh.cats) && sh.cats.length) ? sh.cats : [{ id: 'home', name: 'Home' }, { id: 'loans', name: 'Loans and repayments' }, { id: 'kids', name: 'Kids' }, { id: 'cars', name: 'Cars' }, { id: 'ess', name: 'Everyday essentials' }, { id: 'indiv', name: 'Fun and personal' }, { id: 'subs', name: 'Subscriptions' }]; }
+  catsOf(sh) {
+    const std = [{ id: 'home', name: 'Home' }, { id: 'loans', name: 'Loans and repayments' }, { id: 'kids', name: 'Kids' }, { id: 'cars', name: 'Cars' }, { id: 'ess', name: 'Everyday essentials' }, { id: 'indiv', name: 'Fun and personal' }, { id: 'subs', name: 'Subscriptions' }];
+    if (!(sh && Array.isArray(sh.cats) && sh.cats.length)) return std;
+    // Loans and Cars always keep a home: rename them if you like, but their lines never vanish
+    const used = {}; (sh.costs || []).forEach((c) => { if (c && c.cat) used[c.cat] = 1; });
+    if ((sh.debts || []).some((d) => Number(d.pay) > 0)) used.loans = 1;
+    const add = std.filter((g) => used[g.id] && !sh.cats.some((c) => c.id === g.id) && (g.id === 'loans' || g.id === 'cars'));
+    return add.length ? sh.cats.concat(add) : sh.cats;
+  }
 
   bankDecorate(OUT, s) {
     const news = OUT.bkRawNew || [], lows = OUT.bkRawLow || [];
@@ -3330,11 +3339,11 @@ class Component extends DCLogic {
         const others = cl.filter((c) => !del || c.id !== del.id), moveTo = (others.find((c) => c.id === s.catMoveTo) || others[0] || {}).id || '';
         return {
           catGrpRows: cl.map((c, i) => ({
-            name: c.name, aria: 'Group name ' + (i + 1), n: cnt(c.id) + (cnt(c.id) === 1 ? ' cost' : ' costs'), canUp: i > 0, canDown: i < cl.length - 1,
+            name: c.name, locked: c.id === 'loans' || c.id === 'cars', open: !(c.id === 'loans' || c.id === 'cars'), lockTip: 'Holds the lines from ' + (c.id === 'loans' ? 'What you owe' : 'your cars') + '. You can rename it.', aria: 'Group name ' + (i + 1), n: cnt(c.id) + (cnt(c.id) === 1 ? ' cost' : ' costs'), canUp: i > 0, canDown: i < cl.length - 1,
             onName: (e) => setCats(cl.map((x) => (x.id === c.id ? { id: x.id, name: String(e.target.value).trim() || x.name } : x))),
             onUp: () => { const a = cl.slice(); a.splice(i - 1, 0, a.splice(i, 1)[0]); setCats(a); },
             onDown: () => { const a = cl.slice(); a.splice(i + 1, 0, a.splice(i, 1)[0]); setCats(a); },
-            onDel: () => { if (cl.length <= 1) return; if (!cnt(c.id)) { setCats(cl.filter((x) => x.id !== c.id)); return; } this.setState({ catDel: c.id, catMoveTo: (cl.find((x) => x.id !== c.id) || {}).id }); }
+            onDel: () => { if (cl.length <= 1 || c.id === 'loans' || c.id === 'cars') return; if (!cnt(c.id)) { setCats(cl.filter((x) => x.id !== c.id)); return; } this.setState({ catDel: c.id, catMoveTo: (cl.find((x) => x.id !== c.id) || {}).id }); }
           })),
           catDelOn: !!del, catDelTxt: del ? 'Remove "' + del.name + '"? It has ' + cnt(del.id) + ' cost' + (cnt(del.id) === 1 ? '' : 's') + '. Move them to:' : '',
           catMoveOpts: others.map((x) => ({ v: x.id, label: x.name, sel: moveTo === x.id ? '' : null })), catMoveCur: moveTo,
