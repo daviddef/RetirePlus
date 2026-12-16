@@ -373,8 +373,19 @@ const allCosts = (sh) => {
   const lc = (sh.debts || []).filter((d) => Number(d.pay) > 0).map((d) => ({ src: 'owe', id: 'debt:' + d.id, cat: 'loans', name: d.name || 'Loan', now: Number(d.pay) || 0, ret: 0, kind: 'must', freq: 'm', ro: true, debt: d.id, bal: Number(d.bal) || 0, rate: Number(d.rate) || 0 }));
   return raw.filter((c) => !dupIds[c.id]).concat(lc);
 };
-const assetCosts = (sh) => (sh.assets || []).filter((a) => a && Number(a.rep) > 0 && Number(a.val) > 0).map((a) => ({ id: 'xrep' + a.id, cat: 'cars', name: 'Replace ' + (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' years', now: 0, ret: Number(a.val) / Number(a.rep) / 12, kind: 'must' }));
-const uiCosts = (sh) => allCosts(sh).concat(assetCosts(sh).map((c) => Object.assign({}, c, { ro: true, src: 'have' })));
+// Vehicles are things you own that get their own layer of costs (fuel, insurance, rego, a replacement set-aside).
+const VEH_RE = /\b(car|ute|truck|van|bike|motorbike|motorcycle|boat|caravan|campervan|vehicle|jet ?ski)\b/i;
+const isVehicle = (a) => !!a && (a.veh === true || (a.veh === undefined && (Number(a.rep) > 0 || VEH_RE.test(a.name || ''))));
+const replLine = (a, every) => { const ev = Math.max(1, Math.round(Number(every) || Number(a.rep)) || 10), amt = Number(a.val) || 0; return { id: 'rp' + a.id, cat: 'cars', veh: a.id, repl: true, name: 'Replace ' + (a.name || 'vehicle'), freq: 'e', amt, every: ev, eNow: false, now: 0, ret: Math.round(amt / ev / 12 * 100) / 100, kind: 'must' }; };
+const migrateVeh = (sh) => {
+  const as = sh.assets || []; let costs = sh.costs || [], changed = false;
+  const clean = costs.filter((c) => !c.ro && !/^debt:|^xrep/.test(String(c.id)));
+  if (clean.length !== costs.length) { costs = clean; changed = true; }
+  const na = as.map((a) => { if (!a) return a; let b = a; if (a.veh === undefined && isVehicle(a)) { b = Object.assign({}, b, { veh: true }); changed = true; } if (b.veh && Number(b.rep) > 0 && Number(b.val) > 0 && !b.replDone) { if (!costs.some((c) => c.repl && c.veh === b.id)) costs = costs.concat([replLine(b)]); b = Object.assign({}, b, { replDone: true }); changed = true; } return b; });
+  return changed ? Object.assign({}, sh, { assets: na, costs }) : sh;
+};
+const assetCosts = (sh) => (sh.assets || []).filter((a) => a && Number(a.rep) > 0 && Number(a.val) > 0 && !a.replDone && !(sh.costs || []).some((c) => c.repl && c.veh === a.id)).map((a) => ({ id: 'xrep' + a.id, cat: 'cars', name: 'Replace ' + (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' years', now: 0, ret: Number(a.val) / Number(a.rep) / 12, kind: 'must' }));
+const uiCosts = (sh) => allCosts(sh);
 class Component extends DCLogic {
   state = this.freshState();
 
@@ -1677,6 +1688,7 @@ class Component extends DCLogic {
   // What you see (state.sh) is the baseline plus the open what-if's own changes (its "ov").
   // The real baseline is kept safe in state.bsh while a what-if is open, so editing a what-if can never change it.
   viewOf(truth, scen, active) {
+    truth = migrateVeh(truth);
     const a = scen.find((x) => x.id === active) || scen[0];
     return a.id === scen[0].id ? { sh: truth, bsh: null } : { sh: Object.assign({}, truth, a.ov || {}), bsh: truth };
   }
@@ -2320,7 +2332,7 @@ class Component extends DCLogic {
     // Your real costs
     const costs = uiCosts(sh);
     const CATS = this.catsOf(sh).map((c) => [c.id, c.name]);
-    const setCosts = (fn) => this.updSh({ costs: fn(costs) });
+    const setCosts = (fn) => this.updSh({ costs: fn((sh.costs || []).slice()) });
     const updCost = (id, patch) => setCosts((cs) => cs.map((c) => c.id === id ? Object.assign({}, c, patch) : c));
     const num = (e) => Math.max(0, Number(e.target.value) || 0);
     const YR0 = r.cf.YR0;
@@ -2380,6 +2392,7 @@ class Component extends DCLogic {
       const rentMo = Math.max(0, nnv(d.rent, 0)) * (52 - Math.max(0, Math.min(52, nnv(d.vac, 0)))) / 12, mgmt = rentMo * Math.max(0, nnv(d.mgmt, 0)) / 100, left = rentMo - fixed - mgmt - pmt;
       invRows.push({ name: d.name || 'Investment idea', sub: 'Idea: ' + (Math.round(nnv(d.buyIn, 0)) > 0 ? 'bought in ' + (yr0 + Math.round(nnv(d.buyIn, 0))) : 'bought now') + ', ' + money(nnv(d.price, 0)), cols: [{ l: 'Rent in', v: money(rentMo) + '/mo', bad: false }, { l: 'Running costs', v: money(fixed + mgmt) + '/mo', bad: false }, { l: 'Loan repayment', v: money(pmt) + '/mo', bad: false }, { l: left < 0 ? 'You top up' : 'Left over', v: money(Math.abs(left)) + '/mo', bad: left < 0 }] });
     });
+    const vehsL = (sh.assets || []).filter((a) => a && a.veh), vehIds = {}; vehsL.forEach((a) => { vehIds[a.id] = 1; });
     const costGroups = CATS.map((cat) => {
       const rows0 = costs.filter((c) => c.cat === cat[0]);
       const sortBy = (s.catSort || {})[cat[0]] || 'az';
@@ -2395,7 +2408,7 @@ class Component extends DCLogic {
         title: cat[1], mustS: money(rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)), niceS: money(rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)),
         hasMix: rows.reduce((a, c) => a + (Number(c.now) || 0), 0) > 0, mustW: Math.round(100 * rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%', niceW: Math.round(100 * rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%',
         isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c, ci) => ({ isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
+        rows: rows.map((c, ci) => ({ veh: c.veh || '', isVeh: false, rowStyle: 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px' + (c.veh && vehIds[c.veh] ? ';margin-left:14px;padding-left:10px;border-left:3px solid #A7C4FF' : ''), showVeh: vehsL.length > 0, vCur: c.veh || '', vOpts: [{ v: '', label: 'No vehicle', sel: c.veh ? null : '' }].concat(vehsL.map((a) => ({ v: a.id, label: a.name || 'Vehicle', sel: c.veh === a.id ? '' : null }))), onVehSel: (e) => updCost(c.id, { veh: e.target.value || undefined }), isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
         isNice: c.kind === 'nice', isMust: c.kind !== 'nice',
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
         typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
@@ -2427,6 +2440,22 @@ class Component extends DCLogic {
         onAdd: () => setCosts((cs) => cs.concat([{ id: 'n' + Date.now(), cat: cat[0], name: 'New cost', now: 0, ret: 0, kind: 'must' }]))
       };
     });
+    if (vehsL.length) {
+      const g = costGroups.find((x) => x.catId === 'cars');
+      if (g) {
+        const arr = g.rows, out = arr.filter((r) => !vehIds[r.veh]);
+        vehsL.forEach((a) => {
+          const mine = arr.filter((r) => r.veh === a.id), mc = costs.filter((c) => c.veh === a.id);
+          const addV = (label) => setCosts((cs) => cs.concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: 'cars', veh: a.id, name: (a.name || 'Vehicle') + ' ' + label.toLowerCase(), now: 0, ret: 0, kind: 'must' }]));
+          const chips = ['Fuel', 'Insurance', 'Rego', 'Servicing', 'Tolls', 'Parking'].map((l) => ({ label: '+ ' + l, aria: 'Add ' + l.toLowerCase() + ' for ' + (a.name || 'this vehicle'), onClick: () => addV(l) }));
+          if (!mc.some((c) => c.repl)) chips.push({ label: '+ Replacement', aria: 'Add a replacement set-aside for ' + (a.name || 'this vehicle'), onClick: () => setCosts((cs) => cs.concat([replLine(a, a.rep || 10)])) });
+          chips.push({ label: 'Car loan: What you owe', aria: 'Add a vehicle loan on What you owe', onClick: () => this.goStep(3) });
+          out.push({ isVeh: true, isRo: false, notRo: false, vName: a.name || 'Vehicle', vSub: Number(a.val) > 0 ? 'worth ' + money(a.val) : '', vNow: 'Today ' + money(mc.reduce((t, c) => t + (Number(c.now) || 0), 0)), vRet: 'Retired ' + money(mc.reduce((t, c) => t + (Number(c.ret) || 0), 0)), chips });
+          mine.forEach((r) => out.push(r));
+        });
+        g.rows = out;
+      }
+    }
     const nowMo = costs.reduce((a, c) => a + c.now, 0), retMoRaw = costs.reduce((a, c) => a + c.ret, 0);
     const retYrTrim = tiers.mine, retYrRaw = retMoRaw * 12;
     const baseSp = retYrTrim;
@@ -3350,8 +3379,8 @@ class Component extends DCLogic {
         onVal: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { val: num(e) }) : x) }),
         onCount: () => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { count: !x.count }) : x) }),
         repVal: a.rep ? String(a.rep) : '', repAria: 'Replace ' + (a.name || 'this') + ' every how many years, 0 for never',
-        onRep: (e) => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rep: Math.max(0, Math.min(50, Math.round(num(e)))) }) : x) }),
-        onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id) }) })),
+        onRep: (e) => { const rp = Math.max(0, Math.min(50, Math.round(num(e)))); const cs0 = sh.costs || [], has = cs0.some((c) => c.repl && c.veh === a.id); const nCosts = rp > 0 ? (has ? cs0.map((c) => (c.repl && c.veh === a.id) ? Object.assign({}, c, { every: rp, ret: Math.round((Number(c.amt) || 0) / rp / 12 * 100) / 100 }) : c) : cs0.concat([replLine(a, rp)])) : cs0.filter((c) => !(c.repl && c.veh === a.id)); this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rep: rp, replDone: true, veh: rp > 0 ? true : x.veh }) : x), costs: nCosts }); },
+        onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id), costs: (sh.costs || []).filter((c) => !(c.repl && c.veh === a.id)).map((c) => c.veh === a.id ? Object.assign({}, c, { veh: undefined }) : c) }) })),
       hasRepNote: (sh.assets || []).some((a) => Number(a.rep) > 0 && Number(a.val) > 0),
       assetRepNote: (() => { const l = (sh.assets || []).filter((a) => Number(a.rep) > 0 && Number(a.val) > 0), m = l.reduce((t, a) => t + Number(a.val) / Number(a.rep) / 12, 0); return l.length ? 'Replacing ' + l.map((a) => (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' yrs').join(', ') + ' adds about ' + money(m) + ' a month once you retire (in today\'s dollars, nothing taken off for a trade-in, so enter what you would really pay). Today\'s budget is unchanged.' : ''; })(),
       goHave: () => this.goStep(2),
@@ -3369,7 +3398,7 @@ class Component extends DCLogic {
       propLoanLine: (() => { const ps = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ loan: sh.loan }]) : []; const l = ps.reduce((a, p) => a + Math.min(Number(p.loan) || 0, Number(p.pv) || 1e12), 0); return 'Your investment property loans (' + money(l) + ') are not listed here. They live with the property under What have you got.'; })(),
       hasAssets: (sh.assets || []).length > 0,
       assetChips: [['Car', 25000], ['Second car', 15000], ['Boat', 40000], ['Caravan', 30000], ['Jewellery', 10000], ['Art and collectables', 10000], ['Business', 100000], ['Crypto', 10000], ['Something else', 5000]].map((c) => ({ label: c[0], aria: 'Add ' + c[0],
-        onClick: () => { this.updSh({ assets: (sh.assets || []).concat([{ id: 'as' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], val: c[1], count: false }]) }); this.setState({ assetPick: false }); } })),
+        onClick: () => { this.updSh({ assets: (sh.assets || []).concat([{ id: 'as' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], val: c[1], count: false, veh: ['Car', 'Second car', 'Boat', 'Caravan'].indexOf(c[0]) >= 0 }]) }); this.setState({ assetPick: false }); } })),
       assetPickOn: !!s.assetPick, assetPickBg: s.assetPick ? '#FFE08A' : '#FFF6E5', assetPickTxt: s.assetPick ? 'Close' : '+ Add something you own', onAssetPick: () => this.setState({ assetPick: !s.assetPick }),
       homeVal: (sh.legacy || {}).homeV || '', onHomeVal: (e) => this.updSh({ legacy: Object.assign({}, sh.legacy || {}, { homeV: num(e) }) }),
       billCards, comingUp, hasComing: comingUp.length > 0, noComing: comingUp.length === 0, undatedNote: undated ? undated + ' yearly or quarterly bills have no due date yet. Open Account and timing on a line and pick one to see it here.' : '', acctRows, onAddAcct: () => this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'New account' }]) }), billYear: String(cf.YR0 + sy),
