@@ -974,6 +974,7 @@ class Component extends DCLogic {
       }
       if (st.pick && e.key === 'Escape') { e.preventDefault(); this.closePick(); return; }
       if (st.pbOpen && !st.settingsOpen && !st.pick && !st.bankOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ pbOpen: false }); return; }
+      if (st.showBackup && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ showBackup: false, msg: '' }); return; }
       if (st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.closeSettings(); return; }
       if (st.bankOpen && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ bankOpen: false }); return; }
       if (st.srchOpen && !e.isComposing) {
@@ -3262,6 +3263,10 @@ class Component extends DCLogic {
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
       downloadReport: () => this.downloadReport(),
+      closeBackup: () => this.setState({ showBackup: false, msg: '' }),
+      downloadBackup: () => { try { const blob = new Blob([JSON.stringify(this.payload(), null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Someday-my-plan-backup.json'; document.body.appendChild(a); a.click(); setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (x) {} }, 600); this.setState({ msg: 'Saved a backup file. Keep it somewhere private.' }); } catch (e) { this.setState({ msg: 'Could not make the file. Use Copy backup code instead.' }); } },
+      pickBackupFile: () => { const el = document.getElementById('bk-file'); if (el) el.click(); },
+      onBackupFile: (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => this.setState({ importText: String(r.result || ''), msg: 'File loaded. Tap Restore to use it.' }); r.readAsText(f); e.target.value = ''; },
       copyBackup: () => {
         const txt = JSON.stringify(this.payload());
         const ok = () => this.setState({ msg: 'Copied. Paste it into a private note so you have a safe copy.' });
