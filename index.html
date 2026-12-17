@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="7947753a61">
+<meta name="build" content="42040f5842">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -1038,6 +1038,11 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <sc-if value="{{impNoteOn}}" hint-placeholder-val="{{ false }}"><div style="background:#FFF6E5;border:2px dashed #1B2340;border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{impLines}}" as="l" hint-placeholder-count="1"><p style="margin:0;font-size:13px;font-weight:700;line-height:1.45;color:#3A4266">{{l}}</p></sc-for></div></sc-if>
 <sc-if value="{{impHasTiles}}" hint-placeholder-val="{{ false }}"><div style="background:#1B2340;color:#FFF6E5;border-radius:18px;box-shadow:4px 4px 0 #FF7A66;padding:14px 16px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#B9C1E6">WHERE UNPLANNED SPENDING HITS YOUR RETIREMENT</span><div style="display:flex;flex-wrap:wrap;gap:10px"><sc-for list="{{impTiles}}" as="t" hint-placeholder-count="2"><div style="flex:1 1 230px;min-width:0;background:rgba(255,246,229,.08);border:2px solid #3A4266;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px"><span style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#B9C1E6">{{t.k}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1;color:#FFC83D">{{t.big}}</span><span style="font-size:13px;font-weight:600;line-height:1.4;color:#FFF6E5">{{t.sub}}</span><sc-if value="{{t.verdict}}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;color:#1B2340;background:{{t.vbg}}">{{t.verdict}}</span></sc-if></div></sc-for></div><sc-for list="{{impLines}}" as="l" hint-placeholder-count="1"><p style="margin:0;font-size:14px;font-weight:600;line-height:1.45;color:#FFF6E5">{{l}}</p></sc-for></div></sc-if>
 <div role="tablist" aria-label="What we found" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{bkTabs}}" as="t" hint-placeholder-count="5"><button role="tab" aria-selected="{{t.pressed}}" onClick="{{t.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:{{t.bg}};font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{t.label}}<sc-if value="{{t.showN}}" hint-placeholder-val="{{ true }}"> <span style="display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:#1B2340;color:#fff;font-size:12px;line-height:20px;text-align:center">{{t.n}}</span></sc-if></button></sc-for></div>
+<sc-if value="{{bkIsHealth}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:12px">
+<div style="background:{{hlBg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px;line-height:1.15;color:#1B2340">{{hlHead}}</span><span style="font-size:14px;font-weight:700;color:#3A4266;line-height:1.4">{{hlSub}}</span><sc-if value="{{hlPlanNote}}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:800;color:#7A2E1A;line-height:1.4">{{hlPlanNote}}</span></sc-if></div>
+<div role="img" aria-label="Spending each month" style="display:flex;align-items:flex-end;gap:6px;height:92px;padding:6px 4px 0;border-bottom:2px solid #1B2340"><sc-for list="{{hlBars}}" as="b" hint-placeholder-count="11"><div title="{{b.tip}}" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:100%"><div style="width:100%;max-width:34px;height:{{b.h}}px;background:{{b.bg}};border:2px solid #1B2340;border-radius:8px 8px 0 0"></div><span style="font-size:10px;font-weight:800;color:#3A4266">{{b.label}}</span></div></sc-for></div>
+<sc-for list="{{hlMsgs}}" as="m" hint-placeholder-count="3"><div style="background:{{m.bg}};border:2px solid #1B2340;border-radius:14px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"><span style="width:12px;height:12px;border-radius:50%;background:{{m.dot}};border:2px solid #1B2340;flex:0 0 auto"></span><div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:15px;color:#1B2340;line-height:1.3">{{m.title}}</span><span style="font-weight:700;font-size:13px;color:#3A4266;line-height:1.4">{{m.body}}</span></div><sc-if value="{{m.hasAct}}" hint-placeholder-val="{{ true }}"><button onClick="{{m.onAct}}" style="min-height:40px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;box-shadow:2px 2px 0 #1B2340">{{m.act}}</button></sc-if></div></sc-for>
+</div></sc-if>
 <sc-if value="{{bkIsNew}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:10px">
 <p style="margin:0;font-size:14px;font-weight:800;color:#1B2340;line-height:1.4">{{bkNewNote}}</p>
 <p style="margin:0;font-size:13px;font-weight:700;color:#3A4266;line-height:1.4">{{bkKindNote}}</p>
@@ -1665,7 +1670,64 @@ const STMT = (() => {
     return null;
   };
   const fmtDate = (ms) => { const d = new Date(ms); return d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
-  return { parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
+  // ---- spending health: plain messages about how the money really behaves ----
+  const health = (txns, a, opts) => {
+    opts = opts || {};
+    if (!a) return null;
+    const cls = txns.map((t) => Object.assign({}, t, classify(t, opts.catMap, opts.selfNames)));
+    const SKIP = ['fee', 'tax', 'xfer', 'save', 'inc', 'ref', 'loans'];
+    const spendTx = cls.filter((t) => t.amt < 0 && ['xfer', 'save', 'inc', 'ref'].indexOf(t.cat) < 0);
+    const everyday = spendTx.filter((t) => SKIP.indexOf(t.cat) < 0);
+    const evTotal = everyday.reduce((s, t) => s - t.amt, 0);
+    const small = everyday.filter((t) => -t.amt < 50);
+    const smallTotal = small.reduce((s, t) => s - t.amt, 0);
+    const mo = a.months;
+    const habits = a.merchants.filter((m) => ['other', 'indiv', 'subs', 'fun', 'eat'].indexOf(m.cat) >= 0 && m.n >= 10).map((m) => {
+      const v = m.rows.map((r) => r.a), mean = m.total / m.n, sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) * (x - mean), 0) / m.n);
+      return { key: m.key, name: m.name, n: m.n, total: m.total, avg: mean, perMonth: m.total / mo, cv: mean ? sd / mean : 0, cat: m.cat };
+    }).filter((h) => h.cv > 0.35 && h.perMonth >= 20).sort((x, y) => y.total - x.total);
+    const habitTotal = habits.reduce((s, h) => s + h.total, 0);
+    const feeTotal0 = (a.fees || []).reduce((s, f) => s + Math.abs(f.amt || 0), 0);
+    const feeTotal = Math.max(feeTotal0, 0), overTx = cls.filter((t) => t.amt < 0 && /overdraw|overdrawn|dishonour|unpaid payment|late payment|exceeding available/i.test(t.desc)), overN = overTx.length, overTotal = overTx.reduce((x, t) => x - t.amt, 0);
+    const withBal = cls.filter((t) => t.bal != null && isFinite(t.bal));
+    const negDays = new Set(withBal.filter((t) => t.bal < 0).map((t) => Math.floor(t.d / MS_DAY))).size;
+    const minBal = withBal.length ? Math.min.apply(null, withBal.map((t) => t.bal)) : null;
+    const bySrc = {}; withBal.forEach((t) => { const k = t.src || 'statement'; const o = bySrc[k] || (bySrc[k] = { name: k, neg: new Set(), min: Infinity, n: 0 }); o.n++; if (t.bal < 0) o.neg.add(Math.floor(t.d / MS_DAY)); if (t.bal < o.min) o.min = t.bal; });
+    const accts = Object.keys(bySrc).map((k) => ({ name: bySrc[k].name, negDays: bySrc[k].neg.size, min: bySrc[k].min })).filter((x) => x.negDays > 0);
+    const totalAll = Object.keys(a.byCat).reduce((s, k) => s + a.byCat[k], 0) || 1;
+    const unsortedTotal = a.byCat.other || 0, unsortedShare = unsortedTotal / totalAll;
+    // spend by calendar month (full months drive the trend)
+    const mm = {}; spendTx.forEach((t) => { const d = new Date(t.d); const k = d.getUTCFullYear() * 12 + d.getUTCMonth(); mm[k] = (mm[k] || 0) - t.amt; });
+    const keys = Object.keys(mm).map(Number).sort((x, y) => x - y);
+    const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const firstD = new Date(a.first), lastD = new Date(a.last);
+    const series = keys.map((k) => ({ k, label: MN[k % 12], v: mm[k], partial: (k === firstD.getUTCFullYear() * 12 + firstD.getUTCMonth() && firstD.getUTCDate() > 5) || (k === lastD.getUTCFullYear() * 12 + lastD.getUTCMonth() && lastD.getUTCDate() < 25) }));
+    const full = series.filter((x) => !x.partial);
+    const avgFull = full.length ? full.reduce((s, x) => s + x.v, 0) / full.length : 0;
+    let trend = 0;
+    if (full.length >= 6) { const half = Math.floor(full.length / 2); const e = full.slice(0, half).reduce((s, x) => s + x.v, 0) / half, l = full.slice(-half).reduce((s, x) => s + x.v, 0) / half; trend = e ? (l - e) / e : 0; }
+    const worst = full.length ? full.reduce((b, x) => x.v > b.v ? x : b, full[0]) : null;
+    const smallShare = evTotal ? smallTotal / evTotal : 0;
+    const msgs = [];
+    const R = (n) => Math.round(n);
+    if (unsortedShare >= 0.25) msgs.push({ lvl: unsortedShare >= 0.4 ? 'bad' : 'watch', id: 'sort', title: Math.round(unsortedShare * 100) + '% of your spending has no home yet', body: 'About $' + R(unsortedTotal / mo).toLocaleString('en-AU') + ' a month is sitting in "other". If you cannot see where money goes, you cannot trim it or plan for it.', act: 'Sort it now', go: 'sort' });
+    if (small.length >= 50 && smallShare >= 0.12) msgs.push({ lvl: smallShare >= 0.2 ? 'bad' : 'watch', id: 'small', title: small.length + ' small buys add up to $' + R(smallTotal).toLocaleString('en-AU'), body: 'Each one is under $50, so none of them hurt. Together they are ' + Math.round(smallShare * 100) + '% of your everyday spending, about $' + R(smallTotal / mo).toLocaleString('en-AU') + ' a month.', act: 'See the habits', go: 'sort' });
+    if (habits.length && habitTotal / mo >= 100) msgs.push({ lvl: habitTotal / mo >= 400 ? 'bad' : 'watch', id: 'habit', title: 'Habit spending: ' + habits.slice(0, 3).map((h) => h.name + ' (' + h.n + ' times)').join(', '), body: 'These come round constantly but never for the same amount, so they hide as "random". Together about $' + R(habitTotal / mo).toLocaleString('en-AU') + ' a month. Decide a monthly allowance and put it in your plan.', act: 'Sort them', go: 'sort' });
+    if (feeTotal >= 50 || overN >= 2 || negDays >= 5) {
+      const feeAll = Math.max(feeTotal, overTotal); const bits = []; if (feeAll >= 50) bits.push('$' + R(feeAll).toLocaleString('en-AU') + ' in fees and charges'); if (overN) bits.push(overN + ' overdraw or missed-payment charges'); if (negDays) bits.push(negDays + ' days below zero');
+      msgs.push({ lvl: (Math.max(feeTotal, overTotal) >= 200 || overN >= 5 || negDays >= 30) ? 'bad' : 'watch', id: 'fees', title: 'Money leaking out: ' + bits.join(', '), body: 'Fees are the one cost that buys nothing. A buffer in the account, or moving the direct debit dates, usually kills most of them.', act: 'See the fees', go: 'fees' });
+    }
+    if (a.movedIn > 0.12 * Math.max(1, a.spend)) msgs.push({ lvl: a.movedIn > 0.3 * a.spend ? 'bad' : 'watch', id: 'topup', title: 'This account needs topping up: $' + R(a.movedIn).toLocaleString('en-AU') + ' moved in', body: 'That is about $' + R(a.movedIn / mo).toLocaleString('en-AU') + ' a month coming from your other accounts. Spending is quietly higher than income here, so check the totals add up across all your accounts.', act: 'Compare to plan', go: 'cmp' });
+    if (trend > 0.1 && full.length >= 6) msgs.push({ lvl: trend > 0.25 ? 'bad' : 'watch', id: 'trend', title: 'Spending is creeping up ' + Math.round(trend * 100) + '%', body: 'The latest months are higher than the early ones' + (worst ? ', and ' + worst.label + ' was the biggest at $' + R(worst.v).toLocaleString('en-AU') : '') + '.', act: '', go: '' });
+    if (a.oneOffs && a.oneOffs.length >= 3) msgs.push({ lvl: 'watch', id: 'oneoff', title: a.oneOffs.length + ' big one-off hits ($' + R(a.oneOffTotal).toLocaleString('en-AU') + ')', body: 'One-offs are not in the monthly figure above, but they happen every year. Set aside a little each month for them.', act: '', go: '' });
+    const bad = msgs.filter((m) => m.lvl === 'bad').length, watch = msgs.filter((m) => m.lvl === 'watch').length;
+    const level = bad >= 2 || (bad >= 1 && watch >= 2) ? 'bad' : (bad || watch ? 'watch' : 'good');
+    if (!msgs.length) msgs.push({ lvl: 'good', id: 'good', title: 'Nothing is leaking', body: 'Your spending is sorted, steady and the accounts balance. Nice work.', act: '', go: '' });
+    const headline = level === 'bad' ? 'Honestly: your spending is not great' : level === 'watch' ? 'A few things to tidy up' : 'Looking healthy';
+    return { level, headline, msgs, smallN: small.length, smallTotal, smallShare, habits, habitTotal, feeTotal, overN, negDays, minBal, accts, unsortedShare, unsortedTotal, series, avgFull, trend, worst };
+  };
+
+  return { health, parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
 })();
 
 // Loan repayments come from "What you owe". The costs list shows them (read-only) and old hand-typed repayment lines are ignored.
@@ -1705,6 +1767,7 @@ const fxPatch = (c, rate) => { const r2 = (n) => Math.round(n * 100) / 100, v = 
 // A cost that stops when someone passes (for example, help you give a relative): the year they reach the chosen age.
 const famEnd = (c) => (c && c.fam && Number(c.fam.end) > 0 && Number(c.fam.age) >= 0) ? new Date().getFullYear() + Math.max(0, Math.round(Number(c.fam.end) - Number(c.fam.age))) : 0;
 const NEWS_TO = {
+  'Spending health from your bank statements': { step: 6, find: 'Check against my bank statements' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
   'Part-time what-if': { step: 8, open: ['lab'], find: ['manage scenarios', 'what-ifs'] },
@@ -1743,6 +1806,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'Spending health from your bank statements', b: 'Add your statements in Bank check and the new Health tab says it straight: how much has no home yet, small buys and habits that add up, fees and overdraws, accounts that need topping up, and whether spending is creeping up. Each message has a button to fix it.' },
   { d: '2026-12-17', t: 'Costs in other currencies, and costs that end', b: 'Open a cost and pick a currency: it converts at the live rate (only the currency code is sent). Turn on Ends when someone passes to stop a cost, like help for a relative, at their life expectancy.' },
   { d: '2026-12-17', t: 'Richer side panels', b: 'Have, Property ideas, Legacy and Costs now show real calculations beside you: ahead or short of what you need, what each idea costs to hold, the estate step by step, and costs per week with your biggest lines.' },
   { d: '2026-12-17', t: 'Tap a news item to go there', b: 'Each item here now has a Show me link that jumps to the part of the app it changed. Search also knows about every new feature.' },
@@ -2711,6 +2775,7 @@ class Component extends DCLogic {
     const r = STMT.parse(text);
     if (!r.txns.length) return new Promise((res) => this.setState({ stmBusy: false, stmMsg: 'I could not find any transactions in ' + (name || 'that') + '. For a PDF, open it, select all, copy and paste the text into the box. For a spreadsheet, save it as CSV first.' }, res));
     const cur = this.state.stm || this.stmBlank();
+    r.txns.forEach((t) => { t.src = name || 'pasted text'; });
     const txns = STMT.merge(cur.txns, r.txns);
     const added = txns.length - cur.txns.length, dup = r.txns.length - added;
     const msg = 'Read ' + (name || 'pasted text') + ': ' + added + ' new transaction' + (added === 1 ? '' : 's') + (dup > 0 ? ' (' + dup + ' already loaded from another statement)' : '') + (r.skipped ? ', ' + r.skipped + ' lines skipped' : '') + '. Nothing was uploaded or saved.';
@@ -3175,13 +3240,14 @@ class Component extends DCLogic {
       bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
-      stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
+      hlMsgs: [], hlBars: [], hlHead: '', hlSub: '', hlBg: '#FFFFFF', hlOn: false, hlPlanNote: '', stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
     };
     if (!O.stmHas) return O;
     const selfNames = [sh.nameA, sh.nameB].filter(Boolean).map((x) => String(x).trim().toLowerCase()).filter((x) => x.length >= 3);
     const cmap = Object.assign({}, sh.merchCats || {}, st.catMap || {});
     const key = st.txns.length + '|' + JSON.stringify(cmap) + '|' + selfNames.join(',');
-    if (!this._stmC || this._stmC.key !== key) this._stmC = { key, a: STMT.analyse(st.txns, { catMap: cmap, selfNames }) };
+    if (!this._stmC || this._stmC.key !== key) this._stmC = { key, a: STMT.analyse(st.txns, { catMap: cmap, selfNames }), h: null };
+    if (this._stmC.a && !this._stmC.h) this._stmC.h = STMT.health(st.txns, this._stmC.a, { catMap: cmap, selfNames });
     const setMerch = (k, v) => { if (!v) return; this.stmSet({ catMap: Object.assign({}, st.catMap, { [k]: v }) }); this.updSh({ merchCats: Object.assign({}, sh.merchCats || {}, { [k]: v }) }); };
     const grpOpts = (cur) => [{ v: '', label: 'Choose...', sel: !cur }].concat(ids.map((c) => ({ v: c, label: nameOf(c), sel: cur === c }))).concat([{ v: 'xfer', label: 'Not spending (ignore)', sel: cur === 'xfer' }]);
     const a = this._stmC.a;
@@ -3293,10 +3359,20 @@ class Component extends DCLogic {
     const okN = rows.filter((x) => x.inP || x.added).length;
     O.bkMatchedNote = okN ? okN + ' repeat charge' + (okN === 1 ? '' : 's') + ' already match your plan.' : '';
     O.bkNoNew = newRows.length === 0; O.bkNoLow = lowRaw.length === 0; O.bkNoSort = a.unsorted.length === 0;
-    const def = [['new', 'To add', newRows.length], ['low', 'Too low', lowRaw.length], ['fees', 'Fees', a.fees.length], ['sort', 'To sort', a.unsorted.length], ['cmp', 'Totals', 0]];
-    const want = (s.bankTab && def.some((t) => t[0] === s.bankTab)) ? s.bankTab : (def.find((t) => t[2] > 0) || def[4])[0];
+    const H = this._stmC.h;
+    const def = [['health', 'Health', 0], ['new', 'To add', newRows.length], ['low', 'Too low', lowRaw.length], ['fees', 'Fees', a.fees.length], ['sort', 'To sort', a.unsorted.length], ['cmp', 'Totals', 0]];
+    const want = (s.bankTab && def.some((t) => t[0] === s.bankTab)) ? s.bankTab : 'health';
     O.bkTabs = def.map((t) => ({ label: t[1], n: t[2], showN: t[2] > 0, pressed: want === t[0], bg: want === t[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bankTab: t[0] }) }));
-    O.bkIsNew = want === 'new'; O.bkIsLow = want === 'low'; O.bkIsFees = want === 'fees'; O.bkIsSort = want === 'sort'; O.bkIsCmp = want === 'cmp';
+    O.bkIsHealth = want === 'health'; O.bkIsNew = want === 'new'; O.bkIsLow = want === 'low'; O.bkIsFees = want === 'fees'; O.bkIsSort = want === 'sort'; O.bkIsCmp = want === 'cmp';
+    if (H) {
+      const COL = { good: '#C9F0D3', watch: '#FFE9A8', bad: '#FFD3C9' };
+      O.hlOn = true; O.hlHead = H.headline; O.hlBg = COL[H.level];
+      O.hlSub = 'From ' + a.count.toLocaleString('en-AU') + ' transactions over ' + Math.round(a.months * 10) / 10 + ' months. You spend about ' + money(a.spendMonthly) + ' a month' + (pt > 0 ? '. Your whole plan allows ' + money(pt) + ' a month across every account' : '') + '.';
+      O.hlPlanNote = pt > 0 && stt > pt * 1.1 ? 'The statements show ' + money(stt - pt) + ' a month more than your plan allows. That is about ' + money((stt - pt) * 12) + ' a year you have not planned for.' : '';
+      const mx = Math.max.apply(null, H.series.map((x) => x.v).concat([1]));
+      O.hlBars = H.series.map((x) => ({ label: x.label, h: Math.max(4, Math.round(x.v / mx * 70)), tip: x.label + ': ' + money(x.v) + (x.partial ? ' (part month)' : ''), bg: x.partial ? '#C9CFE8' : (H.avgFull && x.v > H.avgFull * 1.25 ? '#FF7A66' : '#4B63D6') }));
+      O.hlMsgs = H.msgs.map((m) => ({ title: m.title, body: m.body, bg: COL[m.lvl], dot: m.lvl === 'bad' ? '#E4452C' : m.lvl === 'watch' ? '#F2A900' : '#2E9E5B', hasAct: !!m.act, act: m.act, onAct: () => this.setState({ bankTab: m.go }) }));
+    }
     const nAct = newRows.length + lowRaw.length;
     O.bkBar = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read (' + a.count + ' transactions). ' + (nAct ? newRows.length + ' not in your plan, ' + lowRaw.length + ' too low.' : 'Nothing needs fixing.');
     return O;
