@@ -515,6 +515,7 @@ const NEWS_TO = {
   'One action list': { step: 9, find: 'Your action list' },
   'A clearer pot chart': { step: 9, find: 'Look at age' },
   'Boost it and Grow it': { step: 4, find: 'Boost it' },
+  'The interest bill': { step: 3, find: 'YOUR INTEREST BILL' },
   'A clearer money picture': { step: 9, find: 'Look at age' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
   'Insurance on the Legacy step': { step: 5, find: 'Insurance: life' },
@@ -558,6 +559,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'The interest bill', b: 'Every loan on What you owe now shows what it costs in interest: a year, a month, and over the life of the loan, with a bar of what you owe against the interest on top. A red banner adds it all up across your loans.' },
   { d: '2026-12-17', t: 'Gifted family loans are not counted as owing', b: 'If a family loan is set to interest only with the capital a gift, it no longer counts in what you owe, the Owe chip, the net position or the accountant pack. You still see it, marked as gifted, with the interest you pay.' },
   { d: '2026-12-17', t: 'How far to your number', b: 'The bar on your retirement card now splits into what you have today, what is still to build by the time you stop, and a marker for the pot you need. The line under it says it in words.' },
   { d: '2026-12-17', t: 'Boost it and Grow it', b: 'The Ideas step now starts with safe ways to boost your pot: top up super every year, catch up on unused super cap if you qualify, or sell the family home and put up to $300,000 each into super. Under it, Grow it puts the same money into shares or a second property so you can see which stops work sooner.' },
@@ -4412,6 +4414,27 @@ class Component extends DCLogic {
       }
       return out;
     };
+    // The interest bill: what each loan costs, so the number is hard to ignore.
+    const billOf = (d) => {
+      const bal = Math.max(0, Number(d.bal) || 0), rate = Math.max(0, Number(d.rate) || 0), pay = Math.max(0, Number(d.pay) || 0), t = loanType(d), Y = Math.max(1, 95 - (Number(sh.age) || 47));
+      const none = { on: false, y1: 0, life: 0, bal, line: '', lifeLbl: '', cons: false };
+      if (bal <= 0 || t === 'call' || t === 'free' || rate <= 0) return none;
+      let y1 = 0, life = 0, line = '', lifeLbl = '';
+      if (t === 'io' || t === 'gift') {
+        y1 = bal * rate / 100; life = y1 * Y; lifeLbl = 'to age 95 if you keep paying it';
+        line = t === 'gift' ? 'You never pay back the ' + money(bal) + ', it is a gift, but the interest never stops: ' + money(y1 / 12) + ' a month.' : 'Interest only, so after all of that you still owe the ' + money(bal) + '.';
+      } else {
+        const r = loanRun(bal, rate, pay, 0); let b = bal; const i = rate / 1200;
+        for (let m = 0; m < 12 && b > 0.005; m++) { const it = b * i; y1 += it; b = b + it - Math.min(pay, b + it); }
+        if (r.n === null) { life = y1 * Y; lifeLbl = 'to age 95 and growing'; line = 'Your repayment does not keep up with the interest, so this loan never clears.'; }
+        else { life = r.interest; lifeLbl = 'over the whole loan, cleared in ' + spanTxt(r.n); line = 'That is $' + (Math.round(life / bal * 100) / 100).toFixed(2) + ' of interest for every $1 still owing.'; }
+      }
+      return { on: y1 > 1, y1, life, bal, line, lifeLbl, cons: true };
+    };
+    const billFields = (d) => { const b = billOf(d), tot = Math.max(1, b.bal + b.life); return { intOn: b.on, intDisp: b.on ? 'flex' : 'none', intYr: money(b.y1), intMo: money(b.y1 / 12), intLife: short(b.life), intLifeLbl: b.lifeLbl, intLine: b.line, intBorrowW: (b.bal / tot * 100).toFixed(1) + '%', intCostW: (b.life / tot * 100).toFixed(1) + '%', intBorrowS: short(b.bal), intCostS: short(b.life) }; };
+    debtRows.forEach((row, k) => Object.assign(row, billFields(debts[k])));
+    const billAll = debts.map(billOf).filter((b) => b.on), billY1 = billAll.reduce((t, b) => t + b.y1, 0), billLife = billAll.reduce((t, b) => t + b.life, 0);
+    const billTot = { billOn: billAll.length > 0, billDisp: billAll.length > 0 ? 'flex' : 'none', billY: money(billY1), billM: money(billY1 / 12), billLife: short(billLife), billLine: billAll.length ? 'Across your loans you pay about ' + money(billY1) + ' a year in interest. Run them to the end (or to age 95) and that is about ' + short(billLife) + ', money that never builds your pot.' : '' };
     debtRows.forEach((row, k) => Object.assign(row, calcFor(debts[k])));
     const addDebt = () => setDebts((ds) => ds.concat([{ id: 'n' + Date.now(), name: 'New loan', bal: 0, rate: 6, pay: 0 }]));
     const sliders2All = [
@@ -4697,7 +4720,7 @@ class Component extends DCLogic {
       sliders3: [].concat([mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
       riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
-      debtRows, addDebt, hasDebts: debts.length > 0,
+      debtRows, addDebt, hasDebts: debts.length > 0, billOn: billTot.billOn, billDisp: billTot.billDisp, billY: billTot.billY, billM: billTot.billM, billLife: billTot.billLife, billLine: billTot.billLine,
       crashSliders, crashCards, crashVerdict, crashAreas, crashAreasOn: crashAreas.length > 0, crashOpts: [{ label: 'Save this crash as a what-if', pressed: false, bg: '#FFE08A', onClick: () => addScen('Market crash', [{ id: qid('x'), type: 'crash', on: true, pct: Number(sh.crashPct) || 30, year: Number(sh.crashYear) || 0, rec: sh.crashRec === undefined || sh.crashRec === null ? 3 : Number(sh.crashRec) }]) }], crashPoints1: pts(cN.trace.bal), crashPoints2: pts(cY.trace.bal), crashMax: short(maxV), crashAge0: 'Age ' + cN.ra, crashAria: 'Chart of your savings from age ' + cN.ra + ' to 95. Normal markets: ' + endTxt(cN) + '. After a ' + sh.crashPct + '% crash: ' + endTxt(cY) + '.',
       sbsRows, sbsPeakNote, coupleOn, nameA, nameB, onNameA: (e) => this.updSh({ nameA: e.target.value.slice(0, 20) }), onNameB: (e) => this.updSh({ nameB: e.target.value.slice(0, 20) }),
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
