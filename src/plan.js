@@ -3641,7 +3641,7 @@ class Component extends DCLogic {
     try {
       const P = { kicker: '', big: '', sub: '', rows: [], bars: [], note: '' };
       const stp = s.step || 1;
-      const row = (l, v, o) => Object.assign({ l, v, sub: '', hasSub: false, lStyle: 'font-weight:700;color:#E6E9F7', vStyle: 'font-weight:800;color:#FFF6E5;text-align:right' }, o || {}, o && o.sub ? { hasSub: true } : {});
+      const row = (l, v, o) => Object.assign({ l, v, pot: false, sub: '', hasSub: false, lStyle: 'font-weight:700;color:#E6E9F7', vStyle: 'font-weight:800;color:#FFF6E5;text-align:right' }, o || {}, o && o.sub ? { hasSub: true } : {});
       const barOf = (parts) => { const tot = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1; return parts.filter((p) => p.v > 0).map((p) => ({ style: 'height:100%;width:' + (100 * p.v / tot).toFixed(1) + '%;background:' + p.c })); };
       const col = (c) => 'font-weight:700;color:' + c;
       if (stp === 2) {
@@ -3659,17 +3659,18 @@ class Component extends DCLogic {
         P.kicker = 'WHAT YOU HAVE'; P.big = short(own - owed); P.sub = 'net worth: everything you own, less everything you owe';
         P.bars = barOf([{ v: sup0, c: '#FFC83D' }, { v: shr0, c: '#FF7A66' }, { v: csh0, c: '#7FD6B2' }, { v: homeV, c: '#8FA8FF' }, { v: propV, c: '#C9B6FF' }, { v: astV, c: '#FFB6D5' }]);
         P.rows = [
-          row('Super', short(sup0), { sub: 'Locked until age 60', lStyle: col('#FFC83D') }),
-          row('Shares and investments', short(shr0), { lStyle: col('#FF7A66') }),
-          row('Savings in the bank', short(csh0), { lStyle: col('#7FD6B2') }),
+          row('Super', short(sup0), { pot: true, sub: 'Locked until age 60', lStyle: col('#FFC83D') }),
+          row('Shares and investments', short(shr0), { pot: true, lStyle: col('#FF7A66') }),
+          row('Savings in the bank', short(csh0), { pot: true, lStyle: col('#7FD6B2') }),
           row('Your home', short(homeV), { sub: homeV > 0 ? (homeOwe > 0 ? short(homeOwe) + ' owed, ' + short(homeV - homeOwe) + ' equity. Not in your retirement pot' : 'Not in your retirement pot') : 'Add its value below', lStyle: col('#8FA8FF') })
         ];
         if (propV > 0) P.rows.push(row('Investment property', short(propV), { sub: short(propL) + ' owed, ' + short(propV - propL) + ' equity', lStyle: col('#C9B6FF') }));
-        ast.slice(0, 6).forEach((a) => P.rows.push(row(a.name || 'Other', short(Number(a.val)), { sub: a.count ? 'Counted in your retirement pot' : 'Not counted in your pot', lStyle: col('#FFB6D5') })));
+        ast.slice(0, 6).forEach((a) => P.rows.push(row(a.name || 'Other', short(Number(a.val)), { pot: !!a.count, sub: a.count ? 'Counted in your retirement pot' : 'Not counted in your pot', lStyle: col('#FFB6D5') })));
         if (ast.length > 6) P.rows.push(row('And ' + (ast.length - 6) + ' more', short(ast.slice(6).reduce((t, a) => t + Number(a.val), 0)), { lStyle: col('#FFB6D5') }));
-        P.rows.push(row('Everything you own', short(own), { sub: 'Retirement pot ' + short(sup0 + shr0 + csh0 + counted), vStyle: 'font-weight:800;color:#FFC83D;text-align:right' }));
+        P.rows.push(row('Everything you own', short(own), { sub: 'Home, property and things included', vStyle: 'font-weight:800;color:#FFC83D;text-align:right' }));
+        P.rows.push(row('In your retirement pot', short(sup0 + shr0 + csh0 + counted), { pot: true, sub: 'Super, shares, savings and anything you ticked', vStyle: 'font-weight:800;color:#7ED9B5;text-align:right' }));
         P.rows.push(row('Everything you owe', owed > 0 ? '-' + short(owed) : '$0', { sub: 'Loans from step 3' + (propL > 0 ? ' and your property loan' : '') }));
-        P.note = 'Only super, shares, savings and anything you tick "In my pot" pay for your retirement. Your home and other things are your safety net.';
+        P.note = 'The pot icon marks what pays for your retirement: super, shares, savings and anything you tick "In my pot". Your home and other things are your safety net.';
       } else if (stp === 3) {
         const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0), hl = this.homeLoanIds(sh);
         const runs = dl.map((d) => ({ d, r: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, Math.max(0, Math.round((act.retire - sh.age) * 12))) , f: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0) }));
@@ -3755,7 +3756,7 @@ class Component extends DCLogic {
       const bar = (parts) => { const tot = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1; return parts.filter((p) => p.v > 0).map((p) => ({ style: 'height:100%;width:' + (100 * p.v / tot).toFixed(1) + '%;background:' + p.c })); };
       OUT.hmNet = short(own - owed); OUT.hmOwn = short(own); OUT.hmOwe = owed > 0 ? short(owed) : '$0';
       OUT.hmNwBars = bar([{ v: sup0, c: '#FFC83D' }, { v: shr0 + csh0, c: '#FF7A66' }, { v: homeV + propV, c: '#8FA8FF' }, { v: astV, c: '#FFB6D5' }]);
-      OUT.hmNwRows = [{ l: 'Super', v: short(sup0), c: '#B8860B' }, { l: 'Shares and savings', v: short(shr0 + csh0), c: '#D9503C' }, { l: 'Home and property', v: short(homeV + propV), c: '#3F5BD1' }].concat(astV > 0 ? [{ l: 'Other things', v: short(astV), c: '#C2417F' }] : []);
+      OUT.hmNwRows = [{ l: 'Super', pot: true, v: short(sup0), c: '#B8860B' }, { l: 'Shares and savings', pot: true, v: short(shr0 + csh0), c: '#D9503C' }, { l: 'Home and property', pot: false, v: short(homeV + propV), c: '#3F5BD1' }].concat(astV > 0 ? [{ l: 'Other things', pot: false, v: short(astV), c: '#C2417F' }] : []);
       OUT.hmTake = money(costsTakeMo); OUT.hmCosts = money(nowMo); OUT.hmLeft = (costsLeft < 0 ? '-' : '') + money(Math.abs(costsLeft));
       OUT.hmLeftColor = costsLeft < 0 ? '#C0392B' : '#1E7B4F';
       OUT.hmLeftFn = (costsLeft < 0 ? '-' : '') + money(Math.abs(costsLeft) * 12 / 26);
