@@ -511,6 +511,8 @@ const NEWS_TO = {
   'Smarter found charges': { step: 6, find: 'Check against my bank statements' },
   'Your way of checking the bank': { step: 6, find: 'Check against my bank statements' },
   'One action list': { step: 9, find: 'Your action list' },
+  'A clearer pot chart': { step: 9, find: 'Look at age' },
+  'A clearer money picture': { step: 9, find: 'Look at age' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
   'Insurance on the Legacy step': { step: 5, find: 'Insurance: life' },
   'Market crash is now a what-if': { step: 9, find: 'where would it hurt' },
@@ -553,6 +555,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'A clearer pot chart', b: 'Your pot chart now has dollar lines, a dashed line for when you are down to five years of costs, and an age slider. Slide or tap any year to see your pot and how many years of costs it covers.' },
   { d: '2026-12-17', t: 'A clearer money picture', b: 'The Results chart now has three panels lined up by age: where your money comes from each month, where it goes (loan repayments and each of your cost groups on their own), and what you have and owe, with your pot and your loans together. Tap any year to see the numbers.' },
   { d: '2026-12-17', t: 'Workings on more numbers', b: 'Employer super, ahead or short of what you need, investment property, your costs in retirement, the pot you need, usable equity and what you could afford now all have a Show the working button that lays out each step. Every loan on What you owe now has its own year-by-year table, and the right-hand totals (everything you owe, interest still to pay, what you pay back) show the working too.' },
   { d: '2026-12-17', t: 'A new Home: Cockpit and Roadmap', b: 'Home now has two views. Cockpit has your road, a lane for each of you with your own retirement age, plus your two most-used what-ifs shown as diamonds on the same years, and tap-to-switch plan rows. Every tile has chips that jump to the exact section the number comes from. Roadmap adds your pot across your life, what is up next and where the money goes.' },
@@ -3281,37 +3284,31 @@ class Component extends DCLogic {
       const ages = [], vals = [];
       pre.forEach((v, i) => { ages.push(sh.age + i); vals.push(v); });
       tr.bal.forEach((v, i) => { ages.push(cM.ra + i); vals.push(v); });
-      const A0 = sh.age, A1 = ages[ages.length - 1] || 95;
-      const vmax = Math.max(1, ...vals) * 1.08, vmin = Math.min(0, ...vals);
-      const XL = 16, XR = 344, YT = 24, YB = 150;
-      const X = (a) => XL + (a - A0) / Math.max(1, A1 - A0) * (XR - XL);
+      const A0 = sh.age, A1 = ages[ages.length - 1] || 95, nA = Math.max(1, A1 - A0 + 1);
+      const vmax0 = Math.max(1, ...vals), vmin = Math.min(0, ...vals);
+      const stepsB = [100000, 250000, 500000, 1000000, 2000000, 5000000], bst = stepsB.find((x) => vmax0 * 1.06 / x <= 4) || 5000000, vmax = Math.ceil(vmax0 * 1.06 / bst) * bst;
+      const XL = 46, XR = 466, YT = 34, YB = 250, f1 = (n) => n.toFixed(1), bw = (XR - XL) / nA;
+      const xs = (a) => XL + (a - A0) * bw, xAt = (a) => XL + (a - A0 + 0.5) * bw;
       const Y = (v) => YB - (v - vmin) / Math.max(1, vmax - vmin) * (YB - YT);
-      const f1 = (n) => n.toFixed(1);
-      const iRet = Math.max(0, cM.ra - A0);
-      const seg = (from, to) => { const o = []; for (let i = from; i <= to && i < ages.length; i++) o.push(f1(X(ages[i])) + ',' + f1(Y(vals[i]))); return o; };
-      const preP = seg(0, iRet), postP = seg(iRet, ages.length - 1);
+      const iRet = Math.max(0, cM.ra - A0), potAt = (a) => Math.max(vmin, vals[a - A0] === undefined ? 0 : vals[a - A0]);
+      const stepP = (from, to) => { const o = []; for (let i = from; i <= to && i < ages.length; i++) { const v = vals[i]; o.push(f1(xs(ages[i])) + ',' + f1(Y(v)), f1(xs(ages[i]) + bw) + ',' + f1(Y(v))); } return o; };
+      const preP = stepP(0, iRet - 1), postP = stepP(iRet, ages.length - 1);
       const area = (p) => p.length < 2 ? '' : 'M' + p[0].split(',')[0] + ',' + f1(Y(0)) + ' L' + p.join(' L') + ' L' + p[p.length - 1].split(',')[0] + ',' + f1(Y(0)) + 'Z';
-      const retV = vals[iRet] || 0;
-      const marks = [], used = [];
-      const addMark = (age, label, o) => {
-        if (age < A0 || age > A1) return;
-        const x = X(age);
-        const clash = used.some((u) => Math.abs(u - x) < 36);
-        if (clash && !(o && o.keepLine)) return;
-        if (!clash) used.push(x);
-        marks.push({ x: f1(x), label: clash ? '' : label, anchor: x < 34 ? 'start' : x > 326 ? 'end' : 'middle', stroke: (o && o.stroke) || '#9AA0BF', w: (o && o.w) || '1.5', dash: (o && o.dash) || '2 3' });
-      };
-      addMark(A0, 'now ' + A0, { stroke: 'none' });
-      addMark(cM.ra, 'retire ' + cM.ra, { stroke: '#1B2340', w: '2', dash: '' });
-      addMark(A1, String(A1), { stroke: 'none' });
-      if (earliest !== null && earliest !== cM.ra) addMark(earliest, 'earliest ' + earliest, { stroke: '#2E9E78', w: '2', dash: '4 3' });
-      addMark(60, '60', { keepLine: true }); addMark(67, '67', { keepLine: true });
-      const ok = tr.ok;
-      const endV = tr.bal[tr.bal.length - 1] || 0;
-      const depX = !ok && tr.dep ? f1(X(tr.dep)) : '';
-      const potLbl = { x: f1(Math.min(318, Math.max(30, X(cM.ra)))), y: f1(Math.max(12, Y(retV) - 9)), text: short(retV) };
+      const spendYr = (a) => { try { return Math.max(1, r.cf.spendAt(a - sh.age) * 12); } catch (e) { return 1; } };
+      const retV = vals[iRet] || 0, annualRet = spendYr(cM.ra), thin = annualRet * 5;
+      const yT = []; for (let v = 0; v <= vmax + 1; v += bst) yT.push({ y: f1(Y(v)), x2: XR, label: v === 0 ? '$0' : short(v), ly: f1(Y(v) + 4) });
+      const xT = []; for (let a = A0; a <= A1; a++) if (a === A0 || (a % 10 === 0 && xAt(a) - XL > 46)) xT.push({ x: f1(xAt(a)), label: a === A0 ? 'Now ' + a : String(a), anchor: a === A0 ? 'start' : 'middle' });
+      const marks = [], mk = [[cM.ra, 'Retire at ' + cM.ra]]; if (60 > cM.ra) mk.push([60, 'Super opens 60']); if (67 > cM.ra) mk.push([67, 'Pension age 67']);
+      let lastEnd = -1e9; mk.sort((p, q) => p[0] - q[0]).forEach((m) => { if (m[0] < A0 || m[0] > A1) return; const x = xAt(m[0]), lw = m[1].length * 6.4 + 14; let rx = Math.min(480 - lw - 2, Math.max(2, x - lw / 2)); if (rx < lastEnd + 4) rx = lastEnd + 6; if (rx + lw > 478) return; marks.push({ x: f1(x), rx: f1(rx), rw: f1(lw), tx: f1(rx + lw / 2), label: m[1] }); lastEnd = rx + lw; });
+      const ok = tr.ok, endV = tr.bal[tr.bal.length - 1] || 0, selAge = Math.min(A1, Math.max(A0, s.cfAge === undefined || s.cfAge === null ? cM.ra : s.cfAge)), selV = potAt(selAge), sY = spendYr(selAge), yrsCover = selV / sY;
+      const sel = { x: f1(xs(selAge)), w: f1(bw), cx: f1(xAt(selAge)), cy: f1(Y(selV)) };
+      const hov = ages.map((a) => ({ x: f1(xs(a)), w: f1(bw), onClick: () => this.setState({ cfAge: a }), onEnter: () => this.setState({ cfAge: a }) }));
+      const depX = !ok && tr.dep ? f1(xAt(tr.dep)) : '';
+      const peakI = vals.reduce((b, v, i) => v > vals[b] ? i : b, 0), peak = { x: f1(Math.min(430, Math.max(80, xAt(ages[peakI])))), y: f1(Math.max(24, Y(vals[peakI]) - 9)), text: 'Peak ' + short(vals[peakI]) + ' at ' + ages[peakI] };
+      const state = selV < 1 ? 'The money has run out by ' + selAge + '.' : yrsCover >= 15 ? 'That is comfortable: about ' + Math.round(yrsCover) + ' years of your costs.' : yrsCover >= 5 ? 'That covers about ' + Math.round(yrsCover) + ' years of your costs. It is getting thinner.' : 'That is only about ' + Math.max(0, yrsCover).toFixed(1) + ' years of your costs. Thin.';
+      const readout = 'At ' + selAge + ' your pot is about ' + short(selV) + '. ' + state;
       const caption = (cM.ra <= A0 ? 'Your pot today' : 'Your pot builds to about ' + short(retV) + ' by ' + cM.ra) + (ok ? ', then you spend it down. It lasts to ' + A1 + ' with about ' + short(endV) + ' left.' : ', but then the money runs out at age ' + tr.dep + '.');
-      return { pre: preP.join(' '), post: postP.join(' '), areaPre: area(preP), areaPost: area(postP), marks, zeroY: f1(Y(0)), showZero: vmin < 0, retX: f1(X(cM.ra)), retY: f1(Y(retV)), potLbl, depX, depY: f1(Y(0)), depLbl: !ok ? 'runs out at ' + tr.dep : '', hasDep: !ok, caption, topLbl: short(vmax / 1.08), axis: sh.who === 'couple' ? 'Age (the older of you)' : 'Your age' };
+      return { areaPre: area(preP), areaPost: area(postP), pre: preP.join(' '), post: postP.join(' '), yT, xT, marks, zeroY: f1(Y(0)), showZero: vmin < 0, thinY: f1(Y(thin)), showThin: thin < vmax && thin > 0, thinLbl: '5 years of costs: ' + short(thin), peak, sel, hov, selAge, selMin: A0, selMax: A1, onSel: (e) => this.setState({ cfAge: Number(e.target.value) }), readout, hasDep: !ok, depX, depLbl: 'Runs out at ' + tr.dep, caption, axis: sh.who === 'couple' ? 'Age (the older of you)' : 'Your age', keyOk: ok };
     })();
 
     // Money in and out, year by year (the cash-flow chart)
@@ -4771,7 +4768,7 @@ class Component extends DCLogic {
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
       cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''), closePop: () => this.setState({ popRow: null }),
       onInvGo: () => this.goStep(4), withOpts: Object.keys(costs.reduce((m, c) => { if (c && c.with) m[c.with] = 1; return m; }, {})).sort((a, b) => a.localeCompare(b)).map((v) => ({ v })), costGroups, invRows: invRows.map((r) => Object.assign({}, r, { cols: r.cols.map((c) => Object.assign({}, c, { vCol: c.bad ? '#C23A26' : '#1B2340' })) })), invHas: false, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
-      headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcAreas: flowChart.areas, fcLabels: flowChart.labels, fcAreasOut: flowChart.areasOut, fcLabelsOut: flowChart.labelsOut, fcYT1: flowChart.yT1, fcYT2: flowChart.yT2, fcYT3: flowChart.yT3, fcXT: flowChart.xTicks, fcHov: flowChart.hov, fcChips: flowChart.chips, fcSpikes: flowChart.spikeMarks, fcDots: flowChart.dotsInh, fcSelDots: flowChart.dots, fcMarks: flowChart.marks, fcBalRows: flowChart.balRows, fcLegOutX: flowChart.legendOut, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
+      headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcAreas: flowChart.areas, fcLabels: flowChart.labels, fcAreasOut: flowChart.areasOut, fcLabelsOut: flowChart.labelsOut, fcYT1: flowChart.yT1, fcYT2: flowChart.yT2, fcYT3: flowChart.yT3, fcXT: flowChart.xTicks, fcHov: flowChart.hov, fcChips: flowChart.chips, fcSpikes: flowChart.spikeMarks, fcDots: flowChart.dotsInh, fcSelDots: flowChart.dots, fcMarks: flowChart.marks, fcBalRows: flowChart.balRows, fcLegOutX: flowChart.legendOut, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, lcYT: lifeChart.yT, lcXT: lifeChart.xT, lcHov: lifeChart.hov, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
     };

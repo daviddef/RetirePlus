@@ -760,19 +760,28 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <p style="margin:0;font-size:13px;line-height:1.45;color:#C9CEE6">{{fc.caption}} Pink diamonds mark years an inheritance arrives. Dots on the line are one-off big costs.</p>
 </div></sc-if>
 <sc-if value="{{viewPot}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:14px">
-<svg viewBox="0 0 360 180" role="img" aria-label="{{lc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block">
+<svg viewBox="0 0 480 300" role="img" aria-label="{{lc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block;touch-action:manipulation">
+<defs><pattern id="thinhatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#FFD3E0" fill-opacity="0.0"/><rect width="2" height="6" fill="#C0558A" fill-opacity="0.35"/></pattern></defs>
+<sc-for list="{{lcYT}}" as="g" hint-placeholder-count="4"><line x1="46" y1="{{g.y}}" x2="{{g.x2}}" y2="{{g.y}}" stroke="#1B2340" stroke-opacity="0.12" stroke-width="1"/><text x="40" y="{{g.ly}}" text-anchor="end" font-size="10.5" font-weight="700" fill="#3A4266" font-family="Nunito, sans-serif">{{g.label}}</text></sc-for>
+<rect x="{{lc.sel.x}}" y="30" width="{{lc.sel.w}}" height="220" fill="#1B2340" opacity="0.14"/>
 <path d="{{lc.areaPre}}" fill="#FFE29A"/>
 <path d="{{lc.areaPost}}" fill="#BFE9D6"/>
-<sc-if value="{{lc.showZero}}" hint-placeholder-val="{{ false }}"><line x1="16" y1="{{lc.zeroY}}" x2="344" y2="{{lc.zeroY}}" stroke="#C23A26" stroke-width="1" stroke-dasharray="3 3"/></sc-if>
-<line x1="16" y1="150" x2="344" y2="150" stroke="#1B2340" stroke-width="1.5"/>
-<sc-for list="{{lcMarks}}" as="m" hint-placeholder-count="4"><line x1="{{m.x}}" y1="24" x2="{{m.x}}" y2="150" stroke="{{m.stroke}}" stroke-width="{{m.w}}" stroke-dasharray="{{m.dash}}"/><text x="{{m.x}}" y="166" text-anchor="{{m.anchor}}" font-size="10" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{m.label}}</text></sc-for>
-<polyline points="{{lc.pre}}" fill="none" stroke="#D99A00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="{{lc.post}}" fill="none" stroke="#2E9E78" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="{{lc.retX}}" cy="{{lc.retY}}" r="5" fill="#1B2340" stroke="#FFF6E5" stroke-width="2"/>
-<text x="{{lc.potLbl.x}}" y="{{lc.potLbl.y}}" text-anchor="middle" font-size="11" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{lc.potLbl.text}}</text>
-<sc-if value="{{lc.hasDep}}" hint-placeholder-val="{{ false }}"><circle cx="{{lc.depX}}" cy="{{lc.depY}}" r="5" fill="#C23A26" stroke="#FFF6E5" stroke-width="2"/><text x="{{lc.depX}}" y="140" text-anchor="end" font-size="10" font-weight="800" fill="#C23A26" font-family="Nunito, sans-serif">{{lc.depLbl}}</text></sc-if>
+<sc-if value="{{lc.showThin}}" hint-placeholder-val="{{ true }}"><line x1="46" y1="{{lc.thinY}}" x2="466" y2="{{lc.thinY}}" stroke="#C0558A" stroke-width="1.5" stroke-dasharray="5 4"/><text x="50" y="{{lc.thinY}}" dy="-4" text-anchor="start" font-size="10.5" font-weight="800" fill="#9C3A6B" stroke="#FFE29A" stroke-width="3" paint-order="stroke" font-family="Nunito, sans-serif">{{lc.thinLbl}}</text></sc-if>
+<sc-if value="{{lc.showZero}}" hint-placeholder-val="{{ false }}"><line x1="46" y1="{{lc.zeroY}}" x2="466" y2="{{lc.zeroY}}" stroke="#C23A26" stroke-width="1" stroke-dasharray="3 3"/></sc-if>
+<polyline points="{{lc.pre}}" fill="none" stroke="#D99A00" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="{{lc.post}}" fill="none" stroke="#2E9E78" stroke-width="3" stroke-linejoin="round"/>
+<line x1="46" y1="250" x2="466" y2="250" stroke="#1B2340" stroke-width="2"/>
+<sc-for list="{{lcMarks}}" as="m" hint-placeholder-count="2"><line x1="{{m.x}}" y1="20" x2="{{m.x}}" y2="250" stroke="#1B2340" stroke-width="1.5" stroke-dasharray="3 3" style="pointer-events:none"/><rect x="{{m.rx}}" y="4" width="{{m.rw}}" height="16" rx="8" fill="#1B2340"/><text x="{{m.tx}}" y="15.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFE08A" font-family="Nunito, sans-serif">{{m.label}}</text></sc-for>
+<sc-for list="{{lcXT}}" as="x" hint-placeholder-count="5"><text x="{{x.x}}" y="268" text-anchor="{{x.anchor}}" font-size="11" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{x.label}}</text></sc-for>
+<text x="{{lc.peak.x}}" y="{{lc.peak.y}}" text-anchor="middle" font-size="11" font-weight="800" fill="#1B2340" stroke="#FFF6E5" stroke-width="3.5" paint-order="stroke" font-family="Nunito, sans-serif" style="pointer-events:none">{{lc.peak.text}}</text>
+<sc-if value="{{lc.hasDep}}" hint-placeholder-val="{{ false }}"><line x1="{{lc.depX}}" y1="40" x2="{{lc.depX}}" y2="250" stroke="#C23A26" stroke-width="2" stroke-dasharray="4 3"/><text x="{{lc.depX}}" y="288" text-anchor="middle" font-size="11" font-weight="800" fill="#C23A26" font-family="Nunito, sans-serif">{{lc.depLbl}}</text></sc-if>
+<circle cx="{{lc.sel.cx}}" cy="{{lc.sel.cy}}" r="5" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/>
+<sc-for list="{{lcHov}}" as="h" hint-placeholder-count="20"><rect x="{{h.x}}" y="24" width="{{h.w}}" height="230" fill="#fff" fill-opacity="0" onClick="{{h.onClick}}" onMouseEnter="{{h.onEnter}}" style="cursor:pointer"/></sc-for>
 </svg>
-<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#E7E9F5"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#D99A00;margin-right:6px;vertical-align:-1px"></span>Building up while you work</span><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#2E9E78;margin-right:6px;vertical-align:-1px"></span>Spending it down</span><span>Dotted lines: 60 super opens, 67 Age Pension</span><span>Pot = savings + shares + super, minus loans. {{lc.axis}}.</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#E7E9F5"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#D99A00;margin-right:6px;vertical-align:-1px"></span>Building up while you work</span><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#2E9E78;margin-right:6px;vertical-align:-1px"></span>Spending it down</span><span><span style="display:inline-block;width:16px;height:0;border-top:2px dashed #E58AA8;margin-right:6px;vertical-align:3px"></span>Thin: under 5 years of costs</span></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:800">Look at age {{lc.selAge}}<input type="range" aria-label="Pick an age to look at" min="{{lc.selMin}}" max="{{lc.selMax}}" step="1" value="{{lc.selAge}}" onChange="{{lc.onSel}}" style="accent-color:#FFC83D"></label>
+<div style="background:#2A3358;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;font-weight:800">{{lc.readout}}</div>
+<div style="font-size:13px;font-weight:700;color:#C9CEE6">Pot = savings + shares + super, minus loans. {{lc.axis}}.</div>
 <p style="margin:0;font-size:15px;line-height:1.45;color:#E7E9F5">{{lc.caption}}</p>
 </div></sc-if>
 </div>
