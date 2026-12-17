@@ -376,6 +376,12 @@ const allCosts = (sh) => {
 const VEH_RE = /\b(car|ute|truck|van|bike|motorbike|motorcycle|boat|caravan|campervan|vehicle|jet ?ski)\b/i;
 const isVehicle = (a) => !!a && (a.veh === true || (a.veh === undefined && (Number(a.rep) > 0 || VEH_RE.test(a.name || ''))));
 const rv = (a) => (Number(a && a.rcost) > 0 ? Number(a.rcost) : (Number(a && a.val) || 0));
+const replAge = (a) => { const v = a && a.age; return (v === '' || v === null || v === undefined || !isFinite(Number(v)) || Number(v) < 0) ? null : Number(v); };
+const timedLines = (sh) => { const as = sh.assets || []; return (sh.costs || []).filter((c) => c.repl && c.veh).map((c) => { const a = as.find((x) => x.id === c.veh), ag = replAge(a); return a && ag !== null && Number(a.rep) > 0 ? { c, a, ag, ev: Math.max(1, Math.round(Number(c.every) || Number(a.rep) || 10)) } : null; }).filter(Boolean); };
+const timedEvents = (sh, horizon) => { const out = []; timedLines(sh).forEach((L) => { for (let t = Math.max(0, Math.round(L.ev - L.ag)); t <= horizon; t += L.ev) out.push({ t, amt: Number(L.c.amt) || 0, c: L.c }); }); return out; };
+const nextSwap = (ag, ev) => { const t0 = Math.max(0, Math.round(ev - ag)), yr = new Date().getFullYear() + t0; return t0 === 0 ? 'Due now, then every ' + ev + ' yrs' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs') + ' (' + yr + '), then every ' + ev; };
+const replShort = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); if (!L) return ''; const t0 = Math.max(0, Math.round(L.ev - L.ag)); return (t0 === 0 ? 'Due now' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs')) + ' · every ' + L.ev; };
+const replWhen = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); return L ? nextSwap(L.ag, L.ev) : ''; };
 const syncRepl = (costs, id, oldV, newV) => (costs || []).map((c) => (c.repl && c.veh === id && Math.abs((Number(c.amt) || 0) - oldV) < 0.5) ? Object.assign({}, c, { amt: newV, ret: Math.round(newV / Math.max(1, Number(c.every) || 10) / 12 * 100) / 100 }) : c);
 const replLine = (a, every) => { const ev = Math.max(1, Math.round(Number(every) || Number(a.rep)) || 10), amt = rv(a); return { id: 'rp' + a.id, cat: 'cars', veh: a.id, repl: true, name: 'Replace ' + (a.name || 'vehicle'), freq: 'e', amt, every: ev, eNow: false, now: 0, ret: Math.round(amt / ev / 12 * 100) / 100, kind: 'must' }; };
 const migrateVeh = (sh) => {
@@ -1956,7 +1962,10 @@ class Component extends DCLogic {
     let tMe = sh.takeMe > 0 ? sh.takeMe * 12 : estMe, tB = couple ? (sh.takeB > 0 ? sh.takeB * 12 : estB) : 0;
     if (sh.takeHome > 0 && !(sh.takeMe > 0) && !(sh.takeB > 0)) { const k = sh.takeHome * 12 / Math.max(1, tMe + tB); tMe *= k; tB *= k; }
     const takeYr = tMe + tB;
-    const costLines = allCosts(sh).map((c) => ({ c, st: (c.steps || []).filter((s) => s && isFinite(s.y)).slice().sort((p, q) => p.y - q.y), gr: lineGr(c) }));
+    const tLines = timedLines(sh), tIds = {}; tLines.forEach((L) => { tIds[L.c.id] = 1; });
+    const tEv = timedEvents(sh, END - sh.age);
+    const costLines = allCosts(sh).filter((c) => !tIds[c.id]).map((c) => ({ c, st: (c.steps || []).filter((s) => s && isFinite(s.y)).slice().sort((p, q) => p.y - q.y), gr: lineGr(c) }));
+    tEv.forEach((e) => { costLines.push({ c: { id: 'tr' + e.c.id + '_' + e.t, cat: e.c.cat || 'cars', name: e.c.name, kind: e.c.kind || 'must', freq: 'once', amt: e.amt, due: (YR0 + e.t) + '-06-30', now: 0, ret: 0, by: e.c.by, acct: e.c.acct }, st: [], gr: 0 }); });
     const lineVal = (L, t) => {
       if (L.c.freq === 'once') { const y = L.c.due ? Number(String(L.c.due).slice(0, 4)) : 0; return y && y === YR0 + t ? (L.c.amt || 0) / 12 : 0; }
       let v = L.c.now || 0; L.st.forEach((s) => { if (s.y <= YR0 + t) v = s.v || 0; }); return v * Math.pow(1 + L.gr, t);
@@ -1985,6 +1994,9 @@ class Component extends DCLogic {
     let mineYr = 0; const tN = (sc.trimNice || 0) / 100, tM = (sc.trimMust || 0) / 100;
     allCosts(sh).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     tiers.mine = Math.round(mineYr);
+    let tSmooth = 0; tLines.forEach((L) => { tSmooth += (L.c.ret || 0) * 12 * (1 - (L.c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(L.c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
+    const lumpA = {}; tEv.forEach((e) => { const ag = sh.age + e.t; lumpA[ag] = (lumpA[ag] || 0) + e.amt; });
+    const lumpAdj = (a) => (sc.tier === 'mine' && tLines.length) ? (lumpA[a] || 0) - tSmooth : 0;
     const spend = tiers[sc.tier] || tiers.comfy;
     const BDF = 25159, MTMAX = 37056, MTLIFE = 88935, DAP = sh.room * 0.0843, living = couple ? 0.6 : 0.25;
     const maxP = couple ? 48516 : 32180;
@@ -2062,7 +2074,7 @@ class Component extends DCLogic {
         if (two) {
           // Before 60 super is locked: spending has to come from money outside super
           if (crash && t === cy) { O -= O * st.wO * cp; S -= S * cp; }
-          const spA = Math.max(0, sp + mvAdj(a));
+          const spA = Math.max(0, sp + mvAdj(a) + lumpAdj(a));
           if (rows) rows.push({ age: a, spend: spA + Math.max(0, -rent), pen: 0, rent: Math.max(0, rent), work: wk, draw: Math.max(0, spA + Math.max(0, -rent) - Math.max(0, rent) - wk), inh: inhMap[a] || 0 });
           O = (O - (spA - rent - wk)) * (1 + st.rO); S = S * (1 + R) + wkE;
           if (crash && rec > 0 && t >= cy && t < cy + rec) { O += O * st.wO * bump; S += S * bump; }
@@ -2071,7 +2083,7 @@ class Component extends DCLogic {
         }
         const pn = pen(L + pvt - lt), pf = Math.min(1, pn / maxP);
         const p = penN(L + pvt - lt, elig(a));
-        let spt = Math.max(0, sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1) + mvAdj(a));
+        let spt = Math.max(0, sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1) + mvAdj(a) + lumpAdj(a));
         if (sh.care === 'home' && a >= sh.careAge) spt += 16250 - 13437 * pf;
         else if (sh.care === 'facility' && a >= sh.careAge && a < sh.careAge + sh.careYears) { const mt = Math.min(MTMAX * (1 - pf), mtLeft); mtLeft -= mt; spt = spt * living + BDF + mt + DAP; }
         if (rows) rows.push({ age: a, spend: spt + Math.max(0, -rent), pen: p, rent: Math.max(0, rent), work: wk, draw: Math.max(0, spt + Math.max(0, -rent) - p - Math.max(0, rent) - wk), inh: inhMap[a] || 0 });
@@ -2377,7 +2389,7 @@ class Component extends DCLogic {
       updCost(c.id, p);
     };
     const isSave = (c) => c.freq === 'q' || c.freq === 'a' || c.freq === 'e';
-    const timeLabel = (c) => (c.freq && c.freq !== 'm') || c.acct ? (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1]) + (c.acct && acctName(c.acct) ? ' · ' + acctName(c.acct) : '') : 'Account and timing';
+    const timeLabel = (c) => (c.freq && c.freq !== 'm') || c.acct ? (replShort(sh, c) || (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1])) + (c.acct && acctName(c.acct) ? ' · ' + acctName(c.acct) : '') : 'Account and timing';
     const hasChg = (c) => (c.steps || []).length > 0 || (c.rise !== null && c.rise !== undefined && c.rise !== '');
     const chgLabel = (c) => (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes') + ((c.rise !== null && c.rise !== undefined && c.rise !== '') ? ' + rise' : '')) : (hasChg(c) ? 'Rises ' + c.rise + '% a year' : 'Changes over time');
     const stepSum = (c) => 'Starts at ' + money(c.now) + ' a month, then ' + (c.steps || []).slice().sort((a, b) => a.y - b.y).map((x) => 'from ' + x.y + ' it is ' + money(x.v)).join(', ') + '.';
@@ -2428,7 +2440,7 @@ class Component extends DCLogic {
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
         typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
         byOpts: [['both', 'Both'], ['a', nameA], ['b', nameB]].map((t) => ({ label: t[1], pressed: (c.by || 'both') === t[0], bg: (c.by || 'both') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { by: t[0] }) })),
-        tags: [(c.freq && c.freq !== 'm') ? (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1]) : '', acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
+        tags: [replWhen(sh, c) || ((c.freq && c.freq !== 'm') ? (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1]) : ''), acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
         hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
         tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
         fText: ({ w: 'Wk', f: 'Fn', m: 'Mth', q: 'Qtr', a: 'Yr', once: 'Once', e: 'N yrs' })[fr(c)[0]] || fr(c)[1], fTitle: 'How often: ' + fr(c)[1], fCur: c.freq || 'm', fAria: 'How often: ' + c.name, fBg: isSave(c) ? '#E4F4FF' : '#FFFFFF',
@@ -2467,7 +2479,7 @@ class Component extends DCLogic {
           if (!mc.some((c) => c.repl)) chips.push({ label: 'Replacement (every ' + (Math.round(Number(a.rep)) || 10) + ' yrs)', aria: 'Add a replacement set-aside for ' + (a.name || 'this vehicle'), onClick: () => { shut(); setCosts((cs) => cs.concat([replLine(a, a.rep || 10)])); } });
           chips.push({ label: 'A loan on it (What you owe)', aria: 'Add a vehicle loan on What you owe', onClick: () => { shut(); this.goStep(3); } });
           const vOpen = !!(s.popRow && s.popRow.k === 'v' && s.popRow.id === a.id);
-          out.push({ isVeh: true, isRo: false, notRo: false, vCar: true, vHome: false, vKid: false, vKidOn: false, vNowOn: true, vRetOn: true, vAdd: true, vEditOn: false, vColsOn: false, vOpen, vAria: 'Add a cost for ' + (a.name || 'this vehicle'), onVMenu: () => this.setState({ popRow: vOpen ? null : { id: a.id, k: 'v' } }), vName: a.name || 'Vehicle', vSub: Number(a.val) > 0 ? 'worth ' + money(a.val) : '', vNow: 'Today ' + money(mc.reduce((t, c) => t + (Number(c.now) || 0), 0)), vRet: 'Retired ' + money(mc.reduce((t, c) => t + (Number(c.ret) || 0), 0)), chips });
+          out.push({ isVeh: true, isRo: false, notRo: false, vCar: true, vHome: false, vKid: false, vKidOn: false, vNowOn: true, vRetOn: true, vAdd: true, vEditOn: false, vColsOn: false, vOpen, vAria: 'Add a cost for ' + (a.name || 'this vehicle'), onVMenu: () => this.setState({ popRow: vOpen ? null : { id: a.id, k: 'v' } }), vName: a.name || 'Vehicle', vSub: (Number(a.val) > 0 ? 'worth ' + money(a.val) : '') + ((timedLines(sh).some((L) => L.a.id === a.id)) ? ' · ' + (() => { const L = timedLines(sh).find((x) => x.a.id === a.id); return nextSwap(L.ag, L.ev).replace(', then every', ', every'); })() : ''), vNow: 'Today ' + money(mc.reduce((t, c) => t + (Number(c.now) || 0), 0)), vRet: 'Retired ' + money(mc.reduce((t, c) => t + (Number(c.ret) || 0), 0)), chips });
           mine.forEach((r) => out.push(r));
         });
         g.rows = out;
@@ -3441,6 +3453,8 @@ class Component extends DCLogic {
         onVal: (e) => { const nv = num(e), o = rv(a), n2 = Number(a.rcost) > 0 ? o : nv; this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { val: nv }) : x), costs: syncRepl(sh.costs, a.id, o, n2) }); },
         rcVal: a.rcost ? String(a.rcost) : '', rcAria: 'What a new ' + (a.name || 'one') + ' costs', rcPh: 'new costs',
         onRc: (e) => { const nv = num(e), o = rv(a), n2 = nv > 0 ? nv : (Number(a.val) || 0); this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rcost: nv > 0 ? nv : undefined }) : x), costs: syncRepl(sh.costs, a.id, o, n2) }); },
+        ageVal: replAge(a) === null ? '' : String(replAge(a)), ageAria: 'How old is ' + (a.name || 'this') + ' now, in years', onAge: (e) => { const raw = String(e.target.value || '').trim(), v = raw === '' ? undefined : Math.max(0, Math.min(60, Math.round(Number(raw) || 0))); this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { age: v }) : x) }); },
+        nextTxt: Number(a.rep) > 0 ? (replAge(a) !== null ? nextSwap(replAge(a), Math.round(Number(a.rep))) + '. Paid once each time.' : 'Add its age to plan the swaps as one-off payments from today. Without it we set money aside smoothly from retirement.') : '',
         tint: a.veh ? '#E3EEFF' : /business|crypto/i.test(a.name || '') ? '#DDF5E8' : /jewel|art|collect/i.test(a.name || '') ? '#FFF1C9' : '#FFF6E5',
         ovOn: (sh.costs || []).some((c) => c.repl && c.veh === a.id && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5), ovCls: (sh.costs || []).some((c) => c.repl && c.veh === a.id && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5) ? 'ovb' : '',
         ovTxt: (() => { const l = (sh.costs || []).find((c) => c.repl && c.veh === a.id && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5); return l ? 'Costs uses ' + money(l.amt) + ' for this, not ' + money(rv(a)) + '.' : ''; })(),
@@ -3450,7 +3464,14 @@ class Component extends DCLogic {
         onRep: (e) => { const rp = Math.max(0, Math.min(50, Math.round(num(e)))); const cs0 = sh.costs || [], has = cs0.some((c) => c.repl && c.veh === a.id); const nCosts = rp > 0 ? (has ? cs0.map((c) => (c.repl && c.veh === a.id) ? Object.assign({}, c, { every: rp, ret: Math.round((Number(c.amt) || 0) / rp / 12 * 100) / 100 }) : c) : cs0.concat([replLine(a, rp)])) : cs0.filter((c) => !(c.repl && c.veh === a.id)); this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rep: rp, replDone: true, veh: rp > 0 ? true : x.veh }) : x), costs: nCosts }); },
         onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id), costs: (sh.costs || []).filter((c) => !(c.repl && c.veh === a.id)).map((c) => c.veh === a.id ? Object.assign({}, c, { veh: undefined }) : c) }) })),
       hasRepNote: (sh.assets || []).some((a) => Number(a.rep) > 0 && rv(a) > 0),
-      assetRepNote: (() => { const l = (sh.assets || []).filter((a) => Number(a.rep) > 0 && rv(a) > 0), m = l.reduce((t, a) => t + rv(a) / Number(a.rep) / 12, 0), noRc = l.filter((a) => !(Number(a.rcost) > 0)); return l.length ? 'Replacing ' + l.map((a) => (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' yrs').join(', ') + ' sets aside about ' + money(m) + ' a month once you retire (swap years only apply in retirement). It uses what a new one costs, in today\'s dollars (we cover inflation by keeping everything in today\'s money), with nothing taken off for a trade-in.' + (noRc.length ? ' ' + noRc.map((a) => a.name || 'Item').join(' and ') + (noRc.length > 1 ? ' have' : ' has') + ' no "new costs" yet, so today\'s worth is used. A new one usually costs more.' : '') + ' Today\'s budget is unchanged.' : ''; })(),
+      assetRepNote: (() => {
+        const l = (sh.assets || []).filter((a) => Number(a.rep) > 0 && rv(a) > 0); if (!l.length) return '';
+        const tm = l.filter((a) => replAge(a) !== null), sm = l.filter((a) => replAge(a) === null), noRc = l.filter((a) => !(Number(a.rcost) > 0)), parts = [];
+        tm.forEach((a) => parts.push((a.name || 'Item') + ': ' + money(rv(a)) + ' each time, paid once in the year it falls due.'));
+        if (sm.length) parts.push(sm.map((a) => a.name || 'Item').join(' and ') + ' (no age yet) sets aside about ' + money(sm.reduce((t, a) => t + rv(a) / Number(a.rep) / 12, 0)) + ' a month once you retire.');
+        parts.push('Amounts are what a new one costs in today\'s dollars (inflation is already covered), with nothing taken off for a trade-in.' + (noRc.length ? ' ' + noRc.map((a) => a.name || 'Item').join(' and ') + (noRc.length > 1 ? ' have' : ' has') + ' no new cost yet, so today\'s worth is used. A new one usually costs more.' : '') + ' Today\'s monthly budget is unchanged.');
+        return parts.join(' ');
+      })(),
       goHave: () => this.goStep(2),
       hasHomeLoanInfo: (sh.debts || []).length > 0,
       homeOweEdit: !this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)), homeOweRo: this.homeLoanIds(sh).some((id) => (sh.debts || []).some((d) => d.id === id)),
