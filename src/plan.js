@@ -390,6 +390,41 @@ const timedEvents = (sh, horizon) => { const out = []; timedLines(sh).forEach((L
 const nextSwap = (ag, ev) => { const t0 = Math.max(0, Math.round(ev - ag)), yr = new Date().getFullYear() + t0; return t0 === 0 ? 'Due now, then every ' + ev + ' yrs' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs') + ' (' + yr + '), then every ' + ev; };
 const replShort = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); if (!L) return ''; const t0 = Math.max(0, Math.round(L.ev - L.ag)); return (t0 === 0 ? 'Due now' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs')) + ' · every ' + L.ev; };
 const replWhen = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); return L ? nextSwap(L.ag, L.ev) : ''; };
+const NEWS = [
+  { d: '2026-12-17', t: 'What\'s new', b: 'This list. The sparkle pulses when something new has landed in the last 3 days.' },
+  { d: '2026-12-17', t: 'Pay lines and a yearly pay rise', b: 'Break pay into base, allowances and bonus, and set a yearly rise (3% to start). Super and take-home follow.' },
+  { d: '2026-12-17', t: 'Flags on costs that change', b: 'A small flag on the amount shows a cost has a dated change. Coral goes up, green goes down.' },
+  { d: '2026-12-17', t: 'Show the working', b: 'Tap the small chart icon beside super, shares, savings or your pot to see each year\'s growth and top-ups.' },
+  { d: '2026-12-17', t: 'Choose scenarios for your accountant', b: 'The tax pack shows the baseline in full and lists only what differs for the what-ifs you pick.' },
+  { d: '2026-12-17', t: 'Projected balances at retirement', b: 'What you have now shows where super, shares, savings and your pot are heading by retirement.' },
+  { d: '2026-12-17', t: 'Loan types', b: 'Capital and interest, interest only, interest free, or a family loan where the rest is a gift. A free loan can be called in.' },
+  { d: '2026-12-17', t: 'Help on every step', b: 'The i button beside Back explains each field and what it does to your plan.' },
+  { d: '2026-12-17', t: 'A journey bar', b: 'The steps are a path with a glowing current step. Swipe it on a phone.' },
+  { d: '2026-12-17', t: 'Sell things when you retire', b: 'Cars and other things can be sold at retirement, or swapped every N years, once in the year they fall due.' },
+  { d: '2026-12-17', t: 'Costs get personal', b: 'A Your home card, a card per child, and a With who field for providers.' },
+  { d: '2026-12-17', t: 'Five-page setup', b: 'A friendlier first run: purpose, about you and home, goal, accounts, ready.' },
+  { d: '2026-12-16', t: 'Vehicles in Costs', b: 'Each car gets its own running costs and a replacement set-aside, added from one + button.' },
+  { d: '2026-12-16', t: 'Backup and restore, tidied', b: 'Download a file, open a file, one compact screen.' },
+  { d: '2026-12-16', t: 'Yearly bills spotted in statements', b: 'The statement reader now finds yearly repeats like rego, not just monthly ones.' },
+  { d: '2026-12-16', t: 'Loan repayments come from What you owe', b: 'No double entry: loans live in one place and show read-only in Costs.' },
+  { d: '2026-12-15', t: 'Undo and redo', b: 'Two icons at the top step back and forward through your edits.' },
+  { d: '2026-12-15', t: 'Dark mode', b: 'Light, dark or match your device, from the moon icon or Settings.' },
+  { d: '2026-12-15', t: 'Smart search', b: 'Tap the magnifier and type anything, like super or funeral, to jump to it.' },
+  { d: '2026-12-15', t: 'Settings', b: 'Accounts, cost groups (rename, add, remove) and setup live behind the cog.' },
+  { d: '2026-12-15', t: 'What-ifs side by side', b: 'Compare the baseline and two what-ifs in aligned rows, with better and worse highlighted. Changed fields pulse yellow.' },
+  { d: '2026-12-15', t: 'Ideas to try, live', b: 'Trim costs, boost super, pay a loan faster: drag a slider, watch the date move, then add it to a what-if.' },
+  { d: '2026-12-15', t: 'Bank statement check', b: 'Upload several PDF or CSV statements. Repeat charges are sorted into groups, matched to your plan, and the unplanned ones show what they cost your retirement.' },
+  { d: '2026-12-15', t: 'Tax pack and ideas playbook', b: '34 researched Australian tax, super, property, pension and estate ideas, a PDF for your accountant, and notes on every idea.' },
+  { d: '2026-12-15', t: 'Property', b: 'Your home and investment properties together, property ideas, sell a property with capital gains tax, and buy or sell as a what-if.' },
+  { d: '2026-12-15', t: 'Things you own', b: 'Cars, boat, business: worth, replacement and whether they count in your pot.' },
+  { d: '2026-12-15', t: 'Legacy and funeral wishes', b: 'Estate by age, who inherits, and funeral wishes with typical Simple, Standard or Full costs you can override.' },
+  { d: '2026-12-15', t: 'Separate retirement ages', b: 'Each partner can stop work in a different year.' },
+  { d: '2026-12-15', t: 'A home page', b: 'Tap the Someday logo for a one-screen summary, including where each pay goes.' },
+  { d: '2026-12-14', t: 'Bills and accounts', b: 'Weekly to yearly frequencies, who pays, which account, and a saving pot for yearly bills.' },
+  { d: '2026-12-14', t: 'Couples, loans and inheritance', b: 'Partners side by side, loans with payoff dates and interest, and expected inheritances with timing.' },
+  { d: '2026-12-14', t: 'What-ifs and the crash test', b: 'Try a market fall, a move, a downsize or a cost change and see the effect on your retirement date.' },
+  { d: '2026-12-14', t: 'Someday arrives', b: 'Say what you want, what you have, and see the date, the gap and what to do about it.' },
+];
 const HELP = {
   1: { t: 'Goals: what you are aiming for', i: 'Two choices set the finish line everything else is measured against.', f: [
     ['Retire at', 'The age you want to stop working.', 'Later means more years saving and fewer years drawing down, so the money lasts easier. Earlier is the opposite.'],
@@ -1160,6 +1195,8 @@ class Component extends DCLogic {
     this.say('Created the what-if "' + nm + '". Here are the results.');
     this.goStep(8);
   }
+  openNews() { try { localStorage.setItem('someday-news-seen', String(NEWS.length)); } catch (e) { /* ignore */ } this.setState({ newsOpen: true, srchOpen: false, home: false }); }
+  closeNews() { this.setState({ newsOpen: false }); }
   openSettings() { this.setState({ settingsOpen: true, srchOpen: false, home: false }); }
   closeSettings() { this.setState({ settingsOpen: false }); }
   closeSetup(done) {
@@ -1188,6 +1225,7 @@ class Component extends DCLogic {
       if (st.pbOpen && !st.settingsOpen && !st.pick && !st.bankOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ pbOpen: false }); return; }
       if (st.showBackup && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ showBackup: false, msg: '' }); return; }
       if (st.helpOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ helpOpen: false }); return; }
+      if (st.newsOpen && e.key === 'Escape') { e.preventDefault(); this.closeNews(); return; }
       if (st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.closeSettings(); return; }
       if (st.bankOpen && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ bankOpen: false }); return; }
       if (st.srchOpen && !e.isComposing) {
@@ -3725,7 +3763,16 @@ class Component extends DCLogic {
       pickNoMatch: s.scenarios.length > 1 && !!s.pickQ && !s.scenarios.slice(1).some((x) => x.name.toLowerCase().indexOf(String(s.pickQ).trim().toLowerCase()) >= 0),
       pickNewHead: s.scenarios.length > 1 ? 'OR START A NEW WHAT-IF' : 'NAME YOUR FIRST WHAT-IF',
       pickNewV: s.pickNew != null ? s.pickNew : (s.pick ? s.pick.name : ''), onPickNew: (e) => this.setState({ pickNew: e.target.value }), onPickCreate: () => this.pickCreate(s.pickNew != null ? s.pickNew : (s.pick ? s.pick.name : '')),
-      helpOpen: !!s.helpOpen, openHelp: () => this.setState({ helpOpen: true }), closeHelp: () => this.setState({ helpOpen: false }), settingsOpen: !!s.settingsOpen, openSettings: () => this.openSettings(), closeSettings: () => this.closeSettings(), stopClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
+      helpOpen: !!s.helpOpen, openHelp: () => this.setState({ helpOpen: true }), closeHelp: () => this.setState({ helpOpen: false }), settingsOpen: !!s.settingsOpen,
+      ...(() => {
+        const day = (d) => new Date(d + 'T00:00:00').getTime(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const ago = (d) => Math.round((t0.getTime() - day(d)) / 86400000), recent = (d) => ago(d) <= 3;
+        let seen = 0; try { seen = Number(localStorage.getItem('someday-news-seen')) || 0; } catch (e) { /* ignore */ }
+        const lbl = (d) => ago(d) === 0 ? 'Today' : ago(d) === 1 ? 'Yesterday' : new Date(day(d)).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+        const groups = []; NEWS.forEach((n) => { let g = groups[groups.length - 1]; if (!g || g.d !== n.d) { g = { d: n.d, label: lbl(n.d), items: [] }; groups.push(g); } g.items.push({ t: n.t, b: n.b, isNew: recent(n.d), bg: recent(n.d) ? '#FFF6D6' : '#FFFFFF' }); });
+        const pulse = NEWS.length > seen && NEWS.some((n) => recent(n.d));
+        return { newsOpen: !!s.newsOpen, openNews: () => this.openNews(), closeNews: () => this.closeNews(), newsGroups: groups, newsCls: pulse ? 'newspulse' : '', newsAria: pulse ? "What's new (something new in the last 3 days)" : "What's new" };
+      })(), openSettings: () => this.openSettings(), closeSettings: () => this.closeSettings(), stopClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
       ...(() => {
         const cl = this.catsOf(sh), cs = sh.costs || [], setCats = (arr) => this.updSh({ cats: arr });
         const cnt = (id) => cs.filter((c) => c.cat === id).length;
