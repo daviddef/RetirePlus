@@ -458,6 +458,7 @@ const fxPatch = (c, rate) => { const r2 = (n) => Math.round(n * 100) / 100, v = 
 // A cost that stops when someone passes (for example, help you give a relative): the year they reach the chosen age.
 const famEnd = (c) => (c && c.fam && Number(c.fam.end) > 0 && Number(c.fam.age) >= 0) ? new Date().getFullYear() + Math.max(0, Math.round(Number(c.fam.end) - Number(c.fam.age))) : 0;
 const NEWS_TO = {
+  'A real loan planner': { step: 3, find: 'what do you owe' },
   'Home options in plain words, with workings': { step: 4, find: 'where should your money go' },
   'Spending health from your bank statements': { step: 6, find: 'Check against my bank statements' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
@@ -498,6 +499,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'A real loan planner', b: 'Tap the calculator on any loan: a chart of what you owe, when it started and its term (so we know the bank minimum), I want it gone by a year, ideas like fortnightly or an offset account with a Try it button, and what your repayment would be if rates rise.' },
   { d: '2026-12-17', t: 'Home options in plain words, with workings', b: 'Stay put, downsize, buy your next home or add an investment now show exactly how the numbers work, what you could afford, and a side-by-side table. Short or Spare tells you if your pot covers what you need.' },
   { d: '2026-12-17', t: 'Spending health from your bank statements', b: 'Add your statements in Bank check and the new Health tab says it straight: how much has no home yet, small buys and habits that add up, fees and overdraws, accounts that need topping up, and whether spending is creeping up. Each message has a button to fix it.' },
   { d: '2026-12-17', t: 'Costs in other currencies, and costs that end', b: 'Open a cost and pick a currency: it converts at the live rate (only the currency code is sent). Turn on Ends when someone passes to stop a cost, like help for a relative, at their life expectancy.' },
@@ -698,7 +700,7 @@ class Component extends DCLogic {
       T('Savings in the bank', 'savings cash bank deposit', 2, [], 'savings in the bank'),
       T('Interest on your savings', 'interest rate savings bank', 2, [], 'interest on your savings'),
       T('Break savings down by account', 'accounts breakdown owner who holds each fund', 2, [], 'break it down by account'),
-      T('Loans and debts', 'loans debts mortgage home loan owe credit card borrowing', 3, [], 'what do you owe', { top: 1 }),
+      T('Loans and debts', 'loans debts mortgage home loan owe credit card borrowing offset fortnightly rates rise gone by loan planner calculator', 3, [], 'what do you owe', { top: 1 }),
       T('Retirement adventures: new car every 10 years, trips, cruise', 'adventure adventures new car every years cruise trip trips travel holiday overseas bucket list extras once-off replace', 6, [], 'your real costs', { top: 1 }),
       T('Loan calculator', 'loan calculator down payment pay off lump sum payoff interest repayment', 3, [], 'loan calculator'),
       T('Investment property I own', 'investment property rental rent landlord house unit own owned properties', 2, [], 'investment properties', { top: 1 }),
@@ -3730,22 +3732,23 @@ class Component extends DCLogic {
       onName: (e) => updDebt(d.id, { name: e.target.value.slice(0, 60) }), onBal: (e) => updDebt(d.id, { bal: num(e) }), onRate: (e) => updDebt(d.id, { rate: num(e) }), onPay: (e) => updDebt(d.id, { pay: num(e) }), onDelete: () => setDebts((ds) => ds.filter((x) => x.id !== d.id)), rateEd: loanType(d) === 'pi', rateRO: loanType(d) !== 'pi', payEd: loanType(d) !== 'call', payRO: loanType(d) === 'call', rateTip: (loanType(d) === 'free' || loanType(d) === 'call') ? 'Interest free, so the rate is 0' : 'Worked out from what you pay each month, because you pay interest only' }));
     const monthYear = (n) => { const d = new Date(); d.setMonth(d.getMonth() + n); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear(); };
     const spanTxt = (n) => { const y = Math.floor(n / 12), m = n % 12; return (y ? y + (y === 1 ? ' year' : ' years') : '') + (y && m ? ' ' : '') + (m ? m + (m === 1 ? ' month' : ' months') : '') || '0 months'; };
-    const loanRun = (bal, rate, pay, mRet) => {
-      const i = rate / 1200; let b = bal, interest = 0, n = 0, balRet = bal > 0 ? null : 0;
+    const loanRun = (bal, rate, pay, mRet, off, ser) => {
+      const i = rate / 1200; let b = bal, interest = 0, n = 0, balRet = bal > 0 ? null : 0; const pts = [bal];
       if (mRet === 0 && balRet === null) balRet = bal;
       for (; n < 1200 && b > 0.005; n++) {
-        const it = b * i; interest += it; b = b + it - Math.min(pay, b + it);
+        const it = Math.max(0, b - (off || 0)) * i; interest += it; b = b + it - Math.min(pay, b + it);
         if (n + 1 === mRet) balRet = b;
+        if ((n + 1) % 12 === 0) pts.push(Math.max(0, b));
         if (pay <= it && n > 600) break;
       }
-      const cleared = b <= 0.005;
-      return { n: cleared ? n : null, interest, balRet: balRet === null ? (cleared ? 0 : b) : balRet };
+      const cleared = b <= 0.005; if (cleared && pts[pts.length - 1] > 0) pts.push(0);
+      return { n: cleared ? n : null, interest, balRet: balRet === null ? (cleared ? 0 : b) : balRet, pts };
     };
     const calcFor = (d) => {
       const lc = (s.lcalc || {})[d.id] || {};
-      const open = !!lc.open, lump = Math.max(0, Number(lc.lump) || 0), extra = Math.max(0, Number(lc.extra) || 0);
+      const open = !!lc.open, lump = Math.max(0, Number(lc.lump) || 0), extra = Math.max(0, Number(lc.extra) || 0), off0 = Math.max(0, Number(lc.off) || 0);
       const setLc = (patch) => this.set({ lcalc: Object.assign({}, s.lcalc || {}, { [d.id]: Object.assign({}, lc, patch) }) });
-      const out = { calcOpen: open, calcBg: open ? '#FFE08A' : '#fff', calcBtn: open ? 'Hide loan calculator' : 'Loan calculator', onCalcToggle: () => setLc({ open: !open }), calcStats: [], calcRes: [], hasRes: false, lumpV: lump || '', extraV: extra || '', onLump: (e) => setLc({ lump: num(e) }), onExtra: (e) => setLc({ extra: num(e) }), lumpAria: 'One-off payment now: ' + d.name, extraAria: 'Extra each month: ' + d.name, chips: [], calcNote: '' };
+      const out = { calcOpen: open, calcBg: open ? '#FFE08A' : '#fff', calcBtn: open ? 'Hide loan calculator' : 'Loan calculator', onCalcToggle: () => setLc({ open: !open }), calcStats: [], calcRes: [], hasRes: false, pl: { on: false }, lumpV: lump || '', extraV: extra || '', onLump: (e) => setLc({ lump: num(e) }), onExtra: (e) => setLc({ extra: num(e) }), lumpAria: 'One-off payment now: ' + d.name, extraAria: 'Extra each month: ' + d.name, chips: [], calcNote: '' };
       { const lt = loanType(d), typeOpen = !!lc.typeOpen, TIP = { pi: 'Capital and interest', io: 'Interest only', free: 'Interest free', gift: 'Family loan, rest is a gift', call: 'Free, can be called in' };
         Object.assign(out, { canTry: true, tPi: lt === 'pi', tIo: lt === 'io', tFree: lt === 'free', tGift: lt === 'gift', tCall: lt === 'call', typeBg: typeOpen ? '#FFE08A' : (lt === 'pi' ? '#fff' : '#E3F0FF'), typeTip: 'Loan type: ' + TIP[lt] + '. Tap to change.', typeOpen, onTypeToggle: () => setLc({ typeOpen: !typeOpen }),
           typeOpts: LOAN_TYPES.map((o) => ({ label: o.name, sub: o.sub, isPi: o.id === 'pi', isIo: o.id === 'io', isFree: o.id === 'free', isGift: o.id === 'gift', isCall: o.id === 'call', pressed: lt === o.id, bg: lt === o.id ? '#FFE08A' : '#fff', onClick: () => { setDebtType(d, o.id); setLc({ typeOpen: false }); } })),
@@ -3771,9 +3774,9 @@ class Component extends DCLogic {
         { k: 'OWING AT AGE ' + act.retire, v: d.bal <= 0 ? 'Nothing' : money(d.bal) + (gf ? ', not repaid' : '') },
         { k: gf ? 'TO CLEAR IT BY THEN' : 'FROM SAVINGS AT ' + act.retire, v: gf ? 'Nothing to clear' : money(d.bal) }]; }
       out.chips = [10000, 50000, 100000].filter((v) => v < d.bal).map((v) => ({ label: money(v), onClick: () => setLc({ lump: v }) })).concat(d.bal > 0 ? [{ label: 'Clear it: ' + money(d.bal), onClick: () => setLc({ lump: Math.round(d.bal) }) }] : []);
-      if (lump > 0 || extra > 0) {
+      if (lump > 0 || extra > 0 || off0 > 0) {
         const lumpU = Math.min(lump, d.bal), nb = Math.max(0, d.bal - lumpU), np = d.pay + extra;
-        const nw = loanRun(nb, d.rate, np, mRet);
+        const nw = loanRun(nb, d.rate, np, mRet, off0);
         const fromCash = Math.min(lumpU, sh.cash || 0), fromShares = Math.min(lumpU - fromCash, sh.shares || 0), uncovered = lumpU - fromCash - fromShares;
         const shM = Object.assign({}, sh, { debts: debts.map((x) => x.id === d.id ? Object.assign({}, x, { bal: nb, pay: np }) : x), cash: (sh.cash || 0) - fromCash, shares: (sh.shares || 0) - fromShares });
         const cc = uncovered > 0 ? null : this.calcC(shM, act);
@@ -3786,6 +3789,49 @@ class Component extends DCLogic {
           { k: 'YOUR EARLIEST RETIREMENT', v: cc === null ? 'Not enough cash and shares' : cc.earliest === r.earliest ? (r.earliest === null ? 'Not by 75, same' : 'Age ' + r.earliest + ', same') : (cc.earliest === null ? 'Not by 75' : 'Age ' + cc.earliest) + (r.earliest === null ? '' : ' (was ' + r.earliest + ')') }
         ];
         out.calcNote = (lump > d.bal ? 'That is more than you owe on this loan, so only ' + money(d.bal) + ' is used. ' : '') + (uncovered > 0 ? 'The payment is more than your cash and shares together, so the effect on your retirement date is not worked out. ' : fromShares > 0 ? 'It uses all your savings in the bank, then ' + money(fromShares) + ' from shares. ' : lumpU > 0 ? 'It comes out of your savings in the bank. ' : '') + (uncovered > 0 ? '' : 'Taking money out of savings or shares also lowers what you have to retire on, and the earliest age above already counts that.');
+      }
+      if (out.canTry && d.bal > 0) {
+        const pay = Number(d.pay) || 0, rate = Number(d.rate) || 0, i = rate / 1200, nowD = new Date(), YN = nowD.getFullYear();
+        const off = Math.max(0, Number(lc.off) || 0), nb = Math.max(0, d.bal - Math.min(lump, d.bal)), np = pay + extra, hasTry = lump > 0 || extra > 0 || off > 0;
+        const pm = (B, rt, M) => M <= 0 ? B : (rt > 0 ? B * (rt / 1200) / (1 - Math.pow(1 + rt / 1200, -M)) : B / M);
+        const cu = loanRun(d.bal, rate, pay, mRet, 0, true), nw = hasTry ? loanRun(nb, rate, np, mRet, off, true) : null;
+        const st = /^\d{4}-\d{2}$/.test(d.start || '') ? d.start : '', trm = Number(d.term) || 0;
+        let endM = 0, minPay = 0;
+        if (st && trm > 0) { endM = (Number(st.slice(0, 4)) + trm - YN) * 12 + (Number(st.slice(5, 7)) - 1 - nowD.getMonth()); if (endM > 0) minPay = pm(d.bal, rate, endM); }
+        const sch = minPay > 0 ? loanRun(d.bal, rate, minPay, mRet, 0, true) : null;
+        const yMax = Math.min(40, Math.max(cu.pts.length - 1, nw ? nw.pts.length - 1 : 0, sch ? sch.pts.length - 1 : 0, Math.ceil(mRet / 12) + 1, 5));
+        const W = 600, Hh = 150, pL = 8, pR = 10, pT = 10, pB = 20, X = (y) => pL + (W - pL - pR) * y / yMax, Y = (v) => pT + (Hh - pT - pB) * (1 - Math.min(v, d.bal) / d.bal);
+        const path = (pts) => pts.slice(0, yMax + 1).map((v, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+        const step = yMax > 25 ? 10 : yMax > 12 ? 5 : yMax > 6 ? 2 : 1, ticks = []; for (let y = 0; y <= yMax; y += step) ticks.push({ x: X(y), label: String(YN + y).slice(2) === '' ? '' : String(YN + y), anchor: y === 0 ? 'start' : 'middle' });
+        const rY = mRet / 12;
+        // what would you do: ranked, each with a button that fills the try-it boxes
+        const recs = [], saved = (r2) => Math.max(0, cu.interest - r2.interest);
+        const needRet = mRet > 0 ? pm(d.bal, rate, mRet) : 0;
+        if (mRet > 0 && cu.n !== null && cu.n <= mRet) recs.push({ ok: true, title: 'You are on track', body: 'At ' + money(pay) + ' a month this is gone by ' + monthYear(cu.n) + ', before you retire. No change needed.', btn: '', onTry: () => {} });
+        else if (mRet > 0 && needRet > pay) { const ex = Math.ceil((needRet - pay) / 10) * 10, r2 = loanRun(d.bal, rate, pay + ex, mRet); recs.push({ ok: false, title: 'Clear it before you retire at ' + act.retire, body: 'Add ' + money(ex) + ' a month (' + money(pay + ex) + ' in all). You owe nothing when pay stops, and save about ' + money(saved(r2)) + ' of interest.', btn: 'Try it', onTry: () => setLc({ extra: ex, lump: 0, off: 0 }) }); }
+        const fx = Math.round(pay / 12 / 5) * 5; if (fx > 0 && cu.n !== null) { const r2 = loanRun(d.bal, rate, pay + fx, mRet); if (saved(r2) >= 1000) recs.push({ ok: false, title: 'Pay fortnightly instead of monthly', body: 'Pay half your repayment every fortnight. That is 26 halves a year, one extra month of repayments, and about ' + money(fx) + ' extra a month. It saves about ' + money(saved(r2)) + ' of interest and ' + spanTxt(cu.n - r2.n) + '.', btn: 'Try it', onTry: () => setLc({ extra: fx, lump: 0, off: 0 }) }); }
+        const idle = Math.max(0, (Number(sh.cash) || 0) - 10000), offT = Math.min(idle, d.bal); if (offT >= 10000 && i > 0) { const r2 = loanRun(d.bal, rate, pay, mRet, offT); if (saved(r2) >= 500) recs.push({ ok: false, title: 'Put idle cash in an offset account', body: 'Keeping ' + money(offT) + ' in an offset (and still $10,000 in the bank) cuts the interest you are charged by about ' + money(saved(r2)) + ', and you can still get at the money.', btn: 'Try it', onTry: () => setLc({ off: offT, extra: 0, lump: 0 }) }); }
+        const ra = rate >= 6 ? 'At ' + rate + '%, every extra dollar here earns a guaranteed ' + rate + '%, with no tax. That is hard to beat, so extra repayments are a strong move.' : rate >= 4 ? 'At ' + rate + '% extra repayments are a safe, steady return. Compare with super and an offset account before locking money in.' : 'At ' + rate + '% this is cheap debt. Extra cash usually works harder in super or shares, so just keep paying on time.';
+        // goal: gone by a year
+        const tY = Number(lc.target) || 0, retYr = YN + Math.round(mRet / 12);
+        const tM = tY > YN ? (tY - YN) * 12 - nowD.getMonth() : 0, tNeed = tM > 0 ? pm(nb, rate, tM) : 0, tEx = Math.max(0, Math.ceil((tNeed - pay) / 10) * 10);
+        const tChips = [{ y: retYr, label: 'By retirement ' + retYr }, { y: YN + 5, label: 'In 5 years' }, { y: YN + 10, label: 'In 10 years' }, { y: YN + 15, label: 'In 15 years' }].filter((c, k, a) => c.y > YN && a.findIndex((z) => z.y === c.y) === k).map((c) => ({ label: c.label, pressed: tY === c.y, bg: tY === c.y ? '#FFE08A' : '#fff', onClick: () => setLc({ target: tY === c.y ? 0 : c.y }) }));
+        const mM = Math.max(1, endM > 0 ? endM : (cu.n || 0)), base0 = pm(d.bal, rate, mM);
+        const stress = [1, 2, 3].map((k) => { const p2 = pm(d.bal, rate + k, mM); return { k: 'Rates up ' + k + '%', v: money(p2) + ' a month', sub: '+' + money(Math.max(0, p2 - base0)) + ' on the minimum' }; });
+        const bars = []; { const mx = Math.max(cu.interest + d.bal, nw ? nw.interest + nb + Math.min(lump, d.bal) : 0) || 1; const mk = (lab, intr, pr) => ({ label: lab, pW: Math.round(pr / mx * 100), iW: Math.max(0, Math.round(intr / mx * 100)), txt: money(pr) + ' loan + ' + money(intr) + ' interest' }); bars.push(mk('Now', cu.interest, d.bal)); if (nw) bars.push(mk('With your changes', nw.interest, nb + Math.min(lump, d.bal))); }
+        const mon = (v) => { const nn = Math.max(0, Math.round(v)); return nn; };
+        const head = cu.n !== null && cu.n <= mRet && mRet > 0 ? 'On track: gone ' + monthYear(cu.n) + ', before you retire.' : cu.n === null ? 'At this repayment it never clears.' : mRet > 0 && cu.balRet > 1 ? 'You would still owe ' + money(cu.balRet) + ' when you retire at ' + act.retire + '.' : 'Gone ' + monthYear(cu.n) + '.';
+        out.pl = {
+          head, rateAdv: ra, tip: 'Tax tip: interest on a loan for an investment property is usually tax deductible, interest on your own home is not. So clear the home loan first, then investment loans.',
+          startV: st, termV: trm || '', onStart: (e) => updDebt(d.id, { start: String(e.target.value || '').slice(0, 7) }), onTerm: (e) => updDebt(d.id, { term: Math.max(0, Math.min(40, Math.round(num(e)))) }),
+          endNote: endM > 0 ? 'The bank has it ending ' + monthYear(endM) + '. The minimum is ' + money(minPay) + ' a month' + (pay > minPay + 1 ? ', so you pay ' + money(pay - minPay) + ' a month more than you have to.' : pay < minPay - 1 ? ', and you pay ' + money(minPay - pay) + ' a month less, so it runs past that date.' : '.') : (st && trm > 0 ? 'That loan term has ended.' : 'Add when the loan started and its term to see the bank minimum and how far ahead you are.'),
+          offV: off || '', onOff: (e) => setLc({ off: num(e) }), offAria: 'Money in an offset account: ' + d.name,
+          chCur: path(cu.pts), chNew: nw ? path(nw.pts) : '', chSch: sch ? path(sch.pts) : '', hasNew: !!nw, hasSch: !!sch, ticks, retX: X(rY), retOn: rY > 0 && rY <= yMax, retLabel: 'Retire ' + act.retire,
+          bars, recs, hasRecs: recs.length > 0, tChips, tOn: tY > YN, tYear: tY || '', onTYear: (e) => { const v = Math.round(num(e)); setLc({ target: v > YN && v < YN + 60 ? v : 0 }); },
+          tRes: tY > YN ? (tNeed <= pay ? 'You are already on track to clear it by ' + tY + '. At ' + money(pay) + ' it is gone ' + (cu.n === null ? 'never' : monthYear(cu.n)) + '.' : 'To clear it by ' + tY + ' you need ' + money(tNeed) + ' a month, which is ' + money(tEx) + ' more than now.') : '', tCan: tY > YN && tNeed > pay, onTUse: () => setLc({ extra: tEx, lump: Math.min(lump, d.bal), off: 0 }), tUse: 'Use ' + money(tEx) + ' extra',
+          stress, stressNote: 'What your repayment would be if your rate rose, so the loan still ends on time. Banks test you at 3% above your rate.',
+          on: true
+        };
       }
       return out;
     };
