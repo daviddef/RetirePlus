@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="85a9d62b37">
+<meta name="build" content="95d513b513">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -1994,10 +1994,12 @@ const LOAN_TYPES = [
   { id: 'gift', name: 'Family loan, rest is a gift', sub: 'You pay interest only and the rest is a gift, so it never has to be paid back. It is not taken off your savings at retirement.' }
 ];
 const loanType = (d) => (d && (d.type === 'io' || d.type === 'free' || d.type === 'gift' || d.type === 'call')) ? d.type : 'pi';
+// What you really owe: a family loan whose capital is a gift is interest only and never repaid, so its balance is not counted as owing.
+const oweBal = (d) => loanType(d) === 'gift' ? 0 : Math.max(0, Number(d && d.bal) || 0);
 const loanDupes = (sh) => (sh.debts || []).some((d) => Number(d.pay) > 0) ? (sh.costs || []).filter((c) => c.cat === 'loans' && LOAN_LINE.test(c.name || '')) : [];
 const allCosts = (sh) => {
   const raw = sh.costs || [], dupIds = {}; loanDupes(sh).forEach((c) => { dupIds[c.id] = 1; });
-  const lc = (sh.debts || []).filter((d) => Number(d.pay) > 0).map((d) => ({ src: 'owe', id: 'debt:' + d.id, cat: 'loans', name: d.name || 'Loan', now: Number(d.pay) || 0, ret: loanType(d) === 'gift' ? (Number(d.pay) || 0) : 0, kind: 'must', freq: 'm', ro: true, debt: d.id, bal: Number(d.bal) || 0, rate: Number(d.rate) || 0 }));
+  const lc = (sh.debts || []).filter((d) => Number(d.pay) > 0).map((d) => ({ src: 'owe', id: 'debt:' + d.id, cat: 'loans', name: d.name || 'Loan', now: Number(d.pay) || 0, ret: loanType(d) === 'gift' ? (Number(d.pay) || 0) : 0, kind: 'must', freq: 'm', ro: true, debt: d.id, bal: Number(d.bal) || 0, rate: Number(d.rate) || 0, gift: loanType(d) === 'gift' }));
   return raw.filter((c) => !dupIds[c.id]).concat(lc);
 };
 // Vehicles are things you own that get their own layer of costs (fuel, insurance, rego, a replacement set-aside).
@@ -2072,6 +2074,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'Gifted family loans are not counted as owing', b: 'If a family loan is set to interest only with the capital a gift, it no longer counts in what you owe, the Owe chip, the net position or the accountant pack. You still see it, marked as gifted, with the interest you pay.' },
   { d: '2026-12-17', t: 'How far to your number', b: 'The bar on your retirement card now splits into what you have today, what is still to build by the time you stop, and a marker for the pot you need. The line under it says it in words.' },
   { d: '2026-12-17', t: 'Boost it and Grow it', b: 'The Ideas step now starts with safe ways to boost your pot: top up super every year, catch up on unused super cap if you qualify, or sell the family home and put up to $300,000 each into super. Under it, Grow it puts the same money into shares or a second property so you can see which stops work sooner.' },
   { d: '2026-12-17', t: 'A clearer pot chart', b: 'Your pot chart now has dollar lines, a dashed line for when you are down to five years of costs, and an age slider. Slide or tap any year to see your pot and how many years of costs it covers.' },
@@ -2612,12 +2615,12 @@ class Component extends DCLogic {
     const debts = sh.debts || [];
     para('Liabilities:', 8.5, 0);
     table([C('Loan', 190), C('Balance owing', 90, 'r'), C('Interest rate', 70, 'r'), C('Repayment a month', CW - 350, 'r')],
-      debts.map((d) => [d.name, money2(d.bal), pc(d.rate), money2(d.pay)]).concat([{ c: ['Total loans', money2(debts.reduce((t, d) => t + (Number(d.bal) || 0), 0)), '', money2(debts.reduce((t, d) => t + (Number(d.pay) || 0), 0))], b: true, rule: true }]));
-    kv([['Retirement pot less loans', money(potTot - debts.reduce((t, d) => t + (Number(d.bal) || 0), 0))]]);
+      debts.map((d) => [d.name + (loanType(d) === 'gift' ? ' (family loan, capital is a gift)' : ''), money2(d.bal), pc(d.rate), money2(d.pay)]).concat([{ c: ['Total loans owing (excludes gifted capital)', money2(debts.reduce((t, d) => t + oweBal(d), 0)), '', money2(debts.reduce((t, d) => t + (Number(d.pay) || 0), 0))], b: true, rule: true }]));
+    kv([['Retirement pot less loans', money(potTot - debts.reduce((t, d) => t + oweBal(d), 0))]]);
 
     // ---- Statement of financial position ----
     H1('Statement of financial position (today)');
-    const hl2 = this.homeLoanIds(sh), dOwe = (d) => Math.max(0, Number(d.bal) || 0), sumN = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+    const hl2 = this.homeLoanIds(sh), dOwe = (d) => oweBal(d), sumN = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
     const homeOwe = sumN(debts.filter((d) => hl2.indexOf(d.id) >= 0), dOwe), otherOwe = sumN(debts.filter((d) => hl2.indexOf(d.id) < 0), dOwe);
     const homeVal = sh.home && sh.legacy ? Number(sh.legacy.homeV) || 0 : 0, propVal = sumN(props, (p) => p.pv), propLoan = sumN(props, (p) => p.loan);
     const ownAs = sh.assets || [], ownVal = sumN(ownAs, (a) => a.val), ownPot = sumN(ownAs.filter((a) => a.count), (a) => a.val);
@@ -4321,7 +4324,7 @@ class Component extends DCLogic {
     const ownP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [];
     const props = ownP.map((p, i) => { const pv = Math.max(0, Number(p.pv) || 0), loan = Math.min(Math.max(0, Number(p.loan) || 0), pv); return { name: p.name || ('Investment property' + (ownP.length > 1 ? ' ' + (i + 1) : '')), pv, loan, eq: pv - loan }; });
     const propV = props.reduce((t, p) => t + p.pv, 0), propL = props.reduce((t, p) => t + p.loan, 0);
-    const allOwe = debts.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + propL;
+    const allOwe = debts.reduce((t, d) => t + oweBal(d), 0) + propL;
     const income = (Number(sh.salary) || 0) + (sh.who === 'couple' ? (Number(sh.salary2) || 0) : 0);
     const usable = Math.max(0, 0.8 * (homeV + propV) - homeOwe - propL);
     const room = Math.max(0, 6 * income - allOwe);
@@ -5122,7 +5125,7 @@ class Component extends DCLogic {
         title: cat[1], mustS: money(rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)), niceS: money(rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)),
         hasMix: rows.reduce((a, c) => a + (Number(c.now) || 0), 0) > 0, mustW: Math.round(100 * rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%', niceW: Math.round(100 * rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%',
         isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c, ci) => ({ ...lifeStrip(c), flags: this.flagBtns({ key: 'c:' + c.id, src: 'cost', title: c.name || 'Cost', why: '', perMonth: Number(c.now) || 0, retMonth: Number(c.ret) || 0, costId: c.id, cat: c.cat }, ['cut', 'do', 'ask']), isFut: !!tmapC[c.id], notFut: !tmapC[c.id], futCls: tmapC[c.id] ? 'cfut' : '', futNote: tmapC[c.id] ? 'Not in your monthly costs. ' + nextSwap(tmapC[c.id].ag, tmapC[c.id].ev) + ', paid as a one-off.' + (c.stop ? ' Ends when you retire.' : '') + ' Retired $/mo is only that spread out.' : '', ovCls: (c.repl && c.veh && (sh.assets || []).some((a) => a.id === c.veh && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5)) ? 'ovb' : '', ovTip: 'Different from what a new one costs on What have you got', kid: kidOf(c), showKid: c.cat === 'kids' && kidsL.length > 0, kCur: kidOf(c), kOpts: [{ v: '', label: 'Shared (all children)', sel: kidOf(c) ? null : '' }].concat(kidsL.map((k) => ({ v: k.id, label: k.name || 'Child', sel: kidOf(c) === k.id ? '' : null }))), onKidSel: (e) => updCost(c.id, { kid: e.target.value || 'none' }), veh: c.veh || '', isVeh: false, rowStyle: 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px' + ((c.veh && vehIds[c.veh]) || (homeOnC && cat[0] === 'home') || (cat[0] === 'kids' && kidOf(c)) ? ';margin-left:14px;padding-left:10px;border-left:3px solid #A7C4FF' : ''), showVeh: vehsL.length > 0, vCur: c.veh || '', vOpts: [{ v: '', label: 'No vehicle', sel: c.veh ? null : '' }].concat(vehsL.map((a) => ({ v: a.id, label: a.name || 'Vehicle', sel: c.veh === a.id ? '' : null }))), onVehSel: (e) => updCost(c.id, { veh: e.target.value || undefined }), isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '▴' : '⋯', moreAria: 'More options for ' + c.name,
+        rows: rows.map((c, ci) => ({ ...lifeStrip(c), flags: this.flagBtns({ key: 'c:' + c.id, src: 'cost', title: c.name || 'Cost', why: '', perMonth: Number(c.now) || 0, retMonth: Number(c.ret) || 0, costId: c.id, cat: c.cat }, ['cut', 'do', 'ask']), isFut: !!tmapC[c.id], notFut: !tmapC[c.id], futCls: tmapC[c.id] ? 'cfut' : '', futNote: tmapC[c.id] ? 'Not in your monthly costs. ' + nextSwap(tmapC[c.id].ag, tmapC[c.id].ev) + ', paid as a one-off.' + (c.stop ? ' Ends when you retire.' : '') + ' Retired $/mo is only that spread out.' : '', ovCls: (c.repl && c.veh && (sh.assets || []).some((a) => a.id === c.veh && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5)) ? 'ovb' : '', ovTip: 'Different from what a new one costs on What have you got', kid: kidOf(c), showKid: c.cat === 'kids' && kidsL.length > 0, kCur: kidOf(c), kOpts: [{ v: '', label: 'Shared (all children)', sel: kidOf(c) ? null : '' }].concat(kidsL.map((k) => ({ v: k.id, label: k.name || 'Child', sel: kidOf(c) === k.id ? '' : null }))), onKidSel: (e) => updCost(c.id, { kid: e.target.value || 'none' }), veh: c.veh || '', isVeh: false, rowStyle: 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px' + ((c.veh && vehIds[c.veh]) || (homeOnC && cat[0] === 'home') || (cat[0] === 'kids' && kidOf(c)) ? ';margin-left:14px;padding-left:10px;border-left:3px solid #A7C4FF' : ''), showVeh: vehsL.length > 0, vCur: c.veh || '', vOpts: [{ v: '', label: 'No vehicle', sel: c.veh ? null : '' }].concat(vehsL.map((a) => ({ v: a.id, label: a.name || 'Vehicle', sel: c.veh === a.id ? '' : null }))), onVehSel: (e) => updCost(c.id, { veh: e.target.value || undefined }), isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.gift && c.bal > 0 ? money(c.bal) + ' family loan, a gift. You pay interest only' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '▴' : '⋯', moreAria: 'More options for ' + c.name,
         isNice: c.kind === 'nice', isMust: c.kind !== 'nice',
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
         curOpts: FXC.map((k) => ({ v: k[0], label: k[0] + ' ' + k[1], sel: (c.cur || 'AUD') === k[0] })), curCur: c.cur || 'AUD', onCur: (e) => setCur(c, e.target.value), showCurSel: c.freq !== 'e' && !c.ro,
@@ -6365,7 +6368,7 @@ class Component extends DCLogic {
         o.onPrev = () => this.goStep(VIS[Math.max(0, vi - 1)]); o.onNext = () => this.goStep(VIS[Math.min(VIS.length - 1, vi + 1)]); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
         return o;
       })(),
-      hasDebts: (sh.debts || []).length > 0, debtSummary: (() => { const ds = sh.debts || []; if (!ds.length) return 'No loans yet. Add one if you owe anything.'; const tb = ds.reduce((a, d) => a + (d.bal || 0), 0), tp = ds.reduce((a, d) => a + (d.pay || 0), 0); const oP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [], pl = oP.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0); return 'You owe about ' + money(tb + pl) + ' in total: ' + money(tb) + ' across ' + ds.length + (ds.length === 1 ? ' loan' : ' loans') + (pl > 0 ? ' plus ' + money(pl) + ' on your investment property' : '') + ', paying about ' + money(tp) + ' a month on the loans.'; })(), loanNote,
+      hasDebts: (sh.debts || []).length > 0, debtSummary: (() => { const ds = sh.debts || []; if (!ds.length) return 'No loans yet. Add one if you owe anything.'; const tb = ds.reduce((a, d) => a + oweBal(d), 0), tp = ds.reduce((a, d) => a + (d.pay || 0), 0), gb = ds.reduce((a, d) => a + (loanType(d) === 'gift' ? Math.max(0, Number(d.bal) || 0) : 0), 0); const oP = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [], pl = oP.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0); return 'You owe about ' + money(tb + pl) + ' in total: ' + money(tb) + ' across ' + ds.length + (ds.length === 1 ? ' loan' : ' loans') + (pl > 0 ? ' plus ' + money(pl) + ' on your investment property' : '') + (gb > 0 ? '. The ' + money(gb) + ' family loan is a gift, so it is not counted' : '') + ', paying about ' + money(tp) + ' a month on the loans.'; })(), loanNote,
       cfBars, cfLine: Math.min(100, takeMo / cfMax * 100), cfTakeS: money(takeMo), cfFrom: String(cf.YR0), cfTo: String(cf.YR0 + nY - 1), cfVerdict, cfShortAny: cfShort.length > 0,
       cfPeakS: 'Your costs peak in ' + cfPeak.y + ' at about ' + money(cfPeak.sp) + ' a month (today\'s dollars).',
       cfEstS: 'Estimate: ' + money(cf.takeEstYr / 12) + ' a month, worked out from your pay using 2026-27 tax rates and the Medicare levy. Type your real take-home to replace it (bonuses, salary sacrifice and offsets can change it a lot).',
@@ -6397,7 +6400,7 @@ class Component extends DCLogic {
         const propV = ownP.reduce((t, p) => t + (Number(p.pv) || 0), 0), propL = ownP.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
         const ast = (sh.assets || []).filter((a) => (Number(a.val) || 0) > 0), astV = ast.reduce((t, a) => t + Number(a.val), 0);
         const counted = ast.filter((a) => a.count).reduce((t, a) => t + Number(a.val), 0);
-        const owed = (sh.debts || []).reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + propL;
+        const owed = (sh.debts || []).reduce((t, d) => t + oweBal(d), 0) + propL;
         const own = sup0 + shr0 + csh0 + homeV + propV + astV;
         const pj = r && r.st ? r.st : null, pjAge = act.retire, pjRR = { cautious: 2, balanced: 3.5, bold: 4.5 }[act.risk] || 3.5, atTxt = (v) => (pj ? 'About ' + short(v) + ' by ' + pjAge : '');
         P.kicker = 'WHAT YOU HAVE'; P.big = short(own - owed); P.sub = 'net worth: everything you own, less everything you owe';
@@ -6426,18 +6429,18 @@ class Component extends DCLogic {
       } else if (stp === 3) {
         const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0), hl = this.homeLoanIds(sh);
         const runs = dl.map((d) => ({ d, r: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, Math.max(0, Math.round((act.retire - sh.age) * 12))) , f: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0) }));
-        const owe = dl.reduce((t, d) => t + Number(d.bal), 0), pay = dl.reduce((t, d) => t + (Number(d.pay) || 0), 0);
+        const owe = dl.reduce((t, d) => t + oweBal(d), 0), pay = dl.reduce((t, d) => t + (Number(d.pay) || 0), 0);
         const isIO = (d) => d.type === 'io' || d.type === 'gift' || d.type === 'call'; const ioRuns = runs.filter((x) => isIO(x.d)), pRuns = runs.filter((x) => !isIO(x.d)), ioIntRet = ioRuns.reduce((t, x) => t + (Number(x.d.pay) || 0) * 12, 0) * Math.max(0, act.retire - sh.age), ioNames = ioRuns.map((x) => x.d.name).join(', ');
         const stuck = pRuns.filter((x) => x.f.n === null), okr = pRuns.filter((x) => x.f.n !== null);
         const intr = okr.reduce((t, x) => t + x.f.interest, 0) + ioIntRet, maxN = okr.reduce((t, x) => Math.max(t, x.f.n), 0);
-        const balRet = runs.reduce((t, x) => t + (isIO(x.d) ? Math.max(0, Number(x.d.bal) || 0) : x.r.balRet), 0);
+        const balRet = runs.reduce((t, x) => t + (isIO(x.d) ? oweBal(x.d) : x.r.balRet), 0);
         const oP3 = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [], pL3 = oP3.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
         const pInt = pL3 * 0.06, pIntRet = pInt * Math.max(0, act.retire - sh.age);
         P.kicker = 'WHAT YOU OWE'; P.big = short(owe + pL3); P.sub = dl.length ? dl.length + (dl.length === 1 ? ' loan' : ' loans') + ', ' + money(pay) + ' a month in repayments' + (pL3 > 0 ? ', plus ' + short(pL3) + ' on your investment property' : '') : (pL3 > 0 ? short(pL3) + ' on your investment property' : 'Nothing owing. Lovely.');
         if (dl.length || pL3 > 0) {
           P.bars = barOf([{ v: owe + pL3, c: '#FFC83D' }, { v: intr + pIntRet, c: '#FF7A66' }]);
           const loanWhat = (x) => { const d = x.d, t = d.type, rt = Number(d.rate) || 0, pm = Number(d.pay) || 0;
-            if (t === 'gift') return 'Family loan, rest is a gift. You pay ' + money(pm) + ' a month, all interest. Never repaid, so it is not taken off your savings at ' + act.retire + '.';
+            if (t === 'gift') return 'Family loan, rest is a gift. You pay ' + money(pm) + ' a month, all interest. Never repaid, so it is not counted as owing and is not taken off your savings at ' + act.retire + '.';
             if (t === 'call') return 'Free, but it can be called in. No interest, no repayments. It counts as owing, so it comes off your savings at ' + act.retire + '.';
             if (t === 'io') return 'Interest only, ' + money(pm) + ' a month. The balance stays and is cleared from your savings at ' + act.retire + '.';
             if (x.f.n === null) return (rt > 0 ? rt + '% interest, and ' + money(pm) + ' a month does not keep up, so it keeps growing.' : 'Interest free, but nothing is being repaid.');
@@ -6445,12 +6448,12 @@ class Component extends DCLogic {
           const giftBal = ioRuns.filter((x) => x.d.type === 'gift').reduce((t, x) => t + Math.max(0, Number(x.d.bal) || 0), 0);
           const notRep = stuck.map((x) => x.d.name).concat(ioNames ? ioRuns.map((x) => x.d.name) : []);
           const grow = stuck.some((x) => (Number(x.d.rate) || 0) > 0) || pL3 > 0 || ioRuns.length > 0;
-          const loanRows = runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), short(Number(x.d.bal)), { sub: loanWhat(x), lStyle: 'font-weight:700;color:#FFC83D', hasWork: true, onWork: () => this.setState({ workOpen: 'loan:' + x.d.id }) }));
+          const loanRows = runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), short(Number(x.d.bal)) + (x.d.type === 'gift' ? ' gifted' : ''), { sub: loanWhat(x), lStyle: 'font-weight:700;color:#FFC83D', hasWork: true, onWork: () => this.setState({ workOpen: 'loan:' + x.d.id }) }));
           P.rows = loanRows.concat(pL3 > 0 ? [row('Investment property loans', short(pL3), { sub: 'Interest only at 6%, about ' + short(pInt) + ' a year. It never clears while you keep the property.', lStyle: 'font-weight:700;color:#C9B6FF', hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) })] : []).concat([
             row('Everything you owe', short(owe + pL3), { sub: money(pay) + ' a month in repayments' , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
             row('Interest still to pay', short(intr + pIntRet) + (grow ? ' and growing' : ''), { sub: 'Until each loan clears, or until you retire at ' + act.retire + ' where it does not clear.' , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
             row('Debt free', pL3 > 0 ? 'Not while you keep the property' : notRep.length ? 'Not by repaying' : (maxN ? monthYear(maxN) : 'Already'), { sub: (maxN ? 'The loans being repaid clear ' + monthYear(maxN) + '. ' : '') + (notRep.length ? notRep.join(', ') + (notRep.length === 1 ? ' is' : ' are') + ' not being repaid.' : '') , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
-            row('Still owing at ' + act.retire, balRet + pL3 < 1 ? 'Cleared' : short(balRet + pL3), { sub: 'What is left the day you retire' + (giftBal > 0 ? '. ' + short(giftBal) + ' of it is a gift loan, so it is not taken off your savings.' : ' comes off your savings.') , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
+            row('Still owing at ' + act.retire, balRet + pL3 < 1 ? 'Cleared' : short(balRet + pL3), { sub: 'What is left the day you retire' + (giftBal > 0 ? '. The ' + short(giftBal) + ' family loan is a gift, so it is not counted or taken off your savings.' : ' comes off your savings.') , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
             row('You pay back', '$' + (1 + (owe + pL3 > 0 ? (intr + pIntRet) / (owe + pL3) : 0)).toFixed(2) + ' per $1', Object.assign({ sub: 'For every $1 you owe today.' }, cw('payback', 'How we got what you pay back', 'For every $1 you owe today, this is what you end up paying once the interest is added.', [{ l: 'You owe today', a: mm(owe + pL3), h: 'All your loans, from the list on the left' }, { l: 'Interest still to pay', a: mm(intr + pIntRet), h: 'Until each loan clears, or until you retire at ' + act.retire + ' where it does not clear' }, { l: 'Total you pay back', a: mm(owe + pL3 + intr + pIntRet), h: 'What you owe plus the interest', b: true }, { l: 'Per $1 you owe', a: '$' + (1 + (owe + pL3 > 0 ? (intr + pIntRet) / (owe + pL3) : 0)).toFixed(2), h: 'Total divided by what you owe today', b: true }], ['Tap Show the working on a loan to see its year-by-year table: balance, interest, repayments.'])))
           ]);
           P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the icons on a loan to see its type or try a lump sum.';
@@ -6510,7 +6513,7 @@ class Component extends DCLogic {
       const propV = ownP.reduce((t, p) => t + (Number(p.pv) || 0), 0), propL = ownP.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
       const astV = (sh.assets || []).reduce((t, a) => t + (Number(a.val) || 0), 0);
       const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0);
-      const owedL = dl.reduce((t, d) => t + Number(d.bal), 0), owed = owedL + propL;
+      const owedL = dl.reduce((t, d) => t + oweBal(d), 0), owed = owedL + propL;
       const own = sup0 + shr0 + csh0 + homeV + propV + astV;
       const bar = (parts) => { const tot = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1; return parts.filter((p) => p.v > 0).map((p) => ({ style: 'height:100%;width:' + (100 * p.v / tot).toFixed(1) + '%;background:' + p.c })); };
       OUT.hmNet = short(own - owed); OUT.hmOwn = short(own); OUT.hmOwe = owed > 0 ? short(owed) : '$0';
@@ -6630,7 +6633,7 @@ class Component extends DCLogic {
       const sh9 = sh, hp9 = sh9.holdings || [], sk9 = (k) => hp9.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
       const pot9 = hp9.length ? sk9('super') + sk9('shares') + sk9('cash') : (Number(sh9.sup) || 0) + (Number(sh9.shares) || 0) + (Number(sh9.cash) || 0);
       const dl9 = sh9.debts || [], oP9 = sh9.hasProp ? (Array.isArray(sh9.props) ? sh9.props : [{ pv: sh9.pv, loan: sh9.loan }]) : [];
-      const owe9 = dl9.reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + oP9.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
+      const owe9 = dl9.reduce((t, d) => t + oweBal(d), 0) + oP9.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
       const pp9 = this.propPos(sh9), inh9 = (sh9.inherit || []).reduce((t, i) => t + (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * (Number(i.sure) || 0) / 100, 0);
       const cn9 = (r && r.cf && r.cf.spendAt ? r.cf.spendAt(0) : 0) || (sh9.costs || []).reduce((t, c) => t + (Number(c.now) || 0), 0), sf = (n) => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : n >= 1e4 ? '$' + Math.round(n / 1000) + 'k' : n >= 1000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n);
       const M9 = { 1: sh9.who === 'couple' && Number(act.retireB) > 0 ? act.retire + ' & ' + act.retireB : 'Age ' + act.retire, 2: pot9 > 0 ? sf(pot9) : '', 3: owe9 > 0 ? sf(owe9) : 'Debt free', 4: (() => { let dE = []; try { dE = this.withMods(sh9, act).deals || []; } catch (e) { dE = []; } const cd = dE.filter((d) => d.on); if (cd.length) return 'Buy ' + sf(cd.reduce((t, d) => t + (Number(d.price) || 0), 0)); if (dE.length) return dE.length + (dE.length === 1 ? ' idea' : ' ideas'); return (pp9.homeEq + pp9.propEq) > 0 ? sf(pp9.homeEq + pp9.propEq) : ''; })(), 5: inh9 > 0 ? sf(inh9) : '', 6: cn9 > 0 ? sf(cn9) + '/mo' : '', 8: this.state.scenarios.length + (this.state.scenarios.length === 1 ? ' plan' : ' plans'), 9: OUT.pct !== undefined && OUT.pct !== '' ? OUT.pct + '%' : '', 10: OUT.acctTotal ? OUT.acctTotal + ' ideas' : '' };
