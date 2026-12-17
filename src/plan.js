@@ -3683,13 +3683,24 @@ class Component extends DCLogic {
         P.kicker = 'WHAT YOU OWE'; P.big = short(owe + pL3); P.sub = dl.length ? dl.length + (dl.length === 1 ? ' loan' : ' loans') + ', ' + money(pay) + ' a month in repayments' + (pL3 > 0 ? ', plus ' + short(pL3) + ' on your investment property' : '') : (pL3 > 0 ? short(pL3) + ' on your investment property' : 'Nothing owing. Lovely.');
         if (dl.length || pL3 > 0) {
           P.bars = barOf([{ v: owe + pL3, c: '#FFC83D' }, { v: intr + pIntRet, c: '#FF7A66' }]);
-          P.rows = [
-            row('Debt free', pL3 > 0 ? 'Not while you keep the property' : stuck.length ? 'Not at these repayments' : ioRuns.length ? 'Not by repaying' : (maxN ? monthYear(maxN) : 'Already'), { sub: (ioRuns.length ? ioNames + (ioRuns.length === 1 ? ' is' : ' are') + ' not being repaid, so the balance stays. ' : '') + (pL3 > 0 ? 'The property loan is interest only, so it never clears. ' + (stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is also not being repaid.' : ' are also not being repaid.') : (maxN ? 'Your other loans clear ' + monthYear(maxN) + '.' : '')) : stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is not being repaid' : ' are not being repaid') : (maxN ? spanTxt(maxN) + ' from now' : '')) }),
-            row('Interest still to pay', stuck.some((x) => (Number(x.d.rate) || 0) > 0) || pL3 > 0 || ioRuns.length ? short(intr + pIntRet) + ' and growing' : short(intr), { sub: 'your loans until paid off' + (pL3 > 0 ? ', plus ' + short(pIntRet) + ' on the property loan up to retiring at ' + act.retire + ' (' + short(pInt) + ' a year, interest only)' : ', if you keep paying as you do') }),
-            row('You pay back', '$' + (1 + (owe + pL3 > 0 ? (intr + pIntRet) / (owe + pL3) : 0)).toFixed(2) + ' per $1', { sub: 'for every $1 you owe today' }),
-            row('Still owing at ' + act.retire, balRet + pL3 < 1 ? 'Cleared' : short(balRet + pL3), { sub: 'when you plan to retire' })
-          ].concat(pL3 > 0 ? [row('Investment property loans', short(pL3), { sub: 'interest only at 6%, about ' + short(pInt) + ' a year', lStyle: 'font-weight:700;color:#C9B6FF' })] : []).concat(runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), isIO(x.d) ? (x.d.type === 'gift' ? 'Gift, never repaid' : x.d.type === 'call' ? 'Can be called in' : 'Interest only') : x.f.n === null ? 'Never' : spanTxt(x.f.n), { sub: isIO(x.d) ? (x.d.type === 'call' ? money(x.d.bal) + ', no interest, no repayments' : money(x.d.bal) + ', ' + money(Number(x.d.pay) || 0) + ' a month, all interest') : money(x.d.bal) + ' at ' + (Number(x.d.rate) || 0) + '%, interest ' + (x.f.n === null ? ((Number(x.d.rate) || 0) > 0 ? 'keeps growing' : 'none, but nothing is being repaid') : short(x.f.interest)), lStyle: 'font-weight:700;color:#FFC83D' })));
-          P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the calculator icon on a loan to try a lump sum.';
+          const loanWhat = (x) => { const d = x.d, t = d.type, rt = Number(d.rate) || 0, pm = Number(d.pay) || 0;
+            if (t === 'gift') return 'Family loan, rest is a gift. You pay ' + money(pm) + ' a month, all interest. Never repaid, so it is not taken off your savings at ' + act.retire + '.';
+            if (t === 'call') return 'Free, but it can be called in. No interest, no repayments. It counts as owing, so it comes off your savings at ' + act.retire + '.';
+            if (t === 'io') return 'Interest only, ' + money(pm) + ' a month. The balance stays and is cleared from your savings at ' + act.retire + '.';
+            if (x.f.n === null) return (rt > 0 ? rt + '% interest, and ' + money(pm) + ' a month does not keep up, so it keeps growing.' : 'Interest free, but nothing is being repaid.');
+            return (t === 'free' ? 'Interest free' : rt + '% interest') + ', ' + money(pm) + ' a month. Clears in ' + spanTxt(x.f.n) + ' (' + monthYear(x.f.n) + ')' + (t === 'free' ? '.' : ', interest ' + short(x.f.interest) + '.'); };
+          const giftBal = ioRuns.filter((x) => x.d.type === 'gift').reduce((t, x) => t + Math.max(0, Number(x.d.bal) || 0), 0);
+          const notRep = stuck.map((x) => x.d.name).concat(ioNames ? ioRuns.map((x) => x.d.name) : []);
+          const grow = stuck.some((x) => (Number(x.d.rate) || 0) > 0) || pL3 > 0 || ioRuns.length > 0;
+          const loanRows = runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), short(Number(x.d.bal)), { sub: loanWhat(x), lStyle: 'font-weight:700;color:#FFC83D' }));
+          P.rows = loanRows.concat(pL3 > 0 ? [row('Investment property loans', short(pL3), { sub: 'Interest only at 6%, about ' + short(pInt) + ' a year. It never clears while you keep the property.', lStyle: 'font-weight:700;color:#C9B6FF' })] : []).concat([
+            row('Everything you owe', short(owe + pL3), { sub: money(pay) + ' a month in repayments' }),
+            row('Interest still to pay', short(intr + pIntRet) + (grow ? ' and growing' : ''), { sub: 'Until each loan clears, or until you retire at ' + act.retire + ' where it does not clear.' }),
+            row('Debt free', pL3 > 0 ? 'Not while you keep the property' : notRep.length ? 'Not by repaying' : (maxN ? monthYear(maxN) : 'Already'), { sub: (maxN ? 'The loans being repaid clear ' + monthYear(maxN) + '. ' : '') + (notRep.length ? notRep.join(', ') + (notRep.length === 1 ? ' is' : ' are') + ' not being repaid.' : '') }),
+            row('Still owing at ' + act.retire, balRet + pL3 < 1 ? 'Cleared' : short(balRet + pL3), { sub: 'What is left the day you retire' + (giftBal > 0 ? '. ' + short(giftBal) + ' of it is a gift loan, so it is not taken off your savings.' : ' comes off your savings.') }),
+            row('You pay back', '$' + (1 + (owe + pL3 > 0 ? (intr + pIntRet) / (owe + pL3) : 0)).toFixed(2) + ' per $1', { sub: 'For every $1 you owe today.' })
+          ]);
+          P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the icons on a loan to see its type or try a lump sum.';
         }
       } else if (stp === 4) {
         const pp = this.propPos(sh), dls = sh.deals || [], gold = 'font-weight:800;color:#FFC83D;text-align:right';
