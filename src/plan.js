@@ -390,7 +390,18 @@ const timedEvents = (sh, horizon) => { const out = []; timedLines(sh).forEach((L
 const nextSwap = (ag, ev) => { const t0 = Math.max(0, Math.round(ev - ag)), yr = new Date().getFullYear() + t0; return t0 === 0 ? 'Due now, then every ' + ev + ' yrs' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs') + ' (' + yr + '), then every ' + ev; };
 const replShort = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); if (!L) return ''; const t0 = Math.max(0, Math.round(L.ev - L.ag)); return (t0 === 0 ? 'Due now' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs')) + ' · every ' + L.ev; };
 const replWhen = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); return L ? nextSwap(L.ag, L.ev) : ''; };
+const FXC = [['AUD', 'Australian dollar'], ['USD', 'US dollar'], ['EUR', 'Euro'], ['GBP', 'British pound'], ['NZD', 'NZ dollar'], ['ZAR', 'South African rand'], ['CAD', 'Canadian dollar'], ['SGD', 'Singapore dollar'], ['JPY', 'Japanese yen'], ['INR', 'Indian rupee'], ['CNY', 'Chinese yuan'], ['HKD', 'Hong Kong dollar'], ['CHF', 'Swiss franc']];
+// Rough starting rates (Australian dollars per one unit). They only apply until the live rate is fetched.
+const FX_SEED = { USD: 1.54, EUR: 1.67, GBP: 2.0, NZD: 0.91, ZAR: 0.085, CAD: 1.1, SGD: 1.17, JPY: 0.0102, INR: 0.0178, CNY: 0.21, HKD: 0.198, CHF: 1.75 };
+const FREQK = { w: 52 / 12, f: 26 / 12, m: 1, q: 1 / 3, a: 1 / 12 };
+const fxRate = (sh, code) => (!code || code === 'AUD') ? 1 : ((sh && sh.fx && sh.fx[code] && Number(sh.fx[code].r) > 0) ? Number(sh.fx[code].r) : (FX_SEED[code] || 0));
+const fxMoney = (v, code) => { try { return new Intl.NumberFormat('en-AU', { style: 'currency', currency: code, maximumFractionDigits: 0 }).format(Number(v) || 0); } catch (e) { return code + ' ' + Math.round(Number(v) || 0); } };
+// A foreign-currency cost keeps its own amount (famt, in the same how-often as the row) and is converted to dollars here.
+const fxPatch = (c, rate) => { const r2 = (n) => Math.round(n * 100) / 100, v = (Number(c.famt) || 0) * rate; if (c.freq === 'once') return { amt: r2(v) }; const now = r2(v * (FREQK[c.freq || 'm'] || 1)), oldNow = Number(c.now) || 0, out = { amt: r2(v), now }; if (oldNow > 0 && Number(c.ret) > 0) out.ret = r2(Number(c.ret) * now / oldNow); else if (oldNow === 0 && !(Number(c.ret) > 0)) out.ret = now; return out; };
+// A cost that stops when someone passes (for example, help you give a relative): the year they reach the chosen age.
+const famEnd = (c) => (c && c.fam && Number(c.fam.end) > 0 && Number(c.fam.age) >= 0) ? new Date().getFullYear() + Math.max(0, Math.round(Number(c.fam.end) - Number(c.fam.age))) : 0;
 const NEWS_TO = {
+  'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
   'Part-time what-if': { step: 8, open: ['lab'], find: ['manage scenarios', 'what-ifs'] },
   'Workings on more lines': { step: 2, find: 'show the working' },
@@ -428,6 +439,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'Costs in other currencies, and costs that end', b: 'Open a cost and pick a currency: it converts at the live rate (only the currency code is sent). Turn on Ends when someone passes to stop a cost, like help for a relative, at their life expectancy.' },
   { d: '2026-12-17', t: 'Richer side panels', b: 'Have, Property ideas, Legacy and Costs now show real calculations beside you: ahead or short of what you need, what each idea costs to hold, the estate step by step, and costs per week with your biggest lines.' },
   { d: '2026-12-17', t: 'Tap a news item to go there', b: 'Each item here now has a Show me link that jumps to the part of the app it changed. Search also knows about every new feature.' },
   { d: '2026-12-17', t: 'Part-time what-if', b: 'What-ifs now has Part-time or shorter week: pick the days you work, who, and from which year. Pay, bonus and employer super scale down, and the plan shows when you could retire.' },
@@ -671,6 +683,8 @@ class Component extends DCLogic {
       T('Tax pack: choose scenarios for your accountant', 'tax pack accountant pdf pack choose scenarios what-ifs differences baseline export print', 10, [], ['accountant', 'tax pack']),
       T('Sell a car or thing when you retire', 'sell when retire stop swap car replace every years sale at retirement things you own depreciation', 2, [], 'things you own'),
       T('Flags on costs that change over time', 'flag cost change step later price rise school fees dated change coral green', 6, [], 'your real costs'),
+      T('Costs in other currencies (rand, dollars, euros)', 'currency currencies foreign exchange rand zar usd euro eur pound gbp convert rate overseas', 6, [], 'your real costs'),
+      T('A cost that ends when someone passes', 'ends stops passes dies family assistance support relative parent helping life expectancy age stop paying', 6, [], 'your real costs'),
       T('Undo and redo', 'undo redo step back forward mistake revert change', 0, [], '', { act: 'top' }),
       T('Help on every step (the i button)', 'help i button info explain field what does this do', 0, [], '', { act: 'help' }),
       T('Home page summary', 'home page summary overview logo dashboard one screen', 0, [], '', { act: 'home' }),
@@ -1367,6 +1381,7 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
+    try { setTimeout(() => { try { this.fxRefresh(null, true, false); } catch (e) { /* ignore */ } }, 1800); } catch (e) { /* ignore */ }
     this.installShort(); this.installKeys(); this.loadUi(); this.installWizCenter();
     const KEY = 'someday-plan-v1';
     try {
@@ -2056,6 +2071,19 @@ class Component extends DCLogic {
     this.setState(out, () => this.persist());
   }
   updSh(patch) { this.set({ sh: Object.assign({}, this.state.sh, patch) }); }
+  // Live exchange rates. Only the currency code is sent; nothing about you or your plan. If it fails, the saved rate keeps working.
+  fxRefresh(codes, auto, say) {
+    const s0 = this.state, sh0 = s0.sh || {}, onBase = s0.scenarios && s0.scenarios[0] && s0.active === s0.scenarios[0].id;
+    const used = {}; (sh0.costs || []).forEach((c) => { if (c && c.cur && c.cur !== 'AUD') used[c.cur] = 1; }); (codes || []).forEach((k) => { if (k && k !== 'AUD') used[k] = 1; });
+    const need = Object.keys(used), today = new Date().toISOString().slice(0, 10);
+    if (!need.length || typeof fetch !== 'function') return;
+    if (auto && (!onBase || need.every((k) => sh0.fx && sh0.fx[k] && sh0.fx[k].d === today))) return;
+    Promise.all(need.map((k) => fetch('https://api.frankfurter.dev/v1/latest?base=' + k + '&symbols=AUD').then((r) => r.json()).then((j) => ({ k, v: Number(j && j.rates && j.rates.AUD), d: (j && j.date) || today })).catch(() => ({ k, v: 0 })))).then((res) => {
+      const ok = res.filter((x) => x.v > 0), sh = this.state.sh, fx = Object.assign({}, sh.fx || {}); ok.forEach((x) => { fx[x.k] = { r: x.v, d: x.d }; });
+      if (ok.length) { this.updSh({ fx, costs: (sh.costs || []).map((c) => (c && c.cur && c.cur !== 'AUD' && fx[c.cur] && Number(c.famt) > 0) ? Object.assign({}, c, fxPatch(c, fx[c.cur].r)) : c) }); }
+      if (say || !ok.length) this.setState({ acctMsg: ok.length ? 'Rates updated: ' + ok.map((x) => '1 ' + x.k + ' = A$' + x.v.toFixed(4)).join(', ') + '.' : 'Could not reach the rate service, so the saved rate is being used.' });
+    }).catch(() => {});
+  }
   updSc(patch) {
     const id = this.state.active, list = this.state.scenarios, base = list[0], skip = { id: 1, name: 1, mods: 1, ov: 1, sync: 1, own: 1, desc: 1 };
     this.set({ scenarios: list.map((x, i) => {
@@ -2316,7 +2344,7 @@ class Component extends DCLogic {
     const takeYr = tMe + tB;
     const tLines = timedLines(sh), tIds = {}; tLines.forEach((L) => { tIds[L.c.id] = 1; });
     const tEv = timedEvents(sh, END - sh.age);
-    const costLines = allCosts(sh).filter((c) => !tIds[c.id]).map((c) => ({ c, st: (c.steps || []).filter((s) => s && isFinite(s.y)).slice().sort((p, q) => p.y - q.y), gr: lineGr(c) }));
+    const costLines = allCosts(sh).filter((c) => !tIds[c.id]).map((c) => { const fe = famEnd(c), st0 = (c.steps || []).filter((s) => s && isFinite(s.y) && (!fe || s.y < fe)); if (fe) st0.push({ y: fe, v: 0 }); return { c, st: st0.slice().sort((p, q) => p.y - q.y), gr: lineGr(c) }; });
     tEv.forEach((e) => { costLines.push({ c: { id: 'tr' + e.c.id + '_' + e.t, cat: e.c.cat || 'cars', name: e.c.name, kind: e.c.kind || 'must', freq: 'once', amt: e.amt, due: (YR0 + e.t) + '-06-30', now: 0, ret: 0, by: e.c.by, acct: e.c.acct }, st: [], gr: 0 }); });
     const lineVal = (L, t) => {
       if (L.c.freq === 'once') { const y = L.c.due ? Number(String(L.c.due).slice(0, 4)) : 0; return y && y === YR0 + t ? (L.c.amt || 0) / 12 : 0; }
@@ -2344,11 +2372,14 @@ class Component extends DCLogic {
       costLines.push({ c: { id: 'mv' + q.m.id, cat: 'home', name: 'Housing change', now: 0, ret: 0, kind: 'must', freq: 'm', steps: stp }, st: stp, gr: 0 });
     });
     let mineYr = 0; const tN = (sc.trimNice || 0) / 100, tM = (sc.trimMust || 0) / 100;
-    allCosts(sh).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
+    // A cost that ends when someone passes: $0 in retirement if it ends first, otherwise it comes off retirement spending from that age.
+    const retY0 = YR0 + Math.max(sc.retire, sh.age) - sh.age, retFam = (c) => { const fe = famEnd(c); return fe && fe <= retY0 ? 0 : (fe && !(Number(c.ret) > 0) ? (Number(c.now) || 0) : (c.ret || 0)); };
+    allCosts(sh).forEach((c) => { mineYr += retFam(c) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     tiers.mine = Math.round(mineYr);
     let tSmooth = 0; tLines.forEach((L) => { tSmooth += (L.c.ret || 0) * 12 * (1 - (L.c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(L.c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     const lumpA = {}; tEv.forEach((e) => { if (e.stop) return; const ag = sh.age + e.t; lumpA[ag] = (lumpA[ag] || 0) + e.amt; });
-    const lumpAdj = (a) => (sc.tier === 'mine' && tLines.length) ? (lumpA[a] || 0) - tSmooth : 0;
+    const famAfter = (a) => { let t = 0; allCosts(sh).forEach((c) => { const fe = famEnd(c); if (!fe || fe <= retY0) return; if (a >= sh.age + (fe - YR0)) t += retFam(c) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); }); return t; };
+    const lumpAdj = (a) => sc.tier === 'mine' ? ((tLines.length ? (lumpA[a] || 0) - tSmooth : 0) - famAfter(a)) : 0;
     const spend = tiers[sc.tier] || tiers.comfy;
     const BDF = 25159, MTMAX = 37056, MTLIFE = 88935, DAP = sh.room * 0.0843, living = couple ? 0.6 : 0.25;
     const maxP = couple ? 48516 : 32180;
@@ -2839,6 +2870,15 @@ class Component extends DCLogic {
     const retOf = (c) => { const k = fr(c)[2]; return k > 0 && c.freq && c.freq !== 'm' ? r2((Number(c.ret) || 0) / k) : c.ret; };
     const setRet = (c, v) => { const k = fr(c)[2]; updCost(c.id, { ret: k > 0 && c.freq && c.freq !== 'm' ? r2(v * k) : v }); };
     const amtOf = (c) => c.freq === 'once' || (c.freq && c.freq !== 'm') ? (c.amt !== undefined ? c.amt : c.now) : c.now;
+    const isFx = (c) => !!c.cur && c.cur !== 'AUD';
+    const retYrC = YR0 + Math.max(act.retire, sh.age) - sh.age;
+    const setCur = (c, code) => { if (code === 'AUD') { updCost(c.id, { cur: undefined, famt: undefined }); return; } const rate = fxRate(sh, code); updCost(c.id, { cur: code, famt: rate > 0 ? r2((Number(amtOf(c)) || 0) / rate) : 0 }); this.fxRefresh([code], false, true); };
+    const setFx = (c, v) => { const c2 = Object.assign({}, c, { famt: v }); updCost(c.id, Object.assign({ famt: v }, fxPatch(c2, fxRate(sh, c.cur)))); };
+    const fxNoteOf = (c) => { const f = (sh.fx || {})[c.cur], rate = fxRate(sh, c.cur); return '= ' + money(Number(amtOf(c)) || 0) + ' at 1 ' + c.cur + ' = A$' + rate.toFixed(4) + (f && f.d ? ' (live rate, ' + f.d + ')' : ' (rough starting rate until the live one loads)') + '.'; };
+    const famRet = (c, fam) => { const fe = famEnd({ fam }); return fe && fe <= retYrC ? 0 : (Number(c.now) || 0); };
+    const toggleFam = (c) => { if (c.fam) { updCost(c.id, { fam: undefined, ret: Number(c.now) || 0 }); return; } const fam = { who: '', sex: 'm', age: 75, end: Math.round(this.lifeEnd(75, 'm')), custom: false }; updCost(c.id, { fam, ret: famRet(c, fam) }); };
+    const setFam = (c, patch) => { const n = Object.assign({}, c.fam, patch); if ((patch.age !== undefined || patch.sex !== undefined) && !n.custom) n.end = Math.round(this.lifeEnd(n.age, n.sex)); if (patch.end !== undefined) n.custom = true; if (n.end < n.age) n.end = n.age; updCost(c.id, { fam: n, ret: famRet(c, n) }); };
+    const famNoteOf = (c) => { const fe = famEnd(c); if (!fe) return ''; const who = c.fam.who || 'they'; return 'Counted until ' + fe + ', when ' + who + (c.fam.who ? ' reaches ' : ' reach ') + c.fam.end + '. ' + (fe <= retYrC ? 'That is before you retire, so it is $0 in retirement.' : 'You would still pay it for ' + (fe - retYrC) + (fe - retYrC === 1 ? ' year' : ' years') + ' after you retire.') + ' Life expectancy for a ' + (c.fam.sex === 'f' ? 'woman' : 'man') + ' of ' + c.fam.age + ' is about ' + Math.round(this.lifeEnd(c.fam.age, c.fam.sex)) + '.'; };
     const accts = sh.accounts || [];
     const acctName = (id) => (accts.find((a) => a.id === id) || {}).name || '';
     const setNow = (c, v) => updCost(c.id, c.freq === 'e' ? eFix(c, { amt: r2(v * 12 * Math.max(1, Number(c.every) || 10)) }) : c.freq === 'once' ? { amt: v } : { now: v, amt: fr(c)[2] ? r2(v / fr(c)[2]) : v });
@@ -2911,10 +2951,15 @@ class Component extends DCLogic {
         rows: rows.map((c, ci) => ({ isFut: !!tmapC[c.id], notFut: !tmapC[c.id], futCls: tmapC[c.id] ? 'cfut' : '', futNote: tmapC[c.id] ? 'Not in your monthly costs. ' + nextSwap(tmapC[c.id].ag, tmapC[c.id].ev) + ', paid as a one-off.' + (c.stop ? ' Ends when you retire.' : '') + ' Retired $/mo is only that spread out.' : '', ovCls: (c.repl && c.veh && (sh.assets || []).some((a) => a.id === c.veh && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5)) ? 'ovb' : '', ovTip: 'Different from what a new one costs on What have you got', kid: kidOf(c), showKid: c.cat === 'kids' && kidsL.length > 0, kCur: kidOf(c), kOpts: [{ v: '', label: 'Shared (all children)', sel: kidOf(c) ? null : '' }].concat(kidsL.map((k) => ({ v: k.id, label: k.name || 'Child', sel: kidOf(c) === k.id ? '' : null }))), onKidSel: (e) => updCost(c.id, { kid: e.target.value || 'none' }), veh: c.veh || '', isVeh: false, rowStyle: 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px' + ((c.veh && vehIds[c.veh]) || (homeOnC && cat[0] === 'home') || (cat[0] === 'kids' && kidOf(c)) ? ';margin-left:14px;padding-left:10px;border-left:3px solid #A7C4FF' : ''), showVeh: vehsL.length > 0, vCur: c.veh || '', vOpts: [{ v: '', label: 'No vehicle', sel: c.veh ? null : '' }].concat(vehsL.map((a) => ({ v: a.id, label: a.name || 'Vehicle', sel: c.veh === a.id ? '' : null }))), onVehSel: (e) => updCost(c.id, { veh: e.target.value || undefined }), isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '✕' : '⋯', moreAria: 'More options for ' + c.name,
         isNice: c.kind === 'nice', isMust: c.kind !== 'nice',
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
+        curOpts: FXC.map((k) => ({ v: k[0], label: k[0] + ' ' + k[1], sel: (c.cur || 'AUD') === k[0] })), curCur: c.cur || 'AUD', onCur: (e) => setCur(c, e.target.value), showCurSel: c.freq !== 'e' && !c.ro,
+        showFx: isFx(c) && c.freq !== 'e', fxLbl: 'Amount in ' + (c.cur || '') + ' (' + fr(c)[1].toLowerCase() + ')', fxAria: 'Amount in ' + (c.cur || '') + ' for ' + c.name, fxV: c.famt || '', onFxAmt: (e) => setFx(c, num(e)), fxNote: isFx(c) ? fxNoteOf(c) : '', onFxRefresh: () => this.fxRefresh([c.cur], false, true),
+        famOn: !!c.fam, famBtn: c.fam ? 'On: tap to turn off' : 'Turn on', onFamToggle: () => toggleFam(c), famWho: c.fam ? (c.fam.who || '') : '', famAge: c.fam ? c.fam.age : '', famEndV: c.fam ? c.fam.end : '', famNote: famNoteOf(c),
+        onFamWho: (e) => setFam(c, { who: e.target.value.slice(0, 30) }), onFamAge: (e) => setFam(c, { age: Math.min(110, Math.round(num(e))) }), onFamEnd: (e) => setFam(c, { end: Math.min(120, Math.round(num(e))) }),
+        famSexOpts: [['m', 'Man'], ['f', 'Woman']].map((t) => ({ label: t[1], pressed: !!c.fam && (c.fam.sex || 'm') === t[0], bg: !!c.fam && (c.fam.sex || 'm') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => setFam(c, { sex: t[0] }) })),
         typeOpts: [['must', 'Must have'], ['nice', 'Nice to have']].map((t) => ({ label: t[1], pressed: (c.kind || 'must') === t[0], bg: (c.kind || 'must') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { kind: t[0] }) })),
         byOpts: [['both', 'Both'], ['a', nameA], ['b', nameB]].map((t) => ({ label: t[1], pressed: (c.by || 'both') === t[0], bg: (c.by || 'both') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updCost(c.id, { by: t[0] }) })),
-        tags: [replWhen(sh, c) || ((c.freq && c.freq !== 'm') ? (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1]) : ''), acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
-        hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
+        tags: [replWhen(sh, c) || ((c.freq && c.freq !== 'm') ? (c.freq === 'e' ? 'Every ' + (c.every || 10) + ' yrs' : fr(c)[1]) : ''), acctName(c.acct), (c.via && c.via !== acctName(c.acct)) ? c.via : '', coupleOn && c.by ? 'Paid by ' + byLabel(c) : '', isFx(c) ? fxMoney(c.famt, c.cur) : '', famEnd(c) ? 'Ends ' + famEnd(c) : '', (c.steps || []).length ? (c.steps.length + (c.steps.length === 1 ? ' change' : ' changes')) : '', (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 'rises ' + c.rise + '%' : ''].filter(Boolean).join(' · '),
+        hasTags: !!([(c.freq && c.freq !== 'm') ? 1 : 0, acctName(c.acct) ? 1 : 0, c.via, coupleOn && c.by, isFx(c) ? 1 : 0, famEnd(c) ? 1 : 0, (c.steps || []).length, (c.rise !== null && c.rise !== undefined && c.rise !== '') ? 1 : 0].some(Boolean)),
         tLabel: timeLabel(c), tBg: (c.freq && c.freq !== 'm') || c.acct ? '#CFF5E3' : '#FFFFFF', tAria: 'Account and timing: ' + c.name, openT: s.openTime === c.id, onToggleT: () => this.setState({ openTime: s.openTime === c.id ? null : c.id }),
         fText: ({ w: 'Wk', f: 'Fn', m: 'Mth', q: 'Qtr', a: 'Yr', once: 'Once', e: 'N yrs' })[fr(c)[0]] || fr(c)[1], fTitle: 'How often: ' + fr(c)[1], fCur: c.freq || 'm', fAria: 'How often: ' + c.name, fBg: isSave(c) ? '#E4F4FF' : '#FFFFFF',
         fOpts: FREQ.map((f) => ({ v: f[0], label: f[1], sel: (c.freq || 'm') === f[0] ? '' : null })), onFreqSel: (e) => setFreq(c, e.target.value),
