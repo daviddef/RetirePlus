@@ -3656,12 +3656,13 @@ class Component extends DCLogic {
         const counted = ast.filter((a) => a.count).reduce((t, a) => t + Number(a.val), 0);
         const owed = (sh.debts || []).reduce((t, d) => t + Math.max(0, Number(d.bal) || 0), 0) + propL;
         const own = sup0 + shr0 + csh0 + homeV + propV + astV;
+        const pj = r && r.st ? r.st : null, pjAge = act.retire, pjRR = { cautious: 2, balanced: 3.5, bold: 4.5 }[act.risk] || 3.5, atTxt = (v) => (pj ? 'About ' + short(v) + ' by ' + pjAge : '');
         P.kicker = 'WHAT YOU HAVE'; P.big = short(own - owed); P.sub = 'net worth: everything you own, less everything you owe';
         P.bars = barOf([{ v: sup0, c: '#FFC83D' }, { v: shr0, c: '#FF7A66' }, { v: csh0, c: '#7FD6B2' }, { v: homeV, c: '#8FA8FF' }, { v: propV, c: '#C9B6FF' }, { v: astV, c: '#FFB6D5' }]);
         P.rows = [
-          row('Super', short(sup0), { pot: true, sub: 'Locked until age 60', lStyle: col('#FFC83D') }),
-          row('Shares and investments', short(shr0), { pot: true, lStyle: col('#FF7A66') }),
-          row('Savings in the bank', short(csh0), { pot: true, lStyle: col('#7FD6B2') }),
+          row('Super', short(sup0), { pot: true, sub: 'Locked until age 60' + (pj ? '. ' + atTxt(pj.sup) : ''), lStyle: col('#FFC83D') }),
+          row('Shares and investments', short(shr0), { pot: true, sub: pj ? atTxt(pj.shares) : '', lStyle: col('#FF7A66') }),
+          row('Savings in the bank', short(csh0), { pot: true, sub: pj ? atTxt(pj.cash) : '', lStyle: col('#7FD6B2') }),
           row('Your home', short(homeV), { sub: homeV > 0 ? (homeOwe > 0 ? short(homeOwe) + ' owed, ' + short(homeV - homeOwe) + ' equity. Not in your retirement pot' : 'Not in your retirement pot') : 'Add its value below', lStyle: col('#8FA8FF') })
         ];
         if (propV > 0) P.rows.push(row('Investment property', short(propV), { sub: short(propL) + ' owed, ' + short(propV - propL) + ' equity', lStyle: col('#C9B6FF') }));
@@ -3669,8 +3670,9 @@ class Component extends DCLogic {
         if (ast.length > 6) P.rows.push(row('And ' + (ast.length - 6) + ' more', short(ast.slice(6).reduce((t, a) => t + Number(a.val), 0)), { lStyle: col('#FFB6D5') }));
         P.rows.push(row('Everything you own', short(own), { sub: 'Home, property and things included', vStyle: 'font-weight:800;color:#FFC83D;text-align:right' }));
         P.rows.push(row('In your retirement pot', short(sup0 + shr0 + csh0 + counted), { pot: true, sub: 'Super, shares, savings and anything you ticked', vStyle: 'font-weight:800;color:#7ED9B5;text-align:right' }));
+        if (pj) P.rows.push(row('Your pot at ' + pjAge, short(pj.sup + pj.shares + pj.cash + (pj.add || 0)), { pot: true, sub: 'Grown from today, in today\'s dollars' + (pj.debt > 1000 ? '. After the ' + short(pj.debt) + ' of loans still owing: ' + short(pj.liq) : ''), vStyle: 'font-weight:800;color:#7ED9B5;text-align:right' }));
         P.rows.push(row('Everything you owe', owed > 0 ? '-' + short(owed) : '$0', { sub: 'Loans from step 3' + (propL > 0 ? ' and your property loan' : '') }));
-        P.note = 'The pot icon marks what pays for your retirement: super, shares, savings and anything you tick "In my pot". Your home and other things are your safety net.';
+        P.note = 'The pot icon marks what pays for your retirement: super, shares, savings and anything you tick "In my pot". Your home and other things are your safety net.' + (pj ? ' The "by ' + pjAge + '" figures are estimates in today\'s dollars: your employer pays 12% of your pay into super (less 15% tax), your pay stays the same in today\'s dollars, and your money grows ' + pjRR + '% a year above inflation. Change the risk on the Sooner step.' : '');
       } else if (stp === 3) {
         const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0), hl = this.homeLoanIds(sh);
         const runs = dl.map((d) => ({ d, r: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, Math.max(0, Math.round((act.retire - sh.age) * 12))) , f: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0) }));
