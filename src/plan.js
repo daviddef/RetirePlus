@@ -1030,6 +1030,25 @@ class Component extends DCLogic {
     return so;
   }
 
+  installWizCenter() {
+    if (this._wizObs || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    let raf = 0;
+    const center = (force) => {
+      try {
+        const bar = document.querySelector('#topbar .wsteps'); if (!bar) return;
+        const cur = bar.querySelector('[aria-current="step"]'); if (!cur) return;
+        const key = cur.getAttribute('title') || '';
+        if (!force && key === this._wizLast) return;
+        const first = this._wizLast === undefined; this._wizLast = key;
+        const want = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
+        if (Math.abs(bar.scrollLeft - want) > 2) bar.scrollTo({ left: want, behavior: first || force ? 'auto' : 'smooth' });
+      } catch (e) {}
+    };
+    this._wizObs = new MutationObserver(() => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; center(false); }); });
+    this._wizObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+    window.addEventListener('resize', () => center(true));
+    setTimeout(() => center(true), 200);
+  }
   goStep(n) {
     n = Math.max(1, Math.min(10, n));
     this.setState({ step: n, home: false, secOpen: this.stepOpens(n) }, () => {
@@ -1046,7 +1065,7 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
-    this.installShort(); this.installKeys(); this.loadUi();
+    this.installShort(); this.installKeys(); this.loadUi(); this.installWizCenter();
     const KEY = 'someday-plan-v1';
     try {
       const raw = window.localStorage.getItem(KEY);
@@ -3509,7 +3528,7 @@ class Component extends DCLogic {
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
         o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
-        o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : '', bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10 }));
+        o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : (i < vi ? 'wdn' : ''), bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10 }));
         const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'What may come to you, and what you leave behind.', 'What you spend now and in retirement, line by line.', 'The quickest ways to get there sooner.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.'];
         o.wizTitle = modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]; o.wizSub = modeNow === 'costs' && step === 9 ? 'Where your money goes each month.' : WSUB[step - 1]; o.wizPos = (vi + 1) + ' of ' + VIS.length;
         o.hasPrev = vi > 0; o.hasNext = vi < VIS.length - 1; o.prevLabel = vi > 0 ? lab(VIS[vi - 1]) : ''; o.nextLabel = vi < VIS.length - 1 ? lab(VIS[vi + 1]) : '';
