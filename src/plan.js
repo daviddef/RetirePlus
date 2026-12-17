@@ -178,8 +178,47 @@ const STMT = (() => {
     return { txns: out, skipped };
   };
 
+  // PayPal activity CSV: keep real merchant payments, drop the funding and conversion plumbing,
+  // and use the matching currency-conversion line to get what really left the account in AUD
+  const parsePaypal = (text) => {
+    const rows = splitCsv(text); if (rows.length < 2) return null;
+    const head = rows[0].map((c) => c.trim().toLowerCase().replace(/^\ufeff/, ''));
+    const ix = (n) => head.indexOf(n);
+    const iD = ix('date'), iT = ix('time'), iN = ix('name'), iTy = ix('type'), iSt = ix('status'), iCu = ix('currency'), iAm = ix('amount');
+    if (ix('transaction id') < 0 || ix('exchange rate') < 0 || iD < 0 || iN < 0 || iTy < 0 || iAm < 0 || iCu < 0) return null;
+    const body = rows.slice(1).filter((r) => r.length >= head.length - 2);
+    const key = (r) => r[iD] + '|' + (iT >= 0 ? r[iT] : '');
+    const negAud = {}, posAud = {};
+    body.forEach((r) => {
+      if (/currency conversion/i.test(r[iTy]) && r[iCu] === 'AUD') { const v = parseMoney(r[iAm]); if (v == null) return; if (v < 0) negAud[key(r)] = -v; else posAud[key(r)] = v; }
+    });
+    const out = []; let skipped = 0;
+    body.forEach((r) => {
+      const name = String(r[iN] || '').replace(/\s+/g, ' ').trim(), ty = String(r[iTy] || '');
+      if (!name || !/payment/i.test(ty)) return;
+      if (iSt >= 0 && !/completed/i.test(r[iSt] || '')) return;
+      const d = parseDate(r[iD]), amt = parseMoney(r[iAm]);
+      if (d == null || amt == null || amt === 0) { skipped++; return; }
+      const refund = /refund/i.test(ty);
+      if (!refund && amt > 0) return;
+      let aud = Math.abs(amt);
+      if (r[iCu] !== 'AUD') aud = (amt < 0 ? negAud[key(r)] : posAud[key(r)]) || Math.abs(amt) / 0.65;
+      out.push({ d, desc: name, amt: amt < 0 ? -aud : aud, bal: null, pp: true });
+    });
+    return { txns: out, skipped, paypal: true };
+  };
+  // a bank line that only says PayPal is replaced by the PayPal payment with the same amount a few days either side
+  const ppDedupe = (txns) => {
+    const pp = txns.filter((x) => x.pp && x.amt < 0), bank = txns.filter((x) => !x.pp && x.amt < 0 && /PAYPAL/i.test(x.desc));
+    if (!pp.length || !bank.length) return { txns, removed: 0 };
+    const used = new Set();
+    pp.forEach((x) => { const b = bank.find((y) => !used.has(y) && Math.abs(y.amt - x.amt) < 0.015 && Math.abs(y.d - x.d) <= 4 * 864e5); if (b) used.add(b); });
+    return { txns: txns.filter((x) => !used.has(x)), removed: used.size };
+  };
+
   const parse = (text) => {
     const t = String(text || '');
+    { const pq = parsePaypal(t); if (pq && pq.txns.length) { pq.txns.sort((x, y) => x.d - y.d); return pq; } }
     const lines = t.split(/\r?\n/).filter((l) => l.trim());
     const commas = lines.slice(0, 5).filter((l) => (l.match(/,/g) || []).length >= 2 || l.includes('\t') || (l.match(/;/g) || []).length >= 2).length;
     let a = commas >= 2 ? parseCsv(t) : { txns: [] };
@@ -426,7 +465,7 @@ const STMT = (() => {
     return { level, headline, msgs, smallN: small.length, smallTotal, smallShare, habits, habitTotal, feeTotal, overN, negDays, minBal, accts, unsortedShare, unsortedTotal, series, avgFull, trend, worst };
   };
 
-  return { acctLabel, health, parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
+  return { acctLabel, health, parsePaypal, ppDedupe, parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
 })();
 
 // Loan repayments come from "What you owe". The costs list shows them (read-only) and old hand-typed repayment lines are ignored.
@@ -470,6 +509,7 @@ const NEWS_TO = {
   'Home options in plain words, with workings': { step: 4, find: 'where should your money go' },
   'Spending health from your bank statements': { step: 6, find: 'Check against my bank statements' },
   'Smarter found charges': { step: 6, find: 'Check against my bank statements' },
+  'Your way of checking the bank': { step: 6, find: 'Check against my bank statements' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
   'Part-time what-if': { step: 8, open: ['lab'], find: ['manage scenarios', 'what-ifs'] },
@@ -508,6 +548,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-18', t: 'Your way of checking the bank', b: 'Bank check now has three styles, pick the one that suits you at the top: a four-step Check-up, Quick sort (one charge at a time: add it, already have it, not a cost, or cancel it), or In place (findings flagged on your cost groups). It also reads a PayPal activity file, so the vague PayPal lines on your bank statement turn into the real merchants.' },
   { d: '2026-12-17', t: 'Smarter found charges', b: 'Each charge found in your bank statements now says what to do (add it, worth a look, or suggest cancelling) with what it does to your pot. Tap the payments to see every transaction with its date and account, and use Already in my plan as to match a charge to a cost you already have. Each cost line also shows what it costs a year, to retirement and to 95.' },
   { d: '2026-12-17', t: 'Not a cost', b: 'Charges found in your bank statements now have a Not a cost button: use it for things you will cancel or that are not really costs, and they leave the list and the pot sums. A note lets you bring them back. Bank fees like unpaid-payment fees no longer show up as costs to add.' },
   { d: '2026-12-17', t: 'Calendar badges match your accounts', b: 'On a cost line, yearly and quarterly badges now wear the colour of your saving pot account, weekly to monthly wear your direct debit account colour, and once-off wears your daily account colour. Change an account name or order in Settings and the colours follow.' },
@@ -1408,12 +1449,12 @@ class Component extends DCLogic {
   setTheme(t) { this.setState({ theme: t }, () => { this.applyTheme(t); this.saveUi(); }); }
   loadUi() {
     let th = 'auto';
-    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {} }); } } catch (e) {}
+    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {}, bankMode: ['check', 'cards', 'place'].indexOf(u.bankMode) >= 0 ? u.bankMode : 'check' }); } } catch (e) {}
     this.applyTheme(th);
   }
 
   saveUi() {
-    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto' })); } catch (e) {}
+    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto', bankMode: this.state.bankMode || 'check' })); } catch (e) {}
   }
 
   stepOpens(n) {
@@ -1500,11 +1541,12 @@ class Component extends DCLogic {
     const r = STMT.parse(text);
     if (!r.txns.length) return new Promise((res) => this.setState({ stmBusy: false, stmMsg: 'I could not find any transactions in ' + (name || 'that') + '. For a PDF, open it, select all, copy and paste the text into the box. For a spreadsheet, save it as CSV first.' }, res));
     const cur = this.state.stm || this.stmBlank();
-    { const lab = STMT.acctLabel(text, name || 'pasted text'); r.txns.forEach((t) => { t.src = lab; }); }
-    const txns = STMT.merge(cur.txns, r.txns);
-    const added = txns.length - cur.txns.length, dup = r.txns.length - added;
-    const msg = 'Read ' + (name || 'pasted text') + ': ' + added + ' new transaction' + (added === 1 ? '' : 's') + (dup > 0 ? ' (' + dup + ' already loaded from another statement)' : '') + (r.skipped ? ', ' + r.skipped + ' lines skipped' : '') + '. Nothing was uploaded or saved.';
-    return new Promise((res) => this.setState({ stm: Object.assign({}, cur, { txns, names: cur.names.concat([name || 'pasted text']) }), stmBusy: false, stmMsg: msg, bankOpen: true }, res));
+    { const lab = r.paypal ? 'PayPal' : STMT.acctLabel(text, name || 'pasted text'); r.txns.forEach((t) => { t.src = lab; }); }
+    const merged = STMT.merge(cur.txns, r.txns), dd = STMT.ppDedupe(merged), txns = dd.txns;
+    const added = merged.length - cur.txns.length, dup = r.txns.length - added;
+    const msg = 'Read ' + (r.paypal ? 'PayPal activity' : (name || 'pasted text')) + ': ' + added + ' new ' + (r.paypal ? 'payment' : 'transaction') + (added === 1 ? '' : 's') + (dup > 0 ? ' (' + dup + ' already loaded from another statement)' : '') + (r.skipped ? ', ' + r.skipped + ' lines skipped' : '') + (dd.removed ? '. ' + dd.removed + ' vague PayPal line' + (dd.removed === 1 ? '' : 's') + ' from your bank now show the real merchant' : '') + '. Nothing was uploaded or saved.';
+    const place = this.state.bankMode === 'place', wasOpen = !!this.state.bankOpen;
+    return new Promise((res) => this.setState({ stm: Object.assign({}, cur, { txns, names: cur.names.concat([name || 'pasted text']) }), stmBusy: false, stmMsg: msg, bankOpen: place ? wasOpen : true, bkSkip: [], toast: place && !wasOpen ? { title: 'Statement read', text: 'What we found is flagged on your cost groups. Look for the pink and yellow notes.', acts: [] } : this.state.toast }, () => { if (place && !wasOpen) this.goStep(6); res(); }));
   }
   async stmFiles(files) { for (const f of files) { await this.stmFile(f); } }
   stmFile(file) {
@@ -1551,18 +1593,22 @@ class Component extends DCLogic {
   bankDecorate(OUT, s) {
     const news = OUT.bkRawNew || [], lows = OUT.bkRawLow || [];
     if (!OUT.stmHas) return;
+    const place = s.bankMode === 'place';
+    OUT.placeBarOn = place; OUT.placeBarTxt = (news.length ? news.length + ' charge' + (news.length === 1 ? '' : 's') + ' not in your plan' : 'Nothing missing from your plan') + (lows.length ? ' and ' + lows.length + ' cost' + (lows.length === 1 ? '' : 's') + ' set too low' : '') + ', flagged on the groups below.';
+    OUT.onPlaceAdd = () => { const el = document.getElementById('stm-file'); if (el) el.click(); };
+    OUT.onPlaceReport = () => this.setState({ bankOpen: true });
     (OUT.costGroups || []).forEach((g) => {
       const STM_CATS = this.catsOf(s.sh).map((c) => c.id);
       const nw = news.filter((r) => (STM_CATS.indexOf(r.cat) >= 0 ? r.cat : (STM_CATS.indexOf('subs') >= 0 ? 'subs' : STM_CATS[0])) === g.catId);
       let nLow = 0;
       (g.rows || []).forEach((row) => {
         const lw = lows.find((l) => String(l.cid) === String(row.cid));
-        if (lw) { nLow++; row.hasBank = true; row.bankTxt = 'Bank shows ' + lw.bankS + ' a month, plan says ' + lw.planS; row.bankFixTxt = 'Set to ' + lw.bankS; row.onBankFix = lw.onFix; }
+        if (lw) { nLow++; row.hasBank = place; row.bankTxt = 'Bank shows ' + lw.bankS + ' a month, plan says ' + lw.planS; row.bankFixTxt = 'Set to ' + lw.bankS; row.onBankFix = lw.onFix; }
       });
       g.found = nw.map((r) => ({ name: r.name, perMonthS: r.perMonthS, hasImp: !!r.hasImp, impTxt: r.hasImp ? 'Not in your plan: ' + r.impTxt : '', sugTxt: r.sugTxt || '', hasSug: !!r.sugTxt, sugBg: r.sugBg || '#FFE9A8', tx: (r.tx || []).slice().reverse().slice(0, 14), txN: (r.tx || []).length, txTxt: 'See the ' + (r.tx || []).length + (((r.tx || []).length === 1) ? ' payment' : ' payments') + ' and match it to a cost', lnkOpts: r.lnkOpts, lnkCur: r.lnkCur, lnkAria: r.lnkAria, onLnk: r.onLnk, onAdd: r.onAdd, onIgn: r.onIgn }));
-      g.hasFound = nw.length > 0; g.foundTxt = nw.length + ' found in your bank statements, not in your plan';
+      g.hasFound = place && nw.length > 0; g.foundTxt = nw.length + ' found in your bank statements, not in your plan';
       const bits = [nw.length ? nw.length + ' not in your plan' : '', nLow ? nLow + ' too low' : ''].filter(Boolean);
-      g.flagTxt = bits.join(', '); g.showFlag = bits.length > 0 && !g.isOpen;
+      g.flagTxt = bits.join(', '); g.showFlag = place && bits.length > 0 && !g.isOpen;
     });
   }
 
@@ -1962,7 +2008,7 @@ class Component extends DCLogic {
       onStmPick: () => { const el = document.getElementById('stm-file'); if (el) el.click(); },
       onStmFile: (e) => { const fs = Array.prototype.slice.call((e.target && e.target.files) || []); try { e.target.value = ''; } catch (x) {} if (fs.length) { this.setState({ stmBusy: true, stmMsg: 'Reading ' + fs.length + (fs.length === 1 ? ' file' : ' files') + '...', bankOpen: true }, () => this.stmFiles(fs)); } },
       bankOpen: !!s.bankOpen, openBank: () => this.setState({ bankOpen: true }), closeBank: () => this.setState({ bankOpen: false }),
-      bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
+      placeBarOn: false, placeBarTxt: '', onPlaceAdd: () => {}, onPlaceReport: () => {}, bkTabsOn: false, bkSrcOn: true, bkSrcsOn: false, bkSrcs: [], ppNudgeOn: false, ppNudgeTxt: '', ppHint: '', ppDoneOn: false, ppDoneTxt: '', ckOn: false, ckSteps: [], ckNavOn: false, ckBackOn: false, ckNextOn: false, ckNextTxt: '', onCkBack: () => {}, onCkNext: () => {}, ckTilesOn: false, ckTiles: [], bkModes: [], cardsOn: false, cardsHas: false, cardsDone: false, bkCardL: [], cardsLeftTxt: '', cardsSkipOn: false, cardsSkipTxt: '', onCardsRestore: () => {}, cardsAllClear: false, cancelRows: [], cancelOn: false, cancelNote: '', placeOn: false, placeTxt: '', onPlaceGo: () => {}, bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
       hlMsgs: [], hlBars: [], hlHead: '', hlSub: '', hlBg: '#FFFFFF', hlOn: false, hlPlanNote: '', stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
@@ -2091,7 +2137,55 @@ class Component extends DCLogic {
     const def = [['health', 'Health', 0], ['new', 'To add', newRows.length], ['low', 'Too low', lowRaw.length], ['fees', 'Fees', a.fees.length], ['sort', 'To sort', a.unsorted.length], ['cmp', 'Totals', 0]];
     const want = (s.bankTab && def.some((t) => t[0] === s.bankTab)) ? s.bankTab : 'health';
     O.bkTabs = def.map((t) => ({ label: t[1], n: t[2], showN: t[2] > 0, pressed: want === t[0], bg: want === t[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bankTab: t[0] }) }));
-    O.bkIsHealth = want === 'health'; O.bkIsNew = want === 'new'; O.bkIsLow = want === 'low'; O.bkIsFees = want === 'fees'; O.bkIsSort = want === 'sort'; O.bkIsCmp = want === 'cmp';
+    // ---- three ways to work: a four-step check-up, one card at a time, or flagged in place on the costs
+    const bMode = s.bankMode === 'cards' || s.bankMode === 'place' ? s.bankMode : 'check', bStep = Math.max(0, Math.min(3, s.bkStep | 0));
+    const skipK = Array.isArray(s.bkSkip) ? s.bkSkip : [], cardQ = newRows.filter((x) => skipK.indexOf(x.key) < 0);
+    let w2 = want;
+    if (bMode === 'check') w2 = bStep < 2 ? '' : bStep === 3 ? 'health' : (want === 'health' || want === 'cmp' ? 'new' : want);
+    else if (bMode === 'cards') w2 = cardQ.length ? '' : 'health';
+    else w2 = 'health';
+    const tabDef = bMode === 'check' && bStep === 2 ? def.filter((t) => t[0] !== 'health' && t[0] !== 'cmp') : [];
+    O.bkTabs = tabDef.map((t) => ({ label: t[1], n: t[2], showN: t[2] > 0, pressed: w2 === t[0], bg: w2 === t[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bankTab: t[0] }) }));
+    O.bkTabsOn = tabDef.length > 0;
+    O.bkIsHealth = w2 === 'health'; O.bkIsNew = w2 === 'new'; O.bkIsLow = w2 === 'low'; O.bkIsFees = w2 === 'fees'; O.bkIsSort = w2 === 'sort'; O.bkIsCmp = w2 === 'cmp';
+    const showImp = (bMode === 'check' && bStep === 3) || bMode === 'place' || (bMode === 'cards' && !cardQ.length);
+    O.impHasTiles = O.impHasTiles && showImp; O.impNoteOn = O.impNoteOn && showImp;
+    O.mCheck = bMode === 'check'; O.mCards = bMode === 'cards'; O.mPlace = bMode === 'place';
+    O.bkModes = [['check', 'Check-up', '4 easy steps'], ['cards', 'Quick sort', 'one card at a time'], ['place', 'In place', 'flagged on your costs']].map((m) => ({ id: m[0], label: m[1], sub: m[2], on: bMode === m[0], bg: bMode === m[0] ? '#FFC93C' : '#FFFFFF', shadow: bMode === m[0] ? '3px 3px 0 #1B2340' : 'none', onClick: () => this.setState({ bankMode: m[0], bkStep: O.stmHas ? 1 : 0, bkSkip: [] }, () => this.saveUi()) }));
+    O.ckOn = bMode === 'check';
+    O.ckSteps = ['Add', 'Found', 'Sort', 'Result'].map((l, i) => ({ n: i + 1, label: l, bg: bStep === i ? '#FFC93C' : i < bStep ? '#CFF5E3' : '#FFFFFF', cur: bStep === i ? 'step' : 'false', onClick: () => { if (i === 0 || O.stmHas) this.setState({ bkStep: i }); } }));
+    O.bkSrcOn = bMode !== 'check' || bStep === 0;
+    O.ckNavOn = bMode === 'check' && O.stmHas; O.ckBackOn = bStep > 0; O.ckNextOn = bStep < 3;
+    O.ckNextTxt = ['Read them: next', 'Sort them: next', 'See the result: next'][bStep] || 'Next';
+    O.onCkBack = () => this.setState({ bkStep: Math.max(0, bStep - 1) }); O.onCkNext = () => this.setState({ bkStep: Math.min(3, bStep + 1) });
+    O.ckTilesOn = bMode === 'check' && bStep === 1;
+    const mkT = (big, label, bg, tab) => ({ big: String(big), label, bg, onClick: () => this.setState({ bkStep: 2, bankTab: tab }) });
+    O.ckTiles = [mkT(newRows.length, 'repeat charges not in your plan', '#FFC93C', 'new'), mkT(lowRaw.length, 'costs set too low', '#FFD3C9', 'low'), mkT(a.fees.length, 'bank fees', '#E6E9FF', 'fees'), mkT(a.unsorted.length, 'lines to sort', '#CFF5E3', 'sort')];
+    // sources and the PayPal nudge
+    const srcMap = {}; (st.txns || []).forEach((x) => { const k = x.src || 'Statement'; srcMap[k] = (srcMap[k] || 0) + 1; });
+    O.bkSrcs = Object.keys(srcMap).map((k) => ({ name: k, n: srcMap[k].toLocaleString('en-AU') + ' lines' }));
+    O.bkSrcsOn = O.bkSrcs.length > 0 && O.bkSrcOn;
+    const ppB = (st.txns || []).filter((x) => !x.pp && x.amt < 0 && /PAYPAL/i.test(x.desc)), ppN = (st.txns || []).filter((x) => x.pp).length;
+    O.ppNudgeOn = ppB.length >= 3 && ppN === 0 && O.bkSrcOn;
+    O.ppNudgeTxt = 'Your bank shows ' + ppB.length + ' PayPal payments (about ' + money(ppB.reduce((t, x) => t - x.amt, 0)) + ') with no detail on what they were. Add your PayPal activity file and we will show the real merchants.';
+    O.ppHint = 'In PayPal: Activity, then Statements or Reports, then Custom, and download the activity as a CSV.';
+    O.ppDoneOn = ppN > 0 && O.bkSrcOn; O.ppDoneTxt = 'PayPal activity added: ' + ppN + ' payments now show the real merchant instead of just PayPal.';
+    // one card at a time
+    const cancelM = sh.merchCancel || {};
+    const cancelNow = (k) => this.updSh({ merchIgnore: Object.assign({}, this.state.sh.merchIgnore || {}, { [k]: true }), merchCancel: Object.assign({}, this.state.sh.merchCancel || {}, { [k]: true }) });
+    O.cardsOn = bMode === 'cards' && O.stmHas; O.cardsHas = cardQ.length > 0; O.cardsDone = !O.cardsHas;
+    O.bkCardL = cardQ.length ? [Object.assign({}, cardQ[0], { txShort: (cardQ[0].tx || []).slice(0, 5), onCancel: () => cancelNow(cardQ[0].key), onSkip: () => this.setState({ bkSkip: skipK.concat([cardQ[0].key]) }) })] : [];
+    O.cardsLeftTxt = cardQ.length + (cardQ.length === 1 ? ' charge' : ' charges') + ' to decide';
+    const skippedN = newRows.length - cardQ.length;
+    O.cardsSkipOn = skippedN > 0 && !O.cardsHas; O.cardsSkipTxt = skippedN + ' skipped for later.'; O.onCardsRestore = () => this.setState({ bkSkip: [] });
+    O.cardsAllClear = !O.cardsHas && skippedN === 0;
+    const cRows = rows.filter((x) => cancelM[x.key]);
+    O.cancelRows = cRows.map((x) => ({ name: x.name, yearS: money(x.perMonth * 12), onUndo: () => { const mi = Object.assign({}, this.state.sh.merchIgnore || {}), mc = Object.assign({}, this.state.sh.merchCancel || {}); delete mi[x.key]; delete mc[x.key]; this.updSh({ merchIgnore: mi, merchCancel: mc }); } }));
+    O.cancelOn = cRows.length > 0; O.cancelNote = 'To cancel: ' + cRows.length + ' charge' + (cRows.length === 1 ? '' : 's') + ', about ' + money(cRows.reduce((t, x) => t + x.perMonth * 12, 0)) + ' a year back in your pocket.';
+    // in place
+    O.placeOn = bMode === 'place' && O.stmHas;
+    O.placeTxt = newRows.length + ' charge' + (newRows.length === 1 ? '' : 's') + ' not in your plan and ' + lowRaw.length + ' cost' + (lowRaw.length === 1 ? '' : 's') + ' set too low are flagged on your cost groups.';
+    O.onPlaceGo = () => { this.setState({ bankOpen: false }); this.goStep(6); };
     if (H) {
       const COL = { good: '#C9F0D3', watch: '#FFE9A8', bad: '#FFD3C9' };
       O.hlOn = true; O.hlHead = H.headline; O.hlBg = COL[H.level];

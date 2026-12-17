@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="88d377d013">
+<meta name="build" content="1c3d20a9c4">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -566,6 +566,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 
 <div style="display:flex;flex-direction:column;gap:16px">
 
+<sc-if value="{{placeBarOn}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#FFC93C;border:2px solid #1B2340;border-radius:14px;padding:10px 14px"><span style="flex:1 1 240px;font-weight:800;font-size:14px;color:#1B2340;line-height:1.4">Bank check: {{placeBarTxt}}</span><button onClick="{{onPlaceAdd}}" style="min-height:40px;border:2px solid #1B2340;border-radius:10px;padding:0 12px;background:#fff;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">Add statements</button><button onClick="{{onPlaceReport}}" style="min-height:40px;border:2px solid #1B2340;border-radius:10px;padding:0 12px;background:#fff;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">Spending report</button></div></sc-if>
 <sc-for list="{{costGroups}}" as="g" hint-placeholder-count="3">
 <div style="border:2px solid #1B2340;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
 <button class="ghd" aria-expanded="{{g.isOpen}}" onClick="{{g.onToggleCat}}">
@@ -1048,14 +1049,40 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <input type="file" id="stm-file" aria-label="Choose bank statements to read" multiple accept=".csv,.txt,.pdf,text/csv,text/plain,application/pdf" onChange="{{onStmFile}}" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" aria-hidden="true">
 <sc-if value="{{bankOpen}}"><div onClick="{{closeBank}}" style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:250;background:rgba(27,35,64,.55);display:flex;justify-content:center;align-items:flex-start;padding:16px 12px;box-sizing:border-box;overflow:auto"><div role="dialog" aria-modal="true" aria-label="Bank check" onClick="{{stopClick}}" style="width:min(940px,100%);display:flex;font-family:'Nunito',sans-serif;flex-direction:column;gap:14px;background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:6px 6px 0 #1B2340;padding:22px;box-sizing:border-box;color:#1B2340">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">Bank check</h2><button onClick="{{closeBank}}" aria-label="Close bank check" style="width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;font-weight:800;font-size:18px;color:#1B2340;cursor:pointer">&times;</button></div>
+<div role="radiogroup" aria-label="How do you want to check your bank?" style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{bkModes}}" as="m" hint-placeholder-count="3"><button role="radio" aria-checked="{{m.on}}" onClick="{{m.onClick}}" style="flex:1 1 150px;min-height:56px;border:2px solid #1B2340;border-radius:14px;padding:6px 12px;background:{{m.bg}};box-shadow:{{m.shadow}};cursor:pointer;text-align:left;font-family:'Nunito',sans-serif;color:#1B2340"><div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px;line-height:1.2">{{m.label}}</div><div style="font-size:12px;font-weight:700;color:#3A4266">{{m.sub}}</div></button></sc-for></div>
+<sc-if value="{{ckOn}}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:6px"><sc-for list="{{ckSteps}}" as="t" hint-placeholder-count="4"><button onClick="{{t.onClick}}" aria-current="{{t.cur}}" style="flex:1 1 0;min-width:0;min-height:40px;border:2px solid #1B2340;border-radius:999px;background:{{t.bg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif">{{t.n}}. {{t.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{bkSrcOn}}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center"><button onClick="{{onStmPick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;background:#FFC93C;font-weight:800;font-size:15px;color:#1B2340;box-shadow:3px 3px 0 #1B2340;cursor:pointer">Add statements</button><sc-if value="{{stmHas}}" hint-placeholder-val="{{ false }}"><button onClick="{{onStmClear}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 14px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Clear all</button></sc-if><span style="flex:1 1 220px;font-size:13px;font-weight:700;color:#3A4266;line-height:1.4">PDF or CSV, as many as you like. Read in this browser only.</span></div>
-<details style="font-size:13px;font-weight:800"><summary style="cursor:pointer;min-height:32px">Or paste the text of a statement</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px"><textarea id="stm-paste" rows="3" placeholder="01 Oct 2026  Coffee shop  -$12.20  $567.90" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:8px;font-family:'Nunito',sans-serif;font-size:14px"></textarea><div><button onClick="{{onStmRead}}" style="min-height:40px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Read the pasted text</button></div></div></details>
+<details style="font-size:13px;font-weight:800"><summary style="cursor:pointer;min-height:32px">Or paste the text of a statement</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px"><textarea id="stm-paste" rows="3" placeholder="01 Oct 2026  Coffee shop  -$12.20  $567.90" style="width:100%;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:8px;font-family:'Nunito',sans-serif;font-size:14px"></textarea><div><button onClick="{{onStmRead}}" style="min-height:40px;border:2px dashed #1B2340;border-radius:10px;padding:4px 14px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Read the pasted text</button></div></div></details></sc-if>
+<sc-if value="{{bkSrcsOn}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{bkSrcs}}" as="x" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:8px;border:2px solid #1B2340;border-radius:12px;padding:6px 10px;background:#fff"><span style="width:12px;height:12px;border-radius:50%;border:2px solid #1B2340;background:#7ED9B5;flex:none"></span><span style="font-weight:800;font-size:14px;color:#1B2340">{{x.name}}</span><span style="font-size:12px;font-weight:700;color:#3A4266">{{x.n}}</span></div></sc-for></div></sc-if>
+<sc-if value="{{ppNudgeOn}}" hint-placeholder-val="{{ false }}"><div style="background:#FFF1C2;border:2px dashed #1B2340;border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center"><div style="flex:1 1 260px;min-width:0"><div style="font-weight:800;font-size:14px;color:#1B2340;line-height:1.4">{{ppNudgeTxt}}</div><div style="font-size:12px;font-weight:700;color:#3A4266;margin-top:2px">{{ppHint}}</div></div><button onClick="{{onStmPick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFC93C;box-shadow:3px 3px 0 #1B2340">Add PayPal activity</button></div></sc-if>
+<sc-if value="{{ppDoneOn}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:13px;font-weight:800;color:#1F7A55;background:#E6F6EE;border-radius:10px;padding:8px 12px">{{ppDoneTxt}}</p></sc-if>
 <sc-if value="{{stmMsgOn}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin:0;font-size:14px;font-weight:800;color:#1B2340;background:#EEF1FF;border-radius:10px;padding:8px 12px">{{stmMsg}}</p></sc-if>
 <sc-if value="{{stmHas}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;font-weight:700;color:#3A4266"><span title="{{bkFileNames}}" style="background:#EEF1FF;border:2px solid #1B2340;border-radius:999px;padding:2px 10px;font-weight:800;color:#1B2340">{{bkFiles}}</span><span>{{stmSummary}}</span></div>
 <sc-if value="{{impNoteOn}}" hint-placeholder-val="{{ false }}"><div style="background:#FFF6E5;border:2px dashed #1B2340;border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{impLines}}" as="l" hint-placeholder-count="1"><p style="margin:0;font-size:13px;font-weight:700;line-height:1.45;color:#3A4266">{{l}}</p></sc-for></div></sc-if>
 <sc-if value="{{impHasTiles}}" hint-placeholder-val="{{ false }}"><div style="background:#1B2340;color:#FFF6E5;border-radius:18px;box-shadow:4px 4px 0 #FF7A66;padding:14px 16px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#B9C1E6">WHERE UNPLANNED SPENDING HITS YOUR RETIREMENT</span><div style="display:flex;flex-wrap:wrap;gap:10px"><sc-for list="{{impTiles}}" as="t" hint-placeholder-count="2"><div style="flex:1 1 230px;min-width:0;background:rgba(255,246,229,.08);border:2px solid #3A4266;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px"><span style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#B9C1E6">{{t.k}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1;color:#FFC83D">{{t.big}}</span><span style="font-size:13px;font-weight:600;line-height:1.4;color:#FFF6E5">{{t.sub}}</span><sc-if value="{{t.verdict}}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;color:#1B2340;background:{{t.vbg}}">{{t.verdict}}</span></sc-if></div></sc-for></div><sc-for list="{{impLines}}" as="l" hint-placeholder-count="1"><p style="margin:0;font-size:14px;font-weight:600;line-height:1.45;color:#FFF6E5">{{l}}</p></sc-for></div></sc-if>
-<div role="tablist" aria-label="What we found" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{bkTabs}}" as="t" hint-placeholder-count="5"><button role="tab" aria-selected="{{t.pressed}}" onClick="{{t.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:{{t.bg}};font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{t.label}}<sc-if value="{{t.showN}}" hint-placeholder-val="{{ true }}"> <span style="display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:#1B2340;color:#fff;font-size:12px;line-height:20px;text-align:center">{{t.n}}</span></sc-if></button></sc-for></div>
+<sc-if value="{{ckTilesOn}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:10px"><sc-for list="{{ckTiles}}" as="k" hint-placeholder-count="4"><button onClick="{{k.onClick}}" style="flex:1 1 170px;text-align:left;border:2px solid #1B2340;border-radius:16px;padding:12px 14px;background:{{k.bg}};cursor:pointer;color:#1B2340;font-family:'Nunito',sans-serif"><div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;line-height:1">{{k.big}}</div><div style="font-size:13px;font-weight:800;margin-top:2px">{{k.label}}</div></button></sc-for></div></sc-if>
+<sc-if value="{{placeOn}}" hint-placeholder-val="{{ false }}"><div style="background:#FFF1C2;border:2px solid #1B2340;border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center"><span style="flex:1 1 260px;font-weight:800;font-size:15px;color:#1B2340;line-height:1.4">{{placeTxt}}</span><button onClick="{{onPlaceGo}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFC93C;box-shadow:3px 3px 0 #1B2340">Show me on my costs</button></div></sc-if>
+<sc-if value="{{cardsOn}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:12px;max-width:560px;width:100%;margin:0 auto">
+<sc-if value="{{cardsHas}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:12px"><div style="text-align:center;font-size:13px;font-weight:800;color:#3A4266">{{cardsLeftTxt}}</div>
+<sc-for list="{{bkCardL}}" as="r" hint-placeholder-count="1"><div style="display:flex;flex-direction:column;gap:10px;border:3px solid #1B2340;border-radius:22px;background:#fff;box-shadow:5px 5px 0 #1B2340;padding:18px">
+<div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#3A4266">WHAT IS THIS?</div>
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:28px;line-height:1.15;color:#1B2340;overflow-wrap:anywhere">{{r.name}}</div>
+<div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;color:#1B2340">{{r.perMonthS}}</span><span style="font-size:13px;font-weight:700;color:#3A4266">a month</span></div>
+<div style="font-size:13px;font-weight:700;color:#3A4266">{{r.sub}}</div>
+<sc-if value="{{r.hasSug}}" hint-placeholder-val="{{ false }}"><div style="align-self:flex-start;background:{{r.sugBg}};border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:800;color:#1B2340">{{r.sugTxt}}</div></sc-if>
+<sc-if value="{{r.hasImp}}" hint-placeholder-val="{{ false }}"><div style="align-self:flex-start;background:#FFE3DB;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;color:#8A2E1B">{{r.impTxt}}</div></sc-if>
+<div style="display:flex;flex-direction:column;gap:6px"><sc-for list="{{r.txShort}}" as="t" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:700;color:#1B2340;background:#F5F1E4;border-radius:8px;padding:4px 8px"><span style="min-width:0;overflow-wrap:anywhere">{{t.date}} &middot; {{t.desc}} &middot; {{t.acct}}</span><span style="font-weight:800">{{t.amt}}</span></div></sc-for></div>
+<details style="font-size:12px;font-weight:800;color:#3A4266"><summary style="cursor:pointer;min-height:32px;display:flex;align-items:center;text-decoration:underline">More options</summary><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:6px"><label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#3A4266">Group<select aria-label="{{r.grpAria}}" data-cur="{{r.grpCur}}" onChange="{{r.onGrp}}" style="min-height:36px;max-width:100%;border:2px solid #1B2340;border-radius:999px;padding:0 10px;font-family:'Nunito',sans-serif;font-weight:800;font-size:12px;background:#fff"><sc-for list="{{r.grpOpts}}" as="o" hint-placeholder-count="9"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label><div style="display:inline-flex;border:2px solid #1B2340;border-radius:999px;overflow:hidden"><button aria-pressed="{{r.mustOn}}" onClick="{{r.onMust}}" style="min-height:32px;border:0;padding:0 14px;background:{{r.mustBg}};font-weight:800;font-size:12px;color:#1B2340;cursor:pointer">Must</button><button aria-pressed="{{r.niceOn}}" onClick="{{r.onNice}}" style="min-height:32px;border:0;border-left:2px solid #1B2340;padding:0 14px;background:{{r.niceBg}};font-weight:800;font-size:12px;color:#1B2340;cursor:pointer">Nice</button></div><label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#3A4266">Already covered by<select aria-label="{{r.lnkAria}}" data-cur="{{r.lnkCur}}" onChange="{{r.onLnk}}" style="min-height:36px;width:min(100%,240px);border:2px solid #1B2340;border-radius:10px;padding:0 8px;font-family:'Nunito',sans-serif;font-weight:800;font-size:12px;background:#fff"><sc-for list="{{r.lnkOpts}}" as="o" hint-placeholder-count="8"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label></div></details>
+<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px"><button onClick="{{r.onCancel}}" aria-label="Cancel {{r.name}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:0 14px;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFD3C9">Cancel it</button><button onClick="{{r.onIgn}}" aria-label="Not a cost: {{r.name}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:0 14px;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#fff">Not a cost</button><button onClick="{{r.onSkip}}" aria-label="Skip {{r.name}} for now" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:0 14px;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#fff">Skip</button><button onClick="{{r.onAdd}}" aria-label="Add {{r.name}} to my costs" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:0 14px;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFC93C;box-shadow:3px 3px 0 #1B2340">Add it</button></div>
+</div></sc-for></div></sc-if>
+<sc-if value="{{cardsDone}}" hint-placeholder-val="{{ false }}"><div style="border:3px solid #1B2340;border-radius:22px;background:#E6F6EE;box-shadow:5px 5px 0 #1B2340;padding:18px;display:flex;flex-direction:column;gap:8px;text-align:center"><div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;color:#1B2340">All sorted</div>
+<sc-if value="{{cardsSkipOn}}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;font-weight:800;color:#1B2340">{{cardsSkipTxt}} <button onClick="{{onCardsRestore}}" style="background:none;border:0;padding:0 2px;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;color:#1B2340">Look at them again</button></div></sc-if>
+<sc-if value="{{cardsAllClear}}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;font-weight:700;color:#3A4266">Nothing left to decide. The spending report is below.</div></sc-if>
+<sc-if value="{{cancelOn}}" hint-placeholder-val="{{ false }}"><div style="text-align:left;display:flex;flex-direction:column;gap:6px"><div style="font-size:14px;font-weight:800;color:#1B2340;text-align:center">{{cancelNote}}</div><sc-for list="{{cancelRows}}" as="c" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:2px solid #1B2340;border-radius:12px;padding:6px 10px"><span style="font-weight:800;font-size:14px;overflow-wrap:anywhere">{{c.name}} <span style="font-size:12px;color:#3A4266">{{c.yearS}} a year</span></span><button onClick="{{c.onUndo}}" aria-label="Undo cancelling {{c.name}}" style="min-height:32px;border:2px solid #1B2340;border-radius:10px;padding:0 10px;background:#fff;font-weight:800;font-size:12px;cursor:pointer;color:#1B2340">Undo</button></div></sc-for></div></sc-if></div></sc-if>
+</div></sc-if>
+<sc-if value="{{bkTabsOn}}" hint-placeholder-val="{{ true }}"><div role="tablist" aria-label="What we found" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{bkTabs}}" as="t" hint-placeholder-count="5"><button role="tab" aria-selected="{{t.pressed}}" onClick="{{t.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:{{t.bg}};font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{t.label}}<sc-if value="{{t.showN}}" hint-placeholder-val="{{ true }}"> <span style="display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:#1B2340;color:#fff;font-size:12px;line-height:20px;text-align:center">{{t.n}}</span></sc-if></button></sc-for></div></sc-if>
 <sc-if value="{{bkIsHealth}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:12px">
 <div style="background:{{hlBg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px;line-height:1.15;color:#1B2340">{{hlHead}}</span><span style="font-size:14px;font-weight:700;color:#3A4266;line-height:1.4">{{hlSub}}</span><sc-if value="{{hlPlanNote}}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:800;color:#7A2E1A;line-height:1.4">{{hlPlanNote}}</span></sc-if></div>
 <div role="img" aria-label="Spending each month" style="display:flex;align-items:flex-end;gap:6px;height:92px;padding:6px 4px 0;border-bottom:2px solid #1B2340"><sc-for list="{{hlBars}}" as="b" hint-placeholder-count="11"><div title="{{b.tip}}" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:100%"><div style="width:100%;max-width:34px;height:{{b.h}}px;background:{{b.bg}};border:2px solid #1B2340;border-radius:8px 8px 0 0"></div><span style="font-size:10px;font-weight:800;color:#3A4266">{{b.label}}</span></div></sc-for></div>
@@ -1094,6 +1121,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <sc-if value="{{stmOneNote}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:13px;font-weight:700;color:#3A4266;line-height:1.4">{{stmOneNote}}</p></sc-if>
 <h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:20px;font-weight:600;color:#1B2340">Where it went</h3>
 <sc-for list="{{stmTop}}" as="m" hint-placeholder-count="6"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border:2px solid #1B2340;border-radius:14px;background:#FFFDF6;padding:10px 12px;margin-top:8px"><div style="min-width:0"><div style="font-weight:800;font-size:14px;color:#1B2340;overflow-wrap:anywhere">{{m.name}}</div><div style="font-size:12px;font-weight:700;color:#3A4266">{{m.cat}} &middot; <button onClick="{{m.onTog}}" aria-expanded="{{m.isOpen}}" title="Show each payment" style="background:none;border:0;padding:0 2px;font:inherit;font-weight:800;color:#1B2340;text-decoration:underline;cursor:pointer;min-height:28px">{{m.n}} {{m.chev}}</button></div><sc-if value="{{m.isOpen}}" hint-placeholder-val="{{ false }}"><div style="margin-top:4px;display:flex;flex-direction:column;gap:8px;max-width:340px"><sc-for list="{{m.tx}}" as="t" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:700;color:#1B2340;background:#F5F1E4;border-radius:6px;padding:2px 8px"><span>{{t.date}}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">{{t.desc}} · {{t.acct}}</span><span>{{t.amt}}</span></div></sc-for></div></sc-if></div><div style="font-weight:800;font-size:14px;color:#1B2340">{{m.total}}</div></div></sc-for></div></sc-if>
+<sc-if value="{{ckNavOn}}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;justify-content:space-between"><sc-if value="{{ckBackOn}}" hint-placeholder-val="{{ true }}"><button onClick="{{onCkBack}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#fff">Back</button></sc-if><sc-if value="{{ckNextOn}}" hint-placeholder-val="{{ true }}"><button onClick="{{onCkNext}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFC93C;box-shadow:3px 3px 0 #1B2340;margin-left:auto">{{ckNextTxt}}</button></sc-if></div></sc-if>
 </div></sc-if>
 <div style="display:flex;justify-content:flex-end"><button onClick="{{closeBank}}" style="min-height:44px;border:2px solid #1B2340;border-radius:10px;padding:4px 18px;background:#FFC93C;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Done</button></div>
 </div></div></sc-if>
@@ -1506,8 +1534,47 @@ const STMT = (() => {
     return { txns: out, skipped };
   };
 
+  // PayPal activity CSV: keep real merchant payments, drop the funding and conversion plumbing,
+  // and use the matching currency-conversion line to get what really left the account in AUD
+  const parsePaypal = (text) => {
+    const rows = splitCsv(text); if (rows.length < 2) return null;
+    const head = rows[0].map((c) => c.trim().toLowerCase().replace(/^\ufeff/, ''));
+    const ix = (n) => head.indexOf(n);
+    const iD = ix('date'), iT = ix('time'), iN = ix('name'), iTy = ix('type'), iSt = ix('status'), iCu = ix('currency'), iAm = ix('amount');
+    if (ix('transaction id') < 0 || ix('exchange rate') < 0 || iD < 0 || iN < 0 || iTy < 0 || iAm < 0 || iCu < 0) return null;
+    const body = rows.slice(1).filter((r) => r.length >= head.length - 2);
+    const key = (r) => r[iD] + '|' + (iT >= 0 ? r[iT] : '');
+    const negAud = {}, posAud = {};
+    body.forEach((r) => {
+      if (/currency conversion/i.test(r[iTy]) && r[iCu] === 'AUD') { const v = parseMoney(r[iAm]); if (v == null) return; if (v < 0) negAud[key(r)] = -v; else posAud[key(r)] = v; }
+    });
+    const out = []; let skipped = 0;
+    body.forEach((r) => {
+      const name = String(r[iN] || '').replace(/\s+/g, ' ').trim(), ty = String(r[iTy] || '');
+      if (!name || !/payment/i.test(ty)) return;
+      if (iSt >= 0 && !/completed/i.test(r[iSt] || '')) return;
+      const d = parseDate(r[iD]), amt = parseMoney(r[iAm]);
+      if (d == null || amt == null || amt === 0) { skipped++; return; }
+      const refund = /refund/i.test(ty);
+      if (!refund && amt > 0) return;
+      let aud = Math.abs(amt);
+      if (r[iCu] !== 'AUD') aud = (amt < 0 ? negAud[key(r)] : posAud[key(r)]) || Math.abs(amt) / 0.65;
+      out.push({ d, desc: name, amt: amt < 0 ? -aud : aud, bal: null, pp: true });
+    });
+    return { txns: out, skipped, paypal: true };
+  };
+  // a bank line that only says PayPal is replaced by the PayPal payment with the same amount a few days either side
+  const ppDedupe = (txns) => {
+    const pp = txns.filter((x) => x.pp && x.amt < 0), bank = txns.filter((x) => !x.pp && x.amt < 0 && /PAYPAL/i.test(x.desc));
+    if (!pp.length || !bank.length) return { txns, removed: 0 };
+    const used = new Set();
+    pp.forEach((x) => { const b = bank.find((y) => !used.has(y) && Math.abs(y.amt - x.amt) < 0.015 && Math.abs(y.d - x.d) <= 4 * 864e5); if (b) used.add(b); });
+    return { txns: txns.filter((x) => !used.has(x)), removed: used.size };
+  };
+
   const parse = (text) => {
     const t = String(text || '');
+    { const pq = parsePaypal(t); if (pq && pq.txns.length) { pq.txns.sort((x, y) => x.d - y.d); return pq; } }
     const lines = t.split(/\r?\n/).filter((l) => l.trim());
     const commas = lines.slice(0, 5).filter((l) => (l.match(/,/g) || []).length >= 2 || l.includes('\t') || (l.match(/;/g) || []).length >= 2).length;
     let a = commas >= 2 ? parseCsv(t) : { txns: [] };
@@ -1754,7 +1821,7 @@ const STMT = (() => {
     return { level, headline, msgs, smallN: small.length, smallTotal, smallShare, habits, habitTotal, feeTotal, overN, negDays, minBal, accts, unsortedShare, unsortedTotal, series, avgFull, trend, worst };
   };
 
-  return { acctLabel, health, parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
+  return { acctLabel, health, parsePaypal, ppDedupe, parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
 })();
 
 // Loan repayments come from "What you owe". The costs list shows them (read-only) and old hand-typed repayment lines are ignored.
@@ -1798,6 +1865,7 @@ const NEWS_TO = {
   'Home options in plain words, with workings': { step: 4, find: 'where should your money go' },
   'Spending health from your bank statements': { step: 6, find: 'Check against my bank statements' },
   'Smarter found charges': { step: 6, find: 'Check against my bank statements' },
+  'Your way of checking the bank': { step: 6, find: 'Check against my bank statements' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
   'Part-time what-if': { step: 8, open: ['lab'], find: ['manage scenarios', 'what-ifs'] },
@@ -1836,6 +1904,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-18', t: 'Your way of checking the bank', b: 'Bank check now has three styles, pick the one that suits you at the top: a four-step Check-up, Quick sort (one charge at a time: add it, already have it, not a cost, or cancel it), or In place (findings flagged on your cost groups). It also reads a PayPal activity file, so the vague PayPal lines on your bank statement turn into the real merchants.' },
   { d: '2026-12-17', t: 'Smarter found charges', b: 'Each charge found in your bank statements now says what to do (add it, worth a look, or suggest cancelling) with what it does to your pot. Tap the payments to see every transaction with its date and account, and use Already in my plan as to match a charge to a cost you already have. Each cost line also shows what it costs a year, to retirement and to 95.' },
   { d: '2026-12-17', t: 'Not a cost', b: 'Charges found in your bank statements now have a Not a cost button: use it for things you will cancel or that are not really costs, and they leave the list and the pot sums. A note lets you bring them back. Bank fees like unpaid-payment fees no longer show up as costs to add.' },
   { d: '2026-12-17', t: 'Calendar badges match your accounts', b: 'On a cost line, yearly and quarterly badges now wear the colour of your saving pot account, weekly to monthly wear your direct debit account colour, and once-off wears your daily account colour. Change an account name or order in Settings and the colours follow.' },
@@ -2736,12 +2805,12 @@ class Component extends DCLogic {
   setTheme(t) { this.setState({ theme: t }, () => { this.applyTheme(t); this.saveUi(); }); }
   loadUi() {
     let th = 'auto';
-    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {} }); } } catch (e) {}
+    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {}, bankMode: ['check', 'cards', 'place'].indexOf(u.bankMode) >= 0 ? u.bankMode : 'check' }); } } catch (e) {}
     this.applyTheme(th);
   }
 
   saveUi() {
-    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto' })); } catch (e) {}
+    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto', bankMode: this.state.bankMode || 'check' })); } catch (e) {}
   }
 
   stepOpens(n) {
@@ -2828,11 +2897,12 @@ class Component extends DCLogic {
     const r = STMT.parse(text);
     if (!r.txns.length) return new Promise((res) => this.setState({ stmBusy: false, stmMsg: 'I could not find any transactions in ' + (name || 'that') + '. For a PDF, open it, select all, copy and paste the text into the box. For a spreadsheet, save it as CSV first.' }, res));
     const cur = this.state.stm || this.stmBlank();
-    { const lab = STMT.acctLabel(text, name || 'pasted text'); r.txns.forEach((t) => { t.src = lab; }); }
-    const txns = STMT.merge(cur.txns, r.txns);
-    const added = txns.length - cur.txns.length, dup = r.txns.length - added;
-    const msg = 'Read ' + (name || 'pasted text') + ': ' + added + ' new transaction' + (added === 1 ? '' : 's') + (dup > 0 ? ' (' + dup + ' already loaded from another statement)' : '') + (r.skipped ? ', ' + r.skipped + ' lines skipped' : '') + '. Nothing was uploaded or saved.';
-    return new Promise((res) => this.setState({ stm: Object.assign({}, cur, { txns, names: cur.names.concat([name || 'pasted text']) }), stmBusy: false, stmMsg: msg, bankOpen: true }, res));
+    { const lab = r.paypal ? 'PayPal' : STMT.acctLabel(text, name || 'pasted text'); r.txns.forEach((t) => { t.src = lab; }); }
+    const merged = STMT.merge(cur.txns, r.txns), dd = STMT.ppDedupe(merged), txns = dd.txns;
+    const added = merged.length - cur.txns.length, dup = r.txns.length - added;
+    const msg = 'Read ' + (r.paypal ? 'PayPal activity' : (name || 'pasted text')) + ': ' + added + ' new ' + (r.paypal ? 'payment' : 'transaction') + (added === 1 ? '' : 's') + (dup > 0 ? ' (' + dup + ' already loaded from another statement)' : '') + (r.skipped ? ', ' + r.skipped + ' lines skipped' : '') + (dd.removed ? '. ' + dd.removed + ' vague PayPal line' + (dd.removed === 1 ? '' : 's') + ' from your bank now show the real merchant' : '') + '. Nothing was uploaded or saved.';
+    const place = this.state.bankMode === 'place', wasOpen = !!this.state.bankOpen;
+    return new Promise((res) => this.setState({ stm: Object.assign({}, cur, { txns, names: cur.names.concat([name || 'pasted text']) }), stmBusy: false, stmMsg: msg, bankOpen: place ? wasOpen : true, bkSkip: [], toast: place && !wasOpen ? { title: 'Statement read', text: 'What we found is flagged on your cost groups. Look for the pink and yellow notes.', acts: [] } : this.state.toast }, () => { if (place && !wasOpen) this.goStep(6); res(); }));
   }
   async stmFiles(files) { for (const f of files) { await this.stmFile(f); } }
   stmFile(file) {
@@ -2879,18 +2949,22 @@ class Component extends DCLogic {
   bankDecorate(OUT, s) {
     const news = OUT.bkRawNew || [], lows = OUT.bkRawLow || [];
     if (!OUT.stmHas) return;
+    const place = s.bankMode === 'place';
+    OUT.placeBarOn = place; OUT.placeBarTxt = (news.length ? news.length + ' charge' + (news.length === 1 ? '' : 's') + ' not in your plan' : 'Nothing missing from your plan') + (lows.length ? ' and ' + lows.length + ' cost' + (lows.length === 1 ? '' : 's') + ' set too low' : '') + ', flagged on the groups below.';
+    OUT.onPlaceAdd = () => { const el = document.getElementById('stm-file'); if (el) el.click(); };
+    OUT.onPlaceReport = () => this.setState({ bankOpen: true });
     (OUT.costGroups || []).forEach((g) => {
       const STM_CATS = this.catsOf(s.sh).map((c) => c.id);
       const nw = news.filter((r) => (STM_CATS.indexOf(r.cat) >= 0 ? r.cat : (STM_CATS.indexOf('subs') >= 0 ? 'subs' : STM_CATS[0])) === g.catId);
       let nLow = 0;
       (g.rows || []).forEach((row) => {
         const lw = lows.find((l) => String(l.cid) === String(row.cid));
-        if (lw) { nLow++; row.hasBank = true; row.bankTxt = 'Bank shows ' + lw.bankS + ' a month, plan says ' + lw.planS; row.bankFixTxt = 'Set to ' + lw.bankS; row.onBankFix = lw.onFix; }
+        if (lw) { nLow++; row.hasBank = place; row.bankTxt = 'Bank shows ' + lw.bankS + ' a month, plan says ' + lw.planS; row.bankFixTxt = 'Set to ' + lw.bankS; row.onBankFix = lw.onFix; }
       });
       g.found = nw.map((r) => ({ name: r.name, perMonthS: r.perMonthS, hasImp: !!r.hasImp, impTxt: r.hasImp ? 'Not in your plan: ' + r.impTxt : '', sugTxt: r.sugTxt || '', hasSug: !!r.sugTxt, sugBg: r.sugBg || '#FFE9A8', tx: (r.tx || []).slice().reverse().slice(0, 14), txN: (r.tx || []).length, txTxt: 'See the ' + (r.tx || []).length + (((r.tx || []).length === 1) ? ' payment' : ' payments') + ' and match it to a cost', lnkOpts: r.lnkOpts, lnkCur: r.lnkCur, lnkAria: r.lnkAria, onLnk: r.onLnk, onAdd: r.onAdd, onIgn: r.onIgn }));
-      g.hasFound = nw.length > 0; g.foundTxt = nw.length + ' found in your bank statements, not in your plan';
+      g.hasFound = place && nw.length > 0; g.foundTxt = nw.length + ' found in your bank statements, not in your plan';
       const bits = [nw.length ? nw.length + ' not in your plan' : '', nLow ? nLow + ' too low' : ''].filter(Boolean);
-      g.flagTxt = bits.join(', '); g.showFlag = bits.length > 0 && !g.isOpen;
+      g.flagTxt = bits.join(', '); g.showFlag = place && bits.length > 0 && !g.isOpen;
     });
   }
 
@@ -3290,7 +3364,7 @@ class Component extends DCLogic {
       onStmPick: () => { const el = document.getElementById('stm-file'); if (el) el.click(); },
       onStmFile: (e) => { const fs = Array.prototype.slice.call((e.target && e.target.files) || []); try { e.target.value = ''; } catch (x) {} if (fs.length) { this.setState({ stmBusy: true, stmMsg: 'Reading ' + fs.length + (fs.length === 1 ? ' file' : ' files') + '...', bankOpen: true }, () => this.stmFiles(fs)); } },
       bankOpen: !!s.bankOpen, openBank: () => this.setState({ bankOpen: true }), closeBank: () => this.setState({ bankOpen: false }),
-      bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
+      placeBarOn: false, placeBarTxt: '', onPlaceAdd: () => {}, onPlaceReport: () => {}, bkTabsOn: false, bkSrcOn: true, bkSrcsOn: false, bkSrcs: [], ppNudgeOn: false, ppNudgeTxt: '', ppHint: '', ppDoneOn: false, ppDoneTxt: '', ckOn: false, ckSteps: [], ckNavOn: false, ckBackOn: false, ckNextOn: false, ckNextTxt: '', onCkBack: () => {}, onCkNext: () => {}, ckTilesOn: false, ckTiles: [], bkModes: [], cardsOn: false, cardsHas: false, cardsDone: false, bkCardL: [], cardsLeftTxt: '', cardsSkipOn: false, cardsSkipTxt: '', onCardsRestore: () => {}, cardsAllClear: false, cancelRows: [], cancelOn: false, cancelNote: '', placeOn: false, placeTxt: '', onPlaceGo: () => {}, bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
       hlMsgs: [], hlBars: [], hlHead: '', hlSub: '', hlBg: '#FFFFFF', hlOn: false, hlPlanNote: '', stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
@@ -3419,7 +3493,55 @@ class Component extends DCLogic {
     const def = [['health', 'Health', 0], ['new', 'To add', newRows.length], ['low', 'Too low', lowRaw.length], ['fees', 'Fees', a.fees.length], ['sort', 'To sort', a.unsorted.length], ['cmp', 'Totals', 0]];
     const want = (s.bankTab && def.some((t) => t[0] === s.bankTab)) ? s.bankTab : 'health';
     O.bkTabs = def.map((t) => ({ label: t[1], n: t[2], showN: t[2] > 0, pressed: want === t[0], bg: want === t[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bankTab: t[0] }) }));
-    O.bkIsHealth = want === 'health'; O.bkIsNew = want === 'new'; O.bkIsLow = want === 'low'; O.bkIsFees = want === 'fees'; O.bkIsSort = want === 'sort'; O.bkIsCmp = want === 'cmp';
+    // ---- three ways to work: a four-step check-up, one card at a time, or flagged in place on the costs
+    const bMode = s.bankMode === 'cards' || s.bankMode === 'place' ? s.bankMode : 'check', bStep = Math.max(0, Math.min(3, s.bkStep | 0));
+    const skipK = Array.isArray(s.bkSkip) ? s.bkSkip : [], cardQ = newRows.filter((x) => skipK.indexOf(x.key) < 0);
+    let w2 = want;
+    if (bMode === 'check') w2 = bStep < 2 ? '' : bStep === 3 ? 'health' : (want === 'health' || want === 'cmp' ? 'new' : want);
+    else if (bMode === 'cards') w2 = cardQ.length ? '' : 'health';
+    else w2 = 'health';
+    const tabDef = bMode === 'check' && bStep === 2 ? def.filter((t) => t[0] !== 'health' && t[0] !== 'cmp') : [];
+    O.bkTabs = tabDef.map((t) => ({ label: t[1], n: t[2], showN: t[2] > 0, pressed: w2 === t[0], bg: w2 === t[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bankTab: t[0] }) }));
+    O.bkTabsOn = tabDef.length > 0;
+    O.bkIsHealth = w2 === 'health'; O.bkIsNew = w2 === 'new'; O.bkIsLow = w2 === 'low'; O.bkIsFees = w2 === 'fees'; O.bkIsSort = w2 === 'sort'; O.bkIsCmp = w2 === 'cmp';
+    const showImp = (bMode === 'check' && bStep === 3) || bMode === 'place' || (bMode === 'cards' && !cardQ.length);
+    O.impHasTiles = O.impHasTiles && showImp; O.impNoteOn = O.impNoteOn && showImp;
+    O.mCheck = bMode === 'check'; O.mCards = bMode === 'cards'; O.mPlace = bMode === 'place';
+    O.bkModes = [['check', 'Check-up', '4 easy steps'], ['cards', 'Quick sort', 'one card at a time'], ['place', 'In place', 'flagged on your costs']].map((m) => ({ id: m[0], label: m[1], sub: m[2], on: bMode === m[0], bg: bMode === m[0] ? '#FFC93C' : '#FFFFFF', shadow: bMode === m[0] ? '3px 3px 0 #1B2340' : 'none', onClick: () => this.setState({ bankMode: m[0], bkStep: O.stmHas ? 1 : 0, bkSkip: [] }, () => this.saveUi()) }));
+    O.ckOn = bMode === 'check';
+    O.ckSteps = ['Add', 'Found', 'Sort', 'Result'].map((l, i) => ({ n: i + 1, label: l, bg: bStep === i ? '#FFC93C' : i < bStep ? '#CFF5E3' : '#FFFFFF', cur: bStep === i ? 'step' : 'false', onClick: () => { if (i === 0 || O.stmHas) this.setState({ bkStep: i }); } }));
+    O.bkSrcOn = bMode !== 'check' || bStep === 0;
+    O.ckNavOn = bMode === 'check' && O.stmHas; O.ckBackOn = bStep > 0; O.ckNextOn = bStep < 3;
+    O.ckNextTxt = ['Read them: next', 'Sort them: next', 'See the result: next'][bStep] || 'Next';
+    O.onCkBack = () => this.setState({ bkStep: Math.max(0, bStep - 1) }); O.onCkNext = () => this.setState({ bkStep: Math.min(3, bStep + 1) });
+    O.ckTilesOn = bMode === 'check' && bStep === 1;
+    const mkT = (big, label, bg, tab) => ({ big: String(big), label, bg, onClick: () => this.setState({ bkStep: 2, bankTab: tab }) });
+    O.ckTiles = [mkT(newRows.length, 'repeat charges not in your plan', '#FFC93C', 'new'), mkT(lowRaw.length, 'costs set too low', '#FFD3C9', 'low'), mkT(a.fees.length, 'bank fees', '#E6E9FF', 'fees'), mkT(a.unsorted.length, 'lines to sort', '#CFF5E3', 'sort')];
+    // sources and the PayPal nudge
+    const srcMap = {}; (st.txns || []).forEach((x) => { const k = x.src || 'Statement'; srcMap[k] = (srcMap[k] || 0) + 1; });
+    O.bkSrcs = Object.keys(srcMap).map((k) => ({ name: k, n: srcMap[k].toLocaleString('en-AU') + ' lines' }));
+    O.bkSrcsOn = O.bkSrcs.length > 0 && O.bkSrcOn;
+    const ppB = (st.txns || []).filter((x) => !x.pp && x.amt < 0 && /PAYPAL/i.test(x.desc)), ppN = (st.txns || []).filter((x) => x.pp).length;
+    O.ppNudgeOn = ppB.length >= 3 && ppN === 0 && O.bkSrcOn;
+    O.ppNudgeTxt = 'Your bank shows ' + ppB.length + ' PayPal payments (about ' + money(ppB.reduce((t, x) => t - x.amt, 0)) + ') with no detail on what they were. Add your PayPal activity file and we will show the real merchants.';
+    O.ppHint = 'In PayPal: Activity, then Statements or Reports, then Custom, and download the activity as a CSV.';
+    O.ppDoneOn = ppN > 0 && O.bkSrcOn; O.ppDoneTxt = 'PayPal activity added: ' + ppN + ' payments now show the real merchant instead of just PayPal.';
+    // one card at a time
+    const cancelM = sh.merchCancel || {};
+    const cancelNow = (k) => this.updSh({ merchIgnore: Object.assign({}, this.state.sh.merchIgnore || {}, { [k]: true }), merchCancel: Object.assign({}, this.state.sh.merchCancel || {}, { [k]: true }) });
+    O.cardsOn = bMode === 'cards' && O.stmHas; O.cardsHas = cardQ.length > 0; O.cardsDone = !O.cardsHas;
+    O.bkCardL = cardQ.length ? [Object.assign({}, cardQ[0], { txShort: (cardQ[0].tx || []).slice(0, 5), onCancel: () => cancelNow(cardQ[0].key), onSkip: () => this.setState({ bkSkip: skipK.concat([cardQ[0].key]) }) })] : [];
+    O.cardsLeftTxt = cardQ.length + (cardQ.length === 1 ? ' charge' : ' charges') + ' to decide';
+    const skippedN = newRows.length - cardQ.length;
+    O.cardsSkipOn = skippedN > 0 && !O.cardsHas; O.cardsSkipTxt = skippedN + ' skipped for later.'; O.onCardsRestore = () => this.setState({ bkSkip: [] });
+    O.cardsAllClear = !O.cardsHas && skippedN === 0;
+    const cRows = rows.filter((x) => cancelM[x.key]);
+    O.cancelRows = cRows.map((x) => ({ name: x.name, yearS: money(x.perMonth * 12), onUndo: () => { const mi = Object.assign({}, this.state.sh.merchIgnore || {}), mc = Object.assign({}, this.state.sh.merchCancel || {}); delete mi[x.key]; delete mc[x.key]; this.updSh({ merchIgnore: mi, merchCancel: mc }); } }));
+    O.cancelOn = cRows.length > 0; O.cancelNote = 'To cancel: ' + cRows.length + ' charge' + (cRows.length === 1 ? '' : 's') + ', about ' + money(cRows.reduce((t, x) => t + x.perMonth * 12, 0)) + ' a year back in your pocket.';
+    // in place
+    O.placeOn = bMode === 'place' && O.stmHas;
+    O.placeTxt = newRows.length + ' charge' + (newRows.length === 1 ? '' : 's') + ' not in your plan and ' + lowRaw.length + ' cost' + (lowRaw.length === 1 ? '' : 's') + ' set too low are flagged on your cost groups.';
+    O.onPlaceGo = () => { this.setState({ bankOpen: false }); this.goStep(6); };
     if (H) {
       const COL = { good: '#C9F0D3', watch: '#FFE9A8', bad: '#FFD3C9' };
       O.hlOn = true; O.hlHead = H.headline; O.hlBg = COL[H.level];
