@@ -510,6 +510,7 @@ const NEWS_TO = {
   'Spending health from your bank statements': { step: 6, find: 'Check against my bank statements' },
   'Smarter found charges': { step: 6, find: 'Check against my bank statements' },
   'Your way of checking the bank': { step: 6, find: 'Check against my bank statements' },
+  'One action list': { step: 9, find: 'Your action list' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
   'Part-time what-if': { step: 8, open: ['lab'], find: ['manage scenarios', 'what-ifs'] },
@@ -548,6 +549,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-19', t: 'One action list', b: 'Flag anything as Cut, Do, Ask or Decide: a bank finding, a cost line or a quest. They all land in one list on Results with who is doing it, a note, and what each cut saves a year, to retirement and to 95. Cuts only leave your plan when you press Apply, and you can try them all as a what-if. Things to ask your accountant also go into the Tax pack and its PDF.' },
   { d: '2026-12-18', t: 'Your way of checking the bank', b: 'Bank check now has three styles, pick the one that suits you at the top: a four-step Check-up, Quick sort (one charge at a time: add it, already have it, not a cost, or cancel it), or In place (findings flagged on your cost groups). It also reads a PayPal activity file, so the vague PayPal lines on your bank statement turn into the real merchants.' },
   { d: '2026-12-17', t: 'Smarter found charges', b: 'Each charge found in your bank statements now says what to do (add it, worth a look, or suggest cancelling) with what it does to your pot. Tap the payments to see every transaction with its date and account, and use Already in my plan as to match a charge to a cost you already have. Each cost line also shows what it costs a year, to retirement and to 95.' },
   { d: '2026-12-17', t: 'Not a cost', b: 'Charges found in your bank statements now have a Not a cost button: use it for things you will cancel or that are not really costs, and they leave the list and the pot sums. A note lets you bring them back. Bank fees like unpaid-payment fees no longer show up as costs to add.' },
@@ -1233,6 +1235,14 @@ class Component extends DCLogic {
     ]);
     if ((v.legRows || []).length) table([C('Beneficiary', 200), C('Share', 60, 'r'), C('Receives', 100, 'r'), C('Super tax', CW - 360)], v.legRows.map((r) => [r.name, r.share, r.net, r.taxTxt]));
     para('Estate figures are in today\'s dollars and are only a guide. Check super nominations and your will with a solicitor.');
+
+    const flg = (sh.actions || []).slice().sort((a, b) => (a.kind === 'ask' ? 0 : 1) - (b.kind === 'ask' ? 0 : 1));
+    if (flg.length) {
+      H1('Actions I have flagged');
+      para('Questions for you come first. Dollar figures are what I expect to save a year if the action is carried out, in today\'s dollars.');
+      const kl = { cut: 'Cut', do: 'Do', ask: 'Ask accountant', decide: 'Decide' }, who = (a) => a.owner === 'a' ? nameA : a.owner === 'b' ? nameB : a.owner === 'both' ? 'Both' : '';
+      table([C('Action', 175), C('Type', 70), C('Who', 55), C('Saves a year', 70, 'r'), C('Status and note', CW - 370)], flg.map((a) => [String(a.title || '').slice(0, 60), kl[a.kind] || 'Do', couple ? who(a) : '', a.kind === 'cut' && Number(a.perMonth) > 0 ? money(Number(a.perMonth) * 12) : '', (a.applied ? 'Taken out of plan. ' : a.done ? 'Done. ' : '') + String(a.note || '').slice(0, 90)]));
+    }
 
     H1('Scenarios: what differs from the baseline');
     if (!sel.length) para('No scenarios were selected, so everything in this summary is the baseline.');
@@ -2059,7 +2069,7 @@ class Component extends DCLogic {
     const setKind = (k, v) => { const m = Object.assign({}, this.state.sh.merchKind || {}); if (m[k] === v) delete m[k]; else m[k] = v; this.updSh({ merchKind: m }); };
     const rows = a.rec.map((r) => {
       const mpl = STMT.matchPlan(r, costs, sh.debts || [], sh.merchLinks || {}), inP = !!mpl, added = !!st.added[r.key];
-      return { ...txF(r.key), key: r.key, ign: !!ignM[r.key], onIgn: () => setIgn(r.key, true), lnkOpts: linkOpts(mlinks[r.key] || ''), lnkCur: mlinks[r.key] || '', lnkAria: 'Already covered by, for ' + r.name, onLnk: (e) => setLink(r.key, e.target.value), kind: mkind[r.key] || '', mustOn: mkind[r.key] === 'must', niceOn: mkind[r.key] === 'nice', mustBg: mkind[r.key] === 'must' ? '#FFC93C' : '#FFFFFF', niceBg: mkind[r.key] === 'nice' ? '#CFF5E3' : '#FFFFFF', onMust: () => setKind(r.key, 'must'), onNice: () => setKind(r.key, 'nice'), name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(ids.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: ids.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
+      return { ...txF(r.key), key: r.key, flags: this.flagBtns({ key: 'm:' + r.key, src: 'bank', title: r.name, why: 'Found on your bank statements', perMonth: Math.round(r.perMonth * 100) / 100 }, ['cut', 'do', 'ask']), ign: !!ignM[r.key], onIgn: () => setIgn(r.key, true), lnkOpts: linkOpts(mlinks[r.key] || ''), lnkCur: mlinks[r.key] || '', lnkAria: 'Already covered by, for ' + r.name, onLnk: (e) => setLink(r.key, e.target.value), kind: mkind[r.key] || '', mustOn: mkind[r.key] === 'must', niceOn: mkind[r.key] === 'nice', mustBg: mkind[r.key] === 'must' ? '#FFC93C' : '#FFFFFF', niceBg: mkind[r.key] === 'nice' ? '#CFF5E3' : '#FFFFFF', onMust: () => setKind(r.key, 'must'), onNice: () => setKind(r.key, 'nice'), name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(ids.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: ids.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
         sub: String(r.freq).charAt(0).toUpperCase() + String(r.freq).slice(1) + ' \u00b7 ' + money(r.typical) + ' each' + (r.other ? ' \u00b7 plus ' + r.other + ' other (' + money(r.otherTotal) + ')' : '') + (r.changed ? ' \u00b7 was ' + money(r.changed[0]) + ', now ' + money(r.changed[1]) : '') + ' \u00b7 last ' + STMT.fmtDate(r.last),
         perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl.label : '', onPlanGo: () => { if (mpl) this.searchGo(mpl.go); },
         onAdd: () => { const pc = ids.includes(r.cat) ? r.cat : fbCat; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: (mkind[r.key] === 'must' ? 'must' : 'nice'), freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
@@ -2172,15 +2182,19 @@ class Component extends DCLogic {
     O.ppDoneOn = ppN > 0 && O.bkSrcOn; O.ppDoneTxt = 'PayPal activity added: ' + ppN + ' payments now show the real merchant instead of just PayPal.';
     // one card at a time
     const cancelM = sh.merchCancel || {};
-    const cancelNow = (k) => this.updSh({ merchIgnore: Object.assign({}, this.state.sh.merchIgnore || {}, { [k]: true }), merchCancel: Object.assign({}, this.state.sh.merchCancel || {}, { [k]: true }) });
+    const cancelNow = (k, nm, pm) => {
+      const st0 = this.state.sh, ac = st0.actions || [], key = 'm:' + k, ex = ac.find((a) => a.key === key);
+      const nacts = ex ? ac.map((a) => a.key === key ? Object.assign({}, a, { kind: 'cut' }) : a) : ac.concat([{ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), key, src: 'bank', kind: 'cut', title: nm || 'Charge', why: 'Cancelled from your bank check', perMonth: Math.round((Number(pm) || 0) * 100) / 100, owner: st0.who === 'couple' ? 'both' : '', done: false, note: '', applied: false }]);
+      this.updSh({ merchIgnore: Object.assign({}, st0.merchIgnore || {}, { [k]: true }), merchCancel: Object.assign({}, st0.merchCancel || {}, { [k]: true }), actions: nacts });
+    };
     O.cardsOn = bMode === 'cards' && O.stmHas; O.cardsHas = cardQ.length > 0; O.cardsDone = !O.cardsHas;
-    O.bkCardL = cardQ.length ? [Object.assign({}, cardQ[0], { txShort: (cardQ[0].tx || []).slice(0, 5), onCancel: () => cancelNow(cardQ[0].key), onSkip: () => this.setState({ bkSkip: skipK.concat([cardQ[0].key]) }) })] : [];
+    O.bkCardL = cardQ.length ? [Object.assign({}, cardQ[0], { txShort: (cardQ[0].tx || []).slice(0, 5), onCancel: () => cancelNow(cardQ[0].key, cardQ[0].name, cardQ[0].perMonth), onSkip: () => this.setState({ bkSkip: skipK.concat([cardQ[0].key]) }) })] : [];
     O.cardsLeftTxt = cardQ.length + (cardQ.length === 1 ? ' charge' : ' charges') + ' to decide';
     const skippedN = newRows.length - cardQ.length;
     O.cardsSkipOn = skippedN > 0 && !O.cardsHas; O.cardsSkipTxt = skippedN + ' skipped for later.'; O.onCardsRestore = () => this.setState({ bkSkip: [] });
     O.cardsAllClear = !O.cardsHas && skippedN === 0;
     const cRows = rows.filter((x) => cancelM[x.key]);
-    O.cancelRows = cRows.map((x) => ({ name: x.name, yearS: money(x.perMonth * 12), onUndo: () => { const mi = Object.assign({}, this.state.sh.merchIgnore || {}), mc = Object.assign({}, this.state.sh.merchCancel || {}); delete mi[x.key]; delete mc[x.key]; this.updSh({ merchIgnore: mi, merchCancel: mc }); } }));
+    O.cancelRows = cRows.map((x) => ({ name: x.name, yearS: money(x.perMonth * 12), onUndo: () => { const mi = Object.assign({}, this.state.sh.merchIgnore || {}), mc = Object.assign({}, this.state.sh.merchCancel || {}); delete mi[x.key]; delete mc[x.key]; this.updSh({ merchIgnore: mi, merchCancel: mc, actions: (this.state.sh.actions || []).filter((a) => a.key !== 'm:' + x.key) }); } }));
     O.cancelOn = cRows.length > 0; O.cancelNote = 'To cancel: ' + cRows.length + ' charge' + (cRows.length === 1 ? '' : 's') + ', about ' + money(cRows.reduce((t, x) => t + x.perMonth * 12, 0)) + ' a year back in your pocket.';
     // in place
     O.placeOn = bMode === 'place' && O.stmHas;
@@ -2253,7 +2267,7 @@ class Component extends DCLogic {
   set(patch) {
     const s = this.state; patch = patch || {};
     // Facts about the household, not about one scenario: these always change the baseline itself
-    const GL = { who: 1, age: 1, age2: 1, nameA: 1, nameB: 1, mode: 1, accounts: 1, cats: 1, merchCats: 1, merchLinks: 1, merchKind: 1, ideasDone: 1, ideaNotes: 1, saveLeft: 1, crashOn: 1, crashPct: 1, crashYear: 1, crashRec: 1 };
+    const GL = { who: 1, age: 1, age2: 1, nameA: 1, nameB: 1, mode: 1, accounts: 1, cats: 1, merchCats: 1, merchLinks: 1, merchKind: 1, ideasDone: 1, ideaNotes: 1, actions: 1, saveLeft: 1, crashOn: 1, crashPct: 1, crashYear: 1, crashRec: 1 };
     let scen = patch.scenarios ? this.normScen(patch.scenarios) : s.scenarios;
     const active = patch.active !== undefined ? patch.active : s.active;
     let truth = patch.baseSh ? patch.baseSh : (s.bsh || s.sh);
@@ -2273,6 +2287,111 @@ class Component extends DCLogic {
     this.setState(out, () => this.persist());
   }
   updSh(patch) { this.set({ sh: Object.assign({}, this.state.sh, patch) }); }
+  // ---- the action register: one list that bank findings, cost lines and quests all feed
+  flagBtns(def, kinds) {
+    const cur = ((this.state.sh.actions || []).find((a) => a.key === def.key) || {}).kind;
+    const K = { cut: ['Cut', '#E4452C', '#fff'], do: ['Do', '#F2A900', '#1B2340'], ask: ['Ask', '#4A5FD6', '#fff'], decide: ['Decide', '#7A4FD6', '#fff'] };
+    return kinds.map((k) => ({ label: K[k][0], on: cur === k, bg: cur === k ? K[k][1] : '#fff', fg: cur === k ? K[k][2] : '#1B2340', aria: (cur === k ? 'Remove the ' + K[k][0] + ' flag from ' : 'Flag as ' + K[k][0] + ': ') + def.title, click: () => this.actFlag(def, k) }));
+  }
+  actFlag(def, kind) {
+    const sh = this.state.sh, cur = sh.actions || [], ex = cur.find((a) => a.key === def.key);
+    if (ex && ex.kind === kind) { this.actRemove(ex.id); return; }
+    if (ex) { this.updSh({ actions: cur.map((a) => a.key === def.key ? Object.assign({}, a, { kind }) : a) }); return; }
+    this.updSh({ actions: cur.concat([Object.assign({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), owner: sh.who === 'couple' ? 'both' : '', done: false, note: '', applied: false, perMonth: 0 }, def, { kind })]) });
+  }
+  actPatch(id, p) { this.updSh({ actions: (this.state.sh.actions || []).map((a) => a.id === id ? Object.assign({}, a, p) : a) }); }
+  actRemove(id) {
+    const sh = this.state.sh, cur = sh.actions || [], a = cur.find((x) => x.id === id); if (!a) return;
+    const p = { actions: cur.filter((x) => x.id !== id) };
+    if (a.applied && a.was && !(sh.costs || []).some((c) => String(c.id) === String(a.was.id))) p.costs = (sh.costs || []).concat([a.was]);
+    this.updSh(p);
+  }
+  actApply(id) {
+    const sh = this.state.sh, cur = sh.actions || [], a = cur.find((x) => x.id === id); if (!a || !a.costId) return;
+    const c = (sh.costs || []).find((x) => String(x.id) === String(a.costId)); if (!c) return;
+    this.updSh({ costs: (sh.costs || []).filter((x) => x !== c), actions: cur.map((x) => x.id === id ? Object.assign({}, x, { applied: true, was: c }) : x) });
+    this.say('Took ' + (c.name || 'that cost') + ' out of your plan. You can undo it on the action.');
+  }
+  actUndo(id) {
+    const sh = this.state.sh, cur = sh.actions || [], a = cur.find((x) => x.id === id); if (!a || !a.applied || !a.was) return;
+    const has = (sh.costs || []).some((c) => String(c.id) === String(a.was.id));
+    this.updSh({ costs: has ? sh.costs : (sh.costs || []).concat([a.was]), actions: cur.map((x) => x.id === id ? Object.assign({}, x, { applied: false, was: null }) : x) });
+    this.say('Put ' + (a.was.name || 'that cost') + ' back in your plan.');
+  }
+  actWhatIf() {
+    const s = this.state, sh = s.sh, costs = sh.costs || [];
+    const acts = (sh.actions || []).filter((a) => a.kind === 'cut' && a.costId && !a.applied && costs.some((c) => String(c.id) === String(a.costId)));
+    if (!acts.length) { this.say('Flag a cost line as Cut first, then I can try your cuts as a what-if.'); return; }
+    const YR0 = new Date().getFullYear(), scl = s.scenarios, baseSc = scl[0], nid = s.nextId, t0 = Date.now();
+    const mods = acts.map((a, i) => ({ id: 'm' + t0 + i, type: 'cost', cat: a.cat, line: a.costId, pct: 100, from: YR0 }));
+    this.set({ scenarios: scl.concat([Object.assign({}, baseSc, { id: nid, name: 'My flagged cuts', mods, sync: true, own: {} })]), active: nid, nextId: nid + 1 });
+    this.goStep(8); this.say('Made a what-if from ' + acts.length + (acts.length === 1 ? ' cut' : ' cuts') + ' you flagged. Compare it with your baseline.');
+  }
+  actVals(s, sh, r, act) {
+    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+    const fmtD = (iso) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
+    const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
+    const list = (sh.actions || []).slice(), qdef = this._qdef || [], costsNow = sh.costs || [];
+    const cuts = list.filter((a) => a.kind === 'cut');
+    const yrsW = Math.max(0, (Number(r.ra) || 67) - sh.age), yrsL = Math.max(0, 95 - sh.age);
+    const retM = (a) => a.retMonth === undefined || a.retMonth === null ? (Number(a.perMonth) || 0) : (Number(a.retMonth) || 0);
+    const yr = cuts.reduce((t, a) => t + (Number(a.perMonth) || 0) * 12, 0);
+    const toRetV = cuts.reduce((t, a) => t + (Number(a.perMonth) || 0) * 12 * yrsW, 0);
+    const to95V = toRetV + cuts.reduce((t, a) => t + retM(a) * 12 * Math.max(0, yrsL - yrsW), 0);
+    const locked = cuts.filter((a) => a.done || a.applied).reduce((t, a) => t + (Number(a.perMonth) || 0) * 12, 0);
+    // what the cuts do to the pot you need: unplanned bank spending you stop, plus cost lines you take out
+    const unpl = cuts.filter((a) => !a.costId && !a.applied && !a.done).reduce((t, a) => t + (Number(a.perMonth) || 0), 0);
+    const lineIds = cuts.filter((a) => a.costId && !a.applied && costsNow.some((c) => String(c.id) === String(a.costId))).map((a) => String(a.costId)).sort();
+    let pot = 0, potOn = false;
+    if (act.tier === 'mine' && (unpl >= 1 || lineIds.length)) {
+      const mk = JSON.stringify([Math.round(unpl), lineIds, act.id, costsNow.length, sh.age, Math.round(sh.sup + sh.shares + sh.cash)]);
+      if (this._actMemo && this._actMemo.k === mk) { pot = this._actMemo.v; potOn = true; }
+      else {
+        try {
+          const rB = this.calcC(sh, act, false, true), gap = (q) => q.have - q.needA;
+          if (unpl >= 1) pot += gap(rB) - gap(this.calcC(Object.assign({}, sh, { costs: costsNow.concat([{ id: 'act-x', cat: 'ess', name: 'Extra spending', now: unpl, ret: unpl, kind: 'nice' }]) }), act, false, true));
+          if (lineIds.length) pot += gap(this.calcC(Object.assign({}, sh, { costs: costsNow.filter((c) => lineIds.indexOf(String(c.id)) < 0) }), act, false, true)) - gap(rB);
+          this._actMemo = { k: mk, v: pot }; potOn = true;
+        } catch (e) { potOn = false; }
+      }
+    }
+    const KIND = { cut: ['Cut', '#E4452C', '#fff'], do: ['Do', '#F2A900', '#1B2340'], ask: ['Ask', '#4A5FD6', '#fff'], decide: ['Decide', '#7A4FD6', '#fff'] };
+    const SRC = { bank: 'From your bank', cost: 'From your costs', quest: 'From your quests', idea: 'From ideas' };
+    const ord = { cut: 0, do: 1, decide: 2, ask: 3 };
+    const mk = (a) => {
+      const k = KIND[a.kind] || KIND.do, pm = Number(a.perMonth) || 0, hasCost = !!a.costId && costsNow.some((c) => String(c.id) === String(a.costId));
+      return {
+        id: a.id, title: a.title, why: a.why || '', kind: a.kind, kindLbl: k[0], kindBg: k[1], kindFg: k[2], sub: (SRC[a.src] || 'From ideas') + (a.why ? '. ' + a.why : ''),
+        hasSave: a.kind === 'cut' && pm > 0, saveTxt: money(pm * 12) + ' a year', hasDue: !!a.due && !!fmtD(a.due), dueTxt: 'By ' + fmtD(a.due),
+        canApply: a.kind === 'cut' && hasCost && !a.applied, isApplied: !!a.applied,
+        done: !!a.done, rowBg: a.done ? '#E9F8F0' : '#FFFFFF', boxBg: a.done ? '#7ED9B5' : '#FFFFFF', deco: a.done ? 'line-through' : 'none', aria: (a.done ? 'Mark not done: ' : 'Mark done: ') + a.title,
+        onToggle: () => this.actPatch(a.id, { done: !a.done }),
+        showOwner: couple, ownerCur: a.owner || 'both', ownerAria: 'Who is doing: ' + a.title, ownerOpts: [{ v: 'both', label: 'Both', sel: (a.owner || 'both') === 'both' }, { v: 'a', label: nA, sel: a.owner === 'a' }, { v: 'b', label: nB, sel: a.owner === 'b' }],
+        onOwner: (e) => this.actPatch(a.id, { owner: e.target.value }),
+        note: a.note || '', noteAria: 'Note on ' + a.title, onNote: (e) => this.actPatch(a.id, { note: String(e.target.value).slice(0, 300) }),
+        onApply: () => this.actApply(a.id), onUndo: () => this.actUndo(a.id), onRemove: () => this.actRemove(a.id)
+      };
+    };
+    const sorted = list.slice().sort((a, b) => (ord[a.kind] - ord[b.kind]) || (a.done === b.done ? 0 : a.done ? 1 : -1));
+    const main = sorted.filter((a) => a.kind !== 'ask').map(mk), asks = sorted.filter((a) => a.kind === 'ask').map(mk);
+    const flagged = {}; list.forEach((a) => { flagged[a.key] = 1; });
+    const ideas = qdef.filter((q) => !flagged['q:' + q.id]).map((q) => {
+      const d = !!(s.done || {})[q.id], def = { key: 'q:' + q.id, src: 'quest', title: q.title, why: q.why, due: q.due.toISOString(), perMonth: 0 };
+      return { title: q.title, why: q.why, due: fmtD(q.due.toISOString()), done: d, deco: d ? 'line-through' : 'none', aria: (d ? 'Mark not done: ' : 'Mark done: ') + q.title, boxBg: d ? '#7ED9B5' : '#FFFFFF', onToggle: () => this.set({ done: Object.assign({}, s.done, { [q.id]: !d }) }), flags: this.flagBtns(def, ['do', 'ask', 'decide']) };
+    });
+    const tiles = [{ k: 'A YEAR', v: money(yr), s: 'if you do every cut', bg: '#FFF1E6' }, { k: 'TO RETIREMENT', v: short(toRetV), s: Math.round(yrsW) + ' years of it', bg: '#FFF6E5' }, { k: 'TO 95', v: short(to95V), s: 'the whole stretch', bg: '#EEF3FF' }];
+    if (potOn && Math.abs(pot) >= 500) tiles.push({ k: 'YOUR POT', v: short(Math.abs(pot)), s: (pot >= 0 ? 'better off at retirement' : 'worse off at retirement'), bg: '#E6F6EE' });
+    const nDone = list.filter((a) => a.done).length;
+    return {
+      actHas: list.length > 0, actNone: list.length === 0, actN: list.length, actDoneN: nDone, actHead: nDone + ' of ' + list.length + ' done',
+      actCutOn: cuts.length > 0, actTiles: tiles, actLocked: locked >= 1 ? money(locked) + ' a year is already locked in (done or taken out of your plan).' : '',
+      actLockedOn: locked >= 1, actMain: main, actMainOn: main.length > 0, actAsk: asks, actAskOn: asks.length > 0, actAskN: asks.length,
+      actIdeas: ideas, actIdeasOn: ideas.length > 0, actIdeasN: ideas.length,
+      actWhatIfOn: lineIds.length > 0, onActWhatIf: () => this.actWhatIf(),
+      hmActsOn: list.length > 0, hmActsBig: list.length + (list.length === 1 ? ' action' : ' actions'), hmActsSub: (cuts.length ? money(yr) + ' a year if you do every cut. ' : '') + nDone + ' done.'
+    };
+  }
   // Live exchange rates. Only the currency code is sent; nothing about you or your plan. If it fails, the saved rate keeps working.
   fxRefresh(codes, auto, say) {
     const s0 = this.state, sh0 = s0.sh || {}, onBase = s0.scenarios && s0.scenarios[0] && s0.active === s0.scenarios[0].id;
@@ -2952,6 +3071,7 @@ class Component extends DCLogic {
           ? { id: 'downsize', title: 'Think about downsizing', due: addDays(now, 365), why: 'From 55 you can put up to $300,000 each (so $600,000 for a couple) from selling a home you have owned 10+ years into super. It can reduce your Age Pension, so look before you leap.' }
           : { id: 'mix', title: "Peek at your fund's fees and investment mix", due: addDays(now, 60), why: 'It is the big quiet lever. Try the "How brave is your money?" setting and watch your date move.' })
     ];
+    this._qdef = qdef;
     const quests = qdef.map((q) => { const d = !!s.done[q.id]; return { title: q.title, why: q.why, due: fmtD(q.due), done: d, aria: (d ? 'Mark not done: ' : 'Mark done: ') + q.title, bg: d ? '#E9F8F0' : WHITE, boxBg: d ? '#7ED9B5' : WHITE, deco: d ? 'line-through' : 'none', toggle: () => this.set({ done: Object.assign({}, s.done, { [q.id]: !d }) }) }; });
 
     // what-if compare
@@ -3179,7 +3299,7 @@ class Component extends DCLogic {
         title: cat[1], mustS: money(rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)), niceS: money(rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)),
         hasMix: rows.reduce((a, c) => a + (Number(c.now) || 0), 0) > 0, mustW: Math.round(100 * rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%', niceW: Math.round(100 * rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%',
         isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c, ci) => ({ ...lifeStrip(c), isFut: !!tmapC[c.id], notFut: !tmapC[c.id], futCls: tmapC[c.id] ? 'cfut' : '', futNote: tmapC[c.id] ? 'Not in your monthly costs. ' + nextSwap(tmapC[c.id].ag, tmapC[c.id].ev) + ', paid as a one-off.' + (c.stop ? ' Ends when you retire.' : '') + ' Retired $/mo is only that spread out.' : '', ovCls: (c.repl && c.veh && (sh.assets || []).some((a) => a.id === c.veh && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5)) ? 'ovb' : '', ovTip: 'Different from what a new one costs on What have you got', kid: kidOf(c), showKid: c.cat === 'kids' && kidsL.length > 0, kCur: kidOf(c), kOpts: [{ v: '', label: 'Shared (all children)', sel: kidOf(c) ? null : '' }].concat(kidsL.map((k) => ({ v: k.id, label: k.name || 'Child', sel: kidOf(c) === k.id ? '' : null }))), onKidSel: (e) => updCost(c.id, { kid: e.target.value || 'none' }), veh: c.veh || '', isVeh: false, rowStyle: 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px' + ((c.veh && vehIds[c.veh]) || (homeOnC && cat[0] === 'home') || (cat[0] === 'kids' && kidOf(c)) ? ';margin-left:14px;padding-left:10px;border-left:3px solid #A7C4FF' : ''), showVeh: vehsL.length > 0, vCur: c.veh || '', vOpts: [{ v: '', label: 'No vehicle', sel: c.veh ? null : '' }].concat(vehsL.map((a) => ({ v: a.id, label: a.name || 'Vehicle', sel: c.veh === a.id ? '' : null }))), onVehSel: (e) => updCost(c.id, { veh: e.target.value || undefined }), isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '▴' : '⋯', moreAria: 'More options for ' + c.name,
+        rows: rows.map((c, ci) => ({ ...lifeStrip(c), flags: this.flagBtns({ key: 'c:' + c.id, src: 'cost', title: c.name || 'Cost', why: '', perMonth: Number(c.now) || 0, retMonth: Number(c.ret) || 0, costId: c.id, cat: c.cat }, ['cut', 'do', 'ask']), isFut: !!tmapC[c.id], notFut: !tmapC[c.id], futCls: tmapC[c.id] ? 'cfut' : '', futNote: tmapC[c.id] ? 'Not in your monthly costs. ' + nextSwap(tmapC[c.id].ag, tmapC[c.id].ev) + ', paid as a one-off.' + (c.stop ? ' Ends when you retire.' : '') + ' Retired $/mo is only that spread out.' : '', ovCls: (c.repl && c.veh && (sh.assets || []).some((a) => a.id === c.veh && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5)) ? 'ovb' : '', ovTip: 'Different from what a new one costs on What have you got', kid: kidOf(c), showKid: c.cat === 'kids' && kidsL.length > 0, kCur: kidOf(c), kOpts: [{ v: '', label: 'Shared (all children)', sel: kidOf(c) ? null : '' }].concat(kidsL.map((k) => ({ v: k.id, label: k.name || 'Child', sel: kidOf(c) === k.id ? '' : null }))), onKidSel: (e) => updCost(c.id, { kid: e.target.value || 'none' }), veh: c.veh || '', isVeh: false, rowStyle: 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px' + ((c.veh && vehIds[c.veh]) || (homeOnC && cat[0] === 'home') || (cat[0] === 'kids' && kidOf(c)) ? ';margin-left:14px;padding-left:10px;border-left:3px solid #A7C4FF' : ''), showVeh: vehsL.length > 0, vCur: c.veh || '', vOpts: [{ v: '', label: 'No vehicle', sel: c.veh ? null : '' }].concat(vehsL.map((a) => ({ v: a.id, label: a.name || 'Vehicle', sel: c.veh === a.id ? '' : null }))), onVehSel: (e) => updCost(c.id, { veh: e.target.value || undefined }), isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '▴' : '⋯', moreAria: 'More options for ' + c.name,
         isNice: c.kind === 'nice', isMust: c.kind !== 'nice',
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
         curOpts: FXC.map((k) => ({ v: k[0], label: k[0] + ' ' + k[1], sel: (c.cur || 'AUD') === k[0] })), curCur: c.cur || 'AUD', onCur: (e) => setCur(c, e.target.value), showCurSel: c.freq !== 'e' && !c.ro,
@@ -4663,6 +4783,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.stmVals(s)); } catch (e) { OUT.stmHas = false; OUT.stmMsgOn = false; OUT.stmBusy = false; }
     try { this.bankDecorate(OUT, s); } catch (e) {}
     try { Object.assign(OUT, this.playVals(s)); } catch (e) { OUT.pbCards = []; OUT.pbOpen = false; OUT.openPb = () => {}; }
+    try { Object.assign(OUT, this.actVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { actHas: false, actNone: true, actN: 0, actDoneN: 0, actHead: '', actCutOn: false, actTiles: [], actLocked: '', actLockedOn: false, actMain: [], actMainOn: false, actAsk: [], actAskOn: false, actAskN: 0, actIdeas: [], actIdeasOn: false, actIdeasN: 0, actWhatIfOn: false, onActWhatIf: () => {}, hmActsOn: false, hmActsBig: '', hmActsSub: '' }); }
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
