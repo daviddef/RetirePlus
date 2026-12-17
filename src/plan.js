@@ -213,7 +213,7 @@ const STMT = (() => {
   const RULES = [
     [/ROUND ?UP/, 'Round-ups', 'save'],
     [/^(TRANSFER (FROM|TO)|INTERNAL TRANSFER|FUNDS TRANSFER|TFR |OSKO|PAYMENT (TO|FROM) (SAVINGS|ACCOUNT)|TRANSFER$)|\bFUNDS TFER\b/, 'Moved between accounts', 'xfer'],
-    [/\b(MONTHLY ACCOUNT FEE|ACCOUNT KEEPING|ACCOUNT FEE|SERVICE FEE|OVERDRAWN|OVERDRAW|DISHONOUR|FOREIGN (CURRENCY |TRANSACTION|CONV)|INTERNATIONAL (TRANSACTION|PURCHASE|FEE)|ATM FEE|O\/S FEE|OVERSEAS (TRANSACTION|ATM|FEE)|LATE (PAYMENT )?FEE|CARD FEE|ANNUAL FEE|INTEREST CHARGE|ADMIN FEE|CASH ADVANCE FEE|EXCESS INTEREST)\b/, 'Bank fees and interest', 'fee'],
+    [/\b(MONTHLY ACCOUNT FEE|ACCOUNT KEEPING|ACCOUNT FEE|SERVICE FEE|OVERDRAWN|OVERDRAW|DISHONOUR|FOREIGN (CURRENCY |TRANSACTION|CONV)|INTERNATIONAL (TRANSACTION|PURCHASE|FEE)|ATM FEE|UNPAID (PAYMENT )?FEE|PAYMENT FEE|EXCEEDING AVAILABLE|O\/S FEE|OVERSEAS (TRANSACTION|ATM|FEE)|LATE (PAYMENT )?FEE|CARD FEE|ANNUAL FEE|INTEREST CHARGE|ADMIN FEE|CASH ADVANCE FEE|EXCESS INTEREST)\b/, 'Bank fees and interest', 'fee'],
     [/\bATO\b|AUSTRALIAN TAXATION|TAX OFFICE/, 'Tax Office', 'tax'],
     [/\b(WOOLWORTHS|WW|WW METRO|COLES|ALDI|IGA|HARRIS FARM|COSTCO|FOODWORKS|FRUIT|BUTCHER|SEAFOOD|DELI)\b/, 'Groceries', 'ess'],
     [/\b(DAN MURPHY|BWS|LIQUORLAND|FIRST CHOICE LIQUOR|VINTAGE CELLARS|WINE)\b/, 'Bottle shop', 'ess'],
@@ -499,6 +499,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'Not a cost', b: 'Charges found in your bank statements now have a Not a cost button: use it for things you will cancel or that are not really costs, and they leave the list and the pot sums. A note lets you bring them back. Bank fees like unpaid-payment fees no longer show up as costs to add.' },
   { d: '2026-12-17', t: 'Calendar badges match your accounts', b: 'On a cost line, yearly and quarterly badges now wear the colour of your saving pot account, weekly to monthly wear your direct debit account colour, and once-off wears your daily account colour. Change an account name or order in Settings and the colours follow.' },
   { d: '2026-12-17', t: 'Trash cans, and a second tap to delete', b: 'Every delete button is now a trash can. Tap it once and it turns red and says Delete?, tap again to confirm, or leave it and it goes back. The cross on a cost row is now an arrow that just closes it.' },
   { d: '2026-12-17', t: 'A real loan planner', b: 'Tap the calculator on any loan: a chart of what you owe, when it started and its term (so we know the bank minimum), I want it gone by a year, ideas like fortnightly or an offset account with a Try it button, and what your repayment would be if rates rise.' },
@@ -1548,7 +1549,7 @@ class Component extends DCLogic {
         const lw = lows.find((l) => String(l.cid) === String(row.cid));
         if (lw) { nLow++; row.hasBank = true; row.bankTxt = 'Bank shows ' + lw.bankS + ' a month, plan says ' + lw.planS; row.bankFixTxt = 'Set to ' + lw.bankS; row.onBankFix = lw.onFix; }
       });
-      g.found = nw.map((r) => ({ name: r.name, perMonthS: r.perMonthS, hasImp: !!r.hasImp, impTxt: r.hasImp ? 'Not in your plan: ' + r.impTxt : '', onAdd: r.onAdd }));
+      g.found = nw.map((r) => ({ name: r.name, perMonthS: r.perMonthS, hasImp: !!r.hasImp, impTxt: r.hasImp ? 'Not in your plan: ' + r.impTxt : '', onAdd: r.onAdd, onIgn: r.onIgn }));
       g.hasFound = nw.length > 0; g.foundTxt = nw.length + ' found in your bank statements, not in your plan';
       const bits = [nw.length ? nw.length + ' not in your plan' : '', nLow ? nLow + ' too low' : ''].filter(Boolean);
       g.flagTxt = bits.join(', '); g.showFlag = bits.length > 0 && !g.isOpen;
@@ -1951,7 +1952,7 @@ class Component extends DCLogic {
       onStmPick: () => { const el = document.getElementById('stm-file'); if (el) el.click(); },
       onStmFile: (e) => { const fs = Array.prototype.slice.call((e.target && e.target.files) || []); try { e.target.value = ''; } catch (x) {} if (fs.length) { this.setState({ stmBusy: true, stmMsg: 'Reading ' + fs.length + (fs.length === 1 ? ' file' : ' files') + '...', bankOpen: true }, () => this.stmFiles(fs)); } },
       bankOpen: !!s.bankOpen, openBank: () => this.setState({ bankOpen: true }), closeBank: () => this.setState({ bankOpen: false }),
-      bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
+      bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
       hlMsgs: [], hlBars: [], hlHead: '', hlSub: '', hlBg: '#FFFFFF', hlOn: false, hlPlanNote: '', stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
@@ -1997,10 +1998,12 @@ class Component extends DCLogic {
     const mkind = sh.merchKind || {}, mlinks = sh.merchLinks || {};
     const linkOpts = (cur) => [{ v: '', label: 'Choose a cost or loan...', sel: !cur }].concat(costs.slice().sort((x, y) => String(x.name).localeCompare(String(y.name))).map((c) => ({ v: 'c:' + c.id, label: c.name + ' (' + nameOf(c.cat) + ')', sel: cur === 'c:' + c.id }))).concat((sh.debts || []).map((d) => ({ v: 'd:' + d.id, label: 'Loan: ' + d.name, sel: cur === 'd:' + d.id })));
     const setLink = (k, v) => { const m = Object.assign({}, this.state.sh.merchLinks || {}); if (v) m[k] = v; else delete m[k]; this.updSh({ merchLinks: m }); };
+    const setIgn = (k, v) => { const m = Object.assign({}, this.state.sh.merchIgnore || {}); if (v) m[k] = true; else delete m[k]; this.updSh({ merchIgnore: m }); };
+    const ignM = sh.merchIgnore || {};
     const setKind = (k, v) => { const m = Object.assign({}, this.state.sh.merchKind || {}); if (m[k] === v) delete m[k]; else m[k] = v; this.updSh({ merchKind: m }); };
     const rows = a.rec.map((r) => {
       const mpl = STMT.matchPlan(r, costs, sh.debts || [], sh.merchLinks || {}), inP = !!mpl, added = !!st.added[r.key];
-      return { ...txF(r.key), key: r.key, lnkOpts: linkOpts(mlinks[r.key] || ''), lnkCur: mlinks[r.key] || '', lnkAria: 'Already covered by, for ' + r.name, onLnk: (e) => setLink(r.key, e.target.value), kind: mkind[r.key] || '', mustOn: mkind[r.key] === 'must', niceOn: mkind[r.key] === 'nice', mustBg: mkind[r.key] === 'must' ? '#FFC93C' : '#FFFFFF', niceBg: mkind[r.key] === 'nice' ? '#CFF5E3' : '#FFFFFF', onMust: () => setKind(r.key, 'must'), onNice: () => setKind(r.key, 'nice'), name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(ids.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: ids.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
+      return { ...txF(r.key), key: r.key, ign: !!ignM[r.key], onIgn: () => setIgn(r.key, true), lnkOpts: linkOpts(mlinks[r.key] || ''), lnkCur: mlinks[r.key] || '', lnkAria: 'Already covered by, for ' + r.name, onLnk: (e) => setLink(r.key, e.target.value), kind: mkind[r.key] || '', mustOn: mkind[r.key] === 'must', niceOn: mkind[r.key] === 'nice', mustBg: mkind[r.key] === 'must' ? '#FFC93C' : '#FFFFFF', niceBg: mkind[r.key] === 'nice' ? '#CFF5E3' : '#FFFFFF', onMust: () => setKind(r.key, 'must'), onNice: () => setKind(r.key, 'nice'), name: r.name, perMonth: r.perMonth, cat: r.cat, inP, added, grpOpts: grpOpts(ids.includes(r.cat) ? r.cat : ''), grpAria: 'Group for ' + r.name, grpCur: ids.includes(r.cat) ? r.cat : '', onGrp: (e) => setMerch(r.key, e.target.value),
         sub: String(r.freq).charAt(0).toUpperCase() + String(r.freq).slice(1) + ' \u00b7 ' + money(r.typical) + ' each' + (r.other ? ' \u00b7 plus ' + r.other + ' other (' + money(r.otherTotal) + ')' : '') + (r.changed ? ' \u00b7 was ' + money(r.changed[0]) + ', now ' + money(r.changed[1]) : '') + ' \u00b7 last ' + STMT.fmtDate(r.last),
         perMonthS: money(r.perMonth), canAdd: !inP && !added, isAdded: added, inPlanTag: inP && !added, inPlanTxt: mpl ? 'In your plan: ' + mpl.label : '', onPlanGo: () => { if (mpl) this.searchGo(mpl.go); },
         onAdd: () => { const pc = ids.includes(r.cat) ? r.cat : fbCat; const amt = Math.round(r.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: r.name, now: amt, ret: amt, kind: (mkind[r.key] === 'must' ? 'must' : 'nice'), freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, st.added, { [r.key]: true }) }); } };
@@ -2013,7 +2016,7 @@ class Component extends DCLogic {
       const shp = this.withProps(sh), act = Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, s.scenarios.find((x) => x.id === s.active) || s.scenarios[0]);
       if (shp.mode === 'retired') act.retire = shp.age;
       const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
-      const un = rows.filter((x) => !x.inP && !x.added && (ids.indexOf(x.cat) >= 0 || x.cat === 'other'));
+      const un = rows.filter((x) => !x.inP && !x.added && !x.ign && (ids.indexOf(x.cat) >= 0 || x.cat === 'other'));
       const tot = un.reduce((t, x) => t + x.perMonth, 0), gap = acct === 'all' ? Math.max(0, stt - pt) : 0;
       if (tot >= 1 || gap >= 1) {
         O.impOn = true;
@@ -2061,7 +2064,8 @@ class Component extends DCLogic {
       const fix = () => { const cur = this.state.sh.costs || []; this.updSh({ costs: cur.map((x) => (x.id !== c.id ? x : Object.assign({}, x, { now: bank, ret: (Number(x.ret) || 0) > 0 ? Math.round(Number(x.ret) * f * 100) / 100 : x.ret, amt: x.amt ? Math.round(x.amt * f * 100) / 100 : x.amt }))) }); };
       lowRaw.push({ cid: c.id, cat: c.cat, name: c.name, planS: money(plan), bankS: money(bank), diffS: money(bank - plan), names: b.names.slice(0, 3).join(', '), onFix: fix, onGo: () => { this.setState({ bankOpen: false }, () => this.searchGo(b.go)); } });
     });
-    const newRows = rows.filter((x) => !x.inP && !x.added);
+    const newRows = rows.filter((x) => !x.inP && !x.added && !x.ign);
+    const ignN = rows.filter((x) => x.ign && !x.inP).length; O.bkIgnN = ignN; O.bkIgnTxt = ignN + (ignN === 1 ? ' charge is' : ' charges are') + ' hidden as not a cost.'; O.onIgnClear = () => this.updSh({ merchIgnore: {} });
     O.bkRawNew = newRows; O.bkRawLow = lowRaw; O.bkNew = newRows; O.bkLow = lowRaw;
     const nm = st.names || [];
     O.bkFiles = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read'; O.bkFileNames = nm.join(', ');
