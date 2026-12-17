@@ -425,7 +425,7 @@ const HELP = {
     ['Paid from', 'The account the money comes out of.', 'Shows the right amount to set aside in your saving pot for yearly bills.'],
     ['Must or nice', 'Whether you can\'t skip it or it is a treat.', 'Trim targets and the Sooner step use it, so you can trim nice-to-haves first.'],
     ['Coming up', 'Bills due in the next 12 months.', 'Shows what to put aside so a yearly bill never surprises you.'],
-    ['Bank check', 'Upload a statement.', 'Compares your real spending with these lines, finds unplanned costs and lets you add them.']] },
+    ['Bank check', 'The statement icon at the top uploads a bank statement.', 'Compares your real spending with these lines, finds unplanned costs and lets you add them.']] },
   7: { t: 'Sooner: get there faster', i: 'Try the levers that bring your retirement date forward.', f: [
     ['Extra saving a week', 'More put aside each week.', 'Grows the nest egg faster, so the earliest age to retire comes down.'],
     ['Trim costs', 'Cut nice-to-haves, and must-haves too if you want.', 'Lowers your retirement spend, so you need a smaller nest egg.'],
@@ -3618,7 +3618,7 @@ class Component extends DCLogic {
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
-        o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
+        o.bankTop = wiz && step === 6; o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : (i < vi ? 'wdn' : ''), bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10 }));
         const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'What may come to you, and what you leave behind.', 'What you spend now and in retirement, line by line.', 'The quickest ways to get there sooner.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.'];
         o.wizTitle = modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]; o.wizSub = modeNow === 'costs' && step === 9 ? 'Where your money goes each month.' : WSUB[step - 1]; o.wizPos = (vi + 1) + ' of ' + VIS.length; { const H = HELP[step] || HELP[1]; o.helpTitle = H.t; o.helpIntro = H.i; o.helpItems = H.f.map((x) => ({ f: x[0], what: x[1], why: x[2] })); }
