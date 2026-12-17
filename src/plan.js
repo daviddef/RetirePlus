@@ -512,6 +512,7 @@ const NEWS_TO = {
   'Your way of checking the bank': { step: 6, find: 'Check against my bank statements' },
   'One action list': { step: 9, find: 'Your action list' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
+  'Insurance on the Legacy step': { step: 5, find: 'Insurance: life' },
   'A new Home: Cockpit and Roadmap': { act: 'home' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
@@ -560,6 +561,7 @@ const NEWS = [
   { d: '2026-12-17', t: 'Calendar badges match your accounts', b: 'On a cost line, yearly and quarterly badges now wear the colour of your saving pot account, weekly to monthly wear your direct debit account colour, and once-off wears your daily account colour. Change an account name or order in Settings and the colours follow.' },
   { d: '2026-12-17', t: 'Trash cans, and a second tap to delete', b: 'Every delete button is now a trash can. Tap it once and it turns red and says Delete?, tap again to confirm, or leave it and it goes back. The cross on a cost row is now an arrow that just closes it.' },
   { d: '2026-12-17', t: 'A real loan planner', b: 'Tap the calculator on any loan: a chart of what you owe, when it started and its term (so we know the bank minimum), I want it gone by a year, ideas like fortnightly or an offset account with a Try it button, and what your repayment would be if rates rise.' },
+  { d: '2026-12-17', t: 'Insurance on the Legacy step', b: 'Keep your life, TPD, trauma and income protection policies in one place: who is covered, inside or outside super, the amount, premium, insurer, policy number and who it is paid to. Totals show for each of you, and the accountant PDF lists them.' },
   { d: '2026-12-17', t: 'A clearer Money in and out chart', b: 'The Results chart now stacks where your money comes from each month (pay, rent, savings, Age Pension) against a dark line for your costs. Retirement and pension age are marked, big one-off costs get a dot, and a headline says if you are covered or when the money runs out. Tap or hover any year for the numbers.' },
   { d: '2026-12-17', t: 'Home options made simpler', b: 'Pick a path and you now see a three-step story of what happens (today, when you move, after), and only the boxes that path needs. "Buy your next home now" is renamed "Buy your retirement home now".' },
   { d: '2026-12-17', t: 'Home options in plain words, with workings', b: 'Stay put, downsize, buy your next home or add an investment now show exactly how the numbers work, what you could afford, and a side-by-side table. Short or Spare tells you if your pot covers what you need.' },
@@ -770,6 +772,7 @@ class Component extends DCLogic {
       T('Property purchase ideas', 'buy purchase idea deal rural property deposit stamp duty yield', 4, ['prop'], ['purchase idea', 'investment idea']),
       T('Expected inheritance', 'inheritance inherit family money parents will receive', 5, ['inh'], 'inheritance', { top: 1 }),
       T('Funeral and final costs', 'funeral funerals burial cremation final costs end of life death dying passing estate cost provision', 5, [], 'funeral and final costs'),
+      T('Life, TPD and income protection insurance', 'insurance life tpd total permanent disability trauma income protection cover policy premium insurer beneficiary super default cover', 5, [], 'life and tpd insurance'),
       T('What you leave behind', 'legacy estate leave children kids beneficiaries death tax', 5, [], 'what you leave behind'),
       T('Your real costs', 'costs spending expenses budget bills living', 6, [], 'your real costs', { top: 1 }),
       T('Ideas for your accountant: tax, super and savings', 'accountant tax agent super superannuation deductions deduct claim negative gearing capital gains medicare levy surcharge division 293 salary sacrifice offset power bills save pdf export settings ledger', 10, [], 'ideas to take to your accountant', { top: 1 }),
@@ -1241,6 +1244,14 @@ class Component extends DCLogic {
     ]);
     if ((v.legRows || []).length) table([C('Beneficiary', 200), C('Share', 60, 'r'), C('Receives', 100, 'r'), C('Super tax', CW - 360)], v.legRows.map((r) => [r.name, r.share, r.net, r.taxTxt]));
     para('Estate figures are in today\'s dollars and are only a guide. Check super nominations and your will with a solicitor.');
+
+    const insL = Array.isArray(sh.insur) ? sh.insur : [];
+    if (insL.length) {
+      H1('Insurance cover recorded');
+      para('Details I have recorded. Policy numbers are for reference. Cover held inside super comes out of the super balance, so premiums there are not a separate cost.');
+      const KL = { life: 'Life', tpd: 'TPD', trauma: 'Trauma', ip: 'Income protection' };
+      table([C('Cover', 95), C('Whose', 60), C('Where', 62), C('Amount', 70, 'r'), C('Premium a year', 70, 'r'), C('Insurer, ref and who is paid', CW - 357)], insL.map((x) => [KL[x.kind] || 'Life', x.who === 'b' && couple ? nameB : nameA, x.where === 'super' ? 'In super' : 'Outside', Number(x.sum) > 0 ? money(Number(x.sum)) + (x.kind === 'ip' ? ' /mo' : '') : '', Number(x.prem) > 0 ? money(Number(x.prem)) : '', [x.insurer, x.ref ? 'ref ' + x.ref : '', x.paidTo ? 'paid to ' + x.paidTo : '', x.endAge ? 'ends at ' + x.endAge : '', x.note].filter(Boolean).join(', ').slice(0, 120)]));
+    }
 
     const flg = (sh.actions || []).slice().sort((a, b) => (a.kind === 'ask' ? 0 : 1) - (b.kind === 'ask' ? 0 : 1));
     if (flg.length) {
@@ -2274,7 +2285,7 @@ class Component extends DCLogic {
     const s = this.state; patch = patch || {};
     if (patch.active !== undefined && patch.active !== s.active) this.bumpUse(patch.active);
     // Facts about the household, not about one scenario: these always change the baseline itself
-    const GL = { who: 1, age: 1, age2: 1, nameA: 1, nameB: 1, mode: 1, accounts: 1, cats: 1, merchCats: 1, merchLinks: 1, merchKind: 1, ideasDone: 1, ideaNotes: 1, actions: 1, saveLeft: 1, crashOn: 1, crashPct: 1, crashYear: 1, crashRec: 1 };
+    const GL = { who: 1, age: 1, age2: 1, nameA: 1, nameB: 1, mode: 1, accounts: 1, cats: 1, merchCats: 1, merchLinks: 1, merchKind: 1, ideasDone: 1, ideaNotes: 1, actions: 1, insur: 1, saveLeft: 1, crashOn: 1, crashPct: 1, crashYear: 1, crashRec: 1 };
     let scen = patch.scenarios ? this.normScen(patch.scenarios) : s.scenarios;
     const active = patch.active !== undefined ? patch.active : s.active;
     let truth = patch.baseSh ? patch.baseSh : (s.bsh || s.sh);
@@ -2343,6 +2354,32 @@ class Component extends DCLogic {
     const s = this.state; if (cat) this.setState({ openCats: Object.assign({}, s.openCats, { [cat]: true }) });
     this.goStep(step);
     if (id) setTimeout(() => { try { const e = document.getElementById(id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { /* ignore */ } }, 450);
+  }
+  insVals(s, sh) {
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); }, short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+    const list = Array.isArray(sh.insur) ? sh.insur : [], couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
+    const set = (fn) => this.updSh({ insur: fn(list.slice()) }), upd = (id, p) => set((l) => l.map((x) => x.id === id ? Object.assign({}, x, p) : x));
+    const KINDS = [['life', 'Life', 'Paid to your family if you die.'], ['tpd', 'TPD', 'A lump sum if you can never work again.'], ['trauma', 'Trauma', 'A lump sum for a serious illness.'], ['ip', 'Income protection', 'Monthly pay if illness or injury stops you working.']];
+    const kn = (k) => KINDS.find((x) => x[0] === k) || KINDS[0], who = (w) => w === 'b' ? nB : nA, num = (e) => Math.max(0, Number(e.target.value) || 0);
+    const pill = (on, label, onClick) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#FFFFFF', onClick });
+    const rows = list.map((x) => {
+      const k = kn(x.kind), w = x.who === 'b' && couple ? 'b' : 'a', sup = x.where === 'super', isIp = x.kind === 'ip', sum = Number(x.sum) || 0, prem = Number(x.prem) || 0, endA = Number(x.endAge) || 0;
+      const pays = isIp ? 'Pays ' + money(sum) + ' a month' : 'Pays ' + money(sum);
+      const when = x.kind === 'life' ? ' if ' + who(w) + ' dies' : x.kind === 'tpd' ? ' if ' + who(w) + ' can never work again' : x.kind === 'trauma' ? ' if ' + who(w) + ' has a serious illness' : ' if ' + who(w) + ' cannot work';
+      const summary = (sum > 0 ? pays + when + (endA > 0 ? ', until age ' + endA : '') + '. ' : 'Add the cover amount so we can total it up. ') + (x.paidTo ? 'It goes to ' + x.paidTo + '. ' : '') + (prem > 0 ? (sup ? 'The ' + money(prem) + ' a year premium comes out of your super balance, so it is not in your Costs.' : 'The ' + money(prem) + ' a year premium is a real cost: make sure it is in your Costs.') : '');
+      return { title: (x.insurer ? x.insurer + ' ' : '') + k[1], what: k[2], insurer: x.insurer || '', ref: x.ref || '', sum: sum || '', prem: prem || '', endAge: endA || '', paidTo: x.paidTo || '', note: x.note || '', sumLabel: isIp ? 'Pays, $ a month' : 'Cover amount, $', summary, showWho: couple,
+        kindOpts: KINDS.map((o) => pill(x.kind === o[0] || (!x.kind && o[0] === 'life'), o[1], () => upd(x.id, { kind: o[0] }))), whoOpts: [pill(w === 'a', nA, () => upd(x.id, { who: 'a' })), pill(w === 'b', nB, () => upd(x.id, { who: 'b' }))], whereOpts: [pill(!sup, 'Outside super', () => upd(x.id, { where: 'own' })), pill(sup, 'Inside super', () => upd(x.id, { where: 'super' }))],
+        onInsurer: (e) => upd(x.id, { insurer: e.target.value.slice(0, 50) }), onRef: (e) => upd(x.id, { ref: e.target.value.slice(0, 40) }), onSum: (e) => upd(x.id, { sum: num(e) }), onPrem: (e) => upd(x.id, { prem: num(e) }), onEnd: (e) => upd(x.id, { endAge: Math.min(110, Math.round(num(e))) }), onPaid: (e) => upd(x.id, { paidTo: e.target.value.slice(0, 60) }), onNote: (e) => upd(x.id, { note: e.target.value.slice(0, 200) }),
+        onDel: () => set((l) => l.filter((y) => y.id !== x.id)), delAria: 'Delete this policy', insAria: 'Insurer', refAria: 'Policy or member number', sumAria: 'Cover amount', premAria: 'Premium a year', endAria: 'Cover ends at age', paidAria: 'Who it is paid to', noteAria: 'Notes' };
+    });
+    const people = couple ? [['a', nA], ['b', nB]] : [['a', nA]];
+    const tot = people.map((pp) => { const mine = list.filter((x) => (x.who === 'b' && couple ? 'b' : 'a') === pp[0]), sm = (kd) => mine.filter((x) => (x.kind || 'life') === kd).reduce((t, x) => t + (Number(x.sum) || 0), 0); return { name: pp[1], life: sm('life'), tpd: sm('tpd'), trauma: sm('trauma'), ip: sm('ip') }; });
+    const cards = [];
+    tot.forEach((t) => { cards.push({ big: t.life > 0 ? short(t.life) : 'None recorded', label: t.name + ': life cover', sub: t.life > 0 ? 'paid to your family' : 'check your super fund too' }); cards.push({ big: t.tpd > 0 ? short(t.tpd) : 'None recorded', label: t.name + ': TPD', sub: t.tpd > 0 ? 'if you can never work again' : 'check your super fund too' }); if (t.trauma > 0) cards.push({ big: short(t.trauma), label: t.name + ': trauma', sub: 'serious illness' }); if (t.ip > 0) cards.push({ big: short(t.ip) + '/mo', label: t.name + ': income protection', sub: 'if you cannot work' }); });
+    const premOut = list.filter((x) => x.where !== 'super').reduce((t, x) => t + (Number(x.prem) || 0), 0), premSup = list.filter((x) => x.where === 'super').reduce((t, x) => t + (Number(x.prem) || 0), 0);
+    const premTxt = list.length ? 'Premiums: ' + money(premOut) + ' a year outside super (a real cost for your Costs list) and ' + money(premSup) + ' a year inside super (comes out of your super balance).' : '';
+    const add = (kind) => set((l) => l.concat([{ id: 'in' + Date.now() + Math.floor(Math.random() * 1000), kind, who: 'a', where: 'own', insurer: '', ref: '', sum: 0, prem: 0, endAge: 0, paidTo: '', note: '' }]));
+    return { insRows: rows, insHas: rows.length > 0, insEmpty: rows.length === 0, insCards: cards, insPrem: premTxt, insPremOn: !!premTxt, insAdd: KINDS.map((o) => ({ label: '+ ' + o[1], onClick: () => add(o[0]) })) };
   }
   homeVals(s, sh, r, act, shB, O) {
     const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
@@ -4942,6 +4979,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.actVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { actHas: false, actNone: true, actN: 0, actDoneN: 0, actHead: '', actCutOn: false, actYrS: '', actRetS: '', actTiles: [], actLocked: '', actLockedOn: false, actMain: [], actMainOn: false, actAsk: [], actAskOn: false, actAskN: 0, actIdeas: [], actIdeasOn: false, actIdeasN: 0, actWhatIfOn: false, onActWhatIf: () => {}, hmActsOn: false, hmActsBig: '', hmActsSub: '' }); }
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
+    try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
     OUT.hmGo1 = () => this.goStep(1); OUT.hmGo2 = () => this.goStep(2); OUT.hmGo3 = () => this.goStep(3); OUT.hmGo5 = () => this.goStep(5); OUT.hmGo6 = () => this.goStep(6); OUT.hmGo9 = () => this.goStep(9);
