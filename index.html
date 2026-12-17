@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="a8dcc17fde">
+<meta name="build" content="20eb21c701">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -195,7 +195,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div>
 <p role="status" style="margin:0;font-weight:700;font-size:14px;color:#1B2340">{{msg}}</p>
 <div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border-top:2px solid #E3DCC8;padding-top:12px">
-<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">For your accountant</span><button onClick="{{downloadReport}}" aria-label="Download accountant summary (PDF)" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;background:#fff">Summary (PDF)</button></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">For your accountant</span><button onClick="{{downloadReport}}" aria-label="Download accountant summary (PDF)" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;background:#fff">Summary (PDF)</button><sc-if value="{{hasPackChips}}" hint-placeholder-val="{{ true }}"><div style="flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span style="font-size:13px;font-weight:800;color:#3A4266">Include:</span><span style="min-height:34px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:#1B2340;color:#fff;font-weight:800;font-size:13px">Baseline, always</span><sc-for list="{{packChips}}" as="o" hint-placeholder-count="2"><button aria-pressed="{{o.on}}" onClick="{{o.tap}}" style="min-height:34px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{o.label}}</button></sc-for><span style="font-size:12px;font-weight:700;color:#5A6385">Chosen scenarios show only what differs from the baseline.</span></div></sc-if></div>
 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:13px;color:#3A4266">Fresh start</span><button onClick="{{openSetup}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;background:#fff">Run setup again</button><button onClick="{{startOver}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;background:#fff;border-color:#C23A26;color:#C23A26">Start over with the example</button></div>
 </div>
 </section>
@@ -488,7 +488,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <section data-s="10" id="sec-pack" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340">Accountant pack</h2>
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Everything an accountant would ask for, in one place: a boring black and white PDF of your whole plan, the tax ideas worth raising, and a sheet showing every setting in the plan you have open, including the ones you did not choose.</p>
-<div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center"><button onClick="{{downloadReport}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 18px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;box-shadow:3px 3px 0 #1B2340">Download accountant summary (PDF)</button><span style="font-size:13px;font-weight:700;color:#3A4266">People, income, assets, loans, spending by line, bills and accounts, inheritances, assumptions and plans.</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center"><button onClick="{{downloadReport}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 18px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;box-shadow:3px 3px 0 #1B2340">Download accountant summary (PDF)</button><span style="font-size:13px;font-weight:700;color:#3A4266">People, income, assets, loans, spending by line, bills and accounts, inheritances, assumptions and plans.</span><sc-if value="{{hasPackChips}}" hint-placeholder-val="{{ true }}"><div style="flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span style="font-size:13px;font-weight:800;color:#3A4266">Include:</span><span style="min-height:34px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:#1B2340;color:#fff;font-weight:800;font-size:13px">Baseline, always</span><sc-for list="{{packChips}}" as="o" hint-placeholder-count="2"><button aria-pressed="{{o.on}}" onClick="{{o.tap}}" style="min-height:34px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{o.label}}</button></sc-for><span style="font-size:12px;font-weight:700;color:#5A6385">Chosen scenarios show only what differs from the baseline.</span></div></sc-if></div>
 </section>
 <section data-s="10" id="sec-ledger" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:6px">
 <h2 style="margin:0"><button aria-expanded="{{open_led}}" onClick="{{tog_led}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:26px;font-weight:600;color:#1B2340;cursor:pointer"><span>Every setting in &ldquo;{{ledName}}&rdquo;</span><span aria-hidden="true" style="font-size:22px">{{chev_led}}</span></button></h2>
@@ -2009,11 +2009,23 @@ class Component extends DCLogic {
     return true;
   }
 
+  // The summary always shows the baseline in full. A what-if that is open is set aside while it is built.
   reportPdf() {
+    const s0 = this.state, scs0 = s0.scenarios || [], b0 = scs0[0];
+    if (b0 && s0.active !== b0.id) {
+      const vw = this.viewOf(s0.bsh || s0.sh, scs0, b0.id);
+      this.state = Object.assign({}, s0, { sh: vw.sh, bsh: vw.bsh, active: b0.id });
+      try { return this.reportPdfCore(); } finally { this.state = s0; }
+    }
+    return this.reportPdfCore();
+  }
+
+  reportPdfCore() {
     const s = this.state, sh = s.sh || {}, v = this.renderVals();
     const couple = sh.who === 'couple';
     const scs = s.scenarios || [], act = scs.find((x) => x.id === s.active) || scs[0] || {}, base = scs[0] || {};
     const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const selIds = Array.isArray(s.packSel) ? s.packSel : null, sel = scs.slice(1).filter((x) => selIds === null || selIds.indexOf(x.id) >= 0);
     const W = 595.28, H = 841.89, M = 42, CW = W - 2 * M;
     const cv = document.createElement('canvas').getContext('2d');
     const tw = (t, sz, b) => { cv.font = (b ? 'bold ' : '') + sz + 'px Arial, Helvetica, sans-serif'; return cv.measureText(t).width; };
@@ -2095,7 +2107,7 @@ class Component extends DCLogic {
     H1('Scenarios compared');
     const cmp = v.compare || [], labs = v.labCards || [];
     table([C('Scenario', 112), C('Retire at', 42, 'r'), C('Earliest age', 62, 'r'), C('Weekly spend', 62, 'r'), C('Left at 95', 70, 'r'), C('What differs', CW - 348)],
-      cmp.map((c) => { const lb = labs.find((x) => x.name === c.name) || {}; return [c.name, String(c.retire), c.earliest, c.weekly, (lb.l2 || '').replace(/ left at 95/, ''), lb.mods || '']; }));
+      cmp.filter((c) => c.name === base.name || sel.some((x) => x.name === c.name)).map((c) => { const lb = labs.find((x) => x.name === c.name) || {}; return [c.name, String(c.retire), c.earliest, c.weekly, (lb.l2 || '').replace(/ left at 95/, ''), lb.mods || '']; }));
 
     H1('People and income');
     const entered = (x) => x !== null && x !== undefined && x !== '' && Number(x) > 0;
@@ -2285,14 +2297,50 @@ class Component extends DCLogic {
     if ((v.legRows || []).length) table([C('Beneficiary', 200), C('Share', 60, 'r'), C('Receives', 100, 'r'), C('Super tax', CW - 360)], v.legRows.map((r) => [r.name, r.share, r.net, r.taxTxt]));
     para('Estate figures are in today\'s dollars and are only a guide. Check super nominations and your will with a solicitor.');
 
-    H1('Scenario settings');
-    table([C('Scenario', 110), C('Settings', CW - 110)], scs.map((x) => {
-      const lb = labs.find((l) => l.name === (x === base ? 'Baseline' : x.name)) || {};
-      const parts = ['Retire at ' + x.retire, 'extra saving ' + money(x.extra || 0) + ' a week', 'extra loan payments ' + money(x.payExtra || 0) + ' a month', 'trim nice ' + (x.trimNice || 0) + '%', 'trim must ' + (x.trimMust || 0) + '%', 'return ' + (x.risk || '')];
-      const KNP = { inherit: 'inheritances', costs: 'costs list', debts: 'loans', holdings: 'accounts and balances', assets: 'things you own', deals: 'property ideas', props: 'investment properties', hasProp: 'investment property', salary: 'salary', salary2: 'partner salary', sup: 'super', supB: 'partner super', shares: 'shares', cash: 'cash', bank: 'interest on cash', inf: 'inflation', drift: 'spending drift', homeLoans: 'loans on the home', legacy: 'home and estate', care: 'aged care', takeMe: 'take-home pay', takeB: 'partner take-home pay', takeHome: 'take-home pay' };
-      const ovk = x === base ? [] : Object.keys(x.ov || {}).map((k) => KNP[k] || k);
-      return [scLabel(x), parts.join('; ') + (lb.mods && lb.mods !== 'No changes' && lb.mods !== 'Same as baseline' ? '. Changes: ' + lb.mods : '') + (ovk.length ? '. Edited only in this scenario: ' + ovk.join(', ') : (x === base ? '' : '. Everything else follows the baseline.'))];
-    }));
+    H1('Scenarios: what differs from the baseline');
+    if (!sel.length) para('No scenarios were selected, so everything in this summary is the baseline.');
+    else {
+      para('The baseline is shown in full in the sections above. Each scenario below lists only what is different from it. Anything not listed follows the baseline.');
+      const FLN = { now: 'a month now', ret: 'a month retired', amt: 'amount', bal: 'balance', rate: 'rate', pay: 'repayment', val: 'worth', amount: 'amount', price: 'price', year: 'year', fromAge: 'from age', sure: 'likelihood', kind: 'type', freq: 'how often', every: 'every (years)', rent: 'rent a week', growth: 'growth', dep: 'deposit', term: 'term (years)', type: 'type' };
+      const KNP = { inherit: 'Inheritance', costs: 'Cost', debts: 'Loan', holdings: 'Account', assets: 'Thing you own', deals: 'Property idea', props: 'Investment property', hasProp: 'Own an investment property', salary: 'Salary', salary2: 'Partner salary', sup: 'Super', supB: 'Partner super', shares: 'Shares', cash: 'Cash', bank: 'Interest on cash', inf: 'Inflation', drift: 'Spending drift', homeLoans: 'Loans on the home', legacy: 'Home and estate', care: 'Aged care', takeMe: 'Take-home pay', takeB: 'Partner take-home pay', takeHome: 'Take-home pay' };
+      const PCTK = { rate: 1, sure: 1, pct: 1, dep: 1, growth: 1, vac: 1, mgmt: 1, tax: 1, buyCostPct: 1, sellPct: 1, rentG: 1, rise: 1, bank: 1, inf: 1, drift: 1, homeG: 1, superPct: 1, taxPct: 1 };
+      const NUMK = { year: 1, age: 1, fromAge: 1, term: 1, hold: 1, buyIn: 1, every: 1, split: 1, care: 1, careAge: 1, careYears: 1 };
+      const fmtV = (f, t) => t === null || t === undefined || t === '' ? '-' : typeof t === 'boolean' ? (t ? 'Yes' : 'No') : typeof t === 'number' ? (PCTK[f] ? pc(t) : NUMK[f] ? String(t) : (Math.round(t) === t ? money(t) : money2(t))) : (typeof t === 'object' ? 'Edited' : String(t));
+      const nameOf = (it) => it && typeof it === 'object' ? (it.name || String(it.id || 'item')) : String(it);
+      const amtOf = (it) => { if (!it || typeof it !== 'object') return ''; const f = ['now', 'bal', 'val', 'amount', 'price', 'amt', 'pay'].find((k) => it[k] !== undefined && it[k] !== null && it[k] !== ''); return f ? FLN[f] + ' ' + fmtV(f, it[f]) : ''; };
+      const fieldDiff = (label, a, b, out) => { a = a || {}; b = b || {}; Object.keys(Object.assign({}, a, b)).forEach((f) => { if (f === 'id' || f === 'name' && label.indexOf(':') < 0 && false) return; if (JSON.stringify(a[f]) !== JSON.stringify(b[f])) out.push([label + ' - ' + (FLN[f] || f), fmtV(f, a[f]), fmtV(f, b[f])]); }); };
+      const diffKey = (k, a, b) => {
+        const out = [], nm = KNP[k] || k;
+        if (Array.isArray(a) || Array.isArray(b)) {
+          const A = Array.isArray(a) ? a : [], B = Array.isArray(b) ? b : [], idOf = (it, i) => (it && typeof it === 'object' && it.id !== undefined) ? String(it.id) : 'i' + i, am = {}, bm = {};
+          A.forEach((it, i) => { am[idOf(it, i)] = it; }); B.forEach((it, i) => { bm[idOf(it, i)] = it; });
+          Object.keys(bm).forEach((id) => { if (!(id in am)) out.push([nm + ': ' + nameOf(bm[id]), 'Not in baseline', amtOf(bm[id]) || 'Added']); else if (JSON.stringify(am[id]) !== JSON.stringify(bm[id])) { if (typeof bm[id] === 'object') fieldDiff(nm + ': ' + nameOf(bm[id]), am[id], bm[id], out); else out.push([nm, fmtV(k, am[id]), fmtV(k, bm[id])]); } });
+          Object.keys(am).forEach((id) => { if (!(id in bm)) out.push([nm + ': ' + nameOf(am[id]), amtOf(am[id]) || 'In baseline', 'Removed']); });
+        } else if (a && b && typeof a === 'object' && typeof b === 'object') fieldDiff(nm, a, b, out);
+        else out.push([nm, fmtV(k, a), fmtV(k, b)]);
+        return out;
+      };
+      const baseCmp = cmp.find((q) => q.name === base.name) || {}, baseLab = labs.find((q) => q.name === base.name) || {};
+      sel.forEach((x) => {
+        const c = cmp.find((q) => q.name === x.name) || {}, lb = labs.find((q) => q.name === x.name) || {}, rows = [];
+        const rr = (what, a, b) => { if (String(a) !== String(b)) rows.push([what, String(a), String(b)]); };
+        rr('Retire at', base.retire, x.retire);
+        if (couple) rr(nameB + ' retires at', Number(base.retireB) > 0 ? base.retireB : 'Same as above', Number(x.retireB) > 0 ? x.retireB : 'Same as above');
+        rr('Extra saving a week', money(base.extra || 0), money(x.extra || 0)); rr('Extra loan payments a month', money(base.payExtra || 0), money(x.payExtra || 0));
+        rr('Trim nice-to-haves', (base.trimNice || 0) + '%', (x.trimNice || 0) + '%'); rr('Trim must-haves', (base.trimMust || 0) + '%', (x.trimMust || 0) + '%'); rr('Investment return', base.risk || '', x.risk || '');
+        if (lb.mods && lb.mods !== 'No changes' && lb.mods !== 'Same as baseline') rows.push(['What-if changes', '-', lb.mods]);
+        Object.keys(x.ov || {}).forEach((k) => { diffKey(k, sh[k], x.ov[k]).forEach((r) => rows.push(r)); });
+        const res = [];
+        const rs = (what, a, b) => { if (String(a) !== String(b)) res.push([what, String(a), String(b)]); };
+        rs('Earliest age the plan works', baseCmp.earliest, c.earliest); rs('Weekly spending', baseCmp.weekly, c.weekly); rs('Left at 95', (baseLab.l2 || '').replace(/ left at 95/, ''), (lb.l2 || '').replace(/ left at 95/, ''));
+        need(70); y -= 8; text(x.name || 'Scenario', M, y, 10.5, true); y -= 4;
+        if (!rows.length && !res.length) para('No differences from the baseline.');
+        else {
+          if (res.length) { para('Results that differ:', 8.5, 0); table([C('Measure', CW - 300), C('Baseline', 150), C(x.name || 'Scenario', 150)], res); }
+          if (rows.length) { para('Settings and changes that differ:', 8.5, 0); table([C('What', CW - 300), C('Baseline', 150), C(x.name || 'Scenario', 150)], rows); }
+        }
+      });
+    }
 
     let acIdeas = []; try { acIdeas = (this.acctVals(Object.assign({}, s, { acctAll: true })).acctIdeas || []); } catch (e) { acIdeas = []; }
     let pbNotes = []; try { const pbv = this.playVals(s); pbNotes = (pbv.pbCards || []).filter((c) => c.noteV).map((c) => ({ title: c.title, note: c.noteV })); } catch (e) { pbNotes = []; }
@@ -4801,6 +4849,8 @@ class Component extends DCLogic {
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
       downloadReport: () => this.downloadReport(),
+      hasPackChips: (s.scenarios || []).length > 1,
+      packChips: (s.scenarios || []).slice(1).map((x) => { const inc = !Array.isArray(s.packSel) || s.packSel.indexOf(x.id) >= 0; return { label: (inc ? '\u2713 ' : '') + (x.name || 'Scenario'), on: inc, bg: inc ? '#FFC83D' : '#fff', tap: () => { const all = (this.state.scenarios || []).slice(1).map((q) => q.id), cur = Array.isArray(this.state.packSel) ? this.state.packSel.filter((i) => all.indexOf(i) >= 0) : all; this.setState({ packSel: cur.indexOf(x.id) >= 0 ? cur.filter((i) => i !== x.id) : cur.concat([x.id]) }); } }; }),
       closeBackup: () => this.setState({ showBackup: false, msg: '' }),
       downloadBackup: () => { try { const blob = new Blob([JSON.stringify(this.payload(), null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Someday-my-plan-backup.json'; document.body.appendChild(a); a.click(); setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (x) {} }, 600); this.setState({ msg: 'Saved a backup file. Keep it somewhere private.' }); } catch (e) { this.setState({ msg: 'Could not make the file. Use Copy backup code instead.' }); } },
       pickBackupFile: () => { const el = document.getElementById('bk-file'); if (el) el.click(); },
