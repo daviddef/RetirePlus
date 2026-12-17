@@ -560,6 +560,7 @@ const NEWS = [
   { d: '2026-12-17', t: 'Calendar badges match your accounts', b: 'On a cost line, yearly and quarterly badges now wear the colour of your saving pot account, weekly to monthly wear your direct debit account colour, and once-off wears your daily account colour. Change an account name or order in Settings and the colours follow.' },
   { d: '2026-12-17', t: 'Trash cans, and a second tap to delete', b: 'Every delete button is now a trash can. Tap it once and it turns red and says Delete?, tap again to confirm, or leave it and it goes back. The cross on a cost row is now an arrow that just closes it.' },
   { d: '2026-12-17', t: 'A real loan planner', b: 'Tap the calculator on any loan: a chart of what you owe, when it started and its term (so we know the bank minimum), I want it gone by a year, ideas like fortnightly or an offset account with a Try it button, and what your repayment would be if rates rise.' },
+  { d: '2026-12-23', t: 'A clearer Money in and out chart', b: 'The Results chart now stacks where your money comes from each month (pay, rent, savings, Age Pension) against a dark line for your costs. Retirement and pension age are marked, big one-off costs get a dot, and a headline says if you are covered or when the money runs out. Tap or hover any year for the numbers.' },
   { d: '2026-12-22', t: 'Home options made simpler', b: 'Pick a path and you now see a three-step story of what happens (today, when you move, after), and only the boxes that path needs. "Buy your next home now" is renamed "Buy your retirement home now".' },
   { d: '2026-12-17', t: 'Home options in plain words, with workings', b: 'Stay put, downsize, buy your next home or add an investment now show exactly how the numbers work, what you could afford, and a side-by-side table. Short or Spare tells you if your pot covers what you need.' },
   { d: '2026-12-17', t: 'Spending health from your bank statements', b: 'Add your statements in Bank check and the new Health tab says it straight: how much has no home yet, small buys and habits that add up, fees and overdraws, accounts that need topping up, and whether spending is creeping up. Each message has a button to fix it.' },
@@ -3282,38 +3283,49 @@ class Component extends DCLogic {
       const A0 = sh.age, A1 = 95, ages = []; for (let a = A0; a <= A1; a++) ages.push(a);
       const yrs = ages.map((a) => byAge[a] || null);
       const totIn = (q) => q.pay + q.rent + q.pen + q.draw + (q.gap || 0), totOut = (q) => q.cost + q.save + q.left;
-      const maxIn = Math.max(1, ...yrs.map((q) => q ? totIn(q) : 0)), maxOut = Math.max(1, ...yrs.map((q) => q ? totOut(q) : 0));
-      const YT = 16, YB = 196, ppd = (YB - YT) / (maxIn + maxOut), yZ = YT + maxIn * ppd;
-      const XL = 14, XR = 346, bw = (XR - XL) / ages.length, f1 = (n) => n.toFixed(1);
-      const INC = [['pay', 'Pay (after tax)', '#2E9E78'], ['rent', 'Rent', '#4F8FE0'], ['pen', 'Age Pension', '#8E6BD8'], ['draw', 'From your savings and super', '#F2C14E'], ['gap', 'Not covered: the money has run out', '#E8A7B0']];
+      const W0 = 480, XL = 46, XR = 466, YT = 34, YB = 258, f1 = (n) => n.toFixed(1), M = (n) => n / 12;
+      const ORD = [['pay', 'Your pay (after tax)', '#008A17', '#fff'], ['rent', 'Rent', '#257DE0', '#fff'], ['draw', 'Your savings and super', '#F2A600', '#1B2340'], ['pen', 'Age Pension', '#6A4CE2', '#fff'], ['gap', 'Not covered: money has run out', '#EE7FAC', '#1B2340']];
       const OUT = [['cost', 'Living costs, loans and care', '#E0765A'], ['save', 'Saved or paid off loans', '#4A5BB0'], ['left', 'Spare cash', '#B8BFDD']];
-      const bars = [], dots = [];
-      yrs.forEach((q, i) => {
-        if (!q) return; const x = XL + i * bw;
-        let up = yZ; INC.forEach((k) => { const h = q[k[0]] * ppd; if (h > 0.2) { up -= h; bars.push({ x: f1(x), y: f1(up), w: f1(Math.max(1, bw - 1)), h: f1(h), fill: k[2] }); } });
-        let dn = yZ; OUT.forEach((k) => { const h = q[k[0]] * ppd; if (h > 0.2) { bars.push({ x: f1(x), y: f1(dn), w: f1(Math.max(1, bw - 1)), h: f1(h), fill: k[2] }); dn += h; } });
-        if (q.inh) dots.push({ x: f1(x + bw / 2), y: f1(YT - 4) });
+      const maxV = Math.max(1, ...yrs.map((q) => q ? Math.max(M(totIn(q)), M(q.cost)) : 0));
+      const steps = [500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000], stp = steps.find((x) => maxV * 1.06 / x <= 5) || 50000, topV = Math.ceil(maxV * 1.06 / stp) * stp;
+      const ppd = (YB - YT) / topV, nA = ages.length, bw = (XR - XL) / Math.max(1, nA), xAt = (i) => XL + (i + 0.5) * bw, xs = (i) => XL + i * bw, xe = (i) => XL + (i + 1) * bw, yAt = (v) => YB - v * ppd;
+      const val = (q, k) => q ? M(q[k] || 0) : 0;
+      const cum = yrs.map(() => 0), areas = [], labels = [];
+      ORD.forEach((k) => {
+        const lo = cum.slice(), hi = yrs.map((q, i) => lo[i] + val(q, k[0]));
+        if (hi.every((v, i) => v - lo[i] < 0.5)) return;
+        const top = []; hi.forEach((v, i) => { top.push(f1(xs(i)) + ' ' + f1(yAt(v)), f1(xe(i)) + ' ' + f1(yAt(v))); }); const bot = []; lo.forEach((v, i) => { bot.push(f1(xs(i)) + ' ' + f1(yAt(v)), f1(xe(i)) + ' ' + f1(yAt(v))); }); bot.reverse();
+        areas.push({ d: 'M' + top.join(' L') + ' L' + bot.join(' L') + ' Z', fill: k[0] === 'gap' ? 'url(#gaphatch)' : k[2], stroke: k[0] === 'gap' ? '#C0558A' : '#FFF6E5' });
+        let bi = -1, bh = 0, rs = -1, rl = 0, bs = -1, bL = 0; hi.forEach((v, i) => { const h = (v - lo[i]) * ppd; if (h >= 22) { if (rs < 0) rs = i; rl = i - rs + 1; if (rl > bL) { bL = rl; bs = rs; } } else { rs = -1; rl = 0; } if (h > bh) bh = h; });
+        bi = bs >= 0 ? bs + Math.floor(bL / 2) : -1; if (bi >= 0 && bL * bw >= k[1].replace('Not covered: money has run out', 'Not covered').replace(' (after tax)', '').length * 6.6 + 10) { const cx = Math.min(XR - 52, Math.max(XL + 52, xAt(bi))); const th = []; for (let z = bs; z < bs + bL; z++) th.push(hi[z] - lo[z]); th.sort((u, v) => u - v); const medT = th[Math.floor(th.length / 2)]; let loM = -1e9, hiM = 1e9; for (let z = bs; z < bs + bL; z++) { loM = Math.max(loM, lo[z]); hiM = Math.min(hiM, hi[z]); } const midV = (hiM - loM) * ppd >= 14 ? (hiM + loM) / 2 : lo[bi] + medT / 2; labels.push({ x: f1(cx), y: f1(yAt(midV) + 4), t: k[1].replace('Not covered: money has run out', 'Not covered').replace(' (after tax)', ''), fill: k[3] }); }
+        hi.forEach((v, i) => { cum[i] = v; });
       });
-      const selAge = Math.min(A1, Math.max(A0, s.cfAge === undefined || s.cfAge === null ? cM.ra : s.cfAge)), sq = byAge[selAge] || null;
-      const sel = { x: f1(XL + (selAge - A0) * bw - 0.5), w: f1(bw + 1) };
-      const marks = [], used = [];
-      const addMark = (age, label, stroke, w, dash, keep) => {
-        if (age < A0 || age > A1) return; const x = XL + (age - A0) * bw + bw / 2;
-        const clash = used.some((u) => Math.abs(u - x) < 38); if (clash && !keep) return; if (!clash) used.push(x);
-        marks.push({ x: f1(x), label: clash ? '' : label, anchor: x < 36 ? 'start' : x > 324 ? 'end' : 'middle', stroke, w, dash });
-      };
-      addMark(cM.ra, 'retire ' + cM.ra, '#1B2340', '2', '', true); addMark(A0, 'now ' + A0, 'none', '1', ''); addMark(A1, String(A1), 'none', '1', '');
-      addMark(60, '60', '#9AA0BF', '1.5', '2 3', true); addMark(67, '67', '#9AA0BF', '1.5', '2 3', true);
-      const wk = (n) => money(n / 52), yr = (n) => short(n);
-      const mkRows = (defs, q) => q ? defs.map((k) => ({ label: k[1], fill: k[2], wk: wk(q[k[0]]), yr: yr(q[k[0]]), has: q[k[0]] > 0.5 })).filter((r) => r.has) : [];
-      const inRows = mkRows(INC, sq), outRows = mkRows(OUT, sq);
+      const costPts = yrs.map((q, i) => f1(xs(i)) + ',' + f1(yAt(val(q, 'cost'))) + ' ' + f1(xe(i)) + ',' + f1(yAt(val(q, 'cost')))).join(' ');
+      const yTicks = []; for (let v = 0; v <= topV + 0.1; v += stp) yTicks.push({ y: f1(yAt(v)), x2: XR, label: v === 0 ? '$0' : short(v), ly: f1(yAt(v) + 4) });
+      const xTicks = []; ages.forEach((a, i) => { if ((a % 10 === 0 && xAt(i) - XL > 46) || i === 0) xTicks.push({ x: f1(xAt(i)), label: i === 0 ? 'Now ' + a : String(a), anchor: i === 0 ? 'start' : 'middle' }); });
+      const selAge = Math.min(A1, Math.max(A0, s.cfAge === undefined || s.cfAge === null ? cM.ra : s.cfAge)), sq = byAge[selAge] || null, selI = selAge - A0;
+      const sel = { x: f1(xs(selI)), w: f1(bw), cx: f1(xAt(selI)), cy: f1(yAt(val(sq, 'cost'))) };
+      const hov = ages.map((a, i) => ({ x: f1(xs(i)), w: f1(bw), onClick: () => this.setState({ cfAge: a }), onEnter: () => this.setState({ cfAge: a }) }));
+      const marks = [], usedP = [];
+      const addMark = (age, label, row) => { if (age < A0 || age > A1) return; const x = xAt(age - A0); const lw = label.length * 6.4 + 14, rx = Math.min(W0 - lw - 2, Math.max(2, x - lw / 2)); marks.push({ x: f1(x), rx: f1(rx), rw: f1(lw), ty: f1(YT - 20 + row * 17), tx: f1(rx + lw / 2), label, ry: f1(YT - 31 + row * 17) }); };
+      addMark(cM.ra, 'Retire at ' + cM.ra, 0); if (67 > cM.ra) addMark(67, 'Pension age 67', Math.abs(xAt(67 - A0) - xAt(cM.ra - A0)) < 90 ? 1 : 0);
+      const spikes = []; yrs.forEach((q, i) => { const p = yrs[i - 1], n = yrs[i + 1]; if (q && p && n && q.cost > p.cost * 1.3 && q.cost > n.cost * 1.3 && q.cost - p.cost > 400) spikes.push({ i, d: q.cost - p.cost }); });
+      const spikeMarks = spikes.sort((a, b) => b.d - a.d).slice(0, 3).map((o) => ({ x: f1(xAt(o.i)), y: f1(yAt(val(yrs[o.i], 'cost'))) }));
+      const dots = []; yrs.forEach((q, i) => { if (q && q.inh) dots.push({ x: f1(xAt(i)), y: f1(YB - 9) }); });
+      const mo2 = (n) => money(n / 12), yr = (n) => short(n);
+      const mkRows = (defs, q) => q ? defs.map((k) => ({ label: k[1], fill: k[2], wk: mo2(q[k[0]]), yr: yr(q[k[0]]), has: q[k[0]] > 0.5 })).filter((r) => r.has) : [];
+      const inRows = mkRows(ORD, sq), outRows = mkRows(OUT, sq);
       const tr = cM.trace, gone = !tr.ok && tr.dep !== null && selAge > tr.dep;
-      const total = sq ? totIn(sq) : 0;
-      const head = gone ? 'The money has run out by ' + selAge + '. About ' + wk(sq ? sq.gap || 0 : 0) + ' a week of costs would not be covered, before any Age Pension from 67.' : sq ? 'At ' + selAge + ' you spend about ' + wk(totOut(sq) - sq.left) + ' a week and bring in about ' + wk(sq.pay + sq.rent + sq.pen) + ' a week' + (sq.draw > 0.5 ? ', so ' + wk(sq.draw) + ' a week comes out of your savings and super.' : '.') : '';
+      const head = gone ? 'The money has run out by ' + selAge + '. About ' + mo2(sq ? sq.gap || 0 : 0) + ' a month of costs would not be covered, before any Age Pension from 67.' : sq ? 'At ' + selAge + ' you spend about ' + mo2(totOut(sq) - sq.left) + ' a month and bring in about ' + mo2(sq.pay + sq.rent + sq.pen) + ' a month' + (sq.draw > 0.5 ? ', so ' + mo2(sq.draw) + ' a month comes out of your savings and super.' : '.') : '';
       const inhNote = sq && sq.inh ? 'An inheritance of about ' + short(sq.inh) + ' arrives this year and goes into your pot.' : '';
-      const peakIn = Math.max(...yrs.map((q) => q ? totIn(q) : 0));
-      const caption = 'Each bar is one year. Above the line is money coming in, below is money going out. Before you retire it is your pay against your costs; after, it is your costs against the Age Pension, rent and your own savings.' + (tr.ok ? '' : ' Your money runs out at ' + tr.dep + '.');
-      return { bars, dots, marks, zeroY: f1(yZ), sel, selAge, selMin: A0, selMax: A1, onSel: (e) => this.setState({ cfAge: Number(e.target.value) }), inRows, outRows, head, inhNote, hasInh: !!inhNote, caption, hasInRows: inRows.length > 0, legendIn: INC.filter((k) => k[0] !== 'gap' || yrs.some((q) => q && q.gap > 0)).map((k) => ({ label: k[1], fill: k[2] })), legendOut: OUT.map((k) => ({ label: k[1], fill: k[2] })) };
+      const qr = byAge[cM.ra] || null, qp = byAge[Math.max(67, cM.ra)] || null;
+      const covered = qr && qr.cost > 0 ? Math.round(Math.min(100, (qr.draw + qr.rent + qr.pen) / qr.cost * 100)) : 0;
+      const chips = [];
+      if (qr) { chips.push({ label: 'Costs at ' + cM.ra, big: mo2(qr.cost) + '/mo', sub: 'in today\'s dollars' }); chips.push({ label: 'Your savings pay', big: tr.ok ? Math.round(qr.cost > 0 ? Math.min(100, qr.draw / qr.cost * 100) : 0) + '%' : 'Run out at ' + tr.dep, sub: tr.ok ? 'of those costs at ' + cM.ra : 'then only pension and rent' }); }
+      if (qp && qp.pen > 0.5) chips.push({ label: 'Age Pension', big: '+' + mo2(qp.pen) + '/mo', sub: 'from about 67' });
+      const verdict = tr.ok ? 'Covered every year to ' + A1 : 'Money runs out at ' + tr.dep, verdictOk = !!tr.ok;
+      const caption = 'Colours stack up to the money coming in each month. The dark line is your costs. Where the colour rises above the line you have money to spare or save. ' + (tr.ok ? '' : 'Your money runs out at ' + tr.dep + '. ') + 'All in today\'s dollars. Tap any year to see the numbers.';
+      return { areas, labels, costPts, yTicks, xTicks, marks, spikeMarks, dots, sel, selAge, selMin: A0, selMax: A1, hov, onSel: (e) => this.setState({ cfAge: Number(e.target.value) }), inRows, outRows, head, inhNote, hasInh: !!inhNote, caption, hasInRows: inRows.length > 0, chips, verdict, verdictCol: verdictOk ? '#7BE0B0' : '#FFB3A8', legendIn: ORD.filter((k) => k[0] !== 'gap' || yrs.some((q) => q && q.gap > 0)).map((k) => ({ label: k[1], fill: k[2] })), legendOut: [], hasGapKey: yrs.some((q) => q && q.gap > 0) };
     })();
     const crashCards = [
       { title: 'Normal markets', bg: '#C9F2E1', big: endTxt(cN), l2: 'Pot needed at ' + cN.ra + ': ' + short(cN.needA), l3: 'Earliest retirement: ' + eaTxt(cN) },
@@ -4683,7 +4695,7 @@ class Component extends DCLogic {
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
       cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''), closePop: () => this.setState({ popRow: null }),
       onInvGo: () => this.goStep(4), withOpts: Object.keys(costs.reduce((m, c) => { if (c && c.with) m[c.with] = 1; return m; }, {})).sort((a, b) => a.localeCompare(b)).map((v) => ({ v })), costGroups, invRows: invRows.map((r) => Object.assign({}, r, { cols: r.cols.map((c) => Object.assign({}, c, { vCol: c.bad ? '#C23A26' : '#1B2340' })) })), invHas: false, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
-      headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcBars: flowChart.bars, fcDots: flowChart.dots, fcMarks: flowChart.marks, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
+      headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcAreas: flowChart.areas, fcLabels: flowChart.labels, fcYT: flowChart.yTicks, fcXT: flowChart.xTicks, fcHov: flowChart.hov, fcChips: flowChart.chips, fcSpikes: flowChart.spikeMarks, fcDots: flowChart.dots, fcMarks: flowChart.marks, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
     };
