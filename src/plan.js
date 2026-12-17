@@ -512,6 +512,7 @@ const NEWS_TO = {
   'Your way of checking the bank': { step: 6, find: 'Check against my bank statements' },
   'One action list': { step: 9, find: 'Your action list' },
   'A clearer pot chart': { step: 9, find: 'Look at age' },
+  'Boost it and Grow it': { step: 4, find: 'Boost it' },
   'A clearer money picture': { step: 9, find: 'Look at age' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
   'Insurance on the Legacy step': { step: 5, find: 'Insurance: life' },
@@ -555,6 +556,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'Boost it and Grow it', b: 'The Ideas step now starts with safe ways to boost your pot: top up super every year, catch up on unused super cap if you qualify, or sell the family home and put up to $300,000 each into super. Under it, Grow it puts the same money into shares or a second property so you can see which stops work sooner.' },
   { d: '2026-12-17', t: 'A clearer pot chart', b: 'Your pot chart now has dollar lines, a dashed line for when you are down to five years of costs, and an age slider. Slide or tap any year to see your pot and how many years of costs it covers.' },
   { d: '2026-12-17', t: 'A clearer money picture', b: 'The Results chart now has three panels lined up by age: where your money comes from each month, where it goes (loan repayments and each of your cost groups on their own), and what you have and owe, with your pot and your loans together. Tap any year to see the numbers.' },
   { d: '2026-12-17', t: 'Workings on more numbers', b: 'Employer super, ahead or short of what you need, investment property, your costs in retirement, the pot you need, usable equity and what you could afford now all have a Show the working button that lays out each step. Every loan on What you owe now has its own year-by-year table, and the right-hand totals (everything you owe, interest still to pay, what you pay back) show the working too.' },
@@ -2361,6 +2363,87 @@ class Component extends DCLogic {
     this.goStep(step);
     if (id) setTimeout(() => { try { const e = document.getElementById(id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { /* ignore */ } }, 450);
   }
+  boostVals(s, sh, r, act) {
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+    const K = { concCap: 32500, sg: 0.12, maxBase: 270830, div293: 250000 };
+    const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
+    const couple = sh.who === 'couple', holds = sh.holdings || [];
+    const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
+    const ppl = [{ k: 'a', n: sh.nameA || 'You', sal: Number(sh.salary) || 0, sup: supOf('a'), age: Number(sh.age) || 0 }].concat(couple ? [{ k: 'b', n: sh.nameB || 'Partner', sal: Number(sh.salary2) || 0, sup: supOf('b'), age: Number(sh.age2) || 0 }] : []);
+    const tv = (key, d, lo, hi) => { const v = (s.tipVal || {})[key]; return Math.min(hi, Math.max(lo, v === undefined || v === null ? d : Number(v))); };
+    const base = this.calc(sh, act, false, true);
+    const withMod = (mod) => this.calc(sh, Object.assign({}, act, { mods: (act.mods || []).concat([mod]) }), false, true);
+    const ageTxt = (c) => c && c.earliest !== null && c.earliest !== undefined ? 'age ' + c.earliest : 'not by 75';
+    const effect = (c1) => {
+      if (!base || !c1) return '';
+      const dHave = (c1.have || 0) - (base.have || 0), parts = [];
+      if (Math.abs(dHave) >= 500) parts.push((dHave > 0 ? 'About ' + short(dHave) + ' more' : 'About ' + short(-dHave) + ' less') + ' in your pot at ' + base.ra + '.');
+      if (base.earliest !== c1.earliest) parts.push(base.earliest !== null && c1.earliest !== null && base.earliest !== undefined && c1.earliest !== undefined ? (c1.earliest < base.earliest ? 'Earliest you could stop moves from ' + ageTxt(base) + ' to ' + ageTxt(c1) + '.' : 'Earliest you could stop moves from ' + ageTxt(base) + ' to ' + ageTxt(c1) + '.') : 'Earliest you could stop moves from ' + ageTxt(base) + ' to ' + ageTxt(c1) + '.');
+      else parts.push('Earliest you could stop stays at ' + ageTxt(base) + '.');
+      return parts.join(' ');
+    };
+    const cards = [], notes = [];
+    ppl.forEach((p, i) => {
+      const sg = Math.min(p.sal, K.maxBase) * K.sg, room = Math.max(0, K.concCap - sg), m = marg(p.sal);
+      if (p.sal <= 0) return;
+      if (room < 1000) { notes.push(p.n + ': employer super already fills the yearly cap, so there is no room to top up or catch up.'); return; }
+      const conOf = (amt) => (p.sal + sg + amt) > K.div293 ? 0.30 : 0.15;
+      // 1. Catch up: unused concessional cap from the last 5 years
+      if (p.sup >= 500000) notes.push(p.n + ': catch-up super is closed because super is over $500,000 on 30 June last year.');
+      else if (p.age >= 75) notes.push(p.n + ': catch-up super stops at 75.');
+      else if (room >= 1000) {
+        const mx = Math.max(5000, Math.min(150000, Math.round(room * 5 / 5000) * 5000)), key = 'bcu' + i, v = tv(key, 0, 0, mx), con = conOf(v);
+        const c1 = v > 0 ? withMod({ id: 'bst', type: 'super', on: true, amt: v, payTax: Math.round(m * 100), conTax: Math.round(con * 100), n: 1, from: 0 }) : null;
+        cards.push({ id: 'cu' + i, tag: 'BOOST IT', who: p.n, title: p.n + ': catch up on super you have not used', story: 'Each year you can put about ' + money(K.concCap) + ' into super before tax. Your employer uses about ' + money(sg) + ' of it, so about ' + money(room) + ' goes unused. If super is under $500,000 you can carry unused room forward for five years and put it in as one lump.', hasSl: true, sid: 'bs-' + key, smin: 0, smax: mx, sstep: 5000, sval: v, sdisp: money(v) + ' once',
+          eff: v === 0 ? 'Drag to see what one catch-up lump would do.' : 'It lands as ' + money(v * (1 - con)) + ' in super after ' + Math.round(con * 100) + '% contributions tax, but costs you about ' + money(v * (1 - m)) + ' of take-home pay, because you claim the tax deduction. ' + effect(c1),
+          onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }), btn: v > 0 ? 'Add to a what-if' : '', onBtn: () => this.askScen('Catch-up super ' + money(v) + ' (' + p.n + ')', [{ id: 'm' + Date.now() + 'cu', type: 'super', on: true, amt: v, payTax: Math.round(m * 100), conTax: Math.round(con * 100), n: 1, from: 0 }]), who2: 'Check your unused amount on ATO online first. You need a deduction notice.' });
+      }
+      // 2. Top up every year until you stop working
+      if (room >= 2000) {
+        const mx = Math.max(1000, Math.round(room / 500) * 500), key = 'byr' + i, v = tv(key, 0, 0, mx), con = conOf(v);
+        const c1 = v > 0 ? withMod({ id: 'bst', type: 'super', on: true, amt: v, payTax: Math.round(m * 100), conTax: Math.round(con * 100) }) : null;
+        cards.push({ id: 'yr' + i, tag: 'BOOST IT', who: p.n, title: p.n + ': top up super every year', story: 'A small regular amount into super from your pay, before tax. It is taxed at ' + Math.round(conOf(5000) * 100) + '% inside super instead of up to ' + Math.round(m * 100) + '% in your hand, and it is locked away until 60.', hasSl: true, sid: 'bs-' + key, smin: 0, smax: mx, sstep: 500, sval: v, sdisp: money(v) + ' a year',
+          eff: v === 0 ? 'Drag to see what a regular top-up would do.' : 'It costs about ' + money(v * (1 - m)) + ' a year of take-home pay and puts ' + money(v * (1 - con)) + ' into super. ' + effect(c1),
+          onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }), btn: v > 0 ? 'Add to a what-if' : '', onBtn: () => this.askScen('Extra super ' + money(v) + ' a year (' + p.n + ')', [{ id: 'm' + Date.now() + 'yr', type: 'super', on: true, amt: v, payTax: Math.round(m * 100), conTax: Math.round(con * 100) }]), who2: '' });
+      }
+    });
+    // 3. Downsizer: sell the family home, put up to $300k each into super
+    const oldest = Math.max.apply(null, ppl.map((p) => p.age));
+    if (sh.home) {
+      cards.push({ id: 'dz', tag: 'BOOST IT', who: '', title: 'Sell the family home and put up to ' + money(300000 * ppl.length) + ' into super', story: 'From age 55, if you have owned the home for 10 years, each of you can put up to $300,000 of the sale into super. It does not count against your yearly caps and there is no tax deduction. After 60 and retired, what you earn on it inside super is tax free.', hasSl: false, sid: '', smin: 0, smax: 0, sstep: 1, sval: 0, sdisp: '', eff: oldest >= 55 ? 'The oldest of you is ' + oldest + ', so you are already old enough. The contribution must go in within 90 days of settlement.' : 'The oldest of you turns 55 in ' + (55 - oldest) + ' years.', onSl: () => {}, btn: 'See home options', onBtn: () => { const el = document.getElementById('sec-prop'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, who2: 'It moves money you already have into super. It does not add new money, so check it with your accountant.' });
+    }
+    if (couple) { const lo = ppl.slice().sort((a, b) => a.sal - b.sal)[0]; if (lo.sal > 40000) notes.push('Spouse super offset: needs a partner earning under about $40,000, so not for you right now.'); }
+    return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
+  }
+  growVals(s, sh, r, act) {
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+    const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
+    const base = this.calc(sh, act, false, true); if (!base) return { grOn: false };
+    const gk = 'grGrow', g0 = (s.tipVal || {})[gk], gr = Math.min(8, Math.max(1, g0 === undefined || g0 === null ? 4 : Number(g0))), key = 'grPrice', v0 = (s.tipVal || {})[key], price = Math.min(1500000, Math.max(200000, v0 === undefined || v0 === null ? 600000 : Number(v0)));
+    const top = Math.max(Number(sh.salary) || 0, sh.who === 'couple' ? Number(sh.salary2) || 0 : 0), tax = Math.round(marg(top) * 100);
+    const home = (sh.debts || []).find((d) => /home/i.test(d.name || '')), rate = Math.min(9, Math.max(4, Number(home && home.rate) || 6.2));
+    const dep = 20, buyPct = 5, up = price * (dep + buyPct) / 100, holdY = Math.max(3, Math.round(base.ra - sh.age));
+    const deal = { id: 'gr' + Math.round(price / 1000), name: 'Second investment property', on: true, buyIn: 0, buyCostPct: buyPct, ptype: 'io', term: 30, extra: 0, vac: 2, mgmt: 7, cRates: 0, cIns: 0, cRep: 0, cStrata: 0, cLand: 0, cOther: Math.round(price * 0.012), rentG: 0, depr: 0, exit: 'years', sellPct: 3, price, dep, rate, growth: gr, tax, hold: holdY, rent: Math.round(price * 0.04 / 52), cgtRule: 'new', ngOff: true };
+    let sim = null; try { sim = this.dealSim(deal, sh, base.ra); } catch (e) { sim = null; }
+    const rows = sim && sim.rows ? sim.rows : [], avgNet = rows.length ? rows.reduce((t, q) => t + q.net, 0) / rows.length : 0, holdYr = Math.max(0, -avgNet);
+    const withMod = (mod) => this.calc(sh, Object.assign({}, act, { mods: (act.mods || []).concat([mod]) }), false, true);
+    const shMod = { id: 'grs', type: 'invest', on: true, amt: 0, monthly: Math.round(holdYr / 12 / 10) * 10 }, prMod = { id: 'grp', type: 'deal', on: true, dealId: deal.id, deal };
+    const cS = holdYr > 0 ? withMod(shMod) : base, cP = withMod(prMod);
+    const age = (c) => c && c.earliest !== null && c.earliest !== undefined ? 'Age ' + c.earliest : 'Not by 75';
+    const dv = (c) => { const d = (c.have || 0) - (base.have || 0); return (Math.abs(d) < 500 ? 'Same as today' : (d > 0 ? '+' : '-') + short(Math.abs(d)) + ' vs today'); };
+    const tiles = [
+      { name: 'Do nothing', big: age(base), sub: 'Pot at ' + base.ra + ': ' + short(base.have || 0), delta: 'Where you are now', risk: 'Nothing new to go wrong. Nothing new to grow either.', btn: '', onBtn: () => {}, col: '#EDEBFF', win: false },
+      { name: 'Same money into shares', big: age(cS), sub: 'Pot at ' + base.ra + ': ' + short(cS.have || 0), delta: dv(cS), risk: 'Markets can fall 30% in a bad year. Easy to sell if you need it. You add ' + money(holdYr / 12) + ' a month, the same as the property would cost you.', btn: holdYr > 0 ? 'Add to a what-if' : '', onBtn: () => this.askScen('Invest ' + money(holdYr / 12) + ' a month in shares', [{ id: 'm' + Date.now() + 'gs', type: 'invest', on: true, amt: 0, monthly: shMod.monthly }]), col: '#D7F1E3', win: false },
+      { name: 'Buy a ' + short(price) + ' property', big: age(cP), sub: 'Pot at ' + base.ra + ': ' + short(cP.have || 0), delta: dv(cP), risk: 'Needs about ' + short(up) + ' up front and ' + money(holdYr) + ' a year to hold. Empty months, rate rises and repairs are on you. Slow to sell.', btn: 'Try it as a what-if', onBtn: () => this.askScen('Buy a ' + short(price) + ' investment property', [{ id: 'm' + Date.now() + 'gp', type: 'deal', on: true, dealId: deal.id, deal }]), col: '#FFE1D6', win: false }
+    ];
+    const best = tiles.reduce((b, t, i) => { const c = [base, cS, cP][i]; const sc2 = (c.earliest === null || c.earliest === undefined ? 99 : c.earliest) * -1e9 + (c.have || 0); return !b || sc2 > b.sc ? { i, sc: sc2 } : b; }, null);
+    tiles.forEach((t, i) => { t.win = best && best.i === i; });
+    const cs2 = [base, cS, cP], gap = (cs2[best.i].have || 0) - Math.max.apply(null, cs2.filter((c, i) => i !== best.i).map((c) => c.have || 0)), close = best.i !== 0 && gap < 40000 && cs2[best.i].earliest === cs2.filter((c, i) => i !== best.i).sort((a2, b2) => (b2.have || 0) - (a2.have || 0))[0].earliest;
+    const verdict = close ? 'On these assumptions it is a close call. Change the price growth and see how sensitive it is.' : best.i === 2 ? 'On these assumptions the property comes out on top. Run it through the Property showdown before you trust that.' : best.i === 1 ? 'On these assumptions, the same money in shares beats the property, with much less hassle and risk.' : 'On these assumptions, neither beats leaving things as they are.';
+    return { grOn: true, grPrice: money(price), grGrowTxt: gr + '% a year', grSl2: { key: 'gr-' + gk, min: 1, max: 8, step: 0.5, val: gr, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [gk]: Number(e.target.value) }) }) }, grSl: { key: 'gr-' + key, min: 200000, max: 1500000, step: 25000, val: price, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }) }, grTiles: tiles, grVerdict: verdict, grUp: short(up), grHold: money(holdYr), grAssume: 'Assumes ' + dep + '% deposit plus ' + buyPct + '% costs, interest only at ' + rate + '%, rent 4% of price, running costs 1.2%, prices up ' + gr + '% a year, sold when you stop work, tax at ' + tax + '%. Shares use the return in your plan settings.', grShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
+  }
   insVals(s, sh) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); }, short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const list = Array.isArray(sh.insur) ? sh.insur : [], couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
@@ -2611,7 +2694,7 @@ class Component extends DCLogic {
     const YR0 = new Date().getFullYear();
     const retYear = YR0 + Math.max(sc.retire, sh.age) - sh.age;
     let inh = (sh.inherit || []).slice(), costs = (sh.costs || []).slice();
-    const moves = [], works = []; let crashM = null; let prop = null, debtsM = null, supCost = 0, supNet = 0;
+    const moves = [], works = []; let crashM = null; let prop = null, debtsM = null, supCost = 0, supNet = 0, invLump = 0, invMonthly = 0; const supSched = [];
     const scaleLine = (c, f, from) => {
       const cc = Object.assign({}, c);
       const steps = (c.steps || []).filter((s) => s && isFinite(s.y)).map((s) => ({ y: s.y, v: s.v }));
@@ -2647,7 +2730,10 @@ class Component extends DCLogic {
       } else if (m.type === 'rate') {
         debtsM = (debtsM || (sh.debts || [])).map((d) => { if (m.loan && m.loan !== d.id) return d; const o0 = Number(d.rate) || 0, n0 = Math.max(0, o0 - (Number(m.drop) || 0)), x = Object.assign({}, d, { rate: n0 }); if ((d.type === 'io' || d.type === 'gift') && o0 > 0) x.pay = (Number(d.pay) || 0) * n0 / o0; return x; });
       } else if (m.type === 'super') {
-        const a = Math.max(0, Number(m.amt) || 0); supCost += a * (1 - (Number(m.payTax) || 0) / 100); supNet += a * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100);
+        const a = Math.max(0, Number(m.amt) || 0), cs = a * (1 - (Number(m.payTax) || 0) / 100), nt = a * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100);
+        if (Number(m.n) > 0) supSched.push({ n: Math.round(Number(m.n)), from: Math.max(0, Math.round(Number(m.from) || 0)), cost: cs, net: nt }); else { supCost += cs; supNet += nt; }
+      } else if (m.type === 'invest') {
+        invLump += Math.max(0, Number(m.amt) || 0); invMonthly += Math.max(0, Number(m.monthly) || 0);
       } else if (m.type === 'trim') {
         const tn = Math.max(0, Math.min(100, Number(m.nice) || 0)) / 100, tmu = Math.max(0, Math.min(100, Number(m.must) || 0)) / 100;
         costs = costs.map((c) => (c.ret > 0 ? Object.assign({}, c, { ret: c.ret * (1 - (c.kind === 'nice' ? tn : tmu)) }) : c));
@@ -2655,7 +2741,7 @@ class Component extends DCLogic {
       else if (m.type === 'crash') crashM = m;
       else if (m.type === 'work') works.push(m);
     });
-    return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves, __work: works, crashOn: !!crashM }, crashM ? { crashPct: Math.max(5, Math.min(70, Number(crashM.pct) || 30)), crashYear: Math.max(0, Math.min(15, Math.round(Number(crashM.year) || 0))), crashRec: Math.max(0, Math.min(15, Math.round(Number(crashM.rec) || 0))) } : {}, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {});
+    return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves, __work: works, crashOn: !!crashM }, crashM ? { crashPct: Math.max(5, Math.min(70, Number(crashM.pct) || 30)), crashYear: Math.max(0, Math.min(15, Math.round(Number(crashM.year) || 0))), crashRec: Math.max(0, Math.min(15, Math.round(Number(crashM.rec) || 0))) } : {}, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {}, supSched.length ? { __supSched: supSched } : {}, (() => { const mv = Math.min(invLump, Math.max(0, Number(sh.cash) || 0)); return (mv > 0 ? { cash: (Number(sh.cash) || 0) - mv, shares: (Number(sh.shares) || 0) + mv } : {}); })(), invMonthly > 0 ? { __shAdd: invMonthly * 12 } : {});
   }
 
   // Home options: compare keeping, downsizing, buying a retirement home now and buying an investment, with the real engine
@@ -2938,18 +3024,18 @@ class Component extends DCLogic {
         for (const d of ds) { if (pool <= 0) break; if (d.B > 0 && d.t !== 'gift') { const p = Math.min(pool, d.B); d.B -= p; pool -= p; used += p; } }
         const yi = Math.floor(m / 12); ovY[yi] = (ovY[yi] || 0) + Math.max(0, used - freed);
       }
-      const yMe = r - sh.age, yBw = yBf(r);
+      const yMe = r - sh.age, yBw = yBf(r), sS = sh.__supSched || [], sNet = (t) => (sh.__supNet || 0) + sS.reduce((q, x) => t >= x.from && t < x.from + x.n ? q + x.net : q, 0), sCost = (t) => (sh.__supCost || 0) + sS.reduce((q, x) => t >= x.from && t < x.from + x.n ? q + x.cost : q, 0);
       for (let a = sh.age, t = 0; a < r; a++, t++) {
         const rent = pv * y - LOANR * loan + dealCF(t);
         const tk = (t < yMe ? tMe * kA(t) : 0) + (t < yBw ? tB * kB(t) : 0), ep = (t < yMe ? empAt(spA, t) : 0) + (t < yBw ? empAt(spB, t) : 0);
         const c0 = cash, s0 = shares, p0 = sup;
-        cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + ep + (sh.__supNet || 0); pv *= 1 + g; loan /= 1 + INF;
-        const net = tk - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0) - (sh.__supCost || 0);
+        cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent + (sh.__shAdd || 0); sup = sup * (1 + R) + ep + sNet(t); pv *= 1 + g; loan /= 1 + INF;
+        const net = tk - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0) - sCost(t) - (sh.__shAdd || 0);
         const svd = net > 0 ? net * svShare : 0; if (svd > 0) shares += svd;
-        if (rec) rec.push({ age: a, pay: tk, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0) + svd, draw: Math.max(0, -net), left: Math.max(0, net) - svd, inh: inhMap[a] || 0 });
+        if (rec) rec.push({ age: a, pay: tk, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0) + sCost(t) + (sh.__shAdd || 0) + svd, draw: Math.max(0, -net), left: Math.max(0, net) - svd, inh: inhMap[a] || 0 });
         if (net < 0) { cash += net; if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
         { cash += (inhMap[a] || 0) - (payoffAt[a] || 0); if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
-        if (wk) wk.push({ age: a, c0, s0, p0, ep: ep + (sh.__supNet || 0), ex: extra * 52, rent, svd, cash, shares, sup });
+        if (wk) wk.push({ age: a, c0, s0, p0, ep: ep + sNet(t), ex: extra * 52, rent, svd, cash, shares, sup });
       }
       let add = 0;
       if (sc.sell && hp) { add = pv * 0.95 - loan; pv = 0; loan = 0; }
@@ -3763,6 +3849,8 @@ class Component extends DCLogic {
       } else if (m.type === 'rate') {
         const dbr = (sh.debts || []).find((d) => d.id === m.loan);
         o.title = 'Cheaper loan rate'; o.isRate = true; o.drop = m.drop; o.loanOpts = [chip('All loans', !m.loan, () => updMod(m.id, { loan: '' }))].concat((sh.debts || []).map((d) => chip((d.name || 'Loan') + ' ' + (Number(d.rate) || 0) + '%', m.loan === d.id, () => updMod(m.id, { loan: d.id })))); o.summary = (dbr ? dbr.name : 'Every loan') + ': ' + (Number(m.drop) || 0) + '% a year lower, with the same repayments, so it clears sooner and costs less interest.';
+      } else if (m.type === 'invest') {
+        o.title = 'Invest in shares'; o.summary = [(Number(m.amt) > 0 ? money(m.amt) + ' moved from savings into shares now' : ''), (Number(m.monthly) > 0 ? money(m.monthly) + ' a month more into shares until you stop work. It comes out of your take-home pay' : '')].filter(Boolean).join('. ') + '.';
       } else if (m.type === 'crash') {
         const cp = Number(m.pct) || 30, cyr = Math.round(Number(m.year) || 0), crc = Math.round(Number(m.rec) || 0);
         o.title = 'Market crash'; o.crashPctOpts = [20, 30, 40, 50].map((v) => chip(v + '%', cp === v, () => updMod(m.id, { pct: v }))); o.crashYearOpts = [[0, 'Day one'], [2, '2 years in'], [5, '5 years in'], [10, '10 years in']].map((v) => chip(v[1], cyr === v[0], () => updMod(m.id, { year: v[0] }))); o.crashRecOpts = [[0, 'Never'], [3, '3 years'], [5, '5 years'], [8, '8 years']].map((v) => chip(v[1], crc === v[0], () => updMod(m.id, { rec: v[0] })));
@@ -3778,7 +3866,7 @@ class Component extends DCLogic {
         o.whoOpts = cp ? [chip('Me', who === 'a', () => updMod(m.id, { who: 'a' })), chip('My partner', who === 'b', () => updMod(m.id, { who: 'b' })), chip('Both of us', who === 'both', () => updMod(m.id, { who: 'both' }))] : [];
         o.summary = (cp ? (who === 'a' ? 'You work ' : who === 'b' ? 'Your partner works ' : 'You both work ') : 'You work ') + dy + ' days a week (' + Math.round(dy / 5 * 100) + '% of full time) from ' + fy + (ty ? ' until ' + ty : ' until you stop work') + '. Pay, bonus and employer super all scale down: about ' + money(lost) + ' a year less before tax. Take-home falls a bit less than that because less of it is taxed at the top rate.';
       } else if (m.type === 'super') {
-        o.title = 'Extra super'; o.isSuper = true; o.superAmt = m.amt; o.payTaxV = m.payTax; o.conTaxV = m.conTax; o.summary = money(m.amt || 0) + ' a year more into super until you stop work. It costs about ' + money((Number(m.amt) || 0) * (1 - (Number(m.payTax) || 0) / 100)) + ' a year of take-home pay and adds about ' + money((Number(m.amt) || 0) * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100)) + ' after contributions tax. It is locked away until 60.';
+        o.title = 'Extra super'; o.isSuper = true; o.superAmt = m.amt; o.payTaxV = m.payTax; o.conTaxV = m.conTax; const nY = Math.round(Number(m.n) || 0); o.summary = (nY === 1 ? money(m.amt || 0) + ' once more into super (a catch-up lump)' : nY > 1 ? money(m.amt || 0) + ' a year for ' + nY + ' years more into super' : money(m.amt || 0) + ' a year more into super until you stop work') + '. It costs about ' + money((Number(m.amt) || 0) * (1 - (Number(m.payTax) || 0) / 100)) + (nY === 1 ? '' : ' a year') + ' of take-home pay and adds about ' + money((Number(m.amt) || 0) * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100)) + ' after contributions tax. It is locked away until 60.';
       }
       o.onTrimN = (e) => updMod(m.id, { nice: Math.max(0, Math.min(100, nS(e))) }); o.onTrimM = (e) => updMod(m.id, { must: Math.max(0, Math.min(100, nS(e))) });
       o.onPv = (e) => updMod(m.id, { pv: nS(e) }); o.onLoanV = (e) => updMod(m.id, { loan: nS(e) }); o.onYield = (e) => updMod(m.id, { propY: nS(e) }); o.onGrow = (e) => updMod(m.id, { propG: nS(e) });
@@ -3832,7 +3920,7 @@ class Component extends DCLogic {
     const potDelta = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return sgn(endOf(l) - endOf(labBase), short) + ' at 95'; if (!a.ok && !b.ok) { const d = a.dep - b.dep; return d === 0 ? 'money runs out the same year' : 'money lasts ' + yrsTxt(Math.abs(d)) + (d > 0 ? 'longer' : 'shorter'); } return a.ok ? 'money now lasts to 95' : 'money runs out at ' + a.dep; };
     const potSign = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return Math.sign(Math.round((endOf(l) - endOf(labBase)) / 1000)); if (!a.ok && !b.ok) return Math.sign(a.dep - b.dep); return a.ok ? 1 : -1; };
     const endTxt2 = (l) => l.tr.trace.ok ? short(endOf(l)) + ' left at 95' : 'runs out at ' + l.tr.trace.dep;
-    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'work' ? 'Part-time' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : m.type === 'trim' ? 'Trim costs' : m.type === 'crash' ? 'Market crash' : (m.name || 'Extra spend');
+    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'work' ? 'Part-time' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : m.type === 'trim' ? 'Trim costs' : m.type === 'crash' ? 'Market crash' : m.type === 'invest' ? 'Invest in shares' : (m.name || 'Extra spend');
     const labCards = labs.map((l) => {
       const on = l.sc.id === act.id, sm = (l.sc.mods || []).filter((m) => m.on !== false), wd = (l.full.spend - labBase.full.spend) / 52;
       return { isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, color: l.col, active: on, cardStyle: 'display:flex;flex-direction:column;gap:6px;border:2px solid #1B2340;border-left:10px solid ' + l.col + ';border-radius:14px;padding:10px 12px;background:' + (on ? '#FFE08A' : '#FFFFFF') + ';box-shadow:' + (on ? '3px 3px 0 #1B2340' : 'none'),
@@ -5015,6 +5103,8 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.actVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { actHas: false, actNone: true, actN: 0, actDoneN: 0, actHead: '', actCutOn: false, actYrS: '', actRetS: '', actTiles: [], actLocked: '', actLockedOn: false, actMain: [], actMainOn: false, actAsk: [], actAskOn: false, actAskN: 0, actIdeas: [], actIdeasOn: false, actIdeasN: 0, actWhatIfOn: false, onActWhatIf: () => {}, hmActsOn: false, hmActsBig: '', hmActsSub: '' }); }
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
+    try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
+    try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
