@@ -553,6 +553,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'A clearer money picture', b: 'The Results chart now has three panels lined up by age: where your money comes from each month, where it goes (loan repayments and each of your cost groups on their own), and what you have and owe, with your pot and your loans together. Tap any year to see the numbers.' },
   { d: '2026-12-17', t: 'Workings on more numbers', b: 'Employer super, ahead or short of what you need, investment property, your costs in retirement, the pot you need, usable equity and what you could afford now all have a Show the working button that lays out each step. Every loan on What you owe now has its own year-by-year table, and the right-hand totals (everything you owe, interest still to pay, what you pay back) show the working too.' },
   { d: '2026-12-17', t: 'A new Home: Cockpit and Roadmap', b: 'Home now has two views. Cockpit has your road, a lane for each of you with your own retirement age, plus your two most-used what-ifs shown as diamonds on the same years, and tap-to-switch plan rows. Every tile has chips that jump to the exact section the number comes from. Roadmap adds your pot across your life, what is up next and where the money goes.' },
   { d: '2026-12-17', t: 'One action list', b: 'Flag anything as Cut, Do, Ask or Decide: a bank finding, a cost line or a quest. They all land in one list on Results with who is doing it, a note, and what each cut saves a year, to retirement and to 95. Cuts only leave your plan when you press Apply, and you can try them all as a what-if. Things to ask your accountant also go into the Tax pack and its PDF.' },
@@ -3323,49 +3324,72 @@ class Component extends DCLogic {
       const A0 = sh.age, A1 = 95, ages = []; for (let a = A0; a <= A1; a++) ages.push(a);
       const yrs = ages.map((a) => byAge[a] || null);
       const totIn = (q) => q.pay + q.rent + q.pen + q.draw + (q.gap || 0), totOut = (q) => q.cost + q.save + q.left;
-      const W0 = 480, XL = 46, XR = 466, YT = 34, YB = 258, f1 = (n) => n.toFixed(1), M = (n) => n / 12;
+      const W0 = 480, XL = 46, XR = 466, f1 = (n) => n.toFixed(1), M = (n) => n / 12, nA = ages.length, bw = (XR - XL) / Math.max(1, nA);
+      const xs = (i) => XL + i * bw, xe = (i) => XL + (i + 1) * bw, xAt = (i) => XL + (i + 0.5) * bw;
+      const INFc = (Number(sh.inf) || 0) / 100, deflate = (v, t) => v / Math.pow(1 + INFc, t);
+      // ---- money going out, by group (from your real cost lines), with loan repayments on their own
+      const catList = this.catsOf(sh), catName = {}; catList.forEach((c) => { catName[c.id] = c.name; });
+      const lines = (r.cf && r.cf.costLines) || [], lv = (L, t) => { try { return Math.max(0, r.cf.lineVal(L, t)) || 0; } catch (e) { return 0; } };
+      const byCatYr = ages.map((a) => { const t = a - sh.age, o = {}; lines.forEach((L) => { const v = lv(L, t) * 12; if (v > 0.5) { const k = L.c.src === 'owe' || L.c.cat === 'loans' ? 'loans' : (L.c.cat || 'other'); o[k] = (o[k] || 0) + v; } }); return o; });
+      const catTot = {}; byCatYr.forEach((o, i) => { if (yrs[i] && ages[i] < cM.ra + 15) Object.keys(o).forEach((k) => { if (k !== 'loans') catTot[k] = (catTot[k] || 0) + o[k]; }); });
+      const TOPN = 4, topCats = Object.keys(catTot).sort((a, b) => catTot[b] - catTot[a]).slice(0, TOPN);
+      const OUTPAL = ['#F47230', '#00B894', '#EE7FAC', '#F2A600'];
+      const OUTS = [{ id: 'loans', label: 'Loan repayments', fill: '#0B6E99', txt: '#fff' }].concat(topCats.map((k, i) => ({ id: k, label: catName[k] || 'Other', fill: OUTPAL[i], txt: '#1B2340' })), [{ id: 'rest', label: 'Everything else', fill: '#8C93AD', txt: '#fff' }, { id: 'extra', label: 'Care, moves and big one-offs', fill: '#6A4CE2', txt: '#fff' }, { id: 'saved', label: 'Saved or spare', fill: '#D9D2BA', txt: '#1B2340' }]);
+      const outAt = (i) => { const q = yrs[i]; if (!q) return null; const o = byCatYr[i], res = {}; let used = 0; res.loans = M(0) + (o.loans || 0); topCats.forEach((k) => { res[k] = o[k] || 0; }); let sumL = res.loans; topCats.forEach((k) => { sumL += res[k]; }); const restLines = Object.keys(o).reduce((t, k) => t + (k === 'loans' || topCats.indexOf(k) >= 0 ? 0 : o[k]), 0); res.rest = restLines; sumL += restLines; res.extra = Math.max(0, q.cost - sumL); res.saved = Math.max(0, (q.save || 0) + (q.left || 0)); Object.keys(res).forEach((k) => { res[k] = res[k] / 12; }); return res; };
+      const outs = ages.map((a, i) => outAt(i));
+      // ---- money coming in, by source
       const ORD = [['pay', 'Your pay (after tax)', '#008A17', '#fff'], ['rent', 'Rent', '#257DE0', '#fff'], ['draw', 'Your savings and super', '#F2A600', '#1B2340'], ['pen', 'Age Pension', '#6A4CE2', '#fff'], ['gap', 'Not covered: money has run out', '#EE7FAC', '#1B2340']];
       const OUT = [['cost', 'Living costs, loans and care', '#E0765A'], ['save', 'Saved or paid off loans', '#4A5BB0'], ['left', 'Spare cash', '#B8BFDD']];
-      const maxV = Math.max(1, ...yrs.map((q) => q ? Math.max(M(totIn(q)), M(q.cost)) : 0));
-      const steps = [500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000], stp = steps.find((x) => maxV * 1.06 / x <= 5) || 50000, topV = Math.ceil(maxV * 1.06 / stp) * stp;
-      const ppd = (YB - YT) / topV, nA = ages.length, bw = (XR - XL) / Math.max(1, nA), xAt = (i) => XL + (i + 0.5) * bw, xs = (i) => XL + i * bw, xe = (i) => XL + (i + 1) * bw, yAt = (v) => YB - v * ppd;
-      const val = (q, k) => q ? M(q[k] || 0) : 0;
-      const cum = yrs.map(() => 0), areas = [], labels = [];
-      ORD.forEach((k) => {
-        const lo = cum.slice(), hi = yrs.map((q, i) => lo[i] + val(q, k[0]));
-        if (hi.every((v, i) => v - lo[i] < 0.5)) return;
-        const top = []; hi.forEach((v, i) => { top.push(f1(xs(i)) + ' ' + f1(yAt(v)), f1(xe(i)) + ' ' + f1(yAt(v))); }); const bot = []; lo.forEach((v, i) => { bot.push(f1(xs(i)) + ' ' + f1(yAt(v)), f1(xe(i)) + ' ' + f1(yAt(v))); }); bot.reverse();
-        areas.push({ d: 'M' + top.join(' L') + ' L' + bot.join(' L') + ' Z', fill: k[0] === 'gap' ? 'url(#gaphatch)' : k[2], stroke: k[0] === 'gap' ? '#C0558A' : '#FFF6E5' });
-        let bi = -1, bh = 0, rs = -1, rl = 0, bs = -1, bL = 0; hi.forEach((v, i) => { const h = (v - lo[i]) * ppd; if (h >= 22) { if (rs < 0) rs = i; rl = i - rs + 1; if (rl > bL) { bL = rl; bs = rs; } } else { rs = -1; rl = 0; } if (h > bh) bh = h; });
-        bi = bs >= 0 ? bs + Math.floor(bL / 2) : -1; if (bi >= 0 && bL * bw >= k[1].replace('Not covered: money has run out', 'Not covered').replace(' (after tax)', '').length * 6.6 + 10) { const cx = Math.min(XR - 52, Math.max(XL + 52, xAt(bi))); const th = []; for (let z = bs; z < bs + bL; z++) th.push(hi[z] - lo[z]); th.sort((u, v) => u - v); const medT = th[Math.floor(th.length / 2)]; let loM = -1e9, hiM = 1e9; for (let z = bs; z < bs + bL; z++) { loM = Math.max(loM, lo[z]); hiM = Math.min(hiM, hi[z]); } const midV = (hiM - loM) * ppd >= 14 ? (hiM + loM) / 2 : lo[bi] + medT / 2; labels.push({ x: f1(cx), y: f1(yAt(midV) + 4), t: k[1].replace('Not covered: money has run out', 'Not covered').replace(' (after tax)', ''), fill: k[3] }); }
-        hi.forEach((v, i) => { cum[i] = v; });
-      });
-      const costPts = yrs.map((q, i) => f1(xs(i)) + ',' + f1(yAt(val(q, 'cost'))) + ' ' + f1(xe(i)) + ',' + f1(yAt(val(q, 'cost')))).join(' ');
-      const yTicks = []; for (let v = 0; v <= topV + 0.1; v += stp) yTicks.push({ y: f1(yAt(v)), x2: XR, label: v === 0 ? '$0' : short(v), ly: f1(yAt(v) + 4) });
-      const xTicks = []; ages.forEach((a, i) => { if ((a % 10 === 0 && xAt(i) - XL > 46) || i === 0) xTicks.push({ x: f1(xAt(i)), label: i === 0 ? 'Now ' + a : String(a), anchor: i === 0 ? 'start' : 'middle' }); });
-      const selAge = Math.min(A1, Math.max(A0, s.cfAge === undefined || s.cfAge === null ? cM.ra : s.cfAge)), sq = byAge[selAge] || null, selI = selAge - A0;
-      const sel = { x: f1(xs(selI)), w: f1(bw), cx: f1(xAt(selI)), cy: f1(yAt(val(sq, 'cost'))) };
+      const val = (q, k) => q ? M(q[k] || 0) : 0, sumOut = (o) => o ? Object.keys(o).reduce((t, k) => t + o[k], 0) : 0;
+      const maxV = Math.max(1, ...yrs.map((q, i) => q ? Math.max(M(totIn(q)), sumOut(outs[i])) : 0));
+      const steps = [500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000], stp = steps.find((x) => maxV * 1.06 / x <= 3) || 50000, topV = Math.ceil(maxV * 1.06 / stp) * stp;
+      // ---- balances: your pot and what you owe, in today's dollars
+      const pre = cM.path(), trb = (cM.trace && cM.trace.bal) || [];
+      const potS = ages.map((a) => a < cM.ra ? Math.max(0, pre[a - sh.age] || 0) : Math.max(0, trb[a - cM.ra] || 0));
+      const lp = this.loanPath(sh, nA, 0), loanS = ages.map((a, i) => { const t = a - sh.age; const nom = t === 0 ? (lp[0] ? lp[0].start : 0) : (lp[t - 1] ? lp[t - 1].end : 0); return Math.max(0, deflate(nom, t)); });
+      const balMax = Math.max(1, ...potS, ...loanS), bst = [100000, 250000, 500000, 1000000, 2000000, 5000000].find((x) => balMax * 1.06 / x <= 3) || 5000000, balTop = Math.ceil(balMax * 1.06 / bst) * bst;
+      // ---- layout: three panels share the age axis
+      const P1 = { t: 38, b: 148 }, P2 = { t: 196, b: 306 }, P3 = { t: 354, b: 454 }, AXY = 476;
+      const y1 = (v) => P1.b - v * (P1.b - P1.t) / topV, y2 = (v) => P2.b - v * (P2.b - P2.t) / topV, y3 = (v) => P3.b - v * (P3.b - P3.t) / balTop;
+      const stack = (defs, getV, yf, keyOf) => { const cum = yrs.map(() => 0), out = [], labs = []; defs.forEach((k) => { const lo = cum.slice(), hi = yrs.map((q, i) => lo[i] + getV(i, k)); if (hi.every((v, i) => v - lo[i] < 0.5)) return; const top = [], bot = []; hi.forEach((v, i) => { top.push(f1(xs(i)) + ' ' + f1(yf(v)), f1(xe(i)) + ' ' + f1(yf(v))); }); lo.forEach((v, i) => { bot.push(f1(xs(i)) + ' ' + f1(yf(v)), f1(xe(i)) + ' ' + f1(yf(v))); }); bot.reverse(); const gap = keyOf(k) === 'gap'; out.push({ d: 'M' + top.join(' L') + ' L' + bot.join(' L') + ' Z', fill: gap ? 'url(#gaphatch)' : (Array.isArray(k) ? k[2] : k.fill), stroke: gap ? '#C0558A' : '#FFF6E5' });
+        let rs = -1, bs = -1, bL = 0, rl = 0; hi.forEach((v, i) => { const h = Math.abs(yf(lo[i]) - yf(v)); if (h >= 14) { if (rs < 0) rs = i; rl = i - rs + 1; if (rl > bL) { bL = rl; bs = rs; } } else { rs = -1; rl = 0; } });
+        const txt = ((Array.isArray(k) ? k[1] : k.label) + '').replace('Not covered: money has run out', 'Not covered').replace(' (after tax)', ''); if (bs >= 0 && bL * bw >= txt.length * 6.2 + 10) { const bi = bs + Math.floor(bL / 2); let loM = -1e9, hiM = 1e9; for (let z = bs; z < bs + bL; z++) { loM = Math.max(loM, lo[z]); hiM = Math.min(hiM, hi[z]); } const cx = Math.min(XR - 50, Math.max(XL + 50, xAt(bi))); labs.push({ x: f1(cx), y: f1(yf((hiM + loM) / 2) + 4), t: txt, fill: (Array.isArray(k) ? k[3] : k.txt) || '#1B2340' }); }
+        hi.forEach((v, i) => { cum[i] = v; }); }); return { areas: out, labels: labs, top: cum }; };
+      const sIn = stack(ORD, (i, k) => val(yrs[i], k[0]), y1, (k) => k[0]);
+      const sOut = stack(OUTS, (i, k) => (outs[i] ? outs[i][k.id] || 0 : 0), y2, (k) => k.id);
+      const lineOf = (arr, yf) => arr.map((v, i) => f1(xs(i)) + ',' + f1(yf(v)) + ' ' + f1(xe(i)) + ',' + f1(yf(v))).join(' ');
+      const potArea = (() => { const t = [], b = []; potS.forEach((v, i) => { t.push(f1(xs(i)) + ' ' + f1(y3(v)), f1(xe(i)) + ' ' + f1(y3(v))); b.push(f1(xs(i)) + ' ' + f1(P3.b), f1(xe(i)) + ' ' + f1(P3.b)); }); return 'M' + t.join(' L') + ' L' + b.reverse().join(' L') + ' Z'; })();
+      const potLine = lineOf(potS, y3), loanLine = lineOf(loanS, y3), loanHas = loanS.some((v) => v > 500);
+      const tickL = (top, stepV, yf, fmt) => { const o = []; for (let v = 0; v <= top + 0.1; v += stepV) o.push({ y: f1(yf(v)), x2: XR, label: v === 0 ? '$0' : fmt(v), ly: f1(yf(v) + 4) }); return o; };
+      const yT1 = tickL(topV, stp, y1, short), yT2 = tickL(topV, stp, y2, short), yT3 = tickL(balTop, bst, y3, short);
+      const xTicks = []; ages.forEach((a, i) => { if ((a % 10 === 0 && xAt(i) - XL > 46) || i === 0) xTicks.push({ x: f1(xAt(i)), label: i === 0 ? 'Now ' + a : String(a), anchor: i === 0 ? 'start' : 'middle', y: AXY }); });
+      const selAge = Math.min(A1, Math.max(A0, s.cfAge === undefined || s.cfAge === null ? cM.ra : s.cfAge)), sq = byAge[selAge] || null, selI = selAge - A0, so = outs[selI];
+      const sel = { x: f1(xs(selI)), w: f1(bw), cx: f1(xAt(selI)), y: 26, h: 346 };
+      const dots = [{ x: f1(xAt(selI)), y: f1(y1(sIn.top[selI])) }, { x: f1(xAt(selI)), y: f1(y2(sIn.top[selI] === undefined ? 0 : sumOut(so))) }, { x: f1(xAt(selI)), y: f1(y3(potS[selI])) }];
       const hov = ages.map((a, i) => ({ x: f1(xs(i)), w: f1(bw), onClick: () => this.setState({ cfAge: a }), onEnter: () => this.setState({ cfAge: a }) }));
-      const marks = [], usedP = [];
-      const addMark = (age, label, row) => { if (age < A0 || age > A1) return; const x = xAt(age - A0); const lw = label.length * 6.4 + 14, rx = Math.min(W0 - lw - 2, Math.max(2, x - lw / 2)); marks.push({ x: f1(x), rx: f1(rx), rw: f1(lw), ty: f1(YT - 20 + row * 17), tx: f1(rx + lw / 2), label, ry: f1(YT - 31 + row * 17) }); };
-      addMark(cM.ra, 'Retire at ' + cM.ra, 0); if (67 > cM.ra) addMark(67, 'Pension age 67', Math.abs(xAt(67 - A0) - xAt(cM.ra - A0)) < 90 ? 1 : 0);
+      const marks = [];
+      const addMark = (age, label, row) => { if (age < A0 || age > A1) return; const x = xAt(age - A0), lw = label.length * 6.4 + 14, rx = Math.min(W0 - lw - 2, Math.max(2, x - lw / 2)); marks.push({ x: f1(x), rx: f1(rx), rw: f1(lw), ty: f1(14 + row * 0 + 0), tx: f1(rx + lw / 2), label, ry: f1(2) , y1: 22, y2: 372, row }); };
+      const mk0 = []; mk0.push([cM.ra, 'Retire at ' + cM.ra]); if (67 > cM.ra) mk0.push([67, 'Pension age 67']); const lastEnd = [];
+      mk0.forEach((m, ix) => { const x = xAt(m[0] - A0), lw = m[1].length * 6.4 + 14; if (lastEnd.length && x - lw / 2 < lastEnd[lastEnd.length - 1] + 4) { /* shift right of previous */ const rx0 = lastEnd[lastEnd.length - 1] + 6; marks.push({ x: f1(x), rx: f1(rx0), rw: f1(lw), tx: f1(rx0 + lw / 2), ty: f1(13), ry: f1(2), label: m[1] }); lastEnd.push(rx0 + lw); } else { const rx0 = Math.min(W0 - lw - 2, Math.max(2, x - lw / 2)); marks.push({ x: f1(x), rx: f1(rx0), rw: f1(lw), tx: f1(rx0 + lw / 2), ty: f1(13), ry: f1(2), label: m[1] }); lastEnd.push(rx0 + lw); } });
       const spikes = []; yrs.forEach((q, i) => { const p = yrs[i - 1], n = yrs[i + 1]; if (q && p && n && q.cost > p.cost * 1.3 && q.cost > n.cost * 1.3 && q.cost - p.cost > 400) spikes.push({ i, d: q.cost - p.cost }); });
-      const spikeMarks = spikes.sort((a, b) => b.d - a.d).slice(0, 3).map((o) => ({ x: f1(xAt(o.i)), y: f1(yAt(val(yrs[o.i], 'cost'))) }));
-      const dots = []; yrs.forEach((q, i) => { if (q && q.inh) dots.push({ x: f1(xAt(i)), y: f1(YB - 9) }); });
+      const spikeMarks = spikes.sort((a, b) => b.d - a.d).slice(0, 3).map((o) => ({ x: f1(xAt(o.i)), y: f1(y2(sumOut(outs[o.i]))) }));
+      const dotsInh = []; yrs.forEach((q, i) => { if (q && q.inh) dotsInh.push({ x: f1(xAt(i)), y: f1(P3.b - 9) }); });
       const mo2 = (n) => money(n / 12), yr = (n) => short(n);
-      const mkRows = (defs, q) => q ? defs.map((k) => ({ label: k[1], fill: k[2], wk: mo2(q[k[0]]), yr: yr(q[k[0]]), has: q[k[0]] > 0.5 })).filter((r) => r.has) : [];
-      const inRows = mkRows(ORD, sq), outRows = mkRows(OUT, sq);
+      const mkRows = (defs, q) => q ? defs.map((k) => ({ label: k[1], fill: k[2], wk: mo2(q[k[0]]), yr: yr(q[k[0]]), has: q[k[0]] > 0.5 })).filter((r2) => r2.has) : [];
+      const inRows = mkRows(ORD, sq), outRows = so ? OUTS.map((k) => ({ label: k.label, fill: k.fill, wk: money(so[k.id] || 0), has: (so[k.id] || 0) > 0.5 })).filter((r2) => r2.has) : [];
+      const balRows = [{ label: 'Your pot', fill: '#2F7D5B', wk: short(potS[selI]), has: true }, { label: 'Loans you owe', fill: '#C23A26', wk: short(loanS[selI]), has: loanHas }].filter((r2) => r2.has);
       const tr = cM.trace, gone = !tr.ok && tr.dep !== null && selAge > tr.dep;
-      const head = gone ? 'The money has run out by ' + selAge + '. About ' + mo2(sq ? sq.gap || 0 : 0) + ' a month of costs would not be covered, before any Age Pension from 67.' : sq ? 'At ' + selAge + ' you spend about ' + mo2(totOut(sq) - sq.left) + ' a month and bring in about ' + mo2(sq.pay + sq.rent + sq.pen) + ' a month' + (sq.draw > 0.5 ? ', so ' + mo2(sq.draw) + ' a month comes out of your savings and super.' : '.') : '';
+      const head = gone ? 'The money has run out by ' + selAge + '. About ' + mo2(sq ? sq.gap || 0 : 0) + ' a month of costs would not be covered, before any Age Pension from 67.' : sq ? 'At ' + selAge + ' you spend about ' + mo2(totOut(sq) - sq.left) + ' a month and bring in about ' + mo2(sq.pay + sq.rent + sq.pen) + ' a month' + (sq.draw > 0.5 ? ', so ' + mo2(sq.draw) + ' a month comes out of your savings and super.' : '.') + (loanHas ? ' You owe about ' + short(loanS[selI]) + '.' : '') : '';
       const inhNote = sq && sq.inh ? 'An inheritance of about ' + short(sq.inh) + ' arrives this year and goes into your pot.' : '';
       const qr = byAge[cM.ra] || null, qp = byAge[Math.max(67, cM.ra)] || null;
-      const covered = qr && qr.cost > 0 ? Math.round(Math.min(100, (qr.draw + qr.rent + qr.pen) / qr.cost * 100)) : 0;
       const chips = [];
       if (qr) { chips.push({ label: 'Costs at ' + cM.ra, big: mo2(qr.cost) + '/mo', sub: 'in today\'s dollars' }); chips.push({ label: 'Your savings pay', big: tr.ok ? Math.round(qr.cost > 0 ? Math.min(100, qr.draw / qr.cost * 100) : 0) + '%' : 'Run out at ' + tr.dep, sub: tr.ok ? 'of those costs at ' + cM.ra : 'then only pension and rent' }); }
       if (qp && qp.pen > 0.5) chips.push({ label: 'Age Pension', big: '+' + mo2(qp.pen) + '/mo', sub: 'from about 67' });
+      const clearI = loanHas ? loanS.findIndex((v, i) => i > 0 && v < 500) : -1;
+      if (loanHas && clearI > 0) chips.push({ label: 'Debt free', big: 'Age ' + ages[clearI], sub: 'repayments stop, costs drop' });
       const verdict = tr.ok ? 'Covered every year to ' + A1 : 'Money runs out at ' + tr.dep, verdictOk = !!tr.ok;
-      const caption = 'Colours stack up to the money coming in each month. The dark line is your costs. Where the colour rises above the line you have money to spare or save. ' + (tr.ok ? '' : 'Your money runs out at ' + tr.dep + '. ') + 'All in today\'s dollars. Tap any year to see the numbers.';
-      return { areas, labels, costPts, yTicks, xTicks, marks, spikeMarks, dots, sel, selAge, selMin: A0, selMax: A1, hov, onSel: (e) => this.setState({ cfAge: Number(e.target.value) }), inRows, outRows, head, inhNote, hasInh: !!inhNote, caption, hasInRows: inRows.length > 0, chips, verdict, verdictCol: verdictOk ? '#7BE0B0' : '#FFB3A8', legendIn: ORD.filter((k) => k[0] !== 'gap' || yrs.some((q) => q && q.gap > 0)).map((k) => ({ label: k[1], fill: k[2] })), legendOut: [], hasGapKey: yrs.some((q) => q && q.gap > 0) };
+      const caption = 'Three views of the same years, lined up by age. Top: where your money comes from each month. Middle: where it goes. Bottom: what you have and what you owe. ' + (tr.ok ? '' : 'Your money runs out at ' + tr.dep + '. ') + 'All in today\'s dollars. Tap any year to see the numbers.';
+      return { areas: sIn.areas, labels: sIn.labels, areasOut: sOut.areas, labelsOut: sOut.labels, potArea, potLine, loanLine, loanHas, yT1, yT2, yT3, xTicks, marks, spikeMarks, dots, dotsInh, sel, selAge, selMin: A0, selMax: A1, hov, onSel: (e) => this.setState({ cfAge: Number(e.target.value) }), inRows, outRows, balRows, head, inhNote, hasInh: !!inhNote, caption, hasInRows: inRows.length > 0, chips, verdict, verdictCol: verdictOk ? '#7BE0B0' : '#FFB3A8', legendIn: ORD.filter((k) => k[0] !== 'gap' || yrs.some((q) => q && q.gap > 0)).map((k) => ({ label: k[1], fill: k[2] })), legendOut: OUTS.filter((k) => outs.some((o) => o && (o[k.id] || 0) > 0.5)).map((k) => ({ label: k.label, fill: k.fill })), P1, P2, P3, AXY, t1: 'MONEY IN, A MONTH', t2: 'MONEY OUT, A MONTH', t3: 'WHAT YOU HAVE AND OWE', hasGapKey: yrs.some((q) => q && q.gap > 0) };
     })();
     const crashCards = [
       { title: 'Normal markets', bg: '#C9F2E1', big: endTxt(cN), l2: 'Pot needed at ' + cN.ra + ': ' + short(cN.needA), l3: 'Earliest retirement: ' + eaTxt(cN) },
@@ -4747,7 +4771,7 @@ class Component extends DCLogic {
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
       cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''), closePop: () => this.setState({ popRow: null }),
       onInvGo: () => this.goStep(4), withOpts: Object.keys(costs.reduce((m, c) => { if (c && c.with) m[c.with] = 1; return m; }, {})).sort((a, b) => a.localeCompare(b)).map((v) => ({ v })), costGroups, invRows: invRows.map((r) => Object.assign({}, r, { cols: r.cols.map((c) => Object.assign({}, c, { vCol: c.bad ? '#C23A26' : '#1B2340' })) })), invHas: false, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
-      headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcAreas: flowChart.areas, fcLabels: flowChart.labels, fcYT: flowChart.yTicks, fcXT: flowChart.xTicks, fcHov: flowChart.hov, fcChips: flowChart.chips, fcSpikes: flowChart.spikeMarks, fcDots: flowChart.dots, fcMarks: flowChart.marks, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
+      headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcAreas: flowChart.areas, fcLabels: flowChart.labels, fcAreasOut: flowChart.areasOut, fcLabelsOut: flowChart.labelsOut, fcYT1: flowChart.yT1, fcYT2: flowChart.yT2, fcYT3: flowChart.yT3, fcXT: flowChart.xTicks, fcHov: flowChart.hov, fcChips: flowChart.chips, fcSpikes: flowChart.spikeMarks, fcDots: flowChart.dotsInh, fcSelDots: flowChart.dots, fcMarks: flowChart.marks, fcBalRows: flowChart.balRows, fcLegOutX: flowChart.legendOut, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
     };
