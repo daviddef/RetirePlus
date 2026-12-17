@@ -391,6 +391,7 @@ const nextSwap = (ag, ev) => { const t0 = Math.max(0, Math.round(ev - ag)), yr =
 const replShort = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); if (!L) return ''; const t0 = Math.max(0, Math.round(L.ev - L.ag)); return (t0 === 0 ? 'Due now' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs')) + ' · every ' + L.ev; };
 const replWhen = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); return L ? nextSwap(L.ag, L.ev) : ''; };
 const NEWS = [
+  { d: '2026-12-17', t: 'Where should your money go?', b: 'On Property ideas: keep your home, downsize at retirement, buy your retirement home now (rent it, then move in), or buy an investment. Each runs through your real plan.' },
   { d: '2026-12-17', t: 'What\'s new', b: 'This list. The sparkle pulses when something new has landed in the last 3 days.' },
   { d: '2026-12-17', t: 'Pay lines and a yearly pay rise', b: 'Break pay into base, allowances and bonus, and set a yearly rise (3% to start). Super and take-home follow.' },
   { d: '2026-12-17', t: 'Flags on costs that change', b: 'A small flag on the amount shows a cost has a dated change. Coral goes up, green goes down.' },
@@ -1316,7 +1317,7 @@ class Component extends DCLogic {
         const p = JSON.parse(raw);
         if (p && p.sh && Array.isArray(p.scenarios) && p.scenarios.length) {
           const act = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, act); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: act, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, storage: 'ok', savedAt: 'earlier', msg: '' });
+          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, act); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: act, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, storage: 'ok', savedAt: 'earlier', msg: '' });
           return;
         }
       }
@@ -1924,8 +1925,8 @@ class Component extends DCLogic {
     return O;
   }
   // Everything you can enter or choose is in the backup, including which scenarios go in the accountant pack and which are hidden on the chart
-  payload() { const s = this.state, o = { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }, vw = {}; if (Array.isArray(s.packSel)) vw.packSel = s.packSel; if (s.ovHide && Object.keys(s.ovHide).length) vw.ovHide = s.ovHide; if (Object.keys(vw).length) o.view = vw; return o; }
-  viewPrefs(p) { const v = (p && p.view) || {}; return { packSel: Array.isArray(v.packSel) ? v.packSel : null, ovHide: v.ovHide && typeof v.ovHide === 'object' ? v.ovHide : {} }; }
+  payload() { const s = this.state, o = { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }, vw = {}; if (Array.isArray(s.packSel)) vw.packSel = s.packSel; if (s.ovHide && Object.keys(s.ovHide).length) vw.ovHide = s.ovHide; if (s.hopt && Object.keys(s.hopt).length) vw.hopt = s.hopt; if (Object.keys(vw).length) o.view = vw; return o; }
+  viewPrefs(p) { const v = (p && p.view) || {}; return { packSel: Array.isArray(v.packSel) ? v.packSel : null, ovHide: v.ovHide && typeof v.ovHide === 'object' ? v.ovHide : {}, hopt: v.hopt && typeof v.hopt === 'object' ? v.hopt : null }; }
   persist() {
     try {
       const uj = JSON.stringify(this.payload());
@@ -1945,7 +1946,7 @@ class Component extends DCLogic {
       const rest = from.slice(0, -1), other = ((dir === 'undo' ? this._redo : this._undo) || []).concat(cur === undefined ? [] : [cur]).slice(-40);
       if (dir === 'undo') { this._undo = rest; this._redo = other; } else { this._redo = rest; this._undo = other; }
       this._lastJ = j; this._chgT = 0;
-      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, acctMsg: dir === 'undo' ? 'Undid your last change.' : 'Redid it.' }, () => this.persist());
+      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, acctMsg: dir === 'undo' ? 'Undid your last change.' : 'Redid it.' }, () => this.persist());
     } catch (e) { this.setState({ acctMsg: 'Could not do that one.' }); }
   }
   undo() { this.stepHist('undo'); }
@@ -2086,6 +2087,32 @@ class Component extends DCLogic {
     return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves }, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {});
   }
 
+  // Home options: compare keeping, downsizing, buying a retirement home now and buying an investment, with the real engine
+  hoDefaults(sh) {
+    const L = sh.legacy || {}, homeV = Number(L.homeV) || 0, price = Math.max(300000, Math.round((homeV * 0.5 || 1000000) / 50000) * 50000);
+    return { price, dep: 20, rate: 6.2, rentWk: Math.round(price * 0.033 / 52 / 10) * 10, vac: 2, mgmt: 7, run: Math.round(price * 0.0075 / 100) * 100, sellPct: 2.5, moveCost: 5000, down: price, moveAge: 0 };
+  }
+  hoRun(sh, act, H) {
+    const L = sh.legacy || {}, homeV = Math.max(0, Number(L.homeV) || 0), hg = (Number(L.homeG) || 0) / 100, INF = (Number(sh.inf) || 2.5) / 100;
+    const YR0 = new Date().getFullYear(), ra = Math.max(Number(act.retire) || sh.age, sh.age), ma = Math.max(sh.age + 1, Number(H.moveAge) > 0 ? Number(H.moveAge) : ra), tM = ma - sh.age, moveYr = YR0 + tM;
+    const homeSale = homeV * Math.pow(1 + hg, tM), downBuy = Math.max(0, Number(H.down) || 0) * Math.pow(1 + hg, tM), Gnom = ((1 + hg) * (1 + INF) - 1) * 100;
+    const loanId = (sh.homeLoans || [])[0] || '';
+    const deal = (id, o) => Object.assign({ id, name: 'Home option', on: false, buyIn: 0, price: H.price, dep: H.dep, buyCostPct: 5, rate: H.rate, ptype: 'pi', term: 30, extra: 0, rent: H.rentWk, vac: H.vac, mgmt: H.mgmt, cRates: Math.round(H.run * 0.4), cIns: Math.round(H.run * 0.3), cRep: Math.round(H.run * 0.3), cStrata: 0, cLand: 0, cOther: 0, growth: Gnom, rentG: 0, tax: 37, depr: 0, exit: 'keep', hold: 10, sellPct: 3 }, o || {});
+    const sellOld = (id) => homeV > 0 ? [{ id, type: 'move', on: true, y: moveYr, sale: homeSale, sellPct: H.sellPct, buy: H.moveCost, delta: -(H.run / 12), payoff: loanId }] : [];
+    const opts = [
+      { key: 'keep', name: 'Keep your home', desc: 'Stay put. Your home is not spent, it is your safety net and what you leave behind.', mods: [] },
+      { key: 'down', name: 'Downsize when you retire', desc: 'Sell your home in ' + moveYr + ' and buy a smaller one. The difference goes into your pot.', mods: homeV > 0 ? [{ id: 'hosd', type: 'move', on: true, y: moveYr, sale: homeSale, sellPct: H.sellPct, buy: downBuy + H.moveCost, delta: 0, payoff: loanId }] : [] },
+      { key: 'buyhome', name: 'Buy your retirement home now', desc: 'Buy at today\'s price, rent it out, move in at ' + ma + ', then sell your current home and pay off the loan.', mods: [{ id: 'hobh', type: 'deal', on: true, dealId: 'ho_bh', deal: deal('ho_bh', { name: 'Retirement home', moveIn: tM, payoffMove: true }) }].concat(sellOld('hobhm')) },
+      { key: 'invest', name: 'Buy an investment property', desc: 'Buy now, rent it out and keep it. You stay in your home.', mods: [{ id: 'hoin', type: 'deal', on: true, dealId: 'ho_in', deal: deal('ho_in', { name: 'Investment property' }) }] }
+    ];
+    const base = act.mods || [];
+    return { opts: opts.map((o) => {
+      const sc = Object.assign({}, act, { mods: base.concat(o.mods) }), r = this.calcC(sh, sc, false, true);
+      const dl = o.mods.find((m) => m.type === 'deal'), hold = dl ? this.dealSim(dl.deal, this.withMods(sh, { mods: [dl] }), ra).cf[0] / 52 : 0;
+      return Object.assign({}, o, { earliest: r.earliest, gap: r.have - r.needA, hold, ma, moveYr });
+    }), ra, ma, moveYr, homeV };
+  }
+
   // Cached calc: the same inputs give the same answer, so repeat renders are cheap
   calcC(sh, sc, wt, light) {
     const k = JSON.stringify([sh, sc, wt ? 1 : 0, light ? 1 : 0]);
@@ -2171,17 +2198,19 @@ class Component extends DCLogic {
     let loan = loan0, cum = -upfrontNom / nom(buyT);
     let carry = 0;
     const liveY = Math.max(0, Math.round(n0(d.live, 0)));
+    const moveK = (d.moveIn === undefined || d.moveIn === null || d.moveIn === '' || !isFinite(Number(d.moveIn))) ? null : Math.max(0, Math.round(Number(d.moveIn)));
     const cf = new Array(T + 1).fill(0), rows = [];
     for (let t = buyT; t < endT; t++) {
-      const k = t - buyT; let intYr = 0, prinYr = 0;
+      const k = t - buyT; let intYr = 0, prinYr = 0, payoffAmt = 0;
+      if (moveK !== null && k === moveK && d.payoffMove && loan > 0) { payoffAmt = loan; loan = 0; }
       for (let m = 0; m < 12 && loan > 0.005; m++) {
         const it = loan * i; let pay = pi ? pmt + extra : it + extra; pay = Math.min(pay, loan + it);
         intYr += it; prinYr += pay - it; loan = Math.max(0, loan - (pay - it));
       }
       const f = 1 / nom(t + 0.5), fe = 1 / nom(t + 1);
-      const home = k < liveY, rent = home ? 0 : rentWk * (52 - vac) * Math.pow(1 + rentG, k), mgmtC = rent * mg;
+      const home = k < liveY || (moveK !== null && k >= moveK), rent = home ? 0 : rentWk * (52 - vac) * Math.pow(1 + rentG, k), mgmtC = rent * mg;
       const interest = intYr * f, principal = prinYr * f;
-      const pre = rent - mgmtC - fixedYr - interest - principal;
+      const pre = rent - mgmtC - fixedYr - interest - principal - payoffAmt * f;
       const prof = rent - mgmtC - fixedYr - interest - depr;
       let taxAmt;
       if (d.noDeduct || home) taxAmt = 0;
@@ -2194,7 +2223,7 @@ class Component extends DCLogic {
     let saleNet = 0, sale = null;
     if (sellT !== null) {
       const held = sellT - buyT, Psell = P0 * Math.pow(1 + G, held), costs = Psell * Math.max(0, n0(d.sellPct, 3)) / 100;
-      const gain = Psell - costs - (P0 + buyCost); let cgt = 0; const free = Math.min(1, liveY / Math.max(1, held));
+      const gain = Psell - costs - (P0 + buyCost); let cgt = 0; const free = Math.min(1, (liveY + (moveK !== null ? Math.max(0, held - moveK) : 0)) / Math.max(1, held));
       if (!d.noCgt && gain > 0) {
         const carryNom = d.ngOff ? carry * nom(sellT) : 0;
         if (d.cgtRule === 'new' && held >= 1) { const idx = (P0 + buyCost) * (Math.pow(1 + INF, held) - 1); cgt = Math.max(0, gain - idx - carryNom) * Math.max(0.3, tax); }
@@ -3684,7 +3713,7 @@ class Component extends DCLogic {
           const p = JSON.parse(s.importText);
           if (!p || !p.sh || !Array.isArray(p.scenarios) || !p.scenarios.length) throw new Error('bad');
           const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
+          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
       downloadReport: () => this.downloadReport(),
@@ -3737,6 +3766,23 @@ class Component extends DCLogic {
         return [s1, s2];
       })(),
       propListOn: !!rawSh.hasProp, propRows, addPropRow, propSummary,
+      ...(() => {
+        const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H);
+        const setH = (patch) => this.set({ hopt: Object.assign({}, H, patch) });
+        const nv = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+        const F = (k, label, aria, ph) => ({ label, aria, v: H[k] > 0 ? H[k] : (k === 'moveAge' ? '' : 0), ph: ph || '', on: (e) => setH({ [k]: nv(e) }) });
+        const yrsTxt = (a, b) => { const d = (b === null ? 76 : b) - (a === null ? 76 : a); return d; };
+        const keep = R.opts[0], best = R.opts.slice().sort((p, q) => (p.earliest === null ? 99 : p.earliest) - (q.earliest === null ? 99 : q.earliest) || q.gap - p.gap)[0];
+        const sooner = keep.earliest !== null && best.earliest !== null ? keep.earliest - best.earliest : 0;
+        const verdict = best.key === 'keep' ? 'On these numbers, keeping things as they are comes out ahead. Try different prices and rents to see what would change that.' : 'On these numbers, "' + best.name + '" looks best' + (sooner > 0 ? ': it brings your earliest retirement forward ' + sooner + (sooner === 1 ? ' year' : ' years') + '.' : ': it leaves you ' + money(Math.abs(best.gap - keep.gap)) + ' better off at ' + R.ra + '.');
+        return {
+          hoOn: true, hoIn: [F('price', 'Retirement home price today, $', 'Price of the retirement home in today\'s dollars'), F('dep', 'Deposit %', 'Deposit percent'), F('rate', 'Loan rate %', 'Loan interest rate percent'), F('rentWk', 'Rent while you wait, $ a week', 'Weekly rent while it is let out'), F('run', 'Rates, insurance, repairs, $ a year', 'Yearly running costs of the new place'), F('moveAge', 'Move in at age (blank = when you retire)', 'Age you move in', String(R.ra)), F('down', 'Smaller home price today, $ (for downsizing)', 'Price of a smaller home in today\'s dollars'), F('sellPct', 'Selling costs %', 'Selling costs percent'), F('moveCost', 'Moving cost, $', 'Moving costs')],
+          hoNote: R.homeV > 0 ? 'Your home is worth ' + money(R.homeV) + ' today (set on the Have step) and grows ' + ((Number((sh.legacy || {}).homeG) || 0)) + '% a year above inflation. Moving happens in ' + R.moveYr + ' (age ' + R.ma + ').' : 'Add what your home is worth on the Have step so selling it can be included.',
+          hoRows: R.opts.map((o) => ({ name: o.name, desc: o.desc, isBest: o.key === best.key && o.key !== 'keep' || (best.key === 'keep' && o.key === 'keep'), earliest: o.earliest === null ? 'Not by 75' : 'Age ' + o.earliest, gap: (o.gap >= 0 ? '+' : '-') + short(Math.abs(o.gap)), gapCol: o.gap >= 0 ? '#1E8F5A' : '#C23A26', hold: o.key === 'keep' || o.key === 'down' ? 'Nothing extra' : (o.hold >= 0 ? 'Earns ' : 'Costs ') + money(Math.abs(o.hold)) + ' a week', canMake: o.key !== 'keep', onMake: () => { if (!o.mods.length) return; addScen(o.name, o.mods); this.setState({ hoMade: 'Made a what-if called "' + o.name + '". Open the What-ifs step to compare it side by side.' }); }, makeAria: 'Make a what-if from ' + o.name })),
+          hoVerdict: verdict, hoMade: s.hoMade || '', hoMadeOn: !!s.hoMade,
+          hoRa: 'Retiring at ' + R.ra
+        };
+      })(),
       sliders2, sliders2b, pairRows: pairRows.filter((r) => modeNow === 'costs' ? r.label !== 'Super balance' : modeNow === 'retired' ? r.label.indexOf('Pay a year') !== 0 : true), hasPair: coupleP, pairNameA: nameA, pairNameB: nameB,
       sliders4: [
         mkSl('inf', 'inf', 'Everyday inflation', 1, 6, 0.25, pc, 'How fast prices rise each year. The Reserve Bank aims for 2% to 3%. Higher means you need a bigger pot.', sh),
@@ -3939,7 +3985,7 @@ class Component extends DCLogic {
           row('Super', short(sup0), { pot: true, sub: 'Locked until age 60' + (pj ? '. ' + atTxt(pj.sup) : ''), hasWork: !!pj, onWork: () => this.setState({ workOpen: 'sup' }), lStyle: col('#FFC83D') }),
           row('Shares and investments', short(shr0), { pot: true, sub: pj ? atTxt(pj.shares) : '', hasWork: !!pj, onWork: () => this.setState({ workOpen: 'shares' }), lStyle: col('#FF7A66') }),
           row('Savings in the bank', short(csh0), { pot: true, sub: pj ? atTxt(pj.cash) : '', hasWork: !!pj, onWork: () => this.setState({ workOpen: 'cash' }), lStyle: col('#7FD6B2') }),
-          row('Your home', short(homeV), { sub: homeV > 0 ? (homeOwe > 0 ? short(homeOwe) + ' owed, ' + short(homeV - homeOwe) + ' equity. Not in your retirement pot' : 'Not in your retirement pot') : 'Add its value below', lStyle: col('#8FA8FF') })
+          row('Your home', short(homeV), { sub: homeV > 0 ? (homeOwe > 0 ? short(homeOwe) + ' owed, ' + short(homeV - homeOwe) + ' equity. Lived in, so not spent. Property ideas shows what moving or downsizing would free up.' : 'Lived in, so not spent. Property ideas shows what moving or downsizing would free up.') : 'Add its value below', lStyle: col('#8FA8FF') })
         ];
         if (propV > 0) P.rows.push(row('Investment property', short(propV), { sub: short(propL) + ' owed, ' + short(propV - propL) + ' equity', lStyle: col('#C9B6FF') }));
         ast.slice(0, 6).forEach((a) => P.rows.push(row(a.name || 'Other', short(Number(a.val)), { pot: !!a.count, sub: a.count ? 'Counted in your retirement pot' : 'Not counted in your pot', lStyle: col('#FFB6D5') })));
