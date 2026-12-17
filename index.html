@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="cf607f61cc">
+<meta name="build" content="a8dcc17fde">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2039,7 +2039,7 @@ class Component extends DCLogic {
       if (ln) out.push(ln);
       return out.length ? out : [''];
     };
-    const H1 = (t) => { need(60); y -= 12; text(t, M, y, 12, true); y -= 5; line(M, y, W - M, y, 0.9, 0); y -= 14; };
+    let hn = 0; const H1 = (t) => { need(60); y -= 12; text(++hn + '. ' + t, M, y, 12, true); y -= 5; line(M, y, W - M, y, 0.9, 0); y -= 14; };
     const para = (t, sz, gray) => { sz = sz || 8.5; y -= 5; wrap(t, CW, sz).forEach((l) => { need(sz + 8); y -= sz; text(l, M, y, sz, false, gray === undefined ? 0.25 : gray); y -= 3.5; }); y -= 3; };
     const table = (cols, rows, opt) => {
       opt = opt || {};
@@ -2077,7 +2077,7 @@ class Component extends DCLogic {
     text('People: ' + (couple ? nameA + ' (' + sh.age + ') and ' + nameB + ' (' + sh.age2 + ')' : nameA + ' (' + sh.age + ')') + '.   Scenario shown: ' + scLabel(act) + '.', M, y, 9, false, 0.3); y -= 6;
     line(M, y, W - M, y, 1.2, 0); y -= 4;
 
-    H1('1. Key results (' + scLabel(act) + ')');
+    H1('Key results (' + scLabel(act) + ')');
     const chips = v.hdrChips || [];
     kv([
       ['Planned retirement age', couple && Number(act.retireB) > 0 ? nameA + ' ' + String(act.retire || '') + ', ' + nameB + ' ' + act.retireB : String(act.retire || '')],
@@ -2092,12 +2092,12 @@ class Component extends DCLogic {
     ]);
     if ((v.pieces || []).length) { para('What the pot is made of at retirement:', 8.5, 0); table([C('Part', 260), C('Amount', 120, 'r')], v.pieces.map((p) => [p.label, p.val])); }
 
-    H1('2. Scenarios compared');
+    H1('Scenarios compared');
     const cmp = v.compare || [], labs = v.labCards || [];
     table([C('Scenario', 112), C('Retire at', 42, 'r'), C('Earliest age', 62, 'r'), C('Weekly spend', 62, 'r'), C('Left at 95', 70, 'r'), C('What differs', CW - 348)],
       cmp.map((c) => { const lb = labs.find((x) => x.name === c.name) || {}; return [c.name, String(c.retire), c.earliest, c.weekly, (lb.l2 || '').replace(/ left at 95/, ''), lb.mods || '']; }));
 
-    H1('3. People and income');
+    H1('People and income');
     const entered = (x) => x !== null && x !== undefined && x !== '' && Number(x) > 0;
     const holds = Array.isArray(sh.holdings) ? sh.holdings : [];
     const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
@@ -2106,7 +2106,7 @@ class Component extends DCLogic {
     table([C('Person', 110), C('Age', 40, 'r'), C('Pay a year, before tax', 100, 'r'), C('Take-home pay', 150, 'r'), C('Super balance', CW - 400, 'r')], people.map((p) => [p[0], String(p[1]), money(p[2]), p[3], p[4]]));
     para('Pay includes any bonus. Employer super is assumed at 12% of pay up to the maximum contribution base of $270,830, taxed at 15% on the way in. Take-home pay marked estimate is calculated by the planner from 2026-27 resident tax rates and the Medicare levy.');
 
-    H1('4. Assets and liabilities');
+    H1('Assets and liabilities');
     const kinds = [['super', 'Superannuation'], ['shares', 'Shares and investments'], ['cash', 'Savings and cash']];
     const ownL = (o) => (o === 'a' ? nameA : o === 'b' ? nameB : 'Joint');
     const arows = [];
@@ -2130,19 +2130,90 @@ class Component extends DCLogic {
       debts.map((d) => [d.name, money2(d.bal), pc(d.rate), money2(d.pay)]).concat([{ c: ['Total loans', money2(debts.reduce((t, d) => t + (Number(d.bal) || 0), 0)), '', money2(debts.reduce((t, d) => t + (Number(d.pay) || 0), 0))], b: true, rule: true }]));
     kv([['Retirement pot less loans', money(potTot - debts.reduce((t, d) => t + (Number(d.bal) || 0), 0))]]);
 
-    H1('5. Spending (a month, in today\'s dollars)');
-    const CATN = [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions']];
+    // ---- Statement of financial position ----
+    H1('Statement of financial position (today)');
+    const hl2 = this.homeLoanIds(sh), dOwe = (d) => Math.max(0, Number(d.bal) || 0), sumN = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+    const homeOwe = sumN(debts.filter((d) => hl2.indexOf(d.id) >= 0), dOwe), otherOwe = sumN(debts.filter((d) => hl2.indexOf(d.id) < 0), dOwe);
+    const homeVal = sh.home && sh.legacy ? Number(sh.legacy.homeV) || 0 : 0, propVal = sumN(props, (p) => p.pv), propLoan = sumN(props, (p) => p.loan);
+    const ownAs = sh.assets || [], ownVal = sumN(ownAs, (a) => a.val), ownPot = sumN(ownAs.filter((a) => a.count), (a) => a.val);
+    const totA = (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0) + homeVal + propVal + ownVal, totL = homeOwe + otherOwe + propLoan;
+    table([C('Item', 200), C('Amount', 80, 'r'), C('In retirement pot', 80, 'r'), C('Note', CW - 360)], [
+      { c: ['Assets', '', '', ''], b: true },
+      ['Savings and cash', money(sh.cash), 'Yes', ''],
+      ['Shares and investments', money(sh.shares), 'Yes', ''],
+      ['Superannuation', money(sh.sup), 'Yes', 'Preserved until age 60'],
+      ['Main home', money(homeVal), 'No', 'Not counted in the pot'],
+      ['Investment properties', money(propVal), 'No', props.length ? props.length + (props.length === 1 ? ' property' : ' properties') : ''],
+      ['Vehicles and other things you own', money(ownVal), ownPot > 0 ? money(ownPot) : 'No', 'Your own estimate of worth'],
+      { c: ['Total assets', money(totA), '', ''], b: true, rule: true },
+      { c: ['Liabilities', '', '', ''], b: true },
+      ['Loans on your home', money(homeOwe), '', homeVal > 0 && homeOwe === 0 ? 'No loan is recorded against the home' : ''],
+      ['Other loans', money(otherOwe), '', ''],
+      ['Investment property loans', money(propLoan), '', ''],
+      { c: ['Total liabilities', money(totL), '', ''], b: true, rule: true },
+      { c: ['Net position (assets less liabilities)', money(totA - totL), '', ''], b: true, rule: true },
+      { c: ['Net position excluding the home', money(totA - totL - homeVal + homeOwe), '', 'Home and the loans on it removed'], b: true }
+    ]);
+    para('Amounts are the balances and values entered in the planner, at today\'s values. Home and property values are the user\'s estimates, not valuations.');
+
+    // ---- Loans in detail ----
+    if (debts.length) {
+      H1('Loans in detail');
+      const loanRunP = (bal, rt, pm, t) => { if (t === 'gift' || t === 'call' || t === 'io') return { n: null, interest: 0 }; let b = bal, intr = 0, n = 0; const r = rt / 1200; while (b > 0.5 && n < 1200) { const i = b * r; if (pm <= i + 0.005 && r > 0) return { n: null, interest: 0 }; if (pm <= 0) return { n: null, interest: 0 }; intr += i; b = b + i - pm; n++; } return { n, interest: intr }; };
+      const lrows = debts.map((d) => {
+        const t = loanType(d), lt = LOAN_TYPES.find((x) => x.id === t) || LOAN_TYPES[0], rt = Number(d.rate) || 0, pm = Number(d.pay) || 0, bal = dOwe(d), run = loanRunP(bal, rt, pm, t);
+        let how;
+        if (t === 'gift') how = 'Interest only, never repaid. Not deducted from savings at retirement; the interest is assumed to continue.';
+        else if (t === 'call') how = 'Counted as owing. Can be called in at any time, so it is deducted from savings at retirement.';
+        else if (t === 'io') how = 'Balance stays the same. Cleared from savings at retirement.';
+        else if (run.n === null) how = bal > 0 ? 'Repayments do not cover the interest, so the balance grows.' : '';
+        else how = 'Clears in about ' + (run.n >= 12 ? (Math.round(run.n / 12 * 10) / 10) + ' years' : run.n + ' months') + '. Interest over the life of the loan about ' + money(run.interest) + '.';
+        return [d.name + (hl2.indexOf(d.id) >= 0 ? ' (home)' : ''), lt.name, money2(bal), pc(rt), money2(pm), money2(bal * rt / 100), how];
+      });
+      lrows.push({ c: ['Total', '', money2(sumN(debts, dOwe)), '', money2(sumN(debts, (d) => d.pay)), money2(sumN(debts, (d) => dOwe(d) * (Number(d.rate) || 0) / 100)), ''], b: true, rule: true });
+      table([C('Loan', 92), C('Type', 74), C('Balance', 58, 'r'), C('Rate', 30, 'r'), C('Repay a month', 52, 'r'), C('Interest a year', 52, 'r'), C('How the plan treats it', CW - 358)], lrows);
+      para('Interest a year is the balance times the rate, a guide to the interest cost today. Interest on loans is only tax deductible where the money was borrowed to earn income, so check with your tax agent.');
+    }
+
+    // ---- Things you own ----
+    if (ownAs.length) {
+      H1('Things you own and their replacement');
+      const tls = timedLines(sh), yrNow = new Date().getFullYear();
+      table([C('Item', 100), C('Worth today', 56, 'r'), C('In pot', 34), C('Age', 34, 'r'), C('Replace every', 48, 'r'), C('Cost to replace', 58, 'r'), C('Next due', 50, 'r'), C('At retirement', CW - 380)], ownAs.map((a) => {
+        const tl = tls.find((L) => L.a.id === a.id), ag = replAge(a), t0 = tl ? Math.max(0, Math.round(tl.ev - tl.ag)) : null;
+        return [a.name, money(a.val), a.count ? 'Yes' : 'No', ag === null ? '-' : (Math.round(ag * 10) / 10) + ' yrs', tl ? tl.ev + ' yrs' : '-', tl ? money(tl.c.amt) : '-', tl ? (t0 === 0 ? 'Now' : String(yrNow + t0)) : '-', tl && tl.c.stop ? 'Sold, proceeds added to savings, not replaced' : (tl ? 'Replaced as scheduled' : 'Kept')];
+      }));
+      para('Replacements are paid as one-off amounts in the year due, using the replacement cost shown (today\'s dollars). They are not part of the monthly spending total. An item marked "In pot" is counted as part of the retirement pot.');
+    }
+
+    // ---- Projected balances at retirement ----
+    let pj = null; try { const rr = this.calc(sh, act); pj = rr && rr.st ? rr.st : null; } catch (e) { pj = null; }
+    if (pj) {
+      H1('Projected balances at retirement (' + scLabel(act) + ')');
+      const pjAge = act.retire, rrp = { cautious: 2, balanced: 3.5, bold: 4.5 }[act.risk] || 3.5;
+      const prow = [['Superannuation', money(pj.sup)], ['Shares and investments', money(pj.shares)], ['Savings and cash', money(pj.cash)]];
+      if (Number(pj.add) > 0) prow.push(['Things you counted in the pot', money(pj.add)]);
+      const ptot = (Number(pj.sup) || 0) + (Number(pj.shares) || 0) + (Number(pj.cash) || 0) + (Number(pj.add) || 0);
+      prow.push({ c: ['Total pot at age ' + pjAge, money(ptot)], b: true, rule: true });
+      if (Number(pj.debt) > 1000) { prow.push(['Less loans cleared from savings at retirement', '-' + money(pj.debt)]); prow.push({ c: ['Pot after loans', money(ptot - pj.debt)], b: true }); }
+      table([C('Item', 300), C('Projected, in today\'s dollars', CW - 300, 'r')], prow);
+      para('Projection from the balances above to age ' + pjAge + ', using the "' + (act.risk || 'balanced') + '" setting of ' + rrp + '% a year above inflation. Employer super is 12% of pay (up to the maximum contribution base), taxed at 15%. Pay is held flat in today\'s dollars. Figures are not a forecast or a guarantee.');
+    }
+
+    H1('Spending (a month, in today\'s dollars)');
+    const CATN = this.catsOf(sh).map((c) => [c.id, c.name]);
     const FQ = { w: 'Weekly', f: 'Fortnightly', m: 'Monthly', q: 'Quarterly', a: 'Yearly', once: 'Once-off', e: 'Every N years' };
     const accts = sh.accounts || [], acctN = (id) => (accts.find((a) => a.id === id) || {}).name || '';
     const costs = allCosts(sh);
+    if (costs.some((c) => !CATN.some((k) => k[0] === c.cat))) CATN.push(['__other', 'Other']);
     const crow = [], notes = []; let tNow = 0, tRet = 0;
     const byTxt = (c) => (c.by === 'a' ? nameA : c.by === 'b' ? nameB : 'Both');
     CATN.forEach((cat) => {
-      const ls = costs.filter((c) => c.cat === cat[0]); if (!ls.length) return;
+      const ls = costs.filter((c) => cat[0] === '__other' ? !CATN.some((k) => k[0] === c.cat) : c.cat === cat[0]); if (!ls.length) return;
       crow.push({ c: [cat[1], '', '', '', '', '', ''], b: true, rule: true });
       ls.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).forEach((c) => {
         const f = c.freq || 'm', amt = f === 'm' ? c.now : (c.amt !== undefined ? c.amt : c.now);
-        crow.push([c.name + (c.with ? ' (with ' + c.with + ')' : ''), FQ[f], money2(amt), f === 'once' ? '-' : money2(c.now), money2(c.ret), [acctN(c.acct), c.via && c.via !== acctN(c.acct) ? c.via : ''].filter(Boolean).join(', ') + (couple ? (acctN(c.acct) || c.via ? ' / ' : '') + byTxt(c) : ''), c.kind === 'nice' ? 'Nice' : 'Must']);
+        crow.push([c.name + (c.with ? ' (with ' + c.with + ')' : ''), (f === 'e' ? 'Every ' + (c.every || '?') + ' yrs' : FQ[f]), money2(amt), f === 'once' ? '-' : money2(c.now), money2(c.ret), [acctN(c.acct), c.via && c.via !== acctN(c.acct) ? c.via : ''].filter(Boolean).join(', ') + (couple ? (acctN(c.acct) || c.via ? ' / ' : '') + byTxt(c) : ''), c.kind === 'nice' ? 'Nice' : 'Must']);
         if ((c.steps || []).length) notes.push(c.name + ': starts at ' + money2(c.now) + ' a month, then ' + c.steps.slice().sort((a, b) => a.y - b.y).map((x) => 'from ' + x.y + ' ' + money2(x.v)).join(', ') + '.');
         if (c.rise !== null && c.rise !== undefined && c.rise !== '') notes.push(c.name + ': rises ' + c.rise + '% a year instead of inflation.');
       });
@@ -2153,16 +2224,18 @@ class Component extends DCLogic {
     crow.push({ c: ['Total a year', '', '', money(tNow * 12), money(tRet * 12), '', ''], b: true });
     table([C('Item', 150), C('How often', 52), C('Amount', 56, 'r'), C('A month now', 58, 'r'), C('A month retired', 58, 'r'), C(couple ? 'Paid from / by' : 'Paid from', CW - 400), C('Type', 26)], crow);
     para('Amount is what is paid each time. A month now is that amount converted to a monthly figure. A month retired is the amount the plan uses after retirement. Must means a must-have cost and Nice means a nice-to-have cost. Loan repayments are included here until retirement.');
+    const tkA = entered(sh.takeMe) ? Number(sh.takeMe) : 0, tkB = couple && entered(sh.takeB) ? Number(sh.takeB) : 0;
+    if (tkA + tkB > 0) { para('Cash flow a year (today\'s dollars):', 8.5, 0); kv([['Take-home pay', money((tkA + tkB) * 12)], ['Spending in the list above', money(tNow * 12)], ['Left over a year', money((tkA + tkB) * 12 - tNow * 12)], ['Spending a year once retired', money(tRet * 12)]]); para('Spending includes loan repayments and amounts set aside for yearly bills. One-off replacements ("Every N years") are separate. Take-home pay is as entered in the planner.'); }
     if (notes.length) { para('Changes over time:', 8.5, 0); notes.forEach((n) => para('- ' + n, 8, 0.25)); }
 
-    H1('6. Bills and accounts');
+    H1('Bills and accounts');
     const bc = (v.billCards || []).filter((b) => b.has);
     table([C('Account', 170), C('Bills', 60, 'r'), C('A month', 80, 'r'), C('A fortnight', 80, 'r'), C('Note', CW - 390)], bc.map((b) => [b.name, b.n, b.moS, b.foS, b.pot ? 'Saving pot for yearly and quarterly bills' : '']));
     para('A fortnight is a month times 12, divided by 26. Yearly and quarterly bills are smoothed into a monthly amount so they can be set aside in the saving pot.');
     const cu = v.comingUp || [];
     if (cu.length) { para('Bills due in the next 12 months:', 8.5, 0); table([C('Date', 70), C('Bill', 190), C('Amount', 70, 'r'), C('Paid from', CW - 330)], cu.slice(0, 60).map((x) => [x.date, x.name, x.amt, x.where])); }
 
-    H1('7. Expected inheritances');
+    H1('Expected inheritances');
     const inh = sh.inherit || [], ir = v.inhRows || [];
     if (!inh.length) para('None entered.'); else {
       table([C('Source', 90), C('Total', 78, 'r'), C('Shared between', 50, 'r'), C('Likelihood', 50, 'r'), C('Timing', 80), C('Counted in the plan', CW - 348)],
@@ -2170,7 +2243,7 @@ class Component extends DCLogic {
       para(v.inhVerdict);
     }
 
-    H1('8. Investment property and purchase ideas');
+    H1('Investment property and purchase ideas');
     const deals = sh.deals || [];
     if (!propRows.length && !deals.length) para('None entered.');
     if (deals.length) {
@@ -2179,7 +2252,7 @@ class Component extends DCLogic {
       para('Purchase ideas are only counted in a scenario that includes them. Holding costs are rates, insurance, repairs, strata, land tax and other costs, before management fees and vacancy. Stamp duty and capital gains tax are not modelled in detail; check them with your adviser.');
     }
 
-    H1('9. Assumptions');
+    H1('Assumptions'); const secA = hn;
     const riskN = { cautious: 'Cautious (2.0% a year above inflation)', balanced: 'Balanced (3.5% a year above inflation)', bold: 'Bold (4.5% a year above inflation)' };
     const careN = { none: 'No care budget', home: 'Care at home from age ' + sh.careAge, facility: 'Aged care home from age ' + sh.careAge + ' for ' + sh.careYears + ' years, room price ' + money(sh.room) };
     kv([
@@ -2197,13 +2270,14 @@ class Component extends DCLogic {
     ]);
     para('Age Pension is estimated using the assets test only. The planner is a simple model: it does not model income tax on investment earnings, capital gains tax, stamp duty, transfer balance cap or contribution caps beyond what is stated here.');
 
-    H1('10. What would be left for your beneficiaries');
+    H1('What would be left for your beneficiaries');
     kv([
       ['Order of events', v.legTimeline],
       ['Pot at the second death', v.legPotS],
       ['Home', v.legHomeS],
       ['Gross estate', v.legGrossS],
       ['Tax on super paid to non-dependants', v.legSupTaxS],
+      ['Funeral and final costs', v.legFunNote],
       ['Costs of settling the estate', v.legSettleS],
       ['Possible capital gains tax if investments are sold', v.legCgtS],
       ['Net to beneficiaries', v.legNetS]
@@ -2211,16 +2285,18 @@ class Component extends DCLogic {
     if ((v.legRows || []).length) table([C('Beneficiary', 200), C('Share', 60, 'r'), C('Receives', 100, 'r'), C('Super tax', CW - 360)], v.legRows.map((r) => [r.name, r.share, r.net, r.taxTxt]));
     para('Estate figures are in today\'s dollars and are only a guide. Check super nominations and your will with a solicitor.');
 
-    H1('11. Scenario settings');
+    H1('Scenario settings');
     table([C('Scenario', 110), C('Settings', CW - 110)], scs.map((x) => {
       const lb = labs.find((l) => l.name === (x === base ? 'Baseline' : x.name)) || {};
       const parts = ['Retire at ' + x.retire, 'extra saving ' + money(x.extra || 0) + ' a week', 'extra loan payments ' + money(x.payExtra || 0) + ' a month', 'trim nice ' + (x.trimNice || 0) + '%', 'trim must ' + (x.trimMust || 0) + '%', 'return ' + (x.risk || '')];
-      return [scLabel(x), parts.join('; ') + (lb.mods && lb.mods !== 'No changes' ? '. Changes: ' + lb.mods : '')];
+      const KNP = { inherit: 'inheritances', costs: 'costs list', debts: 'loans', holdings: 'accounts and balances', assets: 'things you own', deals: 'property ideas', props: 'investment properties', hasProp: 'investment property', salary: 'salary', salary2: 'partner salary', sup: 'super', supB: 'partner super', shares: 'shares', cash: 'cash', bank: 'interest on cash', inf: 'inflation', drift: 'spending drift', homeLoans: 'loans on the home', legacy: 'home and estate', care: 'aged care', takeMe: 'take-home pay', takeB: 'partner take-home pay', takeHome: 'take-home pay' };
+      const ovk = x === base ? [] : Object.keys(x.ov || {}).map((k) => KNP[k] || k);
+      return [scLabel(x), parts.join('; ') + (lb.mods && lb.mods !== 'No changes' && lb.mods !== 'Same as baseline' ? '. Changes: ' + lb.mods : '') + (ovk.length ? '. Edited only in this scenario: ' + ovk.join(', ') : (x === base ? '' : '. Everything else follows the baseline.'))];
     }));
 
     let acIdeas = []; try { acIdeas = (this.acctVals(Object.assign({}, s, { acctAll: true })).acctIdeas || []); } catch (e) { acIdeas = []; }
     let pbNotes = []; try { const pbv = this.playVals(s); pbNotes = (pbv.pbCards || []).filter((c) => c.noteV).map((c) => ({ title: c.title, note: c.noteV })); } catch (e) { pbNotes = []; }
-    H1('12. Ideas to discuss with your accountant');
+    H1('Ideas to discuss with your accountant');
     if (acIdeas.length) {
       table([C('Idea', 120), C('What the planner found', CW - 120 - 150 - 62), C('Question for your tax agent', 150), C('Status', 62)], acIdeas.map((x) => [x.title, x.why + (x.hasSize && x.size ? ' ' + x.size + '.' : ''), x.ask || '', x.isDone ? 'Checked' : 'To discuss']));
       const withNotes = acIdeas.filter((x) => x.noteV);
@@ -2229,10 +2305,21 @@ class Component extends DCLogic {
     if (pbNotes.length) { para('Your notes on ideas from the playbook:', 8.5, 0); pbNotes.forEach((x) => para('- ' + x.title + ': ' + x.note, 8.5, 0.2)); }
     para('These are prompts for a conversation, not advice. Dollar amounts are rough and should be confirmed by a registered tax agent.', 8, 0.3);
 
-    H1('13. Basis of preparation');
+    if (v.stmHas && (v.stmSummary || v.stmGapNote)) {
+      H1('Bank statement check');
+      if (v.stmSummary) para(String(v.stmSummary), 8.5, 0.2);
+      if (v.stmGapNote) para(String(v.stmGapNote), 8.5, 0.2);
+      para('Compared with the costs entered in the planner. The statements were read in the browser and were not stored or sent anywhere.', 8, 0.3);
+    }
+    H1('Documents your accountant may ask for');
+    ['Last two years of tax returns and notices of assessment.', 'Latest super statements for each fund, plus any death benefit nominations.', 'Loan statements showing balance, rate and repayments (home, family and other loans).', 'Investment property: rental statements, loan interest, rates, insurance, repairs and any depreciation schedule.', 'Share, ETF and platform statements with purchase dates and costs, for capital gains.', 'Details of vehicles and anything used for work, including a logbook if you claim it.', 'Your will, power of attorney and any estate planning documents.'].forEach((t) => para('- ' + t, 8.5, 0.2));
+
+    H1('Basis of preparation');
     ['Prepared by the Someday planner from the figures entered by the user. Nothing here has been checked against bank, super or tax records.',
-      'Figures are projections, not guarantees. They depend on the assumptions in section 9 and on the numbers entered.',
+      'Figures are projections, not guarantees. They depend on the assumptions in section ' + secA + ' and on the numbers entered.',
       'Rates and thresholds (super, tax, Medicare levy, Age Pension, aged care fees) are taken from ASFA, the ATO and Services Australia for 2026-27 and have not been independently verified. Confirm them before relying on this report.',
+      'Loan types are treated as described in the loans section: interest only, family and callable loans are not repaid from pay, and callable loans are deducted from savings at retirement.',
+      'Values for the home, property and things you own are the user\'s own estimates and have not been valued.',
       'This is general information only and is not tax, legal or financial advice.'].forEach((t) => para('- ' + t, 8.5, 0.2));
 
     const total = pages.length;
