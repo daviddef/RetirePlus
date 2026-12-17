@@ -72,19 +72,19 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 .dvn button{{min-height:32px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:#fff;font-weight:800;font-size:12px;color:#1B2340}}
 .scx{{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;border:0;background:transparent;padding:8px 12px;text-align:left;color:#1B2340;font-family:inherit;border-top:1px solid #E4DDC8}}
 .scx:hover{{background:#FFF1C9}}
-.lrow,.lhead{{display:grid;grid-template-columns:minmax(0,1fr) 120px 84px 110px 44px 44px;gap:8px;align-items:center}}
+.lrow,.lhead{{display:grid;grid-template-columns:minmax(0,1fr) 120px 84px 110px 44px 44px 44px;gap:8px;align-items:center}}
 .lhead{{font-size:11px;font-weight:800;color:#3A4266;padding:0 2px}}
 .lrow{{border-top:1px solid #D9D3C3;padding-top:8px}}
 .lc{{display:flex;flex-direction:column;gap:2px;min-width:0}}
 .lcap{{display:none;font-size:11px;font-weight:800}}
-@media (max-width:1140px){{.lhead{{display:none}}.lrow{{grid-template-columns:repeat(6,minmax(0,1fr))}}.lrow>.lname{{grid-column:1/5;grid-row:1}}.lrow>.lcic{{grid-column:5;grid-row:1;justify-self:end;width:44px}}.lrow>.ldel{{grid-column:6;grid-row:1;justify-self:end;width:44px}}.lrow>.lc{{grid-column:span 2}}.lcap{{display:block}}}}
+@media (max-width:1140px){{.lhead{{display:none}}.lrow{{grid-template-columns:repeat(6,minmax(0,1fr))}}.lrow>.lname{{grid-column:1/4;grid-row:1}}.lrow>.ltyp{{grid-column:4;grid-row:1;justify-self:end;width:44px}}.lrow>.lcic{{grid-column:5;grid-row:1;justify-self:end;width:44px}}.lrow>.ldel{{grid-column:6;grid-row:1;justify-self:end;width:44px}}.lrow>.lc{{grid-column:span 2}}.lcap{{display:block}}}}
 .lcalc{{padding:0 0 6px}}
 .lcb{{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340}}
 .lpanel{{margin-top:8px;background:#F4F9F6;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}}
 .lgrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}}
 .prow{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;gap:8px;align-items:end;border:2px solid #1B2340;border-radius:14px;padding:10px 12px;background:#FFF6E5}}.prow>input{{grid-column:1/-1}}.prow>label{{min-width:0}}@media (max-width:620px){{.prow{{grid-template-columns:repeat(2,minmax(0,1fr))}}.prow>button{{grid-column:1/-1;justify-self:end}}}}
 .arow,.ahead{{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px 44px 44px;gap:8px;align-items:center}}.ahead span{{white-space:nowrap}}.arow{{border:2px solid #1B2340;border-radius:14px;padding:8px}}.ahead{{padding:0 10px}}@keyframes ovbp{{0%,100%{{box-shadow:0 0 0 0 rgba(63,130,255,0)}}50%{{box-shadow:0 0 0 6px rgba(63,130,255,.55)}}}}.ovb{{animation:ovbp 2.2s ease-in-out infinite;outline:2px solid #3F82FF;outline-offset:3px;border-radius:12px}}.ahead{{font-weight:800;font-size:12px;color:#3A4266;letter-spacing:.04em;text-transform:uppercase}}@media (max-width:620px){{.ahead{{display:none}}.arow{{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px 44px}}.arow>.aname{{grid-column:1/-1}}.arow>.apot,.arow>.adel{{justify-self:start;width:44px}}}}
-.lcell{{background:#fff;border:2px solid #1B2340;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:1px}}
+.ltcards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}}.ltcard{{display:flex;gap:10px;align-items:flex-start;text-align:left;border:2px solid #1B2340;border-radius:12px;padding:10px;cursor:pointer;font-family:Nunito,sans-serif;color:#1B2340}}.ltcard b{{display:block;font-size:15px}}.lti{{flex:none;margin-top:1px}}.lts{{display:block;font-size:12.5px;font-weight:600;color:#3A4266;line-height:1.35}}.ltnote{{font-size:13px;font-weight:700;color:#3A4266;line-height:1.4;padding:2px 4px}}.lcell{{background:#fff;border:2px solid #1B2340;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:1px}}
 .lcell b{{font-family:'Fredoka',sans-serif;font-size:16px}}
 .lcell span{{font-size:11px;font-weight:800;letter-spacing:.4px;color:#3A4266}}
 .lchip{{min-height:36px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:#fff;font-weight:800;font-size:12px;color:#1B2340}}

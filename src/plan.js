@@ -366,10 +366,17 @@ const STMT = (() => {
 
 // Loan repayments come from "What you owe". The costs list shows them (read-only) and old hand-typed repayment lines are ignored.
 const LOAN_LINE = /loan|repay|mortgage|credit card|\bcard\b|afterpay|zip ?pay|humm/i;
+const LOAN_TYPES = [
+  { id: 'pi', name: 'Capital and interest', sub: 'The usual loan. Each repayment pays the interest and takes some off what you owe.' },
+  { id: 'io', name: 'Interest only', sub: 'You pay just the interest, so what you owe stays put. The plan clears it from your savings when you retire.' },
+  { id: 'free', name: 'Interest free', sub: 'No interest. Every repayment comes straight off what you owe.' },
+  { id: 'gift', name: 'Family loan, rest is a gift', sub: 'You pay interest only and the rest is a gift, so it never has to be paid back. It is not taken off your savings at retirement.' }
+];
+const loanType = (d) => (d && (d.type === 'io' || d.type === 'free' || d.type === 'gift')) ? d.type : 'pi';
 const loanDupes = (sh) => (sh.debts || []).some((d) => Number(d.pay) > 0) ? (sh.costs || []).filter((c) => c.cat === 'loans' && LOAN_LINE.test(c.name || '')) : [];
 const allCosts = (sh) => {
   const raw = sh.costs || [], dupIds = {}; loanDupes(sh).forEach((c) => { dupIds[c.id] = 1; });
-  const lc = (sh.debts || []).filter((d) => Number(d.pay) > 0).map((d) => ({ src: 'owe', id: 'debt:' + d.id, cat: 'loans', name: d.name || 'Loan', now: Number(d.pay) || 0, ret: 0, kind: 'must', freq: 'm', ro: true, debt: d.id, bal: Number(d.bal) || 0, rate: Number(d.rate) || 0 }));
+  const lc = (sh.debts || []).filter((d) => Number(d.pay) > 0).map((d) => ({ src: 'owe', id: 'debt:' + d.id, cat: 'loans', name: d.name || 'Loan', now: Number(d.pay) || 0, ret: loanType(d) === 'gift' ? (Number(d.pay) || 0) : 0, kind: 'must', freq: 'm', ro: true, debt: d.id, bal: Number(d.bal) || 0, rate: Number(d.rate) || 0 }));
   return raw.filter((c) => !dupIds[c.id]).concat(lc);
 };
 // Vehicles are things you own that get their own layer of costs (fuel, insurance, rego, a replacement set-aside).
@@ -399,6 +406,7 @@ const HELP = {
     ['Sell when I retire', 'Sell it the year you retire and do not replace it again.', 'Adds its Worth $ to your savings that year and stops the replacement costs. Handy for going down to one car.']] },
   3: { t: 'Owe: loans and debts', i: 'What you owe, what it costs and when it clears.', f: [
     ['Balance, rate and repayment', 'What\'s left on each loan, its interest rate, and what you pay each month.', 'Repayments come out of your cash flow, interest adds up over the life of the loan, and anything left at retirement is paid from your savings.'],
+    ['Loan type', 'The icon on each loan: capital and interest, interest only, interest free, or a family loan where the rest is a gift.', 'Interest only keeps what you owe the same. A family gift loan is never repaid, so it is not taken off your savings at retirement, but its interest is still paid.'],
     ['Home loan link', 'Ties your home loan to the home on the Have step.', 'Keeps what you owe on the home the same in both places.'],
     ['Loan calculator', 'The small icon on each loan.', 'Try extra repayments and see the payoff date and interest saved before changing anything.']] },
   4: { t: 'Property ideas: could you buy more?', i: 'Test a purchase before you commit. Nothing here changes your plan until you try it as a what-if.', f: [
@@ -1887,7 +1895,7 @@ class Component extends DCLogic {
         if (Number(m.amt)) costs = costs.concat([{ id: 'sp' + m.id, cat, name: m.name || 'Extra spend', now: 0, ret: 0, kind: 'nice', freq: 'once', amt: Number(m.amt) || 0, due: yy + '-06-30' }]);
         if (Number(m.monthly)) costs = costs.concat([{ id: 'sm' + m.id, cat, name: (m.name || 'Extra') + ' running costs', now: 0, ret: Number(m.monthly) || 0, kind: 'nice', steps: [{ y: yy, v: Number(m.monthly) || 0 }] }]);
       } else if (m.type === 'rate') {
-        debtsM = (debtsM || (sh.debts || [])).map((d) => (!m.loan || m.loan === d.id) ? Object.assign({}, d, { rate: Math.max(0, (Number(d.rate) || 0) - (Number(m.drop) || 0)) }) : d);
+        debtsM = (debtsM || (sh.debts || [])).map((d) => { if (m.loan && m.loan !== d.id) return d; const o0 = Number(d.rate) || 0, n0 = Math.max(0, o0 - (Number(m.drop) || 0)), x = Object.assign({}, d, { rate: n0 }); if ((d.type === 'io' || d.type === 'gift') && o0 > 0) x.pay = (Number(d.pay) || 0) * n0 / o0; return x; });
       } else if (m.type === 'super') {
         const a = Math.max(0, Number(m.amt) || 0); supCost += a * (1 - (Number(m.payTax) || 0) / 100); supNet += a * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100);
       } else if (m.type === 'trim') {
@@ -2103,14 +2111,14 @@ class Component extends DCLogic {
       const ov = ov0 === undefined ? (sc.payExtra || 0) : ov0;
       let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
       // Loans month by month. Extra repayments go to the highest rate first; money freed when a loan clears rolls on.
-      const ds = (sh.debts || []).map((d) => ({ id: d.id, B: d.bal, rate: d.rate / 1200, pay: d.pay })).sort((p, q) => q.rate - p.rate);
+      const ds = (sh.debts || []).map((d) => ({ id: d.id, B: d.bal, rate: d.rate / 1200, pay: d.pay, t: loanType(d) })).sort((p, q) => q.rate - p.rate);
       const ovY = [], payoffAt = {};
       for (let m = 0, mo = Math.round((r - sh.age) * 12); m < mo; m++) {
         mvList.forEach((q) => { if (q.payoff && m === Math.round((q.age - sh.age) * 12)) { const dd = ds.find((x) => x.id === q.payoff); if (dd && dd.B > 0) { payoffAt[q.age] = (payoffAt[q.age] || 0) + dd.B / Math.pow(1 + INF, m / 12); dd.B = 0; dd.pay = 0; } } });
         let freed = 0, used = 0;
-        ds.forEach((d) => { if (d.B > 0) { d.B *= 1 + d.rate; const p = Math.min(d.pay, d.B); d.B -= p; freed += d.pay - p; } else freed += d.pay; });
+        ds.forEach((d) => { if (d.B > 0 && (d.t === 'io' || d.t === 'gift')) { /* interest only: the balance stays */ } else if (d.B > 0) { d.B *= 1 + d.rate; const p = Math.min(d.pay, d.B); d.B -= p; freed += d.pay - p; } else freed += d.pay; });
         let pool = ov + freed;
-        for (const d of ds) { if (pool <= 0) break; if (d.B > 0) { const p = Math.min(pool, d.B); d.B -= p; pool -= p; used += p; } }
+        for (const d of ds) { if (pool <= 0) break; if (d.B > 0 && d.t !== 'gift') { const p = Math.min(pool, d.B); d.B -= p; pool -= p; used += p; } }
         const yi = Math.floor(m / 12); ovY[yi] = (ovY[yi] || 0) + Math.max(0, used - freed);
       }
       const yMe = r - sh.age, yBw = yBf(r);
@@ -2127,7 +2135,7 @@ class Component extends DCLogic {
       let add = 0;
       if (sc.sell && hp) { add = pv * 0.95 - loan; pv = 0; loan = 0; }
       let debt = 0;
-      ds.forEach((d) => { debt += Math.max(0, d.B); });
+      ds.forEach((d) => { if (d.t !== 'gift') debt += Math.max(0, d.B); });
       debt /= Math.pow(1 + INF, r - sh.age);
       const gross = cash + shares + sup + add;
       const liq = gross - debt;
@@ -3187,9 +3195,10 @@ class Component extends DCLogic {
 
     const debts = sh.debts || [];
     const setDebts = (fn) => this.updSh({ debts: fn(debts) });
-    const updDebt = (id, patch) => setDebts((ds) => ds.map((d) => d.id === id ? Object.assign({}, d, patch) : d));
+    const updDebt = (id, patch) => setDebts((ds) => ds.map((d) => { if (d.id !== id) return d; const m = Object.assign({}, d, patch), t = loanType(m); if (t === 'free') m.rate = 0; else if (t === 'io' || t === 'gift') { const b = Number(m.bal) || 0; m.rate = b > 0 ? Math.round((Number(m.pay) || 0) * 12 / b * 10000) / 100 : 0; } return m; }));
+    const setDebtType = (d, t) => { const patch = { type: t === 'pi' ? undefined : t }; if (loanType(d) === 'pi' && t !== 'pi') patch.rate0 = d.rate; if (t === 'pi' && d.rate0 !== undefined) { patch.rate = d.rate0; patch.rate0 = undefined; } updDebt(d.id, patch); };
     const debtRows = debts.map((d) => ({ name: d.name, bal: d.bal, rate: d.rate, pay: d.pay, nameAria: 'Name of this loan', balAria: 'Amount still owing: ' + d.name, rateAria: 'Interest rate percent: ' + d.name, payAria: 'Repayment dollars a month: ' + d.name, delAria: 'Delete ' + d.name,
-      onName: (e) => updDebt(d.id, { name: e.target.value.slice(0, 60) }), onBal: (e) => updDebt(d.id, { bal: num(e) }), onRate: (e) => updDebt(d.id, { rate: num(e) }), onPay: (e) => updDebt(d.id, { pay: num(e) }), onDelete: () => setDebts((ds) => ds.filter((x) => x.id !== d.id)) }));
+      onName: (e) => updDebt(d.id, { name: e.target.value.slice(0, 60) }), onBal: (e) => updDebt(d.id, { bal: num(e) }), onRate: (e) => updDebt(d.id, { rate: num(e) }), onPay: (e) => updDebt(d.id, { pay: num(e) }), onDelete: () => setDebts((ds) => ds.filter((x) => x.id !== d.id)), rateEd: loanType(d) === 'pi', rateRO: loanType(d) !== 'pi', rateTip: loanType(d) === 'free' ? 'Interest free, so the rate is 0' : 'Worked out from what you pay each month, because you pay interest only' }));
     const monthYear = (n) => { const d = new Date(); d.setMonth(d.getMonth() + n); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear(); };
     const spanTxt = (n) => { const y = Math.floor(n / 12), m = n % 12; return (y ? y + (y === 1 ? ' year' : ' years') : '') + (y && m ? ' ' : '') + (m ? m + (m === 1 ? ' month' : ' months') : '') || '0 months'; };
     const loanRun = (bal, rate, pay, mRet) => {
@@ -3208,6 +3217,10 @@ class Component extends DCLogic {
       const open = !!lc.open, lump = Math.max(0, Number(lc.lump) || 0), extra = Math.max(0, Number(lc.extra) || 0);
       const setLc = (patch) => this.set({ lcalc: Object.assign({}, s.lcalc || {}, { [d.id]: Object.assign({}, lc, patch) }) });
       const out = { calcOpen: open, calcBg: open ? '#FFE08A' : '#fff', calcBtn: open ? 'Hide loan calculator' : 'Loan calculator', onCalcToggle: () => setLc({ open: !open }), calcStats: [], calcRes: [], hasRes: false, lumpV: lump || '', extraV: extra || '', onLump: (e) => setLc({ lump: num(e) }), onExtra: (e) => setLc({ extra: num(e) }), lumpAria: 'One-off payment now: ' + d.name, extraAria: 'Extra each month: ' + d.name, chips: [], calcNote: '' };
+      { const lt = loanType(d), typeOpen = !!lc.typeOpen, TIP = { pi: 'Capital and interest', io: 'Interest only', free: 'Interest free', gift: 'Family loan, rest is a gift' };
+        Object.assign(out, { canTry: true, tPi: lt === 'pi', tIo: lt === 'io', tFree: lt === 'free', tGift: lt === 'gift', typeBg: typeOpen ? '#FFE08A' : (lt === 'pi' ? '#fff' : '#E3F0FF'), typeTip: 'Loan type: ' + TIP[lt] + '. Tap to change.', typeOpen, onTypeToggle: () => setLc({ typeOpen: !typeOpen }),
+          typeOpts: LOAN_TYPES.map((o) => ({ label: o.name, sub: o.sub, isPi: o.id === 'pi', isIo: o.id === 'io', isFree: o.id === 'free', isGift: o.id === 'gift', pressed: lt === o.id, bg: lt === o.id ? '#FFE08A' : '#fff', onClick: () => { setDebtType(d, o.id); setLc({ typeOpen: false }); } })),
+          hasTypeNote: lt !== 'pi', typeNote: lt === 'io' ? 'Interest only: you pay just the interest, so what you owe stays at ' + money(d.bal) + '. The plan takes it from your savings when you retire.' : lt === 'free' ? 'Interest free: nothing is charged. Every repayment comes straight off what you owe.' : lt === 'gift' ? 'Family loan, rest is a gift: you pay interest only and it never has to be paid back. It is not taken off your savings at retirement, and the interest keeps being paid in retirement.' : '' }); }
       if (!open) return out;
       const mRet = Math.max(0, Math.round((act.retire - sh.age) * 12));
       const cur = loanRun(d.bal, d.rate, d.pay, mRet);
@@ -3218,6 +3231,11 @@ class Component extends DCLogic {
         { k: 'OWING AT AGE ' + act.retire, v: d.bal <= 0 || cur.balRet < 1 ? 'Cleared by then' : money(cur.balRet) },
         { k: 'TO CLEAR IT BY THEN', v: d.bal <= 0 ? '' : mRet === 0 ? 'You are there' : money(need) + ' a month' }
       ];
+      if (d.type === 'io' || d.type === 'gift') { const gf = d.type === 'gift'; out.canTry = false; out.calcStats = [
+        { k: 'PAID OFF', v: gf ? 'Never, it is a gift' : 'At ' + act.retire + ', from your savings' },
+        { k: 'WHAT YOU PAY', v: money(Number(d.pay) || 0) + ' a month, all interest' },
+        { k: 'OWING AT AGE ' + act.retire, v: d.bal <= 0 ? 'Nothing' : money(d.bal) + (gf ? ', not repaid' : '') },
+        { k: gf ? 'TO CLEAR IT BY THEN' : 'FROM SAVINGS AT ' + act.retire, v: gf ? 'Nothing to clear' : money(d.bal) }]; }
       out.chips = [10000, 50000, 100000].filter((v) => v < d.bal).map((v) => ({ label: money(v), onClick: () => setLc({ lump: v }) })).concat(d.bal > 0 ? [{ label: 'Clear it: ' + money(d.bal), onClick: () => setLc({ lump: Math.round(d.bal) }) }] : []);
       if (lump > 0 || extra > 0) {
         const lumpU = Math.min(lump, d.bal), nb = Math.max(0, d.bal - lumpU), np = d.pay + extra;
@@ -3650,20 +3668,21 @@ class Component extends DCLogic {
         const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0), hl = this.homeLoanIds(sh);
         const runs = dl.map((d) => ({ d, r: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, Math.max(0, Math.round((act.retire - sh.age) * 12))) , f: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0) }));
         const owe = dl.reduce((t, d) => t + Number(d.bal), 0), pay = dl.reduce((t, d) => t + (Number(d.pay) || 0), 0);
-        const stuck = runs.filter((x) => x.f.n === null), okr = runs.filter((x) => x.f.n !== null);
-        const intr = okr.reduce((t, x) => t + x.f.interest, 0), maxN = okr.reduce((t, x) => Math.max(t, x.f.n), 0);
-        const balRet = runs.reduce((t, x) => t + x.r.balRet, 0);
+        const isIO = (d) => d.type === 'io' || d.type === 'gift'; const ioRuns = runs.filter((x) => isIO(x.d)), pRuns = runs.filter((x) => !isIO(x.d)), ioIntRet = ioRuns.reduce((t, x) => t + (Number(x.d.pay) || 0) * 12, 0) * Math.max(0, act.retire - sh.age), ioNames = ioRuns.map((x) => x.d.name).join(', ');
+        const stuck = pRuns.filter((x) => x.f.n === null), okr = pRuns.filter((x) => x.f.n !== null);
+        const intr = okr.reduce((t, x) => t + x.f.interest, 0) + ioIntRet, maxN = okr.reduce((t, x) => Math.max(t, x.f.n), 0);
+        const balRet = runs.reduce((t, x) => t + (isIO(x.d) ? Math.max(0, Number(x.d.bal) || 0) : x.r.balRet), 0);
         const oP3 = sh.hasProp ? (Array.isArray(sh.props) ? sh.props : [{ pv: sh.pv, loan: sh.loan }]) : [], pL3 = oP3.reduce((t, p) => t + Math.min(Number(p.loan) || 0, Number(p.pv) || 0), 0);
         const pInt = pL3 * 0.06, pIntRet = pInt * Math.max(0, act.retire - sh.age);
         P.kicker = 'WHAT YOU OWE'; P.big = short(owe + pL3); P.sub = dl.length ? dl.length + (dl.length === 1 ? ' loan' : ' loans') + ', ' + money(pay) + ' a month in repayments' + (pL3 > 0 ? ', plus ' + short(pL3) + ' on your investment property' : '') : (pL3 > 0 ? short(pL3) + ' on your investment property' : 'Nothing owing. Lovely.');
         if (dl.length || pL3 > 0) {
           P.bars = barOf([{ v: owe + pL3, c: '#FFC83D' }, { v: intr + pIntRet, c: '#FF7A66' }]);
           P.rows = [
-            row('Debt free', pL3 > 0 ? 'Not while you keep the property' : stuck.length ? 'Not at these repayments' : (maxN ? monthYear(maxN) : 'Already'), { sub: pL3 > 0 ? 'The property loan is interest only, so it never clears. ' + (stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is also not being repaid.' : ' are also not being repaid.') : (maxN ? 'Your other loans clear ' + monthYear(maxN) + '.' : '')) : stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is not being repaid' : ' are not being repaid') : (maxN ? spanTxt(maxN) + ' from now' : '') }),
-            row('Interest still to pay', stuck.some((x) => (Number(x.d.rate) || 0) > 0) || pL3 > 0 ? short(intr + pIntRet) + ' and growing' : short(intr), { sub: 'your loans until paid off' + (pL3 > 0 ? ', plus ' + short(pIntRet) + ' on the property loan up to retiring at ' + act.retire + ' (' + short(pInt) + ' a year, interest only)' : ', if you keep paying as you do') }),
+            row('Debt free', pL3 > 0 ? 'Not while you keep the property' : stuck.length ? 'Not at these repayments' : ioRuns.length ? 'Not by repaying' : (maxN ? monthYear(maxN) : 'Already'), { sub: (ioRuns.length ? ioNames + (ioRuns.length === 1 ? ' is' : ' are') + ' interest only, so the balance stays. ' : '') + (pL3 > 0 ? 'The property loan is interest only, so it never clears. ' + (stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is also not being repaid.' : ' are also not being repaid.') : (maxN ? 'Your other loans clear ' + monthYear(maxN) + '.' : '')) : stuck.length ? stuck.map((x) => x.d.name).join(', ') + (stuck.length === 1 ? ' is not being repaid' : ' are not being repaid') : (maxN ? spanTxt(maxN) + ' from now' : '')) }),
+            row('Interest still to pay', stuck.some((x) => (Number(x.d.rate) || 0) > 0) || pL3 > 0 || ioRuns.length ? short(intr + pIntRet) + ' and growing' : short(intr), { sub: 'your loans until paid off' + (pL3 > 0 ? ', plus ' + short(pIntRet) + ' on the property loan up to retiring at ' + act.retire + ' (' + short(pInt) + ' a year, interest only)' : ', if you keep paying as you do') }),
             row('You pay back', '$' + (1 + (owe + pL3 > 0 ? (intr + pIntRet) / (owe + pL3) : 0)).toFixed(2) + ' per $1', { sub: 'for every $1 you owe today' }),
             row('Still owing at ' + act.retire, balRet + pL3 < 1 ? 'Cleared' : short(balRet + pL3), { sub: 'when you plan to retire' })
-          ].concat(pL3 > 0 ? [row('Investment property loans', short(pL3), { sub: 'interest only at 6%, about ' + short(pInt) + ' a year', lStyle: 'font-weight:700;color:#C9B6FF' })] : []).concat(runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), x.f.n === null ? 'Never' : spanTxt(x.f.n), { sub: money(x.d.bal) + ' at ' + (Number(x.d.rate) || 0) + '%, interest ' + (x.f.n === null ? ((Number(x.d.rate) || 0) > 0 ? 'keeps growing' : 'none, but nothing is being repaid') : short(x.f.interest)), lStyle: 'font-weight:700;color:#FFC83D' })));
+          ].concat(pL3 > 0 ? [row('Investment property loans', short(pL3), { sub: 'interest only at 6%, about ' + short(pInt) + ' a year', lStyle: 'font-weight:700;color:#C9B6FF' })] : []).concat(runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), isIO(x.d) ? (x.d.type === 'gift' ? 'Gift, never repaid' : 'Interest only') : x.f.n === null ? 'Never' : spanTxt(x.f.n), { sub: isIO(x.d) ? money(x.d.bal) + ', ' + money(Number(x.d.pay) || 0) + ' a month, all interest' : money(x.d.bal) + ' at ' + (Number(x.d.rate) || 0) + '%, interest ' + (x.f.n === null ? ((Number(x.d.rate) || 0) > 0 ? 'keeps growing' : 'none, but nothing is being repaid') : short(x.f.interest)), lStyle: 'font-weight:700;color:#FFC83D' })));
           P.note = 'Yellow is what you borrowed. Red is the interest on top. Tap the calculator icon on a loan to try a lump sum.';
         }
       } else if (stp === 4) {
