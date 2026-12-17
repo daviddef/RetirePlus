@@ -965,7 +965,9 @@ class Component extends DCLogic {
     try { window.localStorage.setItem('someday-setup-v1', '1'); } catch (e) {}
     this.setState({ setup: { open: false, page: 1 } }, () => { if (done) this.goStep(1); });
   }
-  setupPage(n) { this.setState({ setup: { open: true, page: Math.max(1, Math.min(3, n)) } }); }
+  setupPage(n) { this.setState({ setup: { open: true, page: Math.max(1, Math.min(5, n)) } }); }
+  setupStep(dir) { const pg = (this.state.setup && this.state.setup.page) || 1, mo = (this.state.sh || {}).mode || 'plan'; let n = pg + dir; if (n === 3 && mo === 'costs') n += dir; this.setupPage(n); }
+  setupSetBase(patch) { const id0 = this.state.scenarios[0].id; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id0 ? Object.assign({}, x, patch) : x) }); }
 
   installKeys() {
     if (typeof document === 'undefined' || window.__keysOn) return;
@@ -3448,10 +3450,14 @@ class Component extends DCLogic {
       })(),
       acctSummary: (sh.accounts || []).map((a) => a.name).filter(Boolean).join(', ') || 'None yet',
       onSettingsSetup: () => { this.setState({ settingsOpen: false }, () => this.openSetup()); }, onSettingsBackup: () => { this.setState({ settingsOpen: false, showBackup: true, home: false, msg: '' }, () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }); },
-      setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3),
-      setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 3', setupBackOn: !!(s.setup && s.setup.page > 1),
-      setupBack: () => this.setupPage(((s.setup && s.setup.page) || 1) - 1), setupNext: () => this.setupPage(((s.setup && s.setup.page) || 1) + 1),
-      setupNotLast: !!(s.setup && s.setup.page < 3),
+      setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3), setupP4: !!(s.setup && s.setup.page === 4), setupP5: !!(s.setup && s.setup.page === 5),
+      setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 5', setupBackOn: !!(s.setup && s.setup.page > 1),
+      setupBack: () => this.setupStep(-1), setupNext: () => this.setupStep(1),
+      setupNotLast: !!(s.setup && s.setup.page < 5),
+      setupRetireOn: modeNow === 'plan', setupGoalOn: modeNow !== 'costs', setupRetire: String(baseSc0.retire || ''), onSetupRetire: (e) => { const v = Math.max(50, Math.min(72, Math.round(Number(e.target.value) || 0))); if (v) this.setupSetBase({ retire: v }); },
+      setupTierOpts: [['cosy', 'Cosy', 'Bills paid, a few treats, no big holidays'], ['comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car'], ['fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling']].concat(tiers.mine > 0 ? [['mine', 'My numbers', 'From your costs list']] : []).map((t) => ({ label: t[1], sub: t[2], price: money(tiers[t[0]] / 52) + ' a week', pressed: (baseSc0.tier || 'comfy') === t[0], bg: (baseSc0.tier || 'comfy') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.setupSetBase({ tier: t[0] }) })),
+      aboutLine: (modeNow === 'retired' ? 'Already retired' : modeNow === 'costs' ? 'Managing costs' : 'Planning my retirement') + ' \u00b7 ' + (coupleOn ? (sh.nameA || 'You') + (Number(sh.age) ? ' ' + sh.age : '') + ' + ' + (sh.nameB || 'partner') + (Number(sh.age2) ? ' ' + sh.age2 : '') : (sh.nameA ? sh.nameA + ' ' : 'Just me ') + (Number(sh.age) ? sh.age : '').toString().trim()) + ' \u00b7 ' + (sh.home === false ? 'Renting' : 'Own home'),
+      onEditAbout: () => this.openSetup(),
       setupSkip: () => this.closeSetup(false), setupDone: () => this.closeSetup(true), openSetup: () => this.openSetup(),
       setupSingleBg: coupleOn ? '#fff' : '#FFC83D', setupCoupleBg: coupleOn ? '#FFC83D' : '#fff',
       onSetupSingle: () => this.updSh({ who: 'single' }), onSetupCouple: () => this.updSh({ who: 'couple' }),
