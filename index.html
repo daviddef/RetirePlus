@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="c2f74a570c">
+<meta name="build" content="a68403dcef">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -918,13 +918,13 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 
 <section class="m-lever" data-s="9" style="display:flex;flex-direction:column;gap:14px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Three ways to get there sooner</h2>
-<sc-for list="{{levers}}" as="l" hint-placeholder-count="3">
-<div style="background:{{l.bg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:18px 20px;display:flex;flex-direction:column;gap:4px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:stretch"><sc-for list="{{levers}}" as="l" hint-placeholder-count="3">
+<div style="background:{{l.bg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:18px 20px;display:flex;flex-direction:column;gap:4px;min-width:0">
 <span style="font-weight:800;font-size:13px;letter-spacing:1.2px">{{l.kicker}}</span>
 <span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;line-height:1.15">{{l.big}}</span>
 <span style="font-size:15px;line-height:1.45;font-weight:600">{{l.text}}</span>
 </div>
-</sc-for>
+</sc-for></div>
 </section>
 <section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Crash test: what if markets fall?</h2>
