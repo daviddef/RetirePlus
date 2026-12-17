@@ -397,6 +397,7 @@ const HELP = {
     ['A good week', 'What you want to spend each week in retirement, in today\'s dollars: Cosy, Comfy, Fancy, or My numbers.', 'Sets the size of the nest egg you need. My numbers uses your own costs from the Costs step.'],
     ['About you', 'Who it\'s for, your ages and your home, from setup. Tap Change to edit.', 'Ages decide how many working years are left and when super and the age pension open up.']] },
   2: { t: 'Have: what you own today', i: 'Everything that counts towards paying for retirement, plus the things you keep.', f: [
+    ['Pay and yearly pay rise', 'What each of you earns before tax. Tap Break it down to list base pay, allowances and bonuses separately, and set a yearly rise.', 'Pay, bonuses and the 12% employer super on top all rise each year until you stop work. 3% is a small real raise above inflation; set it lower to be cautious.'],
     ['Super', 'Your superannuation balance.', 'Usually the biggest pot. It grows with the returns you assume and opens up from age 60.'],
     ['Shares and cash', 'Investments outside super, and savings in the bank.', 'Counted at full value toward your retirement spending. Cash earns less than shares.'],
     ['Your home', 'What it\'s worth, what you owe, and how fast you expect it to grow above inflation.', 'You don\'t spend it, but the equity feeds the property ideas and a home sale or move.'],
@@ -825,6 +826,8 @@ class Component extends DCLogic {
     const people = [[nameA, sh.age, sh.salary, entered(sh.takeMe) ? money(sh.takeMe) + ' a month' : (v.takeMePh ? v.takeMePh + ' a month (estimate)' : 'Not entered'), money(supOf('a'))]];
     if (couple) people.push([nameB, sh.age2, sh.salary2, entered(sh.takeB) ? money(sh.takeB) + ' a month' : (v.takeBPh ? v.takeBPh + ' a month (estimate)' : 'Not entered'), money(supOf('b'))]);
     table([C('Person', 110), C('Age', 40, 'r'), C('Pay a year, before tax', 100, 'r'), C('Take-home pay', 150, 'r'), C('Super balance', CW - 400, 'r')], people.map((p) => [p[0], String(p[1]), money(p[2]), p[3], p[4]]));
+    if (Array.isArray(sh.pay) && sh.pay.length) { const KPN = { base: 'Base pay', allow: 'Allowance', bonus: 'Bonus', nosuper: 'No employer super' }; table([C('Person', 110), C('Type', 120), C('Pay line', CW - 340), C('A year, before tax', 110, 'r')], sh.pay.map((l) => [(couple && l.owner === 'b') ? nameB : nameA, KPN[l.kind] || 'Base pay', l.name || 'Pay line', money(l.amt)])); }
+    para('Pay rises ' + ((sh.payRise === undefined || sh.payRise === null || sh.payRise === '') ? 3 : Number(sh.payRise) || 0) + '% a year until each person stops work (inflation is assumed at ' + pc(sh.inf) + '), and employer super follows pay.');
     para('Pay includes any bonus. Employer super is assumed at 12% of pay up to the maximum contribution base of $270,830, taxed at 15% on the way in. Take-home pay marked estimate is calculated by the planner from 2026-27 resident tax rates and the Medicare levy.');
 
     H1('Assets and liabilities');
@@ -2241,7 +2244,19 @@ class Component extends DCLogic {
     soldList.forEach((q) => { const as = sh.age + q.t; inhMap[as] = (inhMap[as] || 0) + q.net; });
     (sh.assets || []).forEach((a) => { if (!a || a.count || !(sh.costs || []).some((c) => c.repl && c.veh === a.id && c.stop)) return; const v = Math.max(0, Number(a.val) || 0); if (v > 0) { const ag = Math.round(ra); inhMap[ag] = (inhMap[ag] || 0) + v; } });
     const dealCF = (t) => { let v = 0; for (let k = 0; k < dealList.length; k++) v += dealList[k].cf[t] || 0; for (let k = 0; k < soldList.length; k++) v += soldList[k].cf[t] || 0; return v; };
-    const empMe = Math.min(sh.salary, 270830) * 0.12 * 0.85, empB = couple ? Math.min(sh.salary2 || 0, 270830) * 0.12 * 0.85 : 0, emp = empMe + empB;
+    // Pay rises every year (default 3%, which is a little above inflation). Itemised pay lines each follow their own rise or the default.
+    const PR_D = (sh.payRise === undefined || sh.payRise === null || sh.payRise === '') ? 3 : Math.max(0, Number(sh.payRise) || 0);
+    const fR = (r) => (1 + r / 100) / (1 + INF);
+    const payFn = (who, supOnly) => {
+      const L = (Array.isArray(sh.pay) ? sh.pay : []).filter((l) => (couple ? (l.owner || 'a') : 'a') === who), sal = who === 'a' ? sh.salary : sh.salary2;
+      if (!L.length) return (t) => (Number(sal) || 0) * Math.pow(fR(PR_D), t);
+      const U = supOnly ? L.filter((l) => l.kind !== 'nosuper') : L;
+      return (t) => U.reduce((s, l) => s + (Math.max(0, Number(l.amt)) || 0) * Math.pow(fR(l.rise === undefined || l.rise === null || l.rise === '' ? PR_D : Math.max(0, Number(l.rise) || 0)), t), 0);
+    };
+    const grA = payFn('a'), spA = payFn('a', true), grB = couple ? payFn('b') : () => 0, spB = couple ? payFn('b', true) : () => 0;
+    const kA = (t) => grA(0) > 0 ? grA(t) / grA(0) : 1, kB = (t) => grB(0) > 0 ? grB(t) / grB(0) : 1;
+    const empAt = (sp, t) => Math.min(sp(t), 270830 * Math.pow(fR(PR_D), t)) * 0.12 * 0.85;
+    const empMe = empAt(spA, 0), empB = couple ? empAt(spB, 0) : 0, emp = empMe + empB;
     // Each partner can stop work in a different year. retireB is the partner's own age; unset means the same year as you.
     const yB0 = couple && Number(sc.retireB) > 0 ? Math.max(0, Number(sc.retireB) - (Number(sh.age2) || 0)) : null;
     const yBf = (r) => yB0 === null ? Math.max(0, r - sh.age) : yB0;
@@ -2263,7 +2278,7 @@ class Component extends DCLogic {
       const yMe = r - sh.age, yBw = yBf(r);
       for (let a = sh.age, t = 0; a < r; a++, t++) {
         const rent = pv * y - LOANR * loan + dealCF(t);
-        const tk = (t < yMe ? tMe : 0) + (t < yBw ? tB : 0), ep = (t < yMe ? empMe : 0) + (t < yBw ? empB : 0);
+        const tk = (t < yMe ? tMe * kA(t) : 0) + (t < yBw ? tB * kB(t) : 0), ep = (t < yMe ? empAt(spA, t) : 0) + (t < yBw ? empAt(spB, t) : 0);
         const c0 = cash, s0 = shares, p0 = sup;
         cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + ep + (sh.__supNet || 0); pv *= 1 + g; loan /= 1 + INF;
         const net = tk - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0) - (sh.__supCost || 0);
@@ -2290,7 +2305,7 @@ class Component extends DCLogic {
       const bump = rec > 0 && cp > 0 && cp < 1 ? Math.pow(1 / (1 - cp), 1 / rec) - 1 : 0;
       const yBr = yBf(r), t0 = r - sh.age;
       for (let a = r, t = 0; a < END; a++, t++) {
-        const wk = couple && t0 + t < yBr ? tB : 0, wkE = wk > 0 ? empB : 0;
+        const wk = couple && t0 + t < yBr ? tB * kB(t0 + t) : 0, wkE = wk > 0 ? empAt(spB, t0 + t) : 0;
         if (two && a === PRES) { L = O + S; two = false; }
         { const iv = inhMap[a] || 0; if (iv) { if (two) O += iv; else L += iv; } }
         if (collect) bal.push(Math.max(0, two ? O + S : L));
@@ -2393,7 +2408,7 @@ class Component extends DCLogic {
       O.workTitle = 'How we got your ' + nm + ' at ' + ra;
       O.workIntro = 'It starts at ' + money(start) + ' today and reaches ' + money(end) + ' by ' + ra + ' (today\'s dollars). Growth adds ' + money(g) + (ad > 0 ? ', money you add or that is paid in adds ' + money(ad) : '') + (Math.abs(ot) >= 1 ? ', and other money in or out ' + (ot >= 0 ? 'adds ' : 'takes ') + money(Math.abs(ot)) : '') + '.';
       O.workH1 = 'Year'; O.workH2 = 'Start of year'; O.workH3 = 'Growth'; O.workH4 = kind === 'sup' ? 'Employer super' : kind === 'shares' ? 'Money added' : 'Added'; O.workH5 = 'Other in or out'; O.workH6 = 'End of year';
-      if (kind === 'sup') O.workNotes = [{ t: 'Each year: start x (1 + ' + pc(w.R * 100) + ') + employer super. ' + pc(w.R * 100) + ' is the growth above inflation on the "' + (act.risk || 'balanced') + '" setting, so figures stay in today\'s dollars.' }, { t: 'Employer super is 12% of pay (up to the $270,830 cap), less 15% contributions tax: about ' + money(w.empMe) + ' a year for ' + nameA + (couple ? ' and ' + money(w.empB) + ' for ' + nameB : '') + ', each until that person stops work.' }, { t: 'Super is locked until age 60. Your own extra contributions are not included unless you add them in a what-if.' }];
+      if (kind === 'sup') O.workNotes = [{ t: 'Each year: start x (1 + ' + pc(w.R * 100) + ') + employer super. ' + pc(w.R * 100) + ' is the growth above inflation on the "' + (act.risk || 'balanced') + '" setting, so figures stay in today\'s dollars.' }, { t: 'Employer super is 12% of pay (up to the $270,830 cap), less 15% contributions tax: about ' + money(w.empMe) + ' a year for ' + nameA + (couple ? ' and ' + money(w.empB) + ' for ' + nameB : '') + ' today, each until that person stops work. It follows pay, which rises ' + ((sh.payRise === undefined || sh.payRise === null || sh.payRise === '') ? 3 : Number(sh.payRise) || 0) + '% a year (inflation is ' + pc(sh.inf) + ').' }, { t: 'Super is locked until age 60. Your own extra contributions are not included unless you add them in a what-if.' }];
       else if (kind === 'shares') O.workNotes = [{ t: 'Each year: start x (1 + ' + pc(w.R * 100) + ') + money added. ' + pc(w.R * 100) + ' is growth above inflation on the "' + (act.risk || 'balanced') + '" setting.' }, { t: 'Money added is your extra saving (' + money((act.extra || 0) * 52) + ' a year), any rent or cash flow from property, and the share of leftover pay you chose to save.' }, { t: 'Other in or out is spending that savings could not cover, taken from shares once savings run out. A dash means nothing.' }];
       else O.workNotes = [{ t: 'Each year: start x (1 + ' + pc(w.rc * 100) + '). That is your ' + pc(sh.bank) + ' bank rate less ' + pc(sh.inf) + ' inflation, so figures stay in today\'s dollars.' }, { t: 'Other in or out is pay left over or spending beyond take-home pay (savings are used first), plus inheritances, which arrive here.' }];
     }
@@ -2444,7 +2459,7 @@ class Component extends DCLogic {
     ];
 
     const baseSc0 = s.scenarios[0], cmpOn = act.id !== baseSc0.id, ovAct = cmpOn ? (act.ov || {}) : {};
-    const OVK = ['salary', 'salary2', 'sup', 'supB', 'shares', 'cash', 'bank', 'inf', 'drift'];
+    const OVK = ['salary', 'salary2', 'payRise', 'sup', 'supB', 'shares', 'cash', 'bank', 'inf', 'drift'];
     const DEVCOL = '#FF8F70';
     const setF = (patch) => this.updSh(patch);
     const noDev = { dv: false, devOn: false, devStyle: '', bStyle: '', baseTxt: '' };
@@ -2464,7 +2479,7 @@ class Component extends DCLogic {
         onChange: (e) => { const v = Number(e.target.value); if (ovK) setF({ [field]: v }); else if (isSh) this.updSh({ [field]: v }); else this.updSc({ [field]: v }); } }, d,
         { onReset: () => { if (ovK) setF({ [field]: base }); else this.updSc({ [field]: base }); } });
     };
-    const yrs = (n) => n + ' yrs old', retAge = (n) => 'Age ' + n, pc = (n) => n.toFixed(2).replace(/0$/, '') + '%';
+    const yrs = (n) => n + ' yrs old', retAge = (n) => 'Age ' + n, pc = (n) => (Number(n) || 0).toFixed(2).replace(/0$/, '') + '%';
     const optSh = (field, id, label, sub) => ({ label, sub: sub || '', pressed: sh[field] === id, bg: sh[field] === id ? YEL : WHITE, onClick: () => this.updSh({ [field]: id }) });
     const optSc = (field, id, label, sub, extra) => Object.assign({ label, sub: sub || '', pressed: act[field] === id, bg: act[field] === id ? YEL : WHITE, chgCls: cmpOn && act[field] === id && String(act[field]) !== String(baseSc0[field]) ? 'chgp' : '', onClick: () => this.updSc({ [field]: id }) }, extra || {});
 
@@ -3449,13 +3464,14 @@ class Component extends DCLogic {
       mkSl('age', 'age', sh.who === 'couple' ? 'How old are you now? (the older of you)' : 'How old are you now?', modeNow === 'retired' ? 50 : 25, modeNow === 'retired' ? 90 : 66, 1, yrs, sh.who === 'couple' ? 'Your retire-at age below is yours. We assume you both stop work together.' : '', sh),
       mkSl('salary', 'salary', 'What do you earn a year (before tax, with bonus)?', 30000, 400000, 5000, money, 'Your employer pays 12% of this into super (on up to $270,830).', sh),
       ...(sh.who === 'couple' ? [mkSl('age2', 'age2', 'How old is your partner?', modeNow === 'retired' ? 50 : 20, modeNow === 'retired' ? 90 : 70, 1, yrs, 'Their Age Pension starts at 67, which may be later than yours.', sh), mkSl('salary2', 'salary2', 'What does your partner earn (before tax, with bonus)?', 0, 400000, 5000, money, '', sh)] : []),
+      (() => { const x = mkSl('payRise', 'payRise', 'Yearly pay rise', 0, 8, 0.5, pc, 'Applies to pay, bonuses and the super on top, until you stop work. About 2.5% keeps up with inflation; the 3% we start with is a small real raise.', sh), prN = (o) => (o.payRise === undefined || o.payRise === null || o.payRise === '') ? 3 : Number(o.payRise) || 0, v = prN(sh), b = prN(shB); return Object.assign(x, { value: v, display: pc(v), chgCls: cmpOn && Math.abs(v - b) > 1e-9 ? 'chgp' : '', onReset: () => setF({ payRise: b }) }, dev(v, b, 0, 8, pc)); })(),
       mkSl('sup', 'sup', 'Super balance', 0, 1500000, 5000, money, '', sh),
       mkSl('shares', 'shares', 'Shares and investments', 0, 1000000, 5000, money, '', sh),
       mkSl('cash', 'cash', 'Savings in the bank', 0, 1500000, 5000, money, '', sh),
       mkSl('bank', 'bank', 'Interest on your savings', 0, 7, 0.25, pc, 'Savings rates have been roughly 3.5% to 5% lately. We assume inflation of 2.5%, so cash only just beats it.', sh)
     ];
     const coupleP = sh.who === 'couple';
-    const hideKeys = modeNow === 'costs' ? ['sup', 'shares', 'cash', 'bank'] : modeNow === 'retired' ? ['salary', 'salary2'] : [];
+    const hideKeys = modeNow === 'costs' ? ['sup', 'shares', 'cash', 'bank'] : modeNow === 'retired' ? ['salary', 'salary2', 'payRise'] : [];
     const sliders2 = (coupleP ? sliders2All.filter((x) => !['age', 'salary', 'age2', 'salary2', 'sup'].includes(x.key)) : sliders2All).filter((x) => hideKeys.indexOf(x.key) < 0);
     const shE = Object.assign({}, sh, ovAct);
     const supB = Math.min(shE.sup, Math.max(0, shE.supB || 0)), supA = shE.sup - supB;
@@ -3505,7 +3521,7 @@ class Component extends DCLogic {
         this.setState({ holdOpen: Object.assign({}, holdOpenS, { [kind]: true }) });
       };
       return {
-        hOn: true, hOpen: open, hHasN: n > 0, hCount: String(n), hIcBg: open ? '#FFE08A' : (n > 0 ? '#C9F2E1' : '#fff'), hBtn: n === 0 ? 'Break it down by account' : (open ? 'Hide the ' + n + (n === 1 ? ' account' : ' accounts') : n + (n === 1 ? ' account' : ' accounts') + ': ' + money(tot) + ' (tap to edit)'),
+        hOn: true, hAddLbl: '+ Add an account', hOpen: open, hHasN: n > 0, hCount: String(n), hIcBg: open ? '#FFE08A' : (n > 0 ? '#C9F2E1' : '#fff'), hBtn: n === 0 ? 'Break it down by account' : (open ? 'Hide the ' + n + (n === 1 ? ' account' : ' accounts') : n + (n === 1 ? ' account' : ' accounts') + ': ' + money(tot) + ' (tap to edit)'),
         hNote: 'Adding up your ' + (n === 1 ? 'account' : n + ' accounts') + ': ' + money(tot) + '.' + ownTxt + ' The slider above is locked while you list accounts. Delete them all to use it again, or open a what-if to try a different total.',
         hToggle: () => { if (n === 0) start(); else this.setState({ holdOpen: Object.assign({}, holdOpenS, { [kind]: !holdOpenS[kind] }) }); },
         hAdd: () => setHold((l) => l.concat([{ id: 'h' + Date.now(), kind, name: '', owner: 'a', bal: 0 }])),
@@ -3519,6 +3535,35 @@ class Component extends DCLogic {
     Object.assign(byKey.shares, holdFields('shares'), { lockAttr: lockOn('shares') });
     Object.assign(byKey.cash, holdFields('cash'), { lockAttr: lockOn('cash') });
     if (pairRows[2]) { Object.assign(pairRows[2], holdFields('super')); pairRows[2].a.lockAttr = lockOn('super'); pairRows[2].b.lockAttr = lockOn('super'); }
+    // Pay broken into lines (base, allowance, bonus). The pay sliders become the totals of the lines.
+    const PK = { base: ['Base pay', '#DCE8FF'], allow: ['Allowance', '#E8DDFF'], bonus: ['Bonus', '#FFE9A8'], nosuper: ['No super', '#E4E7EF'] }, PKS = ['base', 'allow', 'bonus', 'nosuper'];
+    const payList = Array.isArray(rawSh.pay) ? rawSh.pay : [];
+    const payRoll = (list) => { const p = { pay: list }, sm = (o) => Math.round(list.filter((h) => (coupleP ? (h.owner || 'a') : 'a') === o).reduce((t, h) => t + Math.max(0, Number(h.amt) || 0), 0)); if (list.some((h) => (coupleP ? (h.owner || 'a') : 'a') === 'a')) p.salary = sm('a'); if (coupleP && list.some((h) => h.owner === 'b')) p.salary2 = sm('b'); return p; };
+    const setPay = (fn) => this.updSh(payRoll(fn(payList)));
+    const updPay = (id, patch) => setPay((l) => l.map((h) => (h.id === id ? Object.assign({}, h, patch) : h)));
+    const payOpenS = s.holdOpen || {};
+    const payFields = () => {
+      const n = payList.length, own = (o) => payList.filter((h) => (coupleP ? (h.owner || 'a') : 'a') === o).reduce((t, h) => t + Math.max(0, Number(h.amt) || 0), 0), tot = own('a') + (coupleP ? own('b') : 0), open = n > 0 && !!payOpenS.pay;
+      const start = () => {
+        const mk = (o, amt) => ({ id: 'y' + Date.now() + o, owner: o, kind: 'base', name: 'Base salary', amt: Math.round(amt) });
+        setPay((l) => l.concat([mk('a', sh.salary)].concat(coupleP ? [mk('b', sh.salary2)] : [])));
+        this.setState({ holdOpen: Object.assign({}, payOpenS, { pay: true }) });
+      };
+      const ownTxt = coupleP ? ' ' + nameA + ' ' + money(own('a')) + ', ' + nameB + ' ' + money(own('b')) + '.' : '';
+      return {
+        hOn: true, hAddLbl: '+ Add a pay line', hOpen: open, hHasN: n > 0, hCount: String(n), hIcBg: open ? '#FFE08A' : (n > 0 ? '#C9F2E1' : '#fff'), hBtn: n === 0 ? 'Break it down: base, allowances, bonus' : (open ? 'Hide the ' + n + (n === 1 ? ' pay line' : ' pay lines') : n + (n === 1 ? ' pay line' : ' pay lines') + ': ' + money(tot) + ' a year (tap to edit)'),
+        hNote: 'Adding up your ' + (n === 1 ? 'pay line' : n + ' pay lines') + ': ' + money(tot) + ' a year before tax.' + ownTxt + ' Tap the type to change it. Choose No super for pay that has no employer super on top. The slider above is locked while you list pay. All of it rises with the yearly pay rise.',
+        hToggle: () => { if (n === 0) start(); else this.setState({ holdOpen: Object.assign({}, payOpenS, { pay: !payOpenS.pay }) }); },
+        hAdd: () => setPay((l) => l.concat([{ id: 'y' + Date.now(), owner: 'a', kind: 'allow', name: '', amt: 0 }])),
+        hRows: payList.map((h, i) => ({ chgCls: (cmpOn && Object.prototype.hasOwnProperty.call(ovAct, 'pay') && (() => { const b0 = (shB.pay || []).find((x) => x.id === h.id); return !b0 || JSON.stringify(b0) !== JSON.stringify(h); })()) ? 'chgp' : '', ph: 'e.g. Base salary, car allowance, bonus', name: h.name || '', bal: h.amt > 0 ? h.amt : '', showOwner: coupleP, ownerLabel: (h.owner || 'a') === 'b' ? nameB : nameA, ownerBg: (h.owner || 'a') === 'b' ? '#FFD9E6' : '#D9E6FF',
+          showKind: true, kindLabel: (PK[h.kind] || PK.base)[0], kindBg: (PK[h.kind] || PK.base)[1], kindAria: 'Type of pay line ' + (i + 1) + ', ' + (PK[h.kind] || PK.base)[0],
+          nameAria: 'Name of pay line ' + (i + 1), ownerAria: 'Whose is ' + (h.name || 'pay line ' + (i + 1)), balAria: 'A year before tax, ' + (h.name || 'pay line ' + (i + 1)), delAria: 'Remove ' + (h.name || 'pay line ' + (i + 1)),
+          onName: (e) => updPay(h.id, { name: e.target.value.slice(0, 40) }), onBal: (e) => updPay(h.id, { amt: num(e) }), onOwner: () => updPay(h.id, { owner: (h.owner || 'a') === 'a' ? 'b' : 'a' }), onKind: () => updPay(h.id, { kind: PKS[(PKS.indexOf(h.kind || 'base') + 1) % PKS.length] }), onDel: () => setPay((l) => l.filter((x) => x.id !== h.id)) }))
+      };
+    };
+    const payLock = (o) => baseIsAct && payList.some((h) => (coupleP ? (h.owner || 'a') : 'a') === o) ? '' : null;
+    if (coupleP) { const pr1 = pairRows.find((r) => r.label.indexOf('Pay a year') === 0); if (pr1) { Object.assign(pr1, payFields()); pr1.a.lockAttr = payLock('a'); pr1.b.lockAttr = payLock('b'); } }
+    else { Object.assign(byKey.salary, payFields(), { lockAttr: payLock('a') }); }
     const takeX = (who) => ({ xOn: true, xLabel: 'Real take-home, $ a month (optional)', xPh: money((who === 'a' ? cf.estMe : cf.estB) / 12) + ' (our estimate)', xV: (who === 'a' ? sh.takeMe : sh.takeB) > 0 ? (who === 'a' ? sh.takeMe : sh.takeB) : '', xAria: (who === 'a' ? nameA : nameB) + ' real take-home pay, dollars a month', xChange: (e) => this.updSh(who === 'a' ? { takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null } : { takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }) });
     Object.assign(byKey.salary, takeX('a'));
     if (byKey.salary2) Object.assign(byKey.salary2, takeX('b'));
@@ -3856,7 +3901,7 @@ class Component extends DCLogic {
         P.rows.push(row('In your retirement pot', short(sup0 + shr0 + csh0 + counted), { pot: true, sub: 'Super, shares, savings and anything you ticked', vStyle: 'font-weight:800;color:#7ED9B5;text-align:right' }));
         if (pj) P.rows.push(row('Your pot at ' + pjAge, short(pj.sup + pj.shares + pj.cash + (pj.add || 0)), { pot: true, sub: 'Grown from today, in today\'s dollars' + (pj.debt > 1000 ? '. After the ' + short(pj.debt) + ' of loans still owing: ' + short(pj.liq) : ''), hasWork: true, onWork: () => this.setState({ workOpen: 'pot' }), vStyle: 'font-weight:800;color:#7ED9B5;text-align:right' }));
         P.rows.push(row('Everything you owe', owed > 0 ? '-' + short(owed) : '$0', { sub: 'Loans from step 3' + (propL > 0 ? ' and your property loan' : '') }));
-        P.note = 'The pot icon marks what pays for your retirement: super, shares, savings and anything you tick "In my pot". Your home and other things are your safety net.' + (pj ? ' The "by ' + pjAge + '" figures are estimates in today\'s dollars: your employer pays 12% of your pay into super (less 15% tax), your pay stays the same in today\'s dollars, and your money grows ' + pjRR + '% a year above inflation. Change the risk on the Sooner step.' : '');
+        P.note = 'The pot icon marks what pays for your retirement: super, shares, savings and anything you tick "In my pot". Your home and other things are your safety net.' + (pj ? ' The "by ' + pjAge + '" figures are estimates in today\'s dollars: your employer pays 12% of your pay into super (less 15% tax), your pay rises ' + ((sh.payRise === undefined || sh.payRise === null || sh.payRise === '') ? 3 : Number(sh.payRise) || 0) + '% a year (inflation is ' + pc(sh.inf) + '), and your money grows ' + pjRR + '% a year above inflation. Change the risk on the Sooner step.' : '');
       } else if (stp === 3) {
         const dl = (sh.debts || []).filter((d) => Number(d.bal) > 0), hl = this.homeLoanIds(sh);
         const runs = dl.map((d) => ({ d, r: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, Math.max(0, Math.round((act.retire - sh.age) * 12))) , f: loanRun(Number(d.bal), Number(d.rate) || 0, Number(d.pay) || 0, 0) }));
