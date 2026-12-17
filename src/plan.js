@@ -513,6 +513,7 @@ const NEWS_TO = {
   'One action list': { step: 9, find: 'Your action list' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
   'Insurance on the Legacy step': { step: 5, find: 'Insurance: life' },
+  'Market crash is now a what-if': { step: 9, find: 'where would it hurt' },
   'A new Home: Cockpit and Roadmap': { act: 'home' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
@@ -561,6 +562,7 @@ const NEWS = [
   { d: '2026-12-17', t: 'Calendar badges match your accounts', b: 'On a cost line, yearly and quarterly badges now wear the colour of your saving pot account, weekly to monthly wear your direct debit account colour, and once-off wears your daily account colour. Change an account name or order in Settings and the colours follow.' },
   { d: '2026-12-17', t: 'Trash cans, and a second tap to delete', b: 'Every delete button is now a trash can. Tap it once and it turns red and says Delete?, tap again to confirm, or leave it and it goes back. The cross on a cost row is now an arrow that just closes it.' },
   { d: '2026-12-17', t: 'A real loan planner', b: 'Tap the calculator on any loan: a chart of what you owe, when it started and its term (so we know the bank minimum), I want it gone by a year, ideas like fortnightly or an offset account with a Try it button, and what your repayment would be if rates rise.' },
+  { d: '2026-12-17', t: 'Market crash is now a what-if', b: 'The crash test no longer changes your baseline. Add Market crash to any what-if, or save the one you set up on Results, and compare it side by side with your other plans. Results now shows where a fall would hit (super, shares, cash, home) and what it does to your plan.' },
   { d: '2026-12-17', t: 'Insurance on the Legacy step', b: 'Keep your life, TPD, trauma and income protection policies in one place: who is covered, inside or outside super, the amount, premium, insurer, policy number and who it is paid to. Totals show for each of you, and the accountant PDF lists them.' },
   { d: '2026-12-17', t: 'A clearer Money in and out chart', b: 'The Results chart now stacks where your money comes from each month (pay, rent, savings, Age Pension) against a dark line for your costs. Retirement and pension age are marked, big one-off costs get a dot, and a headline says if you are covered or when the money runs out. Tap or hover any year for the numbers.' },
   { d: '2026-12-17', t: 'Home options made simpler', b: 'Pick a path and you now see a three-step story of what happens (today, when you move, after), and only the boxes that path needs. "Buy your next home now" is renamed "Buy your retirement home now".' },
@@ -1394,7 +1396,7 @@ class Component extends DCLogic {
   pickAdd(id) {
     const s = this.state, pk = s.pick; if (!pk) return;
     const scl = this.resetTrims(s.scenarios, pk.reset), tgt = scl.find((x) => x.id === id); if (!tgt) return;
-    const key = (m) => m.type === 'cost' ? 'cost:' + m.cat + ':' + (m.line || '') : m.type === 'rate' ? 'rate:' + m.loan : m.type === 'deal' ? 'deal:' + m.dealId : m.type === 'trim' ? 'trim' : null;
+    const key = (m) => m.type === 'cost' ? 'cost:' + m.cat + ':' + (m.line || '') : m.type === 'rate' ? 'rate:' + m.loan : m.type === 'deal' ? 'deal:' + m.dealId : m.type === 'trim' ? 'trim' : m.type === 'crash' ? 'crash' : null;
     const mods = (tgt.mods || []).slice();
     pk.mods.forEach((m) => { const k = key(m), i = k ? mods.findIndex((z) => key(z) === k) : -1; if (i >= 0) mods[i] = Object.assign({}, m, { id: mods[i].id }); else mods.push(m); });
     this.set({ scenarios: scl.map((x) => x.id === id ? Object.assign({}, x, { mods }) : x), active: id });
@@ -2601,11 +2603,11 @@ class Component extends DCLogic {
       sh = Object.assign({}, sh, { deals: base.map((d) => dm.some((m) => m.dealId === d.id) ? Object.assign({}, d, { on: true }) : d).concat(extra) });
     }
     const mods = (sc.mods || []).filter((m) => m && m.on !== false);
-    if (!mods.length) return sh;
+    if (!mods.length) return sh.crashOn ? Object.assign({}, sh, { crashOn: false }) : sh;
     const YR0 = new Date().getFullYear();
     const retYear = YR0 + Math.max(sc.retire, sh.age) - sh.age;
     let inh = (sh.inherit || []).slice(), costs = (sh.costs || []).slice();
-    const moves = [], works = []; let prop = null, debtsM = null, supCost = 0, supNet = 0;
+    const moves = [], works = []; let crashM = null; let prop = null, debtsM = null, supCost = 0, supNet = 0;
     const scaleLine = (c, f, from) => {
       const cc = Object.assign({}, c);
       const steps = (c.steps || []).filter((s) => s && isFinite(s.y)).map((s) => ({ y: s.y, v: s.v }));
@@ -2646,9 +2648,10 @@ class Component extends DCLogic {
         const tn = Math.max(0, Math.min(100, Number(m.nice) || 0)) / 100, tmu = Math.max(0, Math.min(100, Number(m.must) || 0)) / 100;
         costs = costs.map((c) => (c.ret > 0 ? Object.assign({}, c, { ret: c.ret * (1 - (c.kind === 'nice' ? tn : tmu)) }) : c));
       } else if (m.type === 'move') moves.push(m);
+      else if (m.type === 'crash') crashM = m;
       else if (m.type === 'work') works.push(m);
     });
-    return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves, __work: works }, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {});
+    return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves, __work: works, crashOn: !!crashM }, crashM ? { crashPct: Math.max(5, Math.min(70, Number(crashM.pct) || 30)), crashYear: Math.max(0, Math.min(15, Math.round(Number(crashM.year) || 0))), crashRec: Math.max(0, Math.min(15, Math.round(Number(crashM.rec) || 0))) } : {}, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {});
   }
 
   // Home options: compare keeping, downsizing, buying a retirement home now and buying an investment, with the real engine
@@ -3368,6 +3371,13 @@ class Component extends DCLogic {
       { title: 'Normal markets', bg: '#C9F2E1', big: endTxt(cN), l2: 'Pot needed at ' + cN.ra + ': ' + short(cN.needA), l3: 'Earliest retirement: ' + eaTxt(cN) },
       { title: 'After a ' + sh.crashPct + '% crash', bg: cY.trace.ok ? '#FFE08A' : '#FFB3A8', big: endTxt(cY), l2: 'Pot needed at ' + cY.ra + ': ' + short(cY.needA), l3: 'Earliest retirement: ' + eaTxt(cY) }
     ];
+    const crashAreas = (() => {
+      const hp = sh.holdings || [], kb = (k) => hp.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0), has = hp.length > 0;
+      const sup = has ? kb('super') : Number(sh.sup) || 0, shr = has ? kb('shares') : Number(sh.shares) || 0, csh = has ? kb('cash') : Number(sh.cash) || 0, pq = this.propPos(sh), cp = Math.max(0, Math.min(100, Number(sh.crashPct) || 0)) / 100;
+      const rows = [['Super', sup, true], ['Shares', shr, true], ['Cash and savings', csh, false], ['Your home and property equity', (pq.homeEq || 0) + (pq.propEq || 0), false]].filter((r) => r[1] > 0);
+      const mx = Math.max(1, ...rows.map((r) => r[1]));
+      return rows.map((r) => ({ label: r[0], bal: short(r[1]), hit: r[2], loss: r[2] ? '-' + short(r[1] * cp) : 'Not hit', lossCol: r[2] ? '#C23A26' : '#17795A', w: Math.max(3, Math.round(r[1] / mx * 100)), lw: r[2] ? Math.max(1, Math.round(r[1] * cp / mx * 100)) : 0 }));
+    })();
     const crashWhen = sh.crashYear === 0 ? 'in your first year of retirement' : sh.crashYear + (sh.crashYear === 1 ? ' year' : ' years') + ' after you retire';
     const crashVerdict = cY.trace.ok
       ? (cN.needA > 0 && cY.needA > cN.needA * 1.05 ? 'You would get through a ' + sh.crashPct + '% fall ' + crashWhen + ', but with a thinner cushion: you would need ' + short(cY.needA - cN.needA) + ' more to be fully safe.' : 'You would get through a ' + sh.crashPct + '% fall ' + crashWhen + ' without trouble.')
@@ -3685,7 +3695,7 @@ class Component extends DCLogic {
       const on = m.on !== false;
       const o = { on, bg: on ? '#FFFFFF' : '#EFE9D8', swText: on ? 'ON' : 'OFF', swBg: on ? '#7ED9B5' : '#FFFFFF', swAria: (on ? 'Switch off this change' : 'Switch on this change'), delAria: 'Remove this change',
         onToggle: () => updMod(m.id, { on: !on }), onDel: () => setMods((l) => l.filter((x) => x.id !== m.id)),
-        isInh: m.type === 'inh', isCost: m.type === 'cost', isMove: m.type === 'move', isWork: m.type === 'work', daysV: '', workFrom: '', workTo: '', whoOpts: [], dayOpts: [], title: '', summary: '', inhOpts: [], timeOpts: [], catOpts: [], lineOpts: [], debtOpts: [], hasLines: false,
+        isInh: m.type === 'inh', isCost: m.type === 'cost', isMove: m.type === 'move', isWork: m.type === 'work', isCrash: m.type === 'crash', crashPctOpts: [], crashYearOpts: [], crashRecOpts: [], daysV: '', workFrom: '', workTo: '', whoOpts: [], dayOpts: [], title: '', summary: '', inhOpts: [], timeOpts: [], catOpts: [], lineOpts: [], debtOpts: [], hasLines: false,
         pct: '', from: '', y: '', sale: '', sellPct: '', buy: '', delta: '', isProp: false, isSpend: false, isRate: false, isSuper: false, loanOpts: [], drop: '', superAmt: '', payTaxV: '', conTaxV: '', propOpts: [], showPropFields: false, pv: '', loanV: '', yieldV: '', growV: '', name: '', amt: '', monthly: '', showSaveHint: false, onSave: () => this.updSh({ saveLeft: 50 }), effect: effOf(m) };
       if (m.type === 'inh') {
         const items = sh.inherit || [], offm = m.off || {};
@@ -3732,6 +3742,10 @@ class Component extends DCLogic {
       } else if (m.type === 'rate') {
         const dbr = (sh.debts || []).find((d) => d.id === m.loan);
         o.title = 'Cheaper loan rate'; o.isRate = true; o.drop = m.drop; o.loanOpts = [chip('All loans', !m.loan, () => updMod(m.id, { loan: '' }))].concat((sh.debts || []).map((d) => chip((d.name || 'Loan') + ' ' + (Number(d.rate) || 0) + '%', m.loan === d.id, () => updMod(m.id, { loan: d.id })))); o.summary = (dbr ? dbr.name : 'Every loan') + ': ' + (Number(m.drop) || 0) + '% a year lower, with the same repayments, so it clears sooner and costs less interest.';
+      } else if (m.type === 'crash') {
+        const cp = Number(m.pct) || 30, cyr = Math.round(Number(m.year) || 0), crc = Math.round(Number(m.rec) || 0);
+        o.title = 'Market crash'; o.crashPctOpts = [20, 30, 40, 50].map((v) => chip(v + '%', cp === v, () => updMod(m.id, { pct: v }))); o.crashYearOpts = [[0, 'Day one'], [2, '2 years in'], [5, '5 years in'], [10, '10 years in']].map((v) => chip(v[1], cyr === v[0], () => updMod(m.id, { year: v[0] }))); o.crashRecOpts = [[0, 'Never'], [3, '3 years'], [5, '5 years'], [8, '8 years']].map((v) => chip(v[1], crc === v[0], () => updMod(m.id, { rec: v[0] })));
+        o.summary = 'Shares and super fall ' + cp + (cyr === 0 ? ' per cent in your first year of retirement' : ' per cent ' + cyr + ' years after you retire') + (crc > 0 ? ', then recover over ' + crc + ' years.' : ' and never recover.') + ' Savings in the bank and your home do not fall in the model.';
       } else if (m.type === 'trim') {
         o.title = 'Trim costs'; o.isTrim = true; o.trimN = m.nice; o.trimM = m.must;
         o.summary = 'Trims your nice-to-have costs by ' + (Number(m.nice) || 0) + '% and your must-have costs by ' + (Number(m.must) || 0) + '% in retirement.';
@@ -3797,7 +3811,7 @@ class Component extends DCLogic {
     const potDelta = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return sgn(endOf(l) - endOf(labBase), short) + ' at 95'; if (!a.ok && !b.ok) { const d = a.dep - b.dep; return d === 0 ? 'money runs out the same year' : 'money lasts ' + yrsTxt(Math.abs(d)) + (d > 0 ? 'longer' : 'shorter'); } return a.ok ? 'money now lasts to 95' : 'money runs out at ' + a.dep; };
     const potSign = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return Math.sign(Math.round((endOf(l) - endOf(labBase)) / 1000)); if (!a.ok && !b.ok) return Math.sign(a.dep - b.dep); return a.ok ? 1 : -1; };
     const endTxt2 = (l) => l.tr.trace.ok ? short(endOf(l)) + ' left at 95' : 'runs out at ' + l.tr.trace.dep;
-    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'work' ? 'Part-time' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : m.type === 'trim' ? 'Trim costs' : (m.name || 'Extra spend');
+    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'work' ? 'Part-time' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : m.type === 'trim' ? 'Trim costs' : m.type === 'crash' ? 'Market crash' : (m.name || 'Extra spend');
     const labCards = labs.map((l) => {
       const on = l.sc.id === act.id, sm = (l.sc.mods || []).filter((m) => m.on !== false), wd = (l.full.spend - labBase.full.spend) / 52;
       return { isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, color: l.col, active: on, cardStyle: 'display:flex;flex-direction:column;gap:6px;border:2px solid #1B2340;border-left:10px solid ' + l.col + ';border-radius:14px;padding:10px 12px;background:' + (on ? '#FFE08A' : '#FFFFFF') + ';box-shadow:' + (on ? '3px 3px 0 #1B2340' : 'none'),
@@ -3813,6 +3827,7 @@ class Component extends DCLogic {
     const quickAdd = [
       sh.hasProp ? { label: 'No investment property', onClick: () => addScen('No investment property', [{ id: qid('p'), type: 'prop', on: true, mode: 'remove' }]) } : { label: 'With an investment property', onClick: () => addScen('With an investment property', [{ id: qid('p'), type: 'prop', on: true, mode: 'add', pv: 700000, loan: 350000, propY: 3, propG: 4.5 }]) },
       ...(sh.hasProp ? [{ label: 'One more investment property', onClick: () => addScen('One more investment property', [{ id: qid('p'), type: 'prop', on: true, mode: 'add', pv: 700000, loan: 350000, propY: 3, propG: 4.5 }]) }] : []),
+      { label: 'Market crash', onClick: () => addScen('Market crash', [{ id: qid('x'), type: 'crash', on: true, pct: Number(sh.crashPct) || 30, year: Number(sh.crashYear) || 0, rec: sh.crashRec === undefined || sh.crashRec === null ? 3 : Number(sh.crashRec) }]) },
       { label: 'Cheaper school', onClick: () => addScen('Cheaper school', [{ id: qid('c'), type: 'cost', on: true, cat: 'kids', line: '', pct: 30, from: YR0 + 1 }]) },
       { label: 'No car', onClick: () => addScen('No car', [{ id: qid('c'), type: 'cost', on: true, cat: 'cars', line: '', pct: 100, from: YR0 + 1 }]) },
       { label: 'New car', onClick: () => addScen('New car', [{ id: qid('s'), type: 'spend', on: true, name: 'New car', amt: 45000, y: YR0 + 1, monthly: 0, cat: 'cars' }]) },
@@ -4570,7 +4585,7 @@ class Component extends DCLogic {
       riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
       debtRows, addDebt, hasDebts: debts.length > 0,
-      crashSliders, crashCards, crashVerdict, crashOpts: [optSh('crashOn', false, 'Just show me the test'), optSh('crashOn', true, 'Use it in my main result')], crashPoints1: pts(cN.trace.bal), crashPoints2: pts(cY.trace.bal), crashMax: short(maxV), crashAge0: 'Age ' + cN.ra, crashAria: 'Chart of your savings from age ' + cN.ra + ' to 95. Normal markets: ' + endTxt(cN) + '. After a ' + sh.crashPct + '% crash: ' + endTxt(cY) + '.',
+      crashSliders, crashCards, crashVerdict, crashAreas, crashAreasOn: crashAreas.length > 0, crashOpts: [{ label: 'Save this crash as a what-if', pressed: false, bg: '#FFE08A', onClick: () => addScen('Market crash', [{ id: qid('x'), type: 'crash', on: true, pct: Number(sh.crashPct) || 30, year: Number(sh.crashYear) || 0, rec: sh.crashRec === undefined || sh.crashRec === null ? 3 : Number(sh.crashRec) }]) }], crashPoints1: pts(cN.trace.bal), crashPoints2: pts(cY.trace.bal), crashMax: short(maxV), crashAge0: 'Age ' + cN.ra, crashAria: 'Chart of your savings from age ' + cN.ra + ' to 95. Normal markets: ' + endTxt(cN) + '. After a ' + sh.crashPct + '% crash: ' + endTxt(cY) + '.',
       sbsRows, sbsPeakNote, coupleOn, nameA, nameB, onNameA: (e) => this.updSh({ nameA: e.target.value.slice(0, 20) }), onNameB: (e) => this.updSh({ nameB: e.target.value.slice(0, 20) }),
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
