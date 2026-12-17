@@ -1180,6 +1180,7 @@ class Component extends DCLogic {
       if (st.srchOpen && !e.isComposing) {
         if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); return; }
       }
+      if (st.workOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ workOpen: null }); return; }
       if (st.pick && e.key === 'Escape') { e.preventDefault(); this.closePick(); return; }
       if (st.pbOpen && !st.settingsOpen && !st.pick && !st.bankOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ pbOpen: false }); return; }
       if (st.showBackup && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ showBackup: false, msg: '' }); return; }
@@ -2081,7 +2082,7 @@ class Component extends DCLogic {
     const swaps = assetCosts(sh);
     if (swaps.length) sh = Object.assign({}, sh, { costs: (sh.costs || []).concat(swaps) });
     if (add <= 0) return sh;
-    if ((sh.holdings || []).length) return Object.assign({}, sh, { holdings: sh.holdings.concat([{ id: 'xassets', kind: 'shares', name: 'Counted assets', owner: 'joint', bal: add }]) });
+    if ((sh.holdings || []).length) return Object.assign({}, sh, { shares: (Number(sh.shares) || 0) + add, holdings: sh.holdings.concat([{ id: 'xassets', kind: 'shares', name: 'Counted assets', owner: 'joint', bal: add }]) });
     return Object.assign({}, sh, { shares: (Number(sh.shares) || 0) + add });
   }
 
@@ -2243,7 +2244,7 @@ class Component extends DCLogic {
     const yB0 = couple && Number(sc.retireB) > 0 ? Math.max(0, Number(sc.retireB) - (Number(sh.age2) || 0)) : null;
     const yBf = (r) => yB0 === null ? Math.max(0, r - sh.age) : yB0;
     const svShare = Math.max(0, Math.min(100, Number(sh.saveLeft) || 0)) / 100;
-    const at = (r, extra, ov0, rec) => {
+    const at = (r, extra, ov0, rec, wk) => {
       const ov = ov0 === undefined ? (sc.payExtra || 0) : ov0;
       let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
       // Loans month by month. Extra repayments go to the highest rate first; money freed when a loan clears rolls on.
@@ -2261,12 +2262,14 @@ class Component extends DCLogic {
       for (let a = sh.age, t = 0; a < r; a++, t++) {
         const rent = pv * y - LOANR * loan + dealCF(t);
         const tk = (t < yMe ? tMe : 0) + (t < yBw ? tB : 0), ep = (t < yMe ? empMe : 0) + (t < yBw ? empB : 0);
+        const c0 = cash, s0 = shares, p0 = sup;
         cash *= 1 + rc; shares = shares * (1 + R) + extra * 52 + rent; sup = sup * (1 + R) + ep + (sh.__supNet || 0); pv *= 1 + g; loan /= 1 + INF;
         const net = tk - spendAt(t) * 12 - extra * 52 - (ovY[t] || 0) - (sh.__supCost || 0);
         const svd = net > 0 ? net * svShare : 0; if (svd > 0) shares += svd;
         if (rec) rec.push({ age: a, pay: tk, rent: Math.max(0, rent), cost: spendAt(t) * 12 + Math.max(0, -rent), save: extra * 52 + (ovY[t] || 0) + svd, draw: Math.max(0, -net), left: Math.max(0, net) - svd, inh: inhMap[a] || 0 });
         if (net < 0) { cash += net; if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
         { cash += (inhMap[a] || 0) - (payoffAt[a] || 0); if (cash < 0) { shares = Math.max(0, shares + cash); cash = 0; } }
+        if (wk) wk.push({ age: a, c0, s0, p0, ep: ep + (sh.__supNet || 0), ex: extra * 52, rent, svd, cash, shares, sup });
       }
       let add = 0;
       if (sc.sell && hp) { add = pv * 0.95 - loan; pv = 0; loan = 0; }
@@ -2319,7 +2322,7 @@ class Component extends DCLogic {
     const need = (r, sp, st) => { let lo = 0, hi = 9e6; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (lasts(m, r, sp, st)) hi = m; else lo = m; } return hi; };
 
     const preRows = [], postRows = [];
-    const st = at(ra, sc.extra, undefined, preRows);
+    const wkRows = [], st = at(ra, sc.extra, undefined, preRows, wkRows);
     const have = st.liq;
     let loanNeed = null, loanBest = null; // extra a month on loans needed to retire at the chosen age (a grid scan, because paying too much drains savings)
     if ((sh.debts || []).length && !light) {
@@ -2356,7 +2359,44 @@ class Component extends DCLogic {
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
     const inhTot = (sh.inherit || []).reduce((t, x) => t + (x.amount || 0) / Math.max(1, x.split || 1) * Math.min(100, Math.max(0, x.sure === undefined || x.sure === null || x.sure === '' ? 100 : x.sure)) / 100, 0), payTot = (sh.debts || []).reduce((t, d) => t + (Number(d.pay) || 0), 0) + (Number(sc.payExtra) || 0);
-    return { preRows, rows: postRows, earlyPlans, path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true, postRows) : null, needFor: (sp) => need(ra, sp, st), ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, inhTot, payTot, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
+    return { preRows, rows: postRows, earlyPlans, path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true, postRows) : null, needFor: (sp) => need(ra, sp, st), wk: { rows: wkRows, R, rc, empMe, empB }, ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, inhTot, payTot, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
+  }
+
+  // The working behind a projected balance: each year of the climb to retirement, so the figure can be checked
+  workVals(s) {
+    const O = { workOn: false, workTitle: '', workIntro: '', workH1: '', workH2: '', workH3: '', workH4: '', workH5: '', workH6: '', workRows: [], workNotes: [], onWorkClose: () => this.setState({ workOpen: null }) };
+    if (!s.workOpen) return O;
+    const sh = s.sh || {}, scs = s.scenarios || [], act = scs.find((x) => x.id === s.active) || scs[0] || {};
+    const r = this.calc(sh, act), w = r && r.wk; if (!w || !w.rows.length) return O;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+    const dash = (n) => Math.abs(n) < 1 ? '-' : money(n), kind = s.workOpen, rows = w.rows, ra = Math.round(r.ra), couple = sh.who === 'couple';
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner', pc = (n) => (Math.round(n * 100) / 100) + '%';
+    const out = []; let g = 0, ad = 0, ot = 0, start = 0, end = 0, prevTot = (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0);
+    const addAssets = (sh.assets || []).filter((a) => a && a.count).reduce((t, a) => t + Math.max(0, Number(a.val) || 0), 0);
+    if (kind === 'pot') {
+      start = prevTot + addAssets;
+      rows.forEach((x, i) => { const tot = x.sup + x.shares + x.cash; out.push({ bg: i % 2 ? '#FFFBF1' : '#fff', c1: 'Age ' + x.age, c2: money(x.sup), c3: money(x.shares), c4: money(x.cash), c5: money(tot), c6: (tot - prevTot >= 0 ? '+' : '') + money(tot - prevTot) }); prevTot = tot; });
+      const last = rows[rows.length - 1]; end = last.sup + last.shares + last.cash;
+      O.workTitle = 'How we got your pot at ' + ra; O.workIntro = 'Your pot is super plus shares plus savings. It starts at ' + money(start) + ' today and reaches ' + money(end) + ' by ' + ra + ', in today\'s dollars. Tap Show the working on each part to see its own years.';
+      O.workH1 = 'Year'; O.workH2 = 'Super'; O.workH3 = 'Shares'; O.workH4 = 'Savings'; O.workH5 = 'Total pot'; O.workH6 = 'Change';
+      O.workNotes = [{ t: 'Each column is the balance at the end of that year. Anything you ticked "In my pot" is counted with your shares.' }, { t: 'Growth uses ' + pc(w.R * 100) + ' a year above inflation on super and shares (the "' + (act.risk || 'balanced') + '" setting) and ' + pc(w.rc * 100) + ' on savings, so every figure is in today\'s dollars.' }];
+    } else {
+      const k = kind === 'sup' ? 'sup' : kind === 'shares' ? 'shares' : 'cash', k0 = kind === 'sup' ? 'p0' : kind === 'shares' ? 's0' : 'c0', rate = kind === 'cash' ? w.rc : w.R;
+      rows.forEach((x, i) => {
+        const st = x[k0], gr = st * rate, add = kind === 'sup' ? x.ep : kind === 'shares' ? x.ex + x.rent + x.svd : 0, en = x[k], oth = en - st - gr - add;
+        if (i === 0) start = st; end = en; g += gr; ad += add; ot += oth;
+        out.push({ bg: i % 2 ? '#FFFBF1' : '#fff', c1: 'Age ' + x.age, c2: money(st), c3: '+' + money(gr), c4: add ? '+' + money(add) : '-', c5: dash(oth), c6: money(en) });
+      });
+      const nm = kind === 'sup' ? 'super' : kind === 'shares' ? 'shares and investments' : 'savings';
+      O.workTitle = 'How we got your ' + nm + ' at ' + ra;
+      O.workIntro = 'It starts at ' + money(start) + ' today and reaches ' + money(end) + ' by ' + ra + ' (today\'s dollars). Growth adds ' + money(g) + (ad > 0 ? ', money you add or that is paid in adds ' + money(ad) : '') + (Math.abs(ot) >= 1 ? ', and other money in or out ' + (ot >= 0 ? 'adds ' : 'takes ') + money(Math.abs(ot)) : '') + '.';
+      O.workH1 = 'Year'; O.workH2 = 'Start of year'; O.workH3 = 'Growth'; O.workH4 = kind === 'sup' ? 'Employer super' : kind === 'shares' ? 'Money added' : 'Added'; O.workH5 = 'Other in or out'; O.workH6 = 'End of year';
+      if (kind === 'sup') O.workNotes = [{ t: 'Each year: start x (1 + ' + pc(w.R * 100) + ') + employer super. ' + pc(w.R * 100) + ' is the growth above inflation on the "' + (act.risk || 'balanced') + '" setting, so figures stay in today\'s dollars.' }, { t: 'Employer super is 12% of pay (up to the $270,830 cap), less 15% contributions tax: about ' + money(w.empMe) + ' a year for ' + nameA + (couple ? ' and ' + money(w.empB) + ' for ' + nameB : '') + ', each until that person stops work.' }, { t: 'Super is locked until age 60. Your own extra contributions are not included unless you add them in a what-if.' }];
+      else if (kind === 'shares') O.workNotes = [{ t: 'Each year: start x (1 + ' + pc(w.R * 100) + ') + money added. ' + pc(w.R * 100) + ' is growth above inflation on the "' + (act.risk || 'balanced') + '" setting.' }, { t: 'Money added is your extra saving (' + money((act.extra || 0) * 52) + ' a year), any rent or cash flow from property, and the share of leftover pay you chose to save.' }, { t: 'Other in or out is spending that savings could not cover, taken from shares once savings run out. A dash means nothing.' }];
+      else O.workNotes = [{ t: 'Each year: start x (1 + ' + pc(w.rc * 100) + '). That is your ' + pc(sh.bank) + ' bank rate less ' + pc(sh.inf) + ' inflation, so figures stay in today\'s dollars.' }, { t: 'Other in or out is pay left over or spending beyond take-home pay (savings are used first), plus inheritances, which arrive here.' }];
+    }
+    if (kind === 'shares' && addAssets > 0) O.workNotes.push({ t: 'The start includes ' + money(addAssets) + ' of things you ticked "In my pot", counted here like shares.' });
+    O.workOn = true; O.workRows = out; return O;
   }
 
   renderVals() {
@@ -3778,7 +3818,7 @@ class Component extends DCLogic {
     try {
       const P = { kicker: '', big: '', sub: '', rows: [], bars: [], note: '' };
       const stp = s.step || 1;
-      const row = (l, v, o) => Object.assign({ l, v, pot: false, sub: '', hasSub: false, lStyle: 'font-weight:700;color:#E6E9F7', vStyle: 'font-weight:800;color:#FFF6E5;text-align:right' }, o || {}, o && o.sub ? { hasSub: true } : {});
+      const row = (l, v, o) => Object.assign({ l, v, pot: false, hasWork: false, onWork: null, sub: '', hasSub: false, lStyle: 'font-weight:700;color:#E6E9F7', vStyle: 'font-weight:800;color:#FFF6E5;text-align:right' }, o || {}, o && o.sub ? { hasSub: true } : {});
       const barOf = (parts) => { const tot = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1; return parts.filter((p) => p.v > 0).map((p) => ({ style: 'height:100%;width:' + (100 * p.v / tot).toFixed(1) + '%;background:' + p.c })); };
       const col = (c) => 'font-weight:700;color:' + c;
       if (stp === 2) {
@@ -3797,9 +3837,9 @@ class Component extends DCLogic {
         P.kicker = 'WHAT YOU HAVE'; P.big = short(own - owed); P.sub = 'net worth: everything you own, less everything you owe';
         P.bars = barOf([{ v: sup0, c: '#FFC83D' }, { v: shr0, c: '#FF7A66' }, { v: csh0, c: '#7FD6B2' }, { v: homeV, c: '#8FA8FF' }, { v: propV, c: '#C9B6FF' }, { v: astV, c: '#FFB6D5' }]);
         P.rows = [
-          row('Super', short(sup0), { pot: true, sub: 'Locked until age 60' + (pj ? '. ' + atTxt(pj.sup) : ''), lStyle: col('#FFC83D') }),
-          row('Shares and investments', short(shr0), { pot: true, sub: pj ? atTxt(pj.shares) : '', lStyle: col('#FF7A66') }),
-          row('Savings in the bank', short(csh0), { pot: true, sub: pj ? atTxt(pj.cash) : '', lStyle: col('#7FD6B2') }),
+          row('Super', short(sup0), { pot: true, sub: 'Locked until age 60' + (pj ? '. ' + atTxt(pj.sup) : ''), hasWork: !!pj, onWork: () => this.setState({ workOpen: 'sup' }), lStyle: col('#FFC83D') }),
+          row('Shares and investments', short(shr0), { pot: true, sub: pj ? atTxt(pj.shares) : '', hasWork: !!pj, onWork: () => this.setState({ workOpen: 'shares' }), lStyle: col('#FF7A66') }),
+          row('Savings in the bank', short(csh0), { pot: true, sub: pj ? atTxt(pj.cash) : '', hasWork: !!pj, onWork: () => this.setState({ workOpen: 'cash' }), lStyle: col('#7FD6B2') }),
           row('Your home', short(homeV), { sub: homeV > 0 ? (homeOwe > 0 ? short(homeOwe) + ' owed, ' + short(homeV - homeOwe) + ' equity. Not in your retirement pot' : 'Not in your retirement pot') : 'Add its value below', lStyle: col('#8FA8FF') })
         ];
         if (propV > 0) P.rows.push(row('Investment property', short(propV), { sub: short(propL) + ' owed, ' + short(propV - propL) + ' equity', lStyle: col('#C9B6FF') }));
@@ -3807,7 +3847,7 @@ class Component extends DCLogic {
         if (ast.length > 6) P.rows.push(row('And ' + (ast.length - 6) + ' more', short(ast.slice(6).reduce((t, a) => t + Number(a.val), 0)), { lStyle: col('#FFB6D5') }));
         P.rows.push(row('Everything you own', short(own), { sub: 'Home, property and things included', vStyle: 'font-weight:800;color:#FFC83D;text-align:right' }));
         P.rows.push(row('In your retirement pot', short(sup0 + shr0 + csh0 + counted), { pot: true, sub: 'Super, shares, savings and anything you ticked', vStyle: 'font-weight:800;color:#7ED9B5;text-align:right' }));
-        if (pj) P.rows.push(row('Your pot at ' + pjAge, short(pj.sup + pj.shares + pj.cash + (pj.add || 0)), { pot: true, sub: 'Grown from today, in today\'s dollars' + (pj.debt > 1000 ? '. After the ' + short(pj.debt) + ' of loans still owing: ' + short(pj.liq) : ''), vStyle: 'font-weight:800;color:#7ED9B5;text-align:right' }));
+        if (pj) P.rows.push(row('Your pot at ' + pjAge, short(pj.sup + pj.shares + pj.cash + (pj.add || 0)), { pot: true, sub: 'Grown from today, in today\'s dollars' + (pj.debt > 1000 ? '. After the ' + short(pj.debt) + ' of loans still owing: ' + short(pj.liq) : ''), hasWork: true, onWork: () => this.setState({ workOpen: 'pot' }), vStyle: 'font-weight:800;color:#7ED9B5;text-align:right' }));
         P.rows.push(row('Everything you owe', owed > 0 ? '-' + short(owed) : '$0', { sub: 'Loans from step 3' + (propL > 0 ? ' and your property loan' : '') }));
         P.note = 'The pot icon marks what pays for your retirement: super, shares, savings and anything you tick "In my pot". Your home and other things are your safety net.' + (pj ? ' The "by ' + pjAge + '" figures are estimates in today\'s dollars: your employer pays 12% of your pay into super (less 15% tax), your pay stays the same in today\'s dollars, and your money grows ' + pjRR + '% a year above inflation. Change the risk on the Sooner step.' : '');
       } else if (stp === 3) {
@@ -3993,6 +4033,7 @@ class Component extends DCLogic {
       OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
       OUT.hasActions = OUT.actionList.length > 0;
     } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
+    try { Object.assign(OUT, this.workVals(s)); } catch (e) { OUT.workOn = false; }
     try { Object.assign(OUT, this.stmVals(s)); } catch (e) { OUT.stmHas = false; OUT.stmMsgOn = false; OUT.stmBusy = false; }
     try { this.bankDecorate(OUT, s); } catch (e) {}
     try { Object.assign(OUT, this.playVals(s)); } catch (e) { OUT.pbCards = []; OUT.pbOpen = false; OUT.openPb = () => {}; }
