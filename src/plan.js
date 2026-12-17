@@ -556,6 +556,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'How far to your number', b: 'The bar on your retirement card now splits into what you have today, what is still to build by the time you stop, and a marker for the pot you need. The line under it says it in words.' },
   { d: '2026-12-17', t: 'Boost it and Grow it', b: 'The Ideas step now starts with safe ways to boost your pot: top up super every year, catch up on unused super cap if you qualify, or sell the family home and put up to $300,000 each into super. Under it, Grow it puts the same money into shares or a second property so you can see which stops work sooner.' },
   { d: '2026-12-17', t: 'A clearer pot chart', b: 'Your pot chart now has dollar lines, a dashed line for when you are down to five years of costs, and an age slider. Slide or tap any year to see your pot and how many years of costs it covers.' },
   { d: '2026-12-17', t: 'A clearer money picture', b: 'The Results chart now has three panels lined up by age: where your money comes from each month, where it goes (loan repayments and each of your cost groups on their own), and what you have and owe, with your pot and your loans together. Tap any year to see the numbers.' },
@@ -5121,6 +5122,17 @@ class Component extends DCLogic {
       M9[7] = (() => { const dn = sh9.ideasDone || {}, n = Object.keys(dn).filter((k) => dn[k]).length; return n > 0 ? n + ' done' : 'To do'; })();
       (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 1 ? 'Age ' + sh9.age : w.sn === 6 ? (M9[6] || '\u2013') : '\u2013') : (M9[w.sn] || '\u2013'); });
     } catch (e) { /* metrics are optional */ }
+    try {
+      const hp8 = sh.holdings || [], sk8 = (k) => hp8.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
+      const today = Math.max(0, hp8.length ? sk8('super') + sk8('shares') + sk8('cash') : (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0));
+      const need = Math.max(1, Number(needA) || 1), hv = Math.max(0, Number(have) || 0), scale = Math.max(need, hv, today, 1);
+      const tD = Math.min(today, hv), bD = Math.max(0, hv - tD), shD = Math.max(0, need - hv);
+      const w = (n) => (n / scale * 100).toFixed(2) + '%';
+      OUT.barToday = w(tD); OUT.barBuild = w(bD); OUT.barShort = w(shD); OUT.barNeedAt = (need / scale * 100).toFixed(2) + '%';
+      OUT.barTodayS = short(today); OUT.barBuildS = short(bD); OUT.barShortS = short(shD); OUT.barHasShort = shD > 1000; OUT.barHasBuild = bD > 1000;
+      OUT.barTodayPct = Math.min(100, Math.round(today / need * 100));
+      OUT.barLine = today >= need ? 'You already have the pot you need.' : 'Today you have ' + short(today) + ', which is ' + Math.min(100, Math.round(today / need * 100)) + '% of the ' + short(need) + ' you need at ' + ra + '. ' + (hv >= need ? 'Your plan builds the other ' + short(need - today) + ' by then.' : 'Your plan builds ' + short(Math.max(0, hv - today)) + ' more, which is still ' + short(need - hv) + ' short.');
+    } catch (e) { OUT.barToday = '0%'; OUT.barBuild = '0%'; OUT.barShort = '0%'; OUT.barNeedAt = '100%'; OUT.barTodayS = ''; OUT.barBuildS = ''; OUT.barShortS = ''; OUT.barHasShort = false; OUT.barHasBuild = false; OUT.barLine = ''; OUT.barTodayPct = 0; }
     try {
       const mo9 = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU'), isB = baseSc.id === act.id;
       const TN = { cosy: 'Cosy', comfy: 'Comfy', fancy: 'Fancy', mine: 'My numbers' }, RN = { cautious: 'Cautious', balanced: 'Balanced', bold: 'Bold' };
