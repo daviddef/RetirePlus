@@ -511,6 +511,7 @@ const NEWS_TO = {
   'Smarter found charges': { step: 6, find: 'Check against my bank statements' },
   'Your way of checking the bank': { step: 6, find: 'Check against my bank statements' },
   'One action list': { step: 9, find: 'Your action list' },
+  'A new Home: Cockpit and Roadmap': { act: 'home' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
   'Part-time what-if': { step: 8, open: ['lab'], find: ['manage scenarios', 'what-ifs'] },
@@ -549,6 +550,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'A new Home: Cockpit and Roadmap', b: 'Home now has two views. Cockpit has your road, a lane for each of you with your own retirement age, plus your two most-used what-ifs shown as diamonds on the same years, and tap-to-switch plan rows. Every tile has chips that jump to the exact section the number comes from. Roadmap adds your pot across your life, what is up next and where the money goes.' },
   { d: '2026-12-19', t: 'One action list', b: 'Flag anything as Cut, Do, Ask or Decide: a bank finding, a cost line or a quest. They all land in one list on Results with who is doing it, a note, and what each cut saves a year, to retirement and to 95. Cuts only leave your plan when you press Apply, and you can try them all as a what-if. Things to ask your accountant also go into the Tax pack and its PDF.' },
   { d: '2026-12-18', t: 'Your way of checking the bank', b: 'Bank check now has three styles, pick the one that suits you at the top: a four-step Check-up, Quick sort (one charge at a time: add it, already have it, not a cost, or cancel it), or In place (findings flagged on your cost groups). It also reads a PayPal activity file, so the vague PayPal lines on your bank statement turn into the real merchants.' },
   { d: '2026-12-17', t: 'Smarter found charges', b: 'Each charge found in your bank statements now says what to do (add it, worth a look, or suggest cancelling) with what it does to your pot. Tap the payments to see every transaction with its date and account, and use Already in my plan as to match a charge to a cost you already have. Each cost line also shows what it costs a year, to retirement and to 95.' },
@@ -1459,12 +1461,12 @@ class Component extends DCLogic {
   setTheme(t) { this.setState({ theme: t }, () => { this.applyTheme(t); this.saveUi(); }); }
   loadUi() {
     let th = 'auto';
-    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {}, bankMode: ['check', 'cards', 'place'].indexOf(u.bankMode) >= 0 ? u.bankMode : 'check' }); } } catch (e) {}
+    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {}, bankMode: ['check', 'cards', 'place'].indexOf(u.bankMode) >= 0 ? u.bankMode : 'check', homeTab: u.homeTab === 'b' ? 'b' : 'a', scUse: u.scUse && typeof u.scUse === 'object' ? u.scUse : {} }); } } catch (e) {}
     this.applyTheme(th);
   }
 
   saveUi() {
-    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto', bankMode: this.state.bankMode || 'check' })); } catch (e) {}
+    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto', bankMode: this.state.bankMode || 'check', homeTab: this.state.homeTab === 'b' ? 'b' : 'a', scUse: this.state.scUse || {} })); } catch (e) {}
   }
 
   stepOpens(n) {
@@ -2266,6 +2268,7 @@ class Component extends DCLogic {
   }
   set(patch) {
     const s = this.state; patch = patch || {};
+    if (patch.active !== undefined && patch.active !== s.active) this.bumpUse(patch.active);
     // Facts about the household, not about one scenario: these always change the baseline itself
     const GL = { who: 1, age: 1, age2: 1, nameA: 1, nameB: 1, mode: 1, accounts: 1, cats: 1, merchCats: 1, merchLinks: 1, merchKind: 1, ideasDone: 1, ideaNotes: 1, actions: 1, saveLeft: 1, crashOn: 1, crashPct: 1, crashYear: 1, crashRec: 1 };
     let scen = patch.scenarios ? this.normScen(patch.scenarios) : s.scenarios;
@@ -2327,6 +2330,117 @@ class Component extends DCLogic {
     this.set({ scenarios: scl.concat([Object.assign({}, baseSc, { id: nid, name: 'My flagged cuts', mods, sync: true, own: {} })]), active: nid, nextId: nid + 1 });
     this.goStep(8); this.say('Made a what-if from ' + acts.length + (acts.length === 1 ? ' cut' : ' cuts') + ' you flagged. Compare it with your baseline.');
   }
+  bumpUse(id) {
+    if (id === undefined || id === null) return;
+    const u = Object.assign({}, this.state.scUse || {}); u[id] = (u[id] || 0) + 1;
+    this.setState({ scUse: u }, () => { if (!this._useT) this._useT = setTimeout(() => { this._useT = null; this.saveUi(); }, 1500); });
+  }
+  homeGo(step, id, cat) {
+    const s = this.state; if (cat) this.setState({ openCats: Object.assign({}, s.openCats, { [cat]: true }) });
+    this.goStep(step);
+    if (id) setTimeout(() => { try { const e = document.getElementById(id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { /* ignore */ } }, 450);
+  }
+  homeVals(s, sh, r, act, shB, O) {
+    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+    const fmtD = (d) => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+    const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
+    const now = new Date(), YR = now.getFullYear(), a1n = Number(sh.age) || 40, a2n = Number(sh.age2) || a1n, endYr = YR + Math.max(1, 95 - a1n);
+    const X = (yr) => Math.max(0, Math.min(100, (yr - YR) / Math.max(1, endYr - YR) * 100));
+    const COL = { a: '#FFC83D', b: '#8FA8FF' }, res = this._cmpRes || {};
+    const shown = (sc) => {
+      const c = res[sc.id]; if (!c) return null;
+      const a1 = c.earliest !== null && c.earliest !== undefined ? c.earliest : c.ra;
+      const a2 = couple ? (Number(sc.retireB) > 0 ? Number(sc.retireB) : Math.round(a2n + Math.max(a1, a1n) - a1n)) : null;
+      return { a1, a2, ok: c.earliest !== null && c.earliest !== undefined };
+    };
+    const actSc = s.scenarios.find((x) => x.id === act.id) || s.scenarios[0], vAct = shown(actSc);
+    const use = s.scUse || {}, base = s.scenarios[0];
+    const others = s.scenarios.slice(1).map((sc, i) => ({ sc, i, n: use[sc.id] || 0 })).sort((a, b) => (b.n - a.n) || (a.i - b.i)).slice(0, 2).map((x) => x.sc);
+    const GCOL = ['#FF7A66', '#9B7BFF'];
+    // ---- the road: one lane for each of you, with your own retirement age
+    const lane = (who, name, aNow, aRet, ok, withEnd, ghosts) => {
+      const yRet = YR + Math.max(0, aRet - aNow), yPen = YR + Math.max(0, 67 - aNow);
+      const raw = [
+        { l: 'Today', sub: 'age ' + aNow, yr: YR, bg: '#FFFFFF', go: () => this.goStep(1), aria: name + ' today, age ' + aNow },
+        { l: 'Retire at ' + aRet, sub: String(yRet) + (ok ? '' : ', not funded yet'), yr: yRet, bg: ok ? COL[who] : '#FFFFFF', go: () => this.homeGo(9, 'sec-actions'), aria: name + ' retires at ' + aRet + ' in ' + yRet },
+        { l: 'Pension age', sub: '67, ' + yPen, yr: yPen, bg: '#FFFFFF', go: () => this.goStep(9), aria: name + ' Age Pension age, 67, in ' + yPen }
+      ];
+      if (withEnd) raw.push({ l: 'Plan ends', sub: '95', yr: endYr, bg: '#FFFFFF', go: () => this.goStep(1), aria: 'Plan ends at 95' });
+      const pins = raw.filter((x) => x.yr <= endYr).sort((a, b) => a.yr - b.yr).map((x, i) => {
+        const left = X(x.yr), tx = left < 10 ? '0' : left > 90 ? '-100%' : '-50%', ta = left < 10 ? 'left' : left > 90 ? 'right' : 'center', up = i % 2 === 1;
+        return { label: x.l, sub: x.sub, go: x.go, aria: x.aria + '. Tap to see where it comes from.',
+          boxStyle: 'position:absolute;left:' + left.toFixed(1) + '%;top:0;width:0;height:84px;background:none;border:0;padding:0;margin:0;cursor:pointer;overflow:visible',
+          dotStyle: 'position:absolute;left:-10px;top:34px;width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:3px solid #1B2340;background:' + x.bg,
+          lblStyle: 'position:absolute;left:0;' + (up ? 'top:0' : 'top:58px') + ';transform:translateX(' + tx + ');text-align:' + ta + ';white-space:nowrap;font-size:12px;line-height:1.25;color:#3A4266;font-weight:700' };
+      });
+      const cut2 = Math.max(X(yRet), X(yPen)), seg = (a, b, c) => b - a > 0.2 ? [{ style: 'position:absolute;top:40px;height:8px;left:' + a.toFixed(1) + '%;width:' + (b - a).toFixed(1) + '%;background:' + c }] : [];
+      const segs = seg(0, X(yRet), '#7ED9B5').concat(seg(X(yRet), cut2, '#FFC83D'), seg(cut2, 100, '#8FA8FF'));
+      const gh = (ghosts || []).map((g) => ({ tip: g.tip, style: 'position:absolute;left:calc(' + X(g.yr).toFixed(1) + '% - 7px);top:37px;width:14px;height:14px;box-sizing:border-box;transform:rotate(45deg);border:2px solid #1B2340;background:' + g.col + ';z-index:2' }));
+      return { name, col: COL[who], sub: 'retires at ' + aRet + ' (' + yRet + ')', pins, segs, ghosts: gh };
+    };
+    const lanes = [];
+    if (vAct) {
+      const gA = [], gB = [];
+      others.filter((sc) => sc.id !== act.id).forEach((sc, i) => { const v = shown(sc); if (!v) return; gA.push({ yr: YR + Math.max(0, v.a1 - a1n), col: GCOL[i], tip: sc.name + ': ' + nA + ' retires at ' + v.a1 }); if (couple) gB.push({ yr: YR + Math.max(0, v.a2 - a2n), col: GCOL[i], tip: sc.name + ': ' + nB + ' retires at ' + v.a2 }); });
+      if (act.id !== base.id) { const v = shown(base); if (v) { gA.push({ yr: YR + Math.max(0, v.a1 - a1n), col: '#FFFFFF', tip: base.name + ': ' + nA + ' retires at ' + v.a1 }); if (couple) gB.push({ yr: YR + Math.max(0, v.a2 - a2n), col: '#FFFFFF', tip: base.name + ': ' + nB + ' retires at ' + v.a2 }); } }
+      lanes.push(lane('a', nA, a1n, vAct.a1, vAct.ok, true, gA));
+      if (couple) lanes.push(lane('b', nB, a2n, vAct.a2, vAct.ok, false, gB));
+    }
+    // ---- your two most-used what-ifs, on the same years
+    const dot = (yr, who, shift, tip) => ({ style: 'position:absolute;top:1px;left:calc(' + X(yr).toFixed(1) + '% - 8px + ' + shift + 'px);width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid #1B2340;background:' + COL[who], tip });
+    const planRows = [base].concat(others).map((sc) => {
+      const v = shown(sc); if (!v) return null;
+      const yA = YR + Math.max(0, v.a1 - a1n), dots = [dot(yA, 'a', 0, nA + ' retires at ' + v.a1 + ' (' + yA + ')')];
+      let txt = v.ok ? (couple ? nA + ' ' + v.a1 + ' \u00b7 ' + nB + ' ' + v.a2 : 'Retire at ' + v.a1) : 'not by 75';
+      if (couple) { const yB = YR + Math.max(0, v.a2 - a2n); dots.push(dot(yB, 'b', Math.abs(X(yB) - X(yA)) < 3 ? 9 : 0, nB + ' retires at ' + v.a2 + ' (' + yB + ')')); }
+      const on = sc.id === s.active;
+      return { name: sc.name + (on ? ' (you are here)' : ''), txt, dots, on, onPick: () => this.set({ active: sc.id }), aria: 'Switch to ' + sc.name + '. ' + txt,
+        rowStyle: 'display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;border:2px solid #1B2340;border-radius:14px;padding:8px 12px;cursor:pointer;font-family:inherit;color:#1B2340;background:' + (on ? '#FFF1C9' : '#FFFFFF') };
+    }).filter(Boolean);
+    // ---- do next
+    const KL = { cut: ['Cut', '#E4452C', '#fff'], do: ['Do', '#F2A900', '#1B2340'], decide: ['Decide', '#7A4FD6', '#fff'], ask: ['Ask', '#4A5FD6', '#fff'] };
+    const ord = { cut: 0, do: 1, decide: 2, ask: 3 }, list = (sh.actions || []);
+    const open = list.filter((a) => !a.done && a.kind !== 'ask').sort((a, b) => (ord[a.kind] - ord[b.kind]) || ((Number(b.perMonth) || 0) - (Number(a.perMonth) || 0)));
+    const nextA = open.slice(0, 3).map((a) => { const k = KL[a.kind] || KL.do; return { title: a.title, sub: a.due ? 'By ' + fmtD(new Date(a.due)) : k[0], chip: a.kind === 'cut' && Number(a.perMonth) > 0 ? 'saves ' + money(Number(a.perMonth) * 12) + ' a year' : k[0], chipBg: a.kind === 'cut' ? '#E6F6EE' : '#FFF1C9', go: () => this.homeGo(9, 'sec-actions') }; });
+    const qd = (this._qdef || []).filter((q) => !(s.done || {})[q.id] && !list.some((a) => a.key === 'q:' + q.id));
+    const nextQ = qd.slice(0, 3 - nextA.length).map((q) => ({ title: q.title, sub: 'By ' + fmtD(q.due), chip: 'Quest', chipBg: '#EEF3FF', go: () => this.homeGo(9, 'sec-actions') }));
+    const hmNext = nextA.concat(nextQ);
+    const nAsk = list.filter((a) => a.kind === 'ask' && !a.done).length;
+    // ---- the roadmap's "up next"
+    const evs = [];
+    list.filter((a) => !a.done && a.due && a.kind !== 'ask').forEach((a) => evs.push({ d: new Date(a.due), what: a.title, chip: 'Action', go: () => this.homeGo(9, 'sec-actions') }));
+    (this._qdef || []).filter((q) => !(s.done || {})[q.id] && !list.some((a) => a.key === 'q:' + q.id)).slice(0, 3).forEach((q) => evs.push({ d: q.due, what: q.title, chip: 'Quest', go: () => this.homeGo(9, 'sec-actions') }));
+    list.filter((a) => !a.done && a.kind === 'ask').slice(0, 1).forEach((a) => evs.push({ d: new Date(now.getTime() + 21 * 864e5), what: 'Ask your accountant: ' + a.title + (nAsk > 1 ? ' (and ' + (nAsk - 1) + ' more)' : ''), chip: 'Tax pack', go: () => this.homeGo(10, 'sec-asks') }));
+    const yDate = (aNow, aTo, plusDays) => { const d = new Date(YR + Math.max(0, aTo - aNow), now.getMonth(), now.getDate()); d.setDate(d.getDate() + (plusDays || 0)); return d; };
+    if (vAct) {
+      evs.push({ d: yDate(a1n, vAct.a1), what: (couple ? nA + ' retires' : 'You retire') + ' at ' + vAct.a1, chip: 'Results', go: () => this.goStep(9) });
+      if (couple) evs.push({ d: yDate(a2n, vAct.a2), what: nB + ' retires at ' + vAct.a2 + (Number(actSc.retireB) > 0 ? '' : ' (same year)'), chip: 'Goals', go: () => this.goStep(1) });
+      evs.push({ d: yDate(a1n, 67, -91), what: (couple ? nA + ': ' : '') + 'Age Pension claim opens (13 weeks before 67)', chip: 'Results', go: () => this.goStep(9) });
+    }
+    const rmEvents = evs.filter((e) => e.d && !isNaN(e.d.getTime())).sort((a, b) => a.d - b.d).slice(0, 7).map((e) => ({ when: e.d.getFullYear() > YR + 1 && e.d.getTime() - now.getTime() > 400 * 864e5 ? String(e.d.getFullYear()) : fmtD(e.d), what: e.what, chip: e.chip, onGo: e.go }));
+    // ---- where the money goes
+    const pal = ['#FFC83D', '#FF7A66', '#7FD6B2', '#8FA8FF', '#FFB6D5', '#C9B6FF', '#9AD1F5'], cs = uiCosts(sh);
+    const groups = this.catsOf(sh).map((c, i) => ({ id: c.id, name: c.name, c: pal[i % pal.length], v: cs.filter((x) => x.cat === c.id).reduce((t, x) => t + (Number(x.now) || 0), 0) })).filter((g) => g.v > 0).sort((a, b) => b.v - a.v);
+    const gTot = groups.reduce((t, g) => t + g.v, 0) || 1;
+    const ch = (label, step, id, cat) => ({ label, go: () => this.homeGo(step, id, cat) });
+    return {
+      homeTabs: [{ label: 'Cockpit', on: (s.homeTab || 'a') !== 'b' }, { label: 'Roadmap', on: s.homeTab === 'b' }].map((x) => ({ label: x.label, on: x.on, bg: x.on ? '#FFC83D' : '#FFFFFF', sh: x.on ? '3px 3px 0 #1B2340' : 'none', click: () => this.setState({ homeTab: x.label === 'Roadmap' ? 'b' : 'a' }, () => this.saveUi()) })),
+      homeA: s.homeTab !== 'b', homeB: s.homeTab === 'b',
+      hmWho: couple ? nA + ' is ' + a1n + ' and ' + nB + ' is ' + a2n + '.' : '', hmWhoOn: couple,
+      roadName: actSc.name, roadLegend: others.filter((sc) => sc.id !== act.id).map((sc, i) => ({ label: sc.name, dot: 'display:inline-block;width:12px;height:12px;transform:rotate(45deg);border:2px solid #1B2340;background:' + GCOL[i] + ';margin-right:7px;vertical-align:-1px' })).concat(act.id !== base.id ? [{ label: base.name, dot: 'display:inline-block;width:12px;height:12px;transform:rotate(45deg);border:2px solid #1B2340;background:#FFFFFF;margin-right:7px;vertical-align:-1px' }] : []), roadLegOn: others.filter((sc) => sc.id !== act.id).length > 0 || act.id !== base.id, roadLanes: lanes, roadHas: lanes.length > 0, roadPlans: planRows, roadPlansOn: planRows.length > 1,
+      hmChipsHave: [ch('Super', 2, 'sec-own'), ch('Shares and savings', 2, 'sec-own'), ch('Property', 4, 'sec-prop'), ch('Things you own', 2, 'sec-things')],
+      hmChipsMonth: [ch('Pay', 1), ch('Costs', 6, 'sec-costs'), ch('Bills', 6, 'sec-bills')],
+      hmChipsOwe: [ch('Loans', 3, 'sec-owe')], hmChipsLeave: [ch('Legacy', 5, 'sec-leg'), ch('Inheritances', 5, 'sec-inh')],
+      hmNext, hmNextOn: hmNext.length > 0, hmNextSum: O.actCutOn ? O.actYrS + ' a year flagged, about ' + O.actRetS + ' by retirement.' : (list.length ? list.filter((a) => a.done).length + ' of ' + list.length + ' actions done.' : 'Flag a cost or a bank finding to start your list.'),
+      hmNextChips: [ch('Action list', 9, 'sec-actions')].concat(nAsk ? [ch('Accountant (' + nAsk + ')', 10, 'sec-asks')] : []),
+      rmEvents, rmEventsOn: rmEvents.length > 0,
+      rmStrip: [{ k: 'NET WORTH', v: O.hmNet, col: '#1B2340', chip: ch('Have', 2) }, { k: 'LEFT EACH MONTH', v: O.hmLeft, col: O.hmLeftColor, chip: ch('Costs', 6, 'sec-costs') }, { k: 'YOU OWE', v: O.hmLoanBig, col: '#1B2340', chip: ch('Owe', 3, 'sec-owe') }, { k: 'COSTS TODAY', v: O.hmCosts, col: '#1B2340', chip: ch('Costs', 6, 'sec-costs') }, { k: 'FLAGGED SAVINGS', v: O.actCutOn ? O.actYrS + '/yr' : 'none yet', col: O.actCutOn ? '#1E7B4F' : '#3A4266', chip: ch('Action list', 9, 'sec-actions') }],
+      rmBars: groups.map((g) => ({ style: 'height:100%;width:' + (100 * g.v / gTot).toFixed(1) + '%;background:' + g.c })),
+      rmChips: groups.map((g) => ({ label: g.name + ' ' + money(g.v), dot: 'display:inline-block;width:10px;height:10px;border-radius:50%;background:' + g.c + ';border:1.5px solid #1B2340;margin-right:6px', go: () => this.homeGo(6, 'sec-costs', g.id) })),
+      rmHas: groups.length > 0
+    };
+  }
   actVals(s, sh, r, act) {
     const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
@@ -2385,7 +2499,7 @@ class Component extends DCLogic {
     const nDone = list.filter((a) => a.done).length;
     return {
       actHas: list.length > 0, actNone: list.length === 0, actN: list.length, actDoneN: nDone, actHead: nDone + ' of ' + list.length + ' done',
-      actCutOn: cuts.length > 0, actTiles: tiles, actLocked: locked >= 1 ? money(locked) + ' a year is already locked in (done or taken out of your plan).' : '',
+      actCutOn: cuts.length > 0, actYrS: money(yr), actRetS: short(toRetV), actTiles: tiles, actLocked: locked >= 1 ? money(locked) + ' a year is already locked in (done or taken out of your plan).' : '',
       actLockedOn: locked >= 1, actMain: main, actMainOn: main.length > 0, actAsk: asks, actAskOn: asks.length > 0, actAskN: asks.length,
       actIdeas: ideas, actIdeasOn: ideas.length > 0, actIdeasN: ideas.length,
       actWhatIfOn: lineIds.length > 0, onActWhatIf: () => this.actWhatIf(),
@@ -2406,6 +2520,7 @@ class Component extends DCLogic {
     }).catch(() => {});
   }
   updSc(patch) {
+    this.bumpUse(this.state.active);
     const id = this.state.active, list = this.state.scenarios, base = list[0], skip = { id: 1, name: 1, mods: 1, ov: 1, sync: 1, own: 1, desc: 1 };
     this.set({ scenarios: list.map((x, i) => {
       if (x.id !== id) return x;
@@ -3075,8 +3190,10 @@ class Component extends DCLogic {
     const quests = qdef.map((q) => { const d = !!s.done[q.id]; return { title: q.title, why: q.why, due: fmtD(q.due), done: d, aria: (d ? 'Mark not done: ' : 'Mark done: ') + q.title, bg: d ? '#E9F8F0' : WHITE, boxBg: d ? '#7ED9B5' : WHITE, deco: d ? 'line-through' : 'none', toggle: () => this.set({ done: Object.assign({}, s.done, { [q.id]: !d }) }) }; });
 
     // what-if compare
+    this._cmpRes = {};
     const compare = s.scenarios.map((sc) => {
       const c = sc.id === act.id ? r : this.calcC(shB, sc);
+      this._cmpRes[sc.id] = c;
       const on = sc.id === act.id;
       return { name: sc.name, retire: c.ra, earliest: c.earliest === null ? 'not by 75' : 'age ' + c.earliest, pct: c.pct, gap: c.have >= c.needA ? 'On track' : c.needA >= 8.9e6 ? 'Super locked until 60' : short(c.needA - c.have) + ' short', weekly: money(c.spend / 52), pressed: on, bg: on ? '#FFE08A' : WHITE, onClick: () => this.set({ active: sc.id }) };
     });
@@ -4783,9 +4900,10 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.stmVals(s)); } catch (e) { OUT.stmHas = false; OUT.stmMsgOn = false; OUT.stmBusy = false; }
     try { this.bankDecorate(OUT, s); } catch (e) {}
     try { Object.assign(OUT, this.playVals(s)); } catch (e) { OUT.pbCards = []; OUT.pbOpen = false; OUT.openPb = () => {}; }
-    try { Object.assign(OUT, this.actVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { actHas: false, actNone: true, actN: 0, actDoneN: 0, actHead: '', actCutOn: false, actTiles: [], actLocked: '', actLockedOn: false, actMain: [], actMainOn: false, actAsk: [], actAskOn: false, actAskN: 0, actIdeas: [], actIdeasOn: false, actIdeasN: 0, actWhatIfOn: false, onActWhatIf: () => {}, hmActsOn: false, hmActsBig: '', hmActsSub: '' }); }
+    try { Object.assign(OUT, this.actVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { actHas: false, actNone: true, actN: 0, actDoneN: 0, actHead: '', actCutOn: false, actYrS: '', actRetS: '', actTiles: [], actLocked: '', actLockedOn: false, actMain: [], actMainOn: false, actAsk: [], actAskOn: false, actAskN: 0, actIdeas: [], actIdeasOn: false, actIdeasN: 0, actWhatIfOn: false, onActWhatIf: () => {}, hmActsOn: false, hmActsBig: '', hmActsSub: '' }); }
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
+    try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
     OUT.hmGo1 = () => this.goStep(1); OUT.hmGo2 = () => this.goStep(2); OUT.hmGo3 = () => this.goStep(3); OUT.hmGo5 = () => this.goStep(5); OUT.hmGo6 = () => this.goStep(6); OUT.hmGo9 = () => this.goStep(9);
     try {
