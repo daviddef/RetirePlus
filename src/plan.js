@@ -458,6 +458,7 @@ const fxPatch = (c, rate) => { const r2 = (n) => Math.round(n * 100) / 100, v = 
 // A cost that stops when someone passes (for example, help you give a relative): the year they reach the chosen age.
 const famEnd = (c) => (c && c.fam && Number(c.fam.end) > 0 && Number(c.fam.age) >= 0) ? new Date().getFullYear() + Math.max(0, Math.round(Number(c.fam.end) - Number(c.fam.age))) : 0;
 const NEWS_TO = {
+  'Home options in plain words, with workings': { step: 4, find: 'where should your money go' },
   'Spending health from your bank statements': { step: 6, find: 'Check against my bank statements' },
   'Costs in other currencies, and costs that end': { step: 6, find: 'your real costs' },
   'Richer side panels': { step: 6, find: 'your real costs' },
@@ -497,6 +498,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-17', t: 'Home options in plain words, with workings', b: 'Stay put, downsize, buy your next home or add an investment now show exactly how the numbers work, what you could afford, and a side-by-side table. Short or Spare tells you if your pot covers what you need.' },
   { d: '2026-12-17', t: 'Spending health from your bank statements', b: 'Add your statements in Bank check and the new Health tab says it straight: how much has no home yet, small buys and habits that add up, fees and overdraws, accounts that need topping up, and whether spending is creeping up. Each message has a button to fix it.' },
   { d: '2026-12-17', t: 'Costs in other currencies, and costs that end', b: 'Open a cost and pick a currency: it converts at the live rate (only the currency code is sent). Turn on Ends when someone passes to stop a cost, like help for a relative, at their life expectancy.' },
   { d: '2026-12-17', t: 'Richer side panels', b: 'Have, Property ideas, Legacy and Costs now show real calculations beside you: ahead or short of what you need, what each idea costs to hold, the estate step by step, and costs per week with your biggest lines.' },
@@ -2257,18 +2259,34 @@ class Component extends DCLogic {
     const loanId = (sh.homeLoans || [])[0] || '';
     const deal = (id, o) => Object.assign({ id, name: 'Home option', on: false, buyIn: 0, price: H.price, dep: H.dep, buyCostPct: 5, rate: H.rate, ptype: 'pi', term: 30, extra: 0, rent: H.rentWk, vac: H.vac, mgmt: H.mgmt, cRates: Math.round(H.run * 0.4), cIns: Math.round(H.run * 0.3), cRep: Math.round(H.run * 0.3), cStrata: 0, cLand: 0, cOther: 0, growth: Gnom, rentG: 0, tax: 37, depr: 0, exit: 'keep', hold: 10, sellPct: 3 }, o || {});
     const sellOld = (id) => homeV > 0 ? [{ id, type: 'move', on: true, y: moveYr, sale: homeSale, sellPct: H.sellPct, buy: H.moveCost, delta: -(H.run / 12), payoff: loanId }] : [];
+    const dbtH = (sh.debts || []).find((d) => d.id === loanId);
+    const balAf = (d, mo) => { let B = d.bal || 0; const i = (d.rate || 0) / 1200; for (let k = 0; k < mo && B > 0; k++) B = Math.max(0, B * (1 + i) - (d.pay || 0)); return B; };
+    const infl = Math.pow(1 + INF, tM), owingR = dbtH ? balAf(dbtH, tM * 12) / infl : 0;
+    const sellNet = homeSale * (1 - (Number(H.sellPct) || 0) / 100), moveC = Number(H.moveCost) || 0;
+    const P = Math.max(0, Number(H.price) || 0), depF = (Number(H.dep) || 0) / 100, upfront = P * (depF + 0.05), loan0 = P * (1 - depF);
+    const rM = (Number(H.rate) || 0) / 1200, nM = 360, pmt = rM > 0 ? loan0 * rM / (1 - Math.pow(1 + rM, -nM)) : loan0 / nM, kM = Math.min(nM, tM * 12);
+    const loanThen = rM > 0 ? Math.max(0, loan0 * Math.pow(1 + rM, kM) - pmt * (Math.pow(1 + rM, kM) - 1) / rM) : Math.max(0, loan0 - pmt * kM), loanThenR = loanThen / infl;
+    const newHomeThen = P * Math.pow(1 + hg, tM);
+    const pp = this.propPos(sh);
+    const optsW = {
+      keep: { into: 0, upfront: 0, lines: [{ k: 'Your home today', t: 'v', v: homeV }, { k: 'Worth in ' + moveYr + ' (today\'s dollars)', t: 'v', v: homeSale }, { k: 'Sold, bought or moved', t: 'txt', s: 'Nothing' }, { k: 'Money released into your pot', t: 'tot', v: 0 }] },
+      down: { into: sellNet - downBuy - moveC - owingR, upfront: 0, lines: [{ k: 'Your home sells in ' + moveYr + ' for about', t: 'plus', v: homeSale }, { k: 'Selling costs (' + H.sellPct + '%)', t: 'minus', v: homeSale - sellNet }].concat(owingR > 1 ? [{ k: 'Loan still owing then', t: 'minus', v: owingR }] : []).concat([{ k: 'Smaller home (we assume ' + (homeV > 0 ? Math.round(H.down / homeV * 100) : 0) + '% of yours)', t: 'minus', v: downBuy }, { k: 'Moving costs', t: 'minus', v: moveC }, { k: 'Cash that goes into your pot', t: 'tot', v: sellNet - downBuy - moveC - owingR }]) },
+      buyhome: { into: sellNet - owingR - loanThenR - moveC, upfront, lines: [{ k: 'Needed now: deposit + buying costs', t: 'minus', v: upfront }, { k: 'New loan at the start', t: 'v', v: loan0 }, { k: 'At move-in (age ' + ma + '): sell your home', t: 'plus', v: sellNet }].concat(owingR > 1 ? [{ k: 'Clear the old loan', t: 'minus', v: owingR }] : []).concat([{ k: 'Clear the new loan', t: 'minus', v: loanThenR }, { k: 'Moving costs', t: 'minus', v: moveC }, { k: 'Cash left for your pot', t: 'tot', v: sellNet - owingR - loanThenR - moveC }, { k: 'And you own the new home, worth about', t: 'v', v: newHomeThen }]) },
+      invest: { into: 0, upfront, lines: [{ k: 'Needed now: deposit + buying costs', t: 'minus', v: upfront }, { k: 'Loan', t: 'v', v: loan0 }, { k: 'You still live in your own home', t: 'txt', s: 'Nothing sold' }] }
+    };
     const opts = [
-      { key: 'keep', name: 'Keep your home', desc: 'Stay put. Your home is not spent, it is your safety net and what you leave behind.', mods: [] },
-      { key: 'down', name: 'Downsize when you retire', desc: 'Sell your home in ' + moveYr + ' and buy a smaller one. The difference goes into your pot.', mods: homeV > 0 ? [{ id: 'hosd', type: 'move', on: true, y: moveYr, sale: homeSale, sellPct: H.sellPct, buy: downBuy + H.moveCost, delta: 0, payoff: loanId }] : [] },
-      { key: 'buyhome', name: 'Buy your retirement home now', desc: 'Buy at today\'s price, rent it out, move in at ' + ma + ', then sell your current home and pay off the loan.', mods: [{ id: 'hobh', type: 'deal', on: true, dealId: 'ho_bh', deal: deal('ho_bh', { name: 'Retirement home', moveIn: tM, payoffMove: true }) }].concat(sellOld('hobhm')) },
-      { key: 'invest', name: 'Buy an investment property', desc: 'Buy now, rent it out and keep it. You stay in your home.', mods: [{ id: 'hoin', type: 'deal', on: true, dealId: 'ho_in', deal: deal('ho_in', { name: 'Investment property' }) }] }
+      { key: 'keep', name: 'Stay put', desc: 'Keep living in your home and keep it for good. Nothing sold, nothing bought. It stays your safety net and what you leave behind.', mods: [] },
+      { key: 'down', name: 'Downsize at ' + ma, desc: 'Sell your home in ' + moveYr + ', buy a smaller one for about $' + (downBuy / 1e6).toFixed(2) + 'm (today\'s dollars), and the leftover cash goes into your pot.', mods: homeV > 0 ? [{ id: 'hosd', type: 'move', on: true, y: moveYr, sale: homeSale, sellPct: H.sellPct, buy: downBuy + H.moveCost, delta: 0, payoff: loanId }] : [] },
+      { key: 'buyhome', name: 'Buy your next home now', desc: 'Buy at today\'s price, rent it out until you move in at ' + ma + ', then sell your current home and clear the new loan.', mods: [{ id: 'hobh', type: 'deal', on: true, dealId: 'ho_bh', deal: deal('ho_bh', { name: 'Retirement home', moveIn: tM, payoffMove: true }) }].concat(sellOld('hobhm')) },
+      { key: 'invest', name: 'Add an investment property', desc: 'Buy one now and rent it out. You keep living in your own home.', mods: [{ id: 'hoin', type: 'deal', on: true, dealId: 'ho_in', deal: deal('ho_in', { name: 'Investment property' }) }] }
     ];
     const base = act.mods || [];
     return { opts: opts.map((o) => {
       const sc = Object.assign({}, act, { mods: base.concat(o.mods) }), r = this.calcC(sh, sc, false, true);
       const dl = o.mods.find((m) => m.type === 'deal'), hold = dl ? this.dealSim(dl.deal, this.withMods(sh, { mods: [dl] }), ra).cf[0] / 52 : 0;
-      return Object.assign({}, o, { earliest: r.earliest, gap: r.have - r.needA, hold, ma, moveYr });
-    }), ra, ma, moveYr, homeV };
+      const W = optsW[o.key];
+      return Object.assign({}, o, { earliest: r.earliest, gap: r.have - r.needA, hold, ma, moveYr, work: W.lines, into: W.into, upfront: W.upfront, usesPrice: o.key === 'buyhome' || o.key === 'invest' });
+    }), ra, ma, moveYr, homeV, pp, P, upfrontAll: upfront, downBuy };
   }
 
   // Cached calc: the same inputs give the same answer, so repeat renders are cheap
@@ -4023,10 +4041,23 @@ class Component extends DCLogic {
         const sooner = keep.earliest !== null && best.earliest !== null ? keep.earliest - best.earliest : 0;
         const verdict = best.key === 'keep' ? 'On these numbers, keeping things as they are comes out ahead. Try different prices and rents to see what would change that.' : 'On these numbers, "' + best.name + '" looks best' + (sooner > 0 ? ': it brings your earliest retirement forward ' + sooner + (sooner === 1 ? ' year' : ' years') + '.' : ': it leaves you ' + money(Math.abs(best.gap - keep.gap)) + ' better off at ' + R.ra + '.');
         return {
-          hoOn: true, hoIn: [F('price', 'Retirement home price today, $', 'Price of the retirement home in today\'s dollars'), F('dep', 'Deposit %', 'Deposit percent'), F('rate', 'Loan rate %', 'Loan interest rate percent'), F('rentWk', 'Rent while you wait, $ a week', 'Weekly rent while it is let out'), F('run', 'Rates, insurance, repairs, $ a year', 'Yearly running costs of the new place'), F('moveAge', 'Move in at age (blank = when you retire)', 'Age you move in', String(R.ra)), F('down', 'Smaller home price today, $ (for downsizing)', 'Price of a smaller home in today\'s dollars'), F('sellPct', 'Selling costs %', 'Selling costs percent'), F('moveCost', 'Moving cost, $', 'Moving costs')],
+          hoOn: true, hoIn: [F('price', 'Price of the new home or investment, $', 'Price of the new home or investment property in today\'s dollars'), F('dep', 'Deposit %', 'Deposit percent'), F('rate', 'Loan rate %', 'Loan interest rate percent'), F('rentWk', 'Rent while you wait, $ a week', 'Weekly rent while it is let out'), F('run', 'Rates, insurance, repairs, $ a year', 'Yearly running costs of the new place'), F('moveAge', 'Move in at age (blank = when you retire)', 'Age you move in', String(R.ra)), F('down', 'Smaller home price today, $ (for downsizing)', 'Price of a smaller home in today\'s dollars'), F('sellPct', 'Selling costs %', 'Selling costs percent'), F('moveCost', 'Moving cost, $', 'Moving costs')],
           hoNote: R.homeV > 0 ? 'Your home is worth ' + money(R.homeV) + ' today (set on the Have step) and grows ' + ((Number((sh.legacy || {}).homeG) || 0)) + '% a year above inflation. Moving happens in ' + R.moveYr + ' (age ' + R.ma + ').' : 'Add what your home is worth on the Have step so selling it can be included.',
-          hoRows: R.opts.map((o) => ({ name: o.name, desc: o.desc, isBest: o.key === best.key && o.key !== 'keep' || (best.key === 'keep' && o.key === 'keep'), earliest: o.earliest === null ? 'Not by 75' : 'Age ' + o.earliest, gap: (o.gap >= 0 ? '+' : '-') + short(Math.abs(o.gap)), gapCol: o.gap >= 0 ? '#1E8F5A' : '#C23A26', hold: o.key === 'keep' || o.key === 'down' ? 'Nothing extra' : (o.hold >= 0 ? 'Earns ' : 'Costs ') + money(Math.abs(o.hold)) + ' a week', canMake: o.key !== 'keep', onMake: () => { if (!o.mods.length) return; addScen(o.name, o.mods); this.setState({ hoMade: 'Made a what-if called "' + o.name + '". Open the What-ifs step to compare it side by side.' }); }, makeAria: 'Make a what-if from ' + o.name })),
+          hoRows: R.opts.map((o) => ({ name: o.name, desc: o.desc, isBest: o.key === best.key && o.key !== 'keep' || (best.key === 'keep' && o.key === 'keep'), earliest: o.earliest === null ? 'Not by 75' : 'Age ' + o.earliest, gap: (o.gap >= 0 ? 'Spare ' : 'Short ') + short(Math.abs(o.gap)), gapCol: o.gap >= 0 ? '#1E8F5A' : '#C23A26', hold: o.key === 'keep' || o.key === 'down' ? 'No change' : (o.hold >= 0 ? 'Earns ' : 'Costs ') + money(Math.abs(o.hold)) + ' a week', work: o.work.map((w) => ({ k: w.k, v: w.t === 'txt' ? w.s : (w.t === 'minus' ? '-' : w.t === 'plus' ? '+' : '') + money(Math.abs(w.v)), tot: w.t === 'tot', col: w.t === 'minus' ? '#B23A26' : w.t === 'plus' ? '#1E8F5A' : '#1B2340', bd: w.t === 'tot' ? '2px solid #1B2340' : '1px dashed #D9D3C2', fw: w.t === 'tot' ? 800 : 700 })), warn: o.usesPrice && R.P > R.pp.price + 1 ? 'This price is above what we think you could borrow (about ' + short(R.pp.price) + '). Try a lower price.' : '', hasWarn: !!(o.usesPrice && R.P > R.pp.price + 1), canMake: o.key !== 'keep', onMake: () => { if (!o.mods.length) return; addScen(o.name, o.mods); this.setState({ hoMade: 'Made a what-if called "' + o.name + '". Open the What-ifs step to compare it side by side.' }); }, makeAria: 'Make a what-if from ' + o.name })),
           hoVerdict: verdict, hoMade: s.hoMade || '', hoMadeOn: !!s.hoMade,
+          hoKey: 'Short or Spare compares your pot at ' + R.ra + ' with what you need. Short means keep working a bit longer: the "Stop work at" age shows how much longer.',
+          hoAfford: R.homeV > 0 || R.pp.propV > 0 ? 'What could you afford? A rough guide for a second property is up to about ' + short(R.pp.price) + ', held back by your ' + R.pp.limit + '. A comfortable range is ' + short(R.pp.price * 0.4) + ' to ' + short(R.pp.price * 0.7) + '. You have about ' + short(R.pp.usable) + ' of usable equity (80% of your property, less loans) and could add about ' + short(R.pp.room) + ' of borrowing. Banks make the final call.' : 'Add what your home is worth on the Have step to see what you could afford.',
+          hoAffordOn: true,
+          hoPriceChips: [{ label: 'Comfortable ' + short(Math.round(R.pp.price * 0.55 / 25000) * 25000), onClick: () => setH({ price: Math.round(R.pp.price * 0.55 / 25000) * 25000 }) }, { label: 'Stretch ' + short(Math.round(R.pp.price / 25000) * 25000), onClick: () => setH({ price: Math.round(R.pp.price / 25000) * 25000 }) }].filter(() => R.pp.price > 50000),
+          hoCmpHead: R.opts.map((o) => o.name),
+          hoCmpRows: [
+            { label: 'Where you live', cells: ['Your home', 'A smaller home from age ' + R.ma, 'The new home from age ' + R.ma, 'Your home'] },
+            { label: 'Needed now', cells: R.opts.map((o) => o.upfront > 0 ? money(o.upfront) : 'Nothing') },
+            { label: 'Cash into your pot at ' + R.ma, cells: R.opts.map((o) => o.key === 'keep' || o.key === 'invest' ? 'None' : (o.into >= 0 ? money(o.into) : '-' + money(-o.into))) },
+            { label: 'Each week now', cells: R.opts.map((o) => o.key === 'keep' || o.key === 'down' ? 'No change' : (o.hold >= 0 ? 'Earns ' : 'Costs ') + money(Math.abs(o.hold))) },
+            { label: 'Stop work at', cells: R.opts.map((o) => o.earliest === null ? 'Not by 75' : 'Age ' + o.earliest) },
+            { label: 'Pot at ' + R.ra + ' vs need', cells: R.opts.map((o) => (o.gap >= 0 ? 'Spare ' : 'Short ') + short(Math.abs(o.gap))), cols: R.opts.map((o) => o.gap >= 0 ? '#1E8F5A' : '#C23A26') }
+          ].map((r) => ({ label: r.label, cells: r.cells.map((t, i) => ({ t, col: r.cols ? r.cols[i] : '#1B2340', best: false })) })),
           hoRa: 'Retiring at ' + R.ra
         };
       })(),
