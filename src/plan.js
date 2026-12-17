@@ -378,11 +378,11 @@ const isVehicle = (a) => !!a && (a.veh === true || (a.veh === undefined && (Numb
 const rv = (a) => (Number(a && a.rcost) > 0 ? Number(a.rcost) : (Number(a && a.val) || 0));
 const replAge = (a) => { const v = a && a.age; return (v === '' || v === null || v === undefined || !isFinite(Number(v)) || Number(v) < 0) ? null : Number(v); };
 const timedLines = (sh) => { const as = sh.assets || []; return (sh.costs || []).filter((c) => c.repl && c.veh).map((c) => { const a = as.find((x) => x.id === c.veh), ag = replAge(a); return a && ag !== null && Number(a.rep) > 0 ? { c, a, ag, ev: Math.max(1, Math.round(Number(c.every) || Number(a.rep) || 10)) } : null; }).filter(Boolean); };
-const timedEvents = (sh, horizon) => { const out = []; timedLines(sh).forEach((L) => { for (let t = Math.max(0, Math.round(L.ev - L.ag)); t <= horizon; t += L.ev) out.push({ t, amt: Number(L.c.amt) || 0, c: L.c }); }); return out; };
+const timedEvents = (sh, horizon) => { const out = []; timedLines(sh).forEach((L) => { for (let t = Math.max(0, Math.round(L.ev - L.ag)); t <= horizon; t += L.ev) out.push({ t, amt: Number(L.c.amt) || 0, c: L.c, stop: !!L.c.stop }); }); return out; };
 const nextSwap = (ag, ev) => { const t0 = Math.max(0, Math.round(ev - ag)), yr = new Date().getFullYear() + t0; return t0 === 0 ? 'Due now, then every ' + ev + ' yrs' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs') + ' (' + yr + '), then every ' + ev; };
 const replShort = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); if (!L) return ''; const t0 = Math.max(0, Math.round(L.ev - L.ag)); return (t0 === 0 ? 'Due now' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs')) + ' · every ' + L.ev; };
 const replWhen = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); return L ? nextSwap(L.ag, L.ev) : ''; };
-const syncRepl = (costs, id, oldV, newV) => (costs || []).map((c) => (c.repl && c.veh === id && Math.abs((Number(c.amt) || 0) - oldV) < 0.5) ? Object.assign({}, c, { amt: newV, ret: Math.round(newV / Math.max(1, Number(c.every) || 10) / 12 * 100) / 100 }) : c);
+const syncRepl = (costs, id, oldV, newV) => (costs || []).map((c) => (c.repl && c.veh === id && Math.abs((Number(c.amt) || 0) - oldV) < 0.5) ? Object.assign({}, c, { amt: newV, ret: c.stop ? 0 : Math.round(newV / Math.max(1, Number(c.every) || 10) / 12 * 100) / 100 }) : c);
 const replLine = (a, every) => { const ev = Math.max(1, Math.round(Number(every) || Number(a.rep)) || 10), amt = rv(a); return { id: 'rp' + a.id, cat: 'cars', veh: a.id, repl: true, name: 'Replace ' + (a.name || 'vehicle'), freq: 'e', amt, every: ev, eNow: false, now: 0, ret: Math.round(amt / ev / 12 * 100) / 100, kind: 'must' }; };
 const migrateVeh = (sh) => {
   const as = sh.assets || []; let costs = sh.costs || [], changed = false;
@@ -2014,7 +2014,7 @@ class Component extends DCLogic {
     allCosts(sh).forEach((c) => { mineYr += (c.ret || 0) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     tiers.mine = Math.round(mineYr);
     let tSmooth = 0; tLines.forEach((L) => { tSmooth += (L.c.ret || 0) * 12 * (1 - (L.c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(L.c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
-    const lumpA = {}; tEv.forEach((e) => { const ag = sh.age + e.t; lumpA[ag] = (lumpA[ag] || 0) + e.amt; });
+    const lumpA = {}; tEv.forEach((e) => { if (e.stop) return; const ag = sh.age + e.t; lumpA[ag] = (lumpA[ag] || 0) + e.amt; });
     const lumpAdj = (a) => (sc.tier === 'mine' && tLines.length) ? (lumpA[a] || 0) - tSmooth : 0;
     const spend = tiers[sc.tier] || tiers.comfy;
     const BDF = 25159, MTMAX = 37056, MTLIFE = 88935, DAP = sh.room * 0.0843, living = couple ? 0.6 : 0.25;
@@ -2387,7 +2387,7 @@ class Component extends DCLogic {
     const fr = (c) => FREQ.find((f) => f[0] === (c.freq || 'm')) || FREQ[2];
     const r2 = (n) => Math.round(n * 100) / 100;
     // Every few years (a new car, a cruise): the cost is spread out as a monthly set-aside, from retirement or from now
-    const eFix = (c, p) => { const n = Object.assign({}, c, p), avg = r2((Number(n.amt) || 0) / (12 * Math.max(1, Number(n.every) || 10))); return { amt: n.amt, every: n.every, eNow: !!n.eNow, ret: avg, now: n.eNow ? avg : 0 }; };
+    const eFix = (c, p) => { const n = Object.assign({}, c, p), avg = r2((Number(n.amt) || 0) / (12 * Math.max(1, Number(n.every) || 10))); return { amt: n.amt, every: n.every, eNow: !!n.eNow, ret: n.stop ? 0 : avg, now: n.eNow ? avg : 0 }; };
     const retOf = (c) => { const k = fr(c)[2]; return k > 0 && c.freq && c.freq !== 'm' ? r2((Number(c.ret) || 0) / k) : c.ret; };
     const setRet = (c, v) => { const k = fr(c)[2]; updCost(c.id, { ret: k > 0 && c.freq && c.freq !== 'm' ? r2(v * k) : v }); };
     const amtOf = (c) => c.freq === 'once' || (c.freq && c.freq !== 'm') ? (c.amt !== undefined ? c.amt : c.now) : c.now;
@@ -3474,13 +3474,17 @@ class Component extends DCLogic {
         onRc: (e) => { const nv = num(e), o = rv(a), n2 = nv > 0 ? nv : (Number(a.val) || 0); this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rcost: nv > 0 ? nv : undefined }) : x), costs: syncRepl(sh.costs, a.id, o, n2) }); },
         ageVal: replAge(a) === null ? '' : String(replAge(a)), ageAria: 'How old is ' + (a.name || 'this') + ' now, in years', onAge: (e) => { const raw = String(e.target.value || '').trim(), v = raw === '' ? undefined : Math.max(0, Math.min(60, Math.round(Number(raw) || 0))); this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { age: v }) : x) }); },
         nextTxt: Number(a.rep) > 0 ? (replAge(a) !== null ? nextSwap(replAge(a), Math.round(Number(a.rep))) + '. Paid once each time.' : 'Add its age to plan the swaps as one-off payments from today. Without it we set money aside smoothly from retirement.') : '',
+        canStop: Number(a.rep) > 0 && (sh.costs || []).some((c) => c.repl && c.veh === a.id), stopOn: !!(sh.costs || []).some((c) => c.repl && c.veh === a.id && c.stop),
+        stopTxt: (sh.costs || []).some((c) => c.repl && c.veh === a.id && c.stop) ? '\u2713 Stops when I retire' : 'Stop when I retire', stopBg: (sh.costs || []).some((c) => c.repl && c.veh === a.id && c.stop) ? '#CFF5E3' : '#fff',
+        stopTip: 'Tick this if you will not replace it once you retire, for example if you go down to one shared car.',
+        onStop: () => this.updSh({ costs: (sh.costs || []).map((c) => (c.repl && c.veh === a.id) ? Object.assign({}, c, { stop: !c.stop, ret: !c.stop ? 0 : Math.round((Number(c.amt) || 0) / Math.max(1, Number(c.every) || 10) / 12 * 100) / 100 }) : c) }),
         tint: a.veh ? '#E3EEFF' : /business|crypto/i.test(a.name || '') ? '#DDF5E8' : /jewel|art|collect/i.test(a.name || '') ? '#FFF1C9' : '#FFF6E5',
         ovOn: (sh.costs || []).some((c) => c.repl && c.veh === a.id && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5), ovCls: (sh.costs || []).some((c) => c.repl && c.veh === a.id && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5) ? 'ovb' : '',
         ovTxt: (() => { const l = (sh.costs || []).find((c) => c.repl && c.veh === a.id && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5); return l ? 'Costs uses ' + money(l.amt) + ' for this, not ' + money(rv(a)) + '.' : ''; })(),
-        onOvReset: () => this.updSh({ costs: (sh.costs || []).map((c) => (c.repl && c.veh === a.id) ? Object.assign({}, c, { amt: rv(a), ret: Math.round(rv(a) / Math.max(1, Number(c.every) || 10) / 12 * 100) / 100 }) : c) }),
+        onOvReset: () => this.updSh({ costs: (sh.costs || []).map((c) => (c.repl && c.veh === a.id) ? Object.assign({}, c, { amt: rv(a), ret: c.stop ? 0 : Math.round(rv(a) / Math.max(1, Number(c.every) || 10) / 12 * 100) / 100 }) : c) }),
         onCount: () => this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { count: !x.count }) : x) }),
         repVal: a.rep ? String(a.rep) : '', repAria: 'Replace ' + (a.name || 'this') + ' every how many years, 0 for never',
-        onRep: (e) => { const rp = Math.max(0, Math.min(50, Math.round(num(e)))); const cs0 = sh.costs || [], has = cs0.some((c) => c.repl && c.veh === a.id); const nCosts = rp > 0 ? (has ? cs0.map((c) => (c.repl && c.veh === a.id) ? Object.assign({}, c, { every: rp, ret: Math.round((Number(c.amt) || 0) / rp / 12 * 100) / 100 }) : c) : cs0.concat([replLine(a, rp)])) : cs0.filter((c) => !(c.repl && c.veh === a.id)); this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rep: rp, replDone: true, veh: rp > 0 ? true : x.veh }) : x), costs: nCosts }); },
+        onRep: (e) => { const rp = Math.max(0, Math.min(50, Math.round(num(e)))); const cs0 = sh.costs || [], has = cs0.some((c) => c.repl && c.veh === a.id); const nCosts = rp > 0 ? (has ? cs0.map((c) => (c.repl && c.veh === a.id) ? Object.assign({}, c, { every: rp, ret: c.stop ? 0 : Math.round((Number(c.amt) || 0) / rp / 12 * 100) / 100 }) : c) : cs0.concat([replLine(a, rp)])) : cs0.filter((c) => !(c.repl && c.veh === a.id)); this.updSh({ assets: (sh.assets || []).map((x) => x.id === a.id ? Object.assign({}, x, { rep: rp, replDone: true, veh: rp > 0 ? true : x.veh }) : x), costs: nCosts }); },
         onDel: () => this.updSh({ assets: (sh.assets || []).filter((x) => x.id !== a.id), costs: (sh.costs || []).filter((c) => !(c.repl && c.veh === a.id)).map((c) => c.veh === a.id ? Object.assign({}, c, { veh: undefined }) : c) }) })),
       hasRepNote: (sh.assets || []).some((a) => Number(a.rep) > 0 && rv(a) > 0),
       assetRepNote: (() => {
