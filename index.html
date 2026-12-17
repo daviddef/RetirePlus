@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="2ecfe5de6f">
+<meta name="build" content="ddb697b679">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -214,7 +214,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div id="wizbar" style="display:flex;flex-direction:column;gap:10px">
 <sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}">
 <div class="wzrow" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between">
-<div class="wzl" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><sc-if value="{{hasPrev}}" hint-placeholder-val="{{ false }}"><button onClick="{{onPrev}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#fff">&larr; Back</button></sc-if><span class="wzt" style="display:flex;flex-direction:column;gap:1px;line-height:1.15;min-width:0"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">{{wizTitle}}</span><span style="font-size:14px;font-weight:700;color:#3A4266">{{wizSub}}</span></span></div>
+<div class="wzl" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><sc-if value="{{hasPrev}}" hint-placeholder-val="{{ false }}"><button onClick="{{onPrev}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#fff">&larr; Back</button></sc-if><button onClick="{{openHelp}}" title="What is this page for?" aria-label="What is this page for? Explains each field" style="min-height:44px;min-width:44px;border:2px solid #1B2340;border-radius:50%;padding:0;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/><circle cx="12" cy="7.3" r="1.7" fill="#1B2340"/><rect x="10.7" y="10.4" width="2.6" height="7.4" rx="1.3" fill="#1B2340"/></svg></button><span class="wzt" style="display:flex;flex-direction:column;gap:1px;line-height:1.15;min-width:0"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">{{wizTitle}}</span><span style="font-size:14px;font-weight:700;color:#3A4266">{{wizSub}}</span></span></div>
 <div class="wzr" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="wzone" onClick="{{onWizOff}}" style="min-height:40px;border:0;background:none;text-decoration:underline;font-weight:700;font-size:13px;color:#3A4266;cursor:pointer;font-family:'Nunito',sans-serif">Show everything on one page</button><sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}"><button onClick="{{onNext}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 16px;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif;background:#FFC83D">Next: {{nextLabel}} &rarr;</button></sc-if></div>
 </div>
 </sc-if>
