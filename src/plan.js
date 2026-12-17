@@ -1275,7 +1275,7 @@ class Component extends DCLogic {
         const p = JSON.parse(raw);
         if (p && p.sh && Array.isArray(p.scenarios) && p.scenarios.length) {
           const act = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, act); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: act, nextId: p.nextId || 100, done: p.done || {}, storage: 'ok', savedAt: 'earlier', msg: '' });
+          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, act); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: act, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, storage: 'ok', savedAt: 'earlier', msg: '' });
           return;
         }
       }
@@ -1882,7 +1882,9 @@ class Component extends DCLogic {
     O.bkBar = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read (' + a.count + ' transactions). ' + (nAct ? newRows.length + ' not in your plan, ' + lowRaw.length + ' too low.' : 'Nothing needs fixing.');
     return O;
   }
-  payload() { const s = this.state; return { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }; }
+  // Everything you can enter or choose is in the backup, including which scenarios go in the accountant pack and which are hidden on the chart
+  payload() { const s = this.state, o = { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }, vw = {}; if (Array.isArray(s.packSel)) vw.packSel = s.packSel; if (s.ovHide && Object.keys(s.ovHide).length) vw.ovHide = s.ovHide; if (Object.keys(vw).length) o.view = vw; return o; }
+  viewPrefs(p) { const v = (p && p.view) || {}; return { packSel: Array.isArray(v.packSel) ? v.packSel : null, ovHide: v.ovHide && typeof v.ovHide === 'object' ? v.ovHide : {} }; }
   persist() {
     try {
       const uj = JSON.stringify(this.payload());
@@ -1902,7 +1904,7 @@ class Component extends DCLogic {
       const rest = from.slice(0, -1), other = ((dir === 'undo' ? this._redo : this._undo) || []).concat(cur === undefined ? [] : [cur]).slice(-40);
       if (dir === 'undo') { this._undo = rest; this._redo = other; } else { this._redo = rest; this._undo = other; }
       this._lastJ = j; this._chgT = 0;
-      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, acctMsg: dir === 'undo' ? 'Undid your last change.' : 'Redid it.' }, () => this.persist());
+      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, acctMsg: dir === 'undo' ? 'Undid your last change.' : 'Redid it.' }, () => this.persist());
     } catch (e) { this.setState({ acctMsg: 'Could not do that one.' }); }
   }
   undo() { this.stepHist('undo'); }
@@ -3599,7 +3601,7 @@ class Component extends DCLogic {
           const p = JSON.parse(s.importText);
           if (!p || !p.sh || !Array.isArray(p.scenarios) || !p.scenarios.length) throw new Error('bad');
           const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
+          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
       downloadReport: () => this.downloadReport(),
