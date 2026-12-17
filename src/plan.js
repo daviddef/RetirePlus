@@ -390,7 +390,44 @@ const timedEvents = (sh, horizon) => { const out = []; timedLines(sh).forEach((L
 const nextSwap = (ag, ev) => { const t0 = Math.max(0, Math.round(ev - ag)), yr = new Date().getFullYear() + t0; return t0 === 0 ? 'Due now, then every ' + ev + ' yrs' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs') + ' (' + yr + '), then every ' + ev; };
 const replShort = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); if (!L) return ''; const t0 = Math.max(0, Math.round(L.ev - L.ag)); return (t0 === 0 ? 'Due now' : 'Next in ' + t0 + (t0 === 1 ? ' yr' : ' yrs')) + ' · every ' + L.ev; };
 const replWhen = (sh, c) => { const L = timedLines(sh).find((x) => x.c.id === c.id); return L ? nextSwap(L.ag, L.ev) : ''; };
+const NEWS_TO = {
+  'Part-time what-if': { step: 8, open: ['lab'], find: ['manage scenarios', 'what-ifs'] },
+  'Workings on more lines': { step: 2, find: 'show the working' },
+  'Where should your money go?': { step: 4, find: 'where should your money go' },
+  'Pay lines and a yearly pay rise': { step: 2, find: ['pay a year', 'pay and yearly pay rise'] },
+  'Flags on costs that change': { step: 6, find: 'your real costs' },
+  'Show the working': { step: 2, find: 'show the working' },
+  'Choose scenarios for your accountant': { step: 10, find: ['accountant', 'tax pack'] },
+  'Projected balances at retirement': { step: 2, find: 'super balance' },
+  'Loan types': { step: 3, find: 'what do you owe' },
+  'Help on every step': { act: 'help' },
+  'A journey bar': { act: 'top' },
+  'Sell things when you retire': { step: 2, find: 'things you own' },
+  'Costs get personal': { step: 6, find: 'your real costs' },
+  'Five-page setup': { act: 'setup' },
+  'Vehicles in Costs': { step: 6, find: 'your real costs' },
+  'Backup and restore, tidied': { act: 'backup' },
+  'Yearly bills spotted in statements': { step: 6, find: 'bank check' },
+  'Loan repayments come from What you owe': { step: 3, find: 'what do you owe' },
+  'Undo and redo': { act: 'top' },
+  'Dark mode': { act: 'settings' },
+  'Smart search': { act: 'search' },
+  'Settings': { act: 'settings' },
+  'What-ifs side by side': { step: 8, open: ['lab'], find: ['manage scenarios', 'what-ifs'] },
+  'Ideas to try, live': { step: 7, find: 'get there sooner' },
+  'Bank statement check': { step: 6, find: 'bank check' },
+  'Tax pack and ideas playbook': { act: 'playbook' },
+  'Property': { step: 2, find: 'investment properties' },
+  'Things you own': { step: 2, find: 'things you own' },
+  'Legacy and funeral wishes': { step: 5, find: 'funeral and final costs' },
+  'Separate retirement ages': { step: 1, find: 'i want to retire at' },
+  'A home page': { act: 'home' },
+  'Bills and accounts': { step: 6, open: ['bills'], find: 'bills and accounts' },
+  'Couples, loans and inheritance': { step: 5, open: ['inh'], find: 'inheritance' },
+  'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
+};
 const NEWS = [
+  { d: '2026-12-17', t: 'Tap a news item to go there', b: 'Each item here now has a Show me link that jumps to the part of the app it changed. Search also knows about every new feature.' },
   { d: '2026-12-17', t: 'Part-time what-if', b: 'What-ifs now has Part-time or shorter week: pick the days you work, who, and from which year. Pay, bonus and employer super scale down, and the plan shows when you could retire.' },
   { d: '2026-12-17', t: 'Workings on more lines', b: 'Show the working now covers your home, each car or thing you own (with depreciation and swaps), what you own, your retirement pot and what you owe. Each row also says what it will be by retirement.' },
   { d: '2026-12-17', t: 'Where should your money go?', b: 'On Property ideas: keep your home, downsize at retirement, buy your retirement home now (rent it, then move in), or buy an investment. Each runs through your real plan.' },
@@ -623,11 +660,23 @@ class Component extends DCLogic {
       T('Land tax', 'land tax holiday home investment property exemption primary production', 0, [], '', { act: 'playbook', pid: 'landtax' }),
       T('Hobby farm or rural property tax', 'hobby farm rural property farm loss non commercial losses primary producer', 0, [], '', { act: 'playbook', pid: 'farm' }),
       T('Medicare levy surcharge', 'medicare levy surcharge hospital cover private health insurance mls', 0, [], '', { act: 'playbook', pid: 'mls' }),
+      T('What\'s new', 'whats new news latest changes features updates sparkle new things', 0, [], '', { act: 'news', top: 1 }),
+      T('Part-time or shorter week (what-if)', 'part time part-time four day week 4 day 3 day reduce hours days a week shorter week work less fewer days prorated', 8, ['lab'], ['manage scenarios', 'what-ifs']),
+      T('Where should your money go? Keep, downsize, buy or invest', 'home options planner downsize keep home buy retirement home now investment property compare which best where should money go', 4, [], 'where should your money go', { top: 1 }),
+      T('Show the working behind a number', 'working workings show how calculated chart icon breakdown growth top ups depreciation projected balance by retirement', 2, [], 'show the working'),
+      T('Pay broken into base, allowances and bonus', 'pay lines base allowance bonus transport allowance itemise break down salary yearly pay rise raise increase 3%', 2, [], ['pay a year', 'pay and yearly pay rise']),
+      T('Loan types: interest only, interest free, family loan', 'loan type interest only interest free family loan gift call in called in capital and interest', 3, [], 'what do you owe'),
+      T('Tax pack: choose scenarios for your accountant', 'tax pack accountant pdf pack choose scenarios what-ifs differences baseline export print', 10, [], ['accountant', 'tax pack']),
+      T('Sell a car or thing when you retire', 'sell when retire stop swap car replace every years sale at retirement things you own depreciation', 2, [], 'things you own'),
+      T('Flags on costs that change over time', 'flag cost change step later price rise school fees dated change coral green', 6, [], 'your real costs'),
+      T('Undo and redo', 'undo redo step back forward mistake revert change', 0, [], '', { act: 'top' }),
+      T('Help on every step (the i button)', 'help i button info explain field what does this do', 0, [], '', { act: 'help' }),
+      T('Home page summary', 'home page summary overview logo dashboard one screen', 0, [], '', { act: 'home' }),
       T('Dark mode or light mode', 'dark mode light mode theme appearance night colours', 0, [], '', { act: 'settings' }),
       T('Settings: cost groups (rename, add, remove)', 'cost groups categories category rename add remove reorder home kids cars subscriptions', 0, [], '', { act: 'settings' }),
       T('Settings: your bank accounts and saving pot', 'settings accounts bank account saving pot paid from daily direct debit rename add delete', 0, [], '', { act: 'settings' }),
       T('Set up (names, accounts)', 'setup set up start welcome accounts bank names who getting started', 0, [], '', { act: 'setup' }),
-      T('Backup and restore', 'backup restore save export import copy code data cloud', 0, [], '', { act: 'backup' }),
+      T('Backup and restore', 'backup restore save export import copy code data cloud download file open upload json', 0, [], '', { act: 'backup' }),
       T('Show everything on one page', 'one page long page all sections', 0, [], '', { act: 'wizoff' }),
       T('Switch to step by step', 'steps wizard step by step guided', 0, [], '', { act: 'wizon' })
     ];
@@ -711,6 +760,11 @@ class Component extends DCLogic {
     if (it.act === 'playbook') { this.setState(Object.assign(base, { pbOpen: true, pbTab: 'ideas', pbTag: 'all', pbOpenId: it.pid || '' }), () => { if (it.pid) { try { setTimeout(() => { const e = document.getElementById('pb-' + it.pid); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); } catch (x) {} } }); return; }
     if (it.act === 'showdown') { this.setState(Object.assign(base, { pbOpen: true, pbTab: 'showdown' })); return; }
     if (it.act === 'settings') { this.setState(Object.assign(base, { settingsOpen: true })); return; }
+    if (it.act === 'news') { this.setState(base, () => this.openNews()); return; }
+    if (it.act === 'search') { this.setState(base, () => this.openSearch()); return; }
+    if (it.act === 'help') { this.setState(Object.assign(base, { helpOpen: true })); return; }
+    if (it.act === 'top') { this.setState(base, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } }); return; }
+    if (it.act === 'home') { this.setState(Object.assign(base, { home: true, showBackup: false }), () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* ignore */ } }); return; }
     if (it.act === 'setup') { this.setState(base, () => this.openSetup()); return; }
     if (it.act === 'wizoff') { this.setState(base); this.setWiz(false); return; }
     if (it.act === 'wizon') { this.setState(base); this.setWiz(true); return; }
@@ -3889,7 +3943,7 @@ class Component extends DCLogic {
         const ago = (d) => Math.round((t0.getTime() - day(d)) / 86400000), recent = (d) => ago(d) <= 3;
         let seen = 0; try { seen = Number(localStorage.getItem('someday-news-seen')) || 0; } catch (e) { /* ignore */ }
         const lbl = (d) => ago(d) === 0 ? 'Today' : ago(d) === 1 ? 'Yesterday' : new Date(day(d)).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-        const groups = []; NEWS.forEach((n) => { let g = groups[groups.length - 1]; if (!g || g.d !== n.d) { g = { d: n.d, label: lbl(n.d), items: [] }; groups.push(g); } g.items.push({ t: n.t, b: n.b, isNew: recent(n.d), bg: recent(n.d) ? '#FFF6D6' : '#FFFFFF' }); });
+        const groups = []; NEWS.forEach((n) => { let g = groups[groups.length - 1]; if (!g || g.d !== n.d) { g = { d: n.d, label: lbl(n.d), items: [] }; groups.push(g); } const to = NEWS_TO[n.t]; g.items.push({ t: n.t, b: n.b, isNew: recent(n.d), bg: recent(n.d) ? '#FFF6D6' : '#FFFFFF', hasGo: !!to, onGo: () => { if (!to) return; this.closeNews(); this.searchGo(Object.assign({ open: [], step: 0, find: '' }, to)); } }); });
         const pulse = NEWS.length > seen && NEWS.some((n) => recent(n.d));
         return { newsOpen: !!s.newsOpen, openNews: () => this.openNews(), closeNews: () => this.closeNews(), newsGroups: groups, newsCls: pulse ? 'newspulse' : '', newsAria: pulse ? "What's new (something new in the last 3 days)" : "What's new" };
       })(), openSettings: () => this.openSettings(), closeSettings: () => this.closeSettings(), stopClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
