@@ -526,6 +526,7 @@ const NEWS_TO = {
   'A clearer pot chart': { step: 9, find: 'Look at age' },
   'Boost it and Grow it': { step: 4, find: 'Boost it' },
   'The interest bill': { step: 3, find: 'Interest bill' },
+  'Bright ideas on every step': { step: 3, find: 'Ask family to be your bank' },
   'Keeping it in the family': { step: 3, find: 'What kind of loan' },
   'A clearer money picture': { step: 9, find: 'Look at age' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
@@ -570,6 +571,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-18', t: 'Bright ideas on every step', b: 'Tap the lightbulb next to the info button on any step for a few real ideas, using your own numbers where we can. Flag the ones you like as Do, Ask or Decide and they land on your action list.' },
   { d: '2026-12-18', t: 'Interest, tucked away', b: 'The interest bill and the family loan details now sit behind a small Interest button under each loan, so the page stays calm. The headlines (the interest bill a year, and what stays in the family) live in the right-hand panel.' },
   { d: '2026-12-17', t: 'Keeping it in the family', b: 'Borrowing from parents instead of a bank? Open a loan\'s type panel and mark who lent it. You will see how much interest stays in the family against what a bank would charge, a five-step checklist for a proper loan agreement (written, terms, security, the lender\'s will, tax), and plain notes on tax, the pension and estates.' },
   { d: '2026-12-17', t: 'The interest bill', b: 'Every loan on What you owe now shows what it costs in interest: a year, a month, and over the life of the loan, with a bar of what you owe against the interest on top. A red banner adds it all up across your loans.' },
@@ -5162,6 +5164,65 @@ class Component extends DCLogic {
       OUT.trimNote = act.id === s.scenarios[0].id ? 'These sliders change your baseline plan. To try a trim without changing the baseline, add it to a what-if.' : 'These sliders change the what-if "' + act.name + '".';
       OUT.onTrimAdd = () => { const tn = Number(act.trimNice) || 0, tmv = Number(act.trimMust) || 0; this.askScen('Trim ' + [tn ? 'nice-to-haves ' + tn + '%' : '', tmv ? 'must-haves ' + tmv + '%' : ''].filter(Boolean).join(' and '), [{ id: 'm' + Date.now() + 'tr', type: 'trim', on: true, nice: tn, must: tmv }], act.id); }; OUT.trimMsg = s.trimMsg || ''; OUT.hasTrimMsg = !!s.trimMsg;
       OUT.onTrimUndo = () => { const u = s.trimUndo; if (u) updCost(u.id, { ret: u.ret }); this.setState({ trimMsg: '', trimUndo: null }); };
+      // Bright ideas: a few real, specific ideas for the step you are on, using your own numbers where we can.
+      OUT.bulbN = 0; OUT.bulbOn = false; OUT.bulbRows = []; OUT.bulbDisp = 'none'; OUT.bulbBtnDisp = 'none'; OUT.bulbOpen = false; OUT.bulbTitle = ''; OUT.onBulb = () => {}; OUT.bulbBg = '#fff'; OUT.bulbAria = 'Bright ideas for this step';
+      try {
+        const bs = s.step, ideas = [], dl = sh.debts || [], bankR = Number(sh.bank) > 0 ? Number(sh.bank) : 3.75;
+        const bi = (id, h, t) => ideas.push({ id, h, t });
+        const hpb = sh.holdings || [], supT = hpb.length ? hpb.filter((h) => h.kind === 'super').reduce((t, h) => t + (Number(h.bal) || 0), 0) : (Number(sh.sup) || 0);
+        const bankLoans = dl.filter((d) => !isFamLoan(d) && loanType(d) !== 'free' && (Number(d.bal) || 0) >= 50000 && (Number(d.rate) || 0) > bankR + 1).sort((a, b) => (Number(b.bal) || 0) - (Number(a.bal) || 0));
+        const famOpen = dl.filter((d) => isFamLoan(d) && (Number(d.bal) || 0) > 0 && famDoneN(d) < FAM_STEPS.length);
+        if (bs === 1) {
+          bi('goal-dates', 'Test two retirement dates, not one', 'Look at the plan at 60 and again at 67. Super can be touched from 60 once you have stopped work, and the Age Pension starts at 67. The years in between are where most plans are won or lost.');
+          bi('goal-asfa', 'Check your number against a benchmark', 'ASFA publishes a free Retirement Standard showing what a modest or comfortable retirement costs for singles and couples. Use it as a sense-check on your weekly spending, then adjust for how you really live.');
+          bi('goal-parttime', 'Do not think all or nothing', 'A few years of part-time work after 60 can matter more than saving harder today. Try a part-time what-if on the What-ifs step and watch the date move.');
+          if (couple) bi('goal-top3', 'Each write your top three "must happen in retirement"', 'Do it separately, then compare. Disagreements now are cheaper than disagreements at 60. Put the biggest ones on the Costs step as yearly or one-off costs.');
+        } else if (bs === 2) {
+          bi('have-lost', 'Hunt for lost or doubled-up super', 'Log in to ATO online through myGov and look for lost or unclaimed super and old accounts. Merging old accounts means one set of fees, but check any insurance you would lose first.');
+          if (supT >= 100000) bi('have-fees', 'Compare your super fees and returns', 'A 0.5% lower fee on your ' + short(supT) + ' of super is about ' + money(supT * 0.005) + ' a year, and it compounds. The ATO\'s YourSuper comparison tool ranks the main products side by side.');
+          if (couple) bi('have-split', 'Even out super between you', 'Contribution splitting lets one of you move part of last year\'s concessional contributions into the other\'s super. Worth asking your fund or accountant about if your balances are uneven, or one of you can reach your super years later than the other.');
+          bi('have-bank', 'Make idle cash work', 'Cash in a plain savings account usually earns less than a high-interest account, and money in an offset against a home loan saves you the full loan rate. Check what the "Make your savings work harder" idea below shows for you.');
+        } else if (bs === 3) {
+          const b = bankLoans[0];
+          if (b) { const r0 = Number(b.rate) || 0, bal = Number(b.bal) || 0, mid = Math.round((r0 + bankR) / 2 * 4) / 4; bi('owe-bank', 'Ask family to be your bank', 'Your ' + (b.name || 'loan') + ' costs ' + r0 + '%. If family has savings earning about ' + bankR + '%, a loan to you at ' + mid + '% beats the bank for both of you: you save about ' + money(bal * (r0 - mid) / 100) + ' a year, and they earn about ' + money(bal * (mid - bankR) / 100) + ' a year more than they would at the bank. Put it in writing, and remember the lender pays tax on that interest.'); }
+          else bi('owe-bank', 'Keep borrowing in the family', 'If a parent or relative has savings sitting at a bank, a loan to you at a rate in between what they earn and what a bank charges can win for both of you. Put it in writing, and remember the lender pays tax on the interest.');
+          if (bankLoans[0]) bi('owe-rate', 'Ask your lender for a better rate', 'Banks often keep their best rates for new customers. Ring and ask for their best current rate, or ask a broker to compare. Half a percent off ' + short(Number(bankLoans[0].bal) || 0) + ' is about ' + money((Number(bankLoans[0].bal) || 0) * 0.005) + ' a year.');
+          if (famOpen.length) bi('owe-agree', 'Put the family loan in writing', famOpen.map((d) => d.name).join(' and ') + ' still ' + (famOpen.length === 1 ? 'has' : 'have') + ' agreement steps to tick. A signed agreement proves it is a loan, protects everyone and keeps the family on good terms. Open the interest button under the loan for the checklist.');
+          bi('owe-extra', 'Small extra repayments, big difference', 'Even a modest extra monthly repayment can take years off a loan. Try the calculator icon on a loan to see the date and the interest it saves.');
+        } else if (bs === 4) {
+          bi('idea-business', 'Buy a job or a business?', 'A small business (a franchise or an established local one) can replace a salary and sometimes sell for a lump sum later. It carries more risk than property or shares, so ask for three years of tax returns and have an accountant look at them first.');
+          bi('idea-etf', 'Boring beats clever', 'Low-cost diversified index funds (ETFs) are the usual way to grow money in shares without picking winners. Compare fees, and spread across countries and years rather than one big purchase.');
+          bi('idea-use', 'Make the property you own work harder', 'A granny flat, a spare room or a subdivision can add income without a second purchase or a second set of buying costs. Check council rules first, and get advice on the tax side.');
+          bi('idea-downsize', 'Keep the downsizer rule in mind', 'From 55, if you sell a home you have owned for ten years or more, you can put up to $300,000 each into super outside the usual caps. A reason to plan a move well before you need to.');
+        } else if (bs === 5) {
+          bi('leg-bdbn', 'Check your super death benefit nominations', 'Super does not follow your will. Without a valid nomination, the fund trustee decides who gets it. Check each fund, and renew any nomination that lapses (some expire after three years).');
+          bi('leg-epoa', 'Set up powers of attorney and a guardian', 'An enduring power of attorney and an enduring guardian let someone you trust act if you cannot. It is much easier to do while you are well.');
+          if (dl.some((d) => isFamLoan(d) && (Number(d.bal) || 0) > 0)) bi('leg-loan', 'Tell the will what happens to family loans', 'A loan from family is an asset of their estate. The will should say whether it is forgiven, collected, or counted in the split so other children are treated fairly. An unwritten promise is not enforceable.');
+        } else if (bs === 6) {
+          bi('cost-100', 'Every $100 a week is worth about $130,000', 'At the usual 4% draw-down, each $100 a week you stop spending in retirement means roughly $130,000 less you need in the pot. Cutting a cost is one of the strongest levers you have.');
+          bi('cost-bills', 'Shop your bills once a year', 'Electricity, internet, insurance and health cover are the easiest savings. Use the government\'s Energy Made Easy site for power, and ask your insurer to price-match before you renew.');
+          bi('cost-stmt', 'Check your real spending', 'Real spending usually beats memory. Upload a bank statement to find forgotten subscriptions and costs you have not planned for.');
+        } else if (bs === 7) {
+          bi('soon-ease', 'Ease down, do not stop', 'From 60, money taken out of super is tax-free, so part-time work plus a super income can bridge the years to the Age Pension. Ask your accountant how it works with your fund.');
+          bi('soon-bucket', 'Build a bridge bucket', 'Keep two or three years of costs in cash or low-risk investments, so you never have to sell shares in a downturn just to pay the bills.');
+          if (couple) bi('soon-stagger', 'Stagger it', 'The one who earns less can stop first while the higher earner carries on a few more years. Try it with the second retire-at age on the What-ifs step.');
+        } else if (bs === 8) {
+          bi('wi-bad', 'Always test the bad day', 'Add a market-crash what-if early in retirement. The first five years matter most, because selling shares low early does lasting damage.');
+          bi('wi-stack', 'Stack ideas into one plan', 'A what-if can hold several changes. Combine a smaller cost list, part-time work and a family loan, then compare up to three plans side by side.');
+        } else if (bs === 9) {
+          bi('res-stress', 'Stress the result before you trust it', 'Check the date again with lower returns and higher inflation. A plan that still works on a rough day is a plan you can sleep on.');
+          bi('res-review', 'Review it every year', 'Plans drift. Put a yearly "Someday review" in your calendar, for example each July after tax time, and update balances, loans and costs.');
+        } else if (bs === 10) {
+          bi('tax-june', 'Ask about 30 June', 'Super contributions must land in the fund by 30 June to count for that year. Ask about the concessional cap, income protection premiums and any deductible costs.');
+          bi('tax-loans', 'Bring the loan agreements', 'If family lends you money or you lend to family, take the signed agreement, the interest paid and who declares it. That keeps the tax side clean.');
+        }
+        OUT.bulbN = ideas.length; OUT.bulbOn = ideas.length > 0; OUT.bulbBtnDisp = ideas.length > 0 ? 'inline-flex' : 'none';
+        const opn = OUT.bulbOn && s.bulbStep === s.step;
+        OUT.bulbOpen = opn; OUT.bulbDisp = opn ? 'flex' : 'none'; OUT.bulbBg = opn ? '#FFE08A' : '#fff'; OUT.bulbAria = (opn ? 'Hide the bright ideas for this step' : 'Show ' + ideas.length + ' bright ideas for this step');
+        OUT.bulbTitle = ideas.length + (ideas.length === 1 ? ' bright idea' : ' bright ideas') + ' for this step';
+        OUT.onBulb = () => this.setState({ bulbStep: s.bulbStep === s.step ? 0 : s.step });
+        OUT.bulbRows = ideas.map((x) => ({ h: x.h, t: x.t, flags: this.flagBtns({ key: 'bi:' + x.id, src: 'idea', title: x.h, why: x.t.length > 150 ? x.t.slice(0, 147) + '...' : x.t, perMonth: 0 }, ['do', 'ask', 'decide']) }));
+      } catch (e) { OUT.bulbN = 0; OUT.bulbOn = false; OUT.bulbRows = []; }
       OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
       OUT.hasActions = OUT.actionList.length > 0;
     } catch (e) { OUT.ppTiles = []; OUT.ppNote = ''; OUT.tipsStep = []; OUT.hasTips = false; OUT.actionList = []; OUT.hasActions = false; }
