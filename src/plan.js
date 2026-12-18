@@ -1300,8 +1300,8 @@ class Component extends DCLogic {
     if (flg.length) {
       H1('Actions I have flagged');
       para('Questions for you come first. Dollar figures are what I expect to save a year if the action is carried out, in today\'s dollars.');
-      const kl = { cut: 'Cut', do: 'Do', ask: 'Ask accountant', decide: 'Decide' }, who = (a) => a.owner === 'a' ? nameA : a.owner === 'b' ? nameB : a.owner === 'both' ? 'Both' : '';
-      table([C('Action', 175), C('Type', 70), C('Who', 55), C('Saves a year', 70, 'r'), C('Status and note', CW - 370)], flg.map((a) => [String(a.title || '').slice(0, 60), kl[a.kind] || 'Do', couple ? who(a) : '', a.kind === 'cut' && Number(a.perMonth) > 0 ? money(Number(a.perMonth) * 12) : '', (a.applied ? 'Taken out of plan. ' : a.done ? 'Done. ' : '') + String(a.note || '').slice(0, 90)]));
+      const kl = { cut: 'Cut', trim: 'Trim', do: 'Do', ask: 'Ask accountant', decide: 'Decide' }, who = (a) => a.owner === 'a' ? nameA : a.owner === 'b' ? nameB : a.owner === 'both' ? 'Both' : '';
+      table([C('Action', 175), C('Type', 70), C('Who', 55), C('Saves a year', 70, 'r'), C('Status and note', CW - 370)], flg.map((a) => [String(a.title || '').slice(0, 60), kl[a.kind] || 'Do', couple ? who(a) : '', (a.kind === 'cut' || a.kind === 'trim') && Number(a.perMonth) > 0 ? money(Number(a.perMonth) * 12) : '', (a.applied ? 'Taken out of plan. ' : a.done ? 'Done. ' : '') + String(a.note || '').slice(0, 90)]));
     }
 
     H1('Scenarios: what differs from the baseline');
@@ -2431,14 +2431,26 @@ class Component extends DCLogic {
   // ---- the action register: one list that bank findings, cost lines and quests all feed
   flagBtns(def, kinds) {
     const cur = ((this.state.sh.actions || []).find((a) => a.key === def.key) || {}).kind;
-    const K = { cut: ['Cut', '#E4452C', '#fff'], do: ['Do', '#F2A900', '#1B2340'], ask: ['Ask', '#4A5FD6', '#fff'], decide: ['Decide', '#7A4FD6', '#fff'] };
+    const K = { cut: ['Cut', '#E4452C', '#fff'], trim: ['Trim', '#1F8A8A', '#fff'], do: ['Do', '#F2A900', '#1B2340'], ask: ['Ask', '#4A5FD6', '#fff'], decide: ['Decide', '#7A4FD6', '#fff'] };
     return kinds.map((k) => ({ label: K[k][0], on: cur === k, bg: cur === k ? K[k][1] : '#fff', fg: cur === k ? K[k][2] : '#1B2340', aria: (cur === k ? 'Remove the ' + K[k][0] + ' flag from ' : 'Flag as ' + K[k][0] + ': ') + def.title, click: () => this.actFlag(def, k) }));
+  }
+  // what a Cut or Trim on a cost line saves: Cut drops the whole line, Trim drops it to the amount you aim for
+  trimFor(c, kind, target) {
+    const now = Number(c.now) || 0, ret = Number(c.ret) || 0;
+    if (kind !== 'trim') return { perMonth: now, retMonth: ret, target: undefined };
+    const t = Math.max(0, Math.min(now, Math.round((target === undefined || target === null || target === '' ? now / 2 : Number(target) || 0) * 100) / 100));
+    return { perMonth: Math.round((now - t) * 100) / 100, retMonth: now > 0 ? Math.round(ret * (now - t) / now * 100) / 100 : 0, target: t };
   }
   actFlag(def, kind) {
     const sh = this.state.sh, cur = sh.actions || [], ex = cur.find((a) => a.key === def.key);
     if (ex && ex.kind === kind) { this.actRemove(ex.id); return; }
-    if (ex) { this.updSh({ actions: cur.map((a) => a.key === def.key ? Object.assign({}, a, { kind }) : a) }); return; }
-    this.updSh({ actions: cur.concat([Object.assign({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), owner: sh.who === 'couple' ? 'both' : '', done: false, note: '', applied: false, perMonth: 0 }, def, { kind })]) });
+    const line = def.costId ? (sh.costs || []).find((c) => String(c.id) === String(def.costId)) : null, sv = line && (kind === 'cut' || kind === 'trim') ? this.trimFor(line, kind) : null;
+    if (ex) { this.updSh({ actions: cur.map((a) => a.key === def.key ? Object.assign({}, a, { kind }, sv ? sv : {}) : a) }); return; }
+    this.updSh({ actions: cur.concat([Object.assign({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), owner: sh.who === 'couple' ? 'both' : '', done: false, note: '', applied: false, perMonth: 0 }, def, { kind }, sv ? sv : {})]) });
+  }
+  actTrim(id, v) {
+    const sh = this.state.sh, a = (sh.actions || []).find((x) => x.id === id), c = a && (sh.costs || []).find((x) => String(x.id) === String(a.costId)); if (!a || !c) return;
+    this.actPatch(id, this.trimFor(c, 'trim', String(v).replace(/[$,\s]/g, '')));
   }
   actPatch(id, p) { this.updSh({ actions: (this.state.sh.actions || []).map((a) => a.id === id ? Object.assign({}, a, p) : a) }); }
   actRemove(id) {
@@ -2450,23 +2462,28 @@ class Component extends DCLogic {
   actApply(id) {
     const sh = this.state.sh, cur = sh.actions || [], a = cur.find((x) => x.id === id); if (!a || !a.costId) return;
     const c = (sh.costs || []).find((x) => String(x.id) === String(a.costId)); if (!c) return;
+    if (a.kind === 'trim') {
+      const f = (Number(c.now) || 0) > 0 ? (Number(a.target) || 0) / Number(c.now) : 0, sc = (n) => Math.round((Number(n) || 0) * f * 100) / 100;
+      this.updSh({ costs: (sh.costs || []).map((x) => x !== c ? x : Object.assign({}, x, { now: sc(c.now), ret: sc(c.ret), steps: c.steps ? c.steps.map((q) => Object.assign({}, q, { v: sc(q.v) })) : c.steps })), actions: cur.map((x) => x.id === id ? Object.assign({}, x, { applied: true, was: c }) : x) });
+      this.say('Trimmed ' + (c.name || 'that cost') + ' to $' + fmtN(a.target) + ' a month in your plan. You can undo it on the action.'); return;
+    }
     this.updSh({ costs: (sh.costs || []).filter((x) => x !== c), actions: cur.map((x) => x.id === id ? Object.assign({}, x, { applied: true, was: c }) : x) });
     this.say('Took ' + (c.name || 'that cost') + ' out of your plan. You can undo it on the action.');
   }
   actUndo(id) {
     const sh = this.state.sh, cur = sh.actions || [], a = cur.find((x) => x.id === id); if (!a || !a.applied || !a.was) return;
     const has = (sh.costs || []).some((c) => String(c.id) === String(a.was.id));
-    this.updSh({ costs: has ? sh.costs : (sh.costs || []).concat([a.was]), actions: cur.map((x) => x.id === id ? Object.assign({}, x, { applied: false, was: null }) : x) });
+    this.updSh({ costs: has ? (a.kind === 'trim' ? (sh.costs || []).map((c) => String(c.id) === String(a.was.id) ? a.was : c) : sh.costs) : (sh.costs || []).concat([a.was]), actions: cur.map((x) => x.id === id ? Object.assign({}, x, { applied: false, was: null }) : x) });
     this.say('Put ' + (a.was.name || 'that cost') + ' back in your plan.');
   }
   actWhatIf() {
     const s = this.state, sh = s.sh, costs = sh.costs || [];
-    const acts = (sh.actions || []).filter((a) => a.kind === 'cut' && a.costId && !a.applied && costs.some((c) => String(c.id) === String(a.costId)));
-    if (!acts.length) { this.say('Flag a cost line as Cut first, then I can try your cuts as a what-if.'); return; }
+    const acts = (sh.actions || []).filter((a) => (a.kind === 'cut' || a.kind === 'trim') && a.costId && !a.applied && costs.some((c) => String(c.id) === String(a.costId)));
+    if (!acts.length) { this.say('Flag a cost line as Cut or Trim first, then I can try them as a what-if.'); return; }
     const YR0 = new Date().getFullYear(), scl = s.scenarios, baseSc = scl[0], nid = s.nextId, t0 = Date.now();
-    const mods = acts.map((a, i) => ({ id: 'm' + t0 + i, type: 'cost', cat: a.cat, line: a.costId, pct: 100, from: YR0 }));
-    this.set({ scenarios: scl.concat([Object.assign({}, baseSc, { id: nid, name: 'My flagged cuts', mods, sync: true, own: {} })]), active: nid, nextId: nid + 1 });
-    this.goStep(8); this.say('Made a what-if from ' + acts.length + (acts.length === 1 ? ' cut' : ' cuts') + ' you flagged. Compare it with your baseline.');
+    const mods = acts.map((a, i) => { const c0 = costs.find((c) => String(c.id) === String(a.costId)), n0 = Number(c0 && c0.now) || 0; return { id: 'm' + t0 + i, type: 'cost', cat: a.cat || (c0 && c0.cat), line: a.costId, pct: a.kind === 'trim' && n0 > 0 ? Math.round(100 * (Number(a.perMonth) || 0) / n0) : 100, from: YR0 }; });
+    this.set({ scenarios: scl.concat([Object.assign({}, baseSc, { id: nid, name: 'My flagged cuts and trims', mods, sync: true, own: {} })]), active: nid, nextId: nid + 1 });
+    this.goStep(8); this.say('Made a what-if from ' + acts.length + (acts.length === 1 ? ' cut or trim' : ' cuts and trims') + ' you flagged. Compare it with your baseline.');
   }
   bumpUse(id) {
     if (id === undefined || id === null) return;
@@ -2644,10 +2661,10 @@ class Component extends DCLogic {
         rowStyle: 'display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;border:2px solid #1B2340;border-radius:14px;padding:8px 12px;cursor:pointer;font-family:inherit;color:#1B2340;background:' + (on ? '#FFF1C9' : '#FFFFFF') };
     }).filter(Boolean);
     // ---- do next
-    const KL = { cut: ['Cut', '#E4452C', '#fff'], do: ['Do', '#F2A900', '#1B2340'], decide: ['Decide', '#7A4FD6', '#fff'], ask: ['Ask', '#4A5FD6', '#fff'] };
-    const ord = { cut: 0, do: 1, decide: 2, ask: 3 }, list = (sh.actions || []);
+    const KL = { cut: ['Cut', '#E4452C', '#fff'], trim: ['Trim', '#1F8A8A', '#fff'], do: ['Do', '#F2A900', '#1B2340'], decide: ['Decide', '#7A4FD6', '#fff'], ask: ['Ask', '#4A5FD6', '#fff'] };
+    const ord = { cut: 0, trim: 1, do: 2, decide: 3, ask: 4 }, list = (sh.actions || []);
     const open = list.filter((a) => !a.done && a.kind !== 'ask').sort((a, b) => (ord[a.kind] - ord[b.kind]) || ((Number(b.perMonth) || 0) - (Number(a.perMonth) || 0)));
-    const nextA = open.slice(0, 3).map((a) => { const k = KL[a.kind] || KL.do; return { title: a.title, sub: a.due ? 'By ' + fmtD(new Date(a.due)) : k[0], chip: a.kind === 'cut' && Number(a.perMonth) > 0 ? 'saves ' + money(Number(a.perMonth) * 12) + ' a year' : k[0], chipBg: a.kind === 'cut' ? '#E6F6EE' : '#FFF1C9', go: () => this.homeGo(9, 'sec-actions') }; });
+    const nextA = open.slice(0, 3).map((a) => { const k = KL[a.kind] || KL.do; return { title: a.title, sub: a.due ? 'By ' + fmtD(new Date(a.due)) : k[0], chip: (a.kind === 'cut' || a.kind === 'trim') && Number(a.perMonth) > 0 ? 'saves ' + money(Number(a.perMonth) * 12) + ' a year' : k[0], chipBg: a.kind === 'cut' || a.kind === 'trim' ? '#E6F6EE' : '#FFF1C9', go: () => this.homeGo(9, 'sec-actions') }; });
     const qd = (this._qdef || []).filter((q) => !(s.done || {})[q.id] && !list.some((a) => a.key === 'q:' + q.id));
     const nextQ = qd.slice(0, 3 - nextA.length).map((q) => ({ title: q.title, sub: 'By ' + fmtD(q.due), chip: 'Quest', chipBg: '#EEF3FF', go: () => this.homeGo(9, 'sec-actions') }));
     const hmNext = nextA.concat(nextQ);
@@ -2692,7 +2709,7 @@ class Component extends DCLogic {
     const fmtD = (iso) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
     const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
     const list = (sh.actions || []).slice(), qdef = this._qdef || [], costsNow = sh.costs || [];
-    const cuts = list.filter((a) => a.kind === 'cut');
+    const cuts = list.filter((a) => a.kind === 'cut' || a.kind === 'trim');
     const yrsW = Math.max(0, (Number(r.ra) || 67) - sh.age), yrsL = Math.max(0, 95 - sh.age);
     const retM = (a) => a.retMonth === undefined || a.retMonth === null ? (Number(a.perMonth) || 0) : (Number(a.retMonth) || 0);
     const yr = cuts.reduce((t, a) => t + (Number(a.perMonth) || 0) * 12, 0);
@@ -2701,7 +2718,7 @@ class Component extends DCLogic {
     const locked = cuts.filter((a) => a.done || a.applied).reduce((t, a) => t + (Number(a.perMonth) || 0) * 12, 0);
     // what the cuts do to the pot you need: unplanned bank spending you stop, plus cost lines you take out
     const unpl = cuts.filter((a) => !a.costId && !a.applied && !a.done).reduce((t, a) => t + (Number(a.perMonth) || 0), 0);
-    const lineIds = cuts.filter((a) => a.costId && !a.applied && costsNow.some((c) => String(c.id) === String(a.costId))).map((a) => String(a.costId)).sort();
+    const lineActs = cuts.filter((a) => a.costId && !a.applied && costsNow.some((c) => String(c.id) === String(a.costId))), lineIds = lineActs.map((a) => String(a.costId) + (a.kind === 'trim' ? '~' + (Number(a.target) || 0) : '')).sort();
     let pot = 0, potOn = false;
     if (act.tier === 'mine' && (unpl >= 1 || lineIds.length)) {
       const mk = JSON.stringify([Math.round(unpl), lineIds, act.id, costsNow.length, sh.age, Math.round(sh.sup + sh.shares + sh.cash)]);
@@ -2710,20 +2727,24 @@ class Component extends DCLogic {
         try {
           const rB = this.calcC(sh, act, false, true), gap = (q) => q.have - q.needA;
           if (unpl >= 1) pot += gap(rB) - gap(this.calcC(Object.assign({}, sh, { costs: costsNow.concat([{ id: 'act-x', cat: 'ess', name: 'Extra spending', now: unpl, ret: unpl, kind: 'nice' }]) }), act, false, true));
-          if (lineIds.length) pot += gap(this.calcC(Object.assign({}, sh, { costs: costsNow.filter((c) => lineIds.indexOf(String(c.id)) < 0) }), act, false, true)) - gap(rB);
+          if (lineIds.length) {
+            const byId = {}; lineActs.forEach((a) => { byId[String(a.costId)] = a; });
+            const cs2 = costsNow.filter((c) => !(byId[String(c.id)] && byId[String(c.id)].kind === 'cut')).map((c) => { const a = byId[String(c.id)]; if (!a) return c; const f = (Number(c.now) || 0) > 0 ? (Number(a.target) || 0) / Number(c.now) : 0, sc = (n) => (Number(n) || 0) * f; return Object.assign({}, c, { now: sc(c.now), ret: sc(c.ret), steps: c.steps ? c.steps.map((q) => Object.assign({}, q, { v: sc(q.v) })) : c.steps }); });
+            pot += gap(this.calcC(Object.assign({}, sh, { costs: cs2 }), act, false, true)) - gap(rB);
+          }
           this._actMemo = { k: mk, v: pot }; potOn = true;
         } catch (e) { potOn = false; }
       }
     }
-    const KIND = { cut: ['Cut', '#E4452C', '#fff'], do: ['Do', '#F2A900', '#1B2340'], ask: ['Ask', '#4A5FD6', '#fff'], decide: ['Decide', '#7A4FD6', '#fff'] };
+    const KIND = { cut: ['Cut', '#E4452C', '#fff'], trim: ['Trim', '#1F8A8A', '#fff'], do: ['Do', '#F2A900', '#1B2340'], ask: ['Ask', '#4A5FD6', '#fff'], decide: ['Decide', '#7A4FD6', '#fff'] };
     const SRC = { loan: 'From your loans', bank: 'From your bank', cost: 'From your costs', quest: 'From your quests', idea: 'From ideas' };
-    const ord = { cut: 0, do: 1, decide: 2, ask: 3 };
+    const ord = { cut: 0, trim: 1, do: 2, decide: 3, ask: 4 };
     const mk = (a) => {
       const k = KIND[a.kind] || KIND.do, pm = Number(a.perMonth) || 0, hasCost = !!a.costId && costsNow.some((c) => String(c.id) === String(a.costId));
       return {
         id: a.id, title: a.title, why: a.why || '', kind: a.kind, kindLbl: k[0], kindBg: k[1], kindFg: k[2], sub: (SRC[a.src] || 'From ideas') + (a.why ? '. ' + a.why : ''),
-        hasSave: a.kind === 'cut' && pm > 0, saveTxt: money(pm * 12) + ' a year', hasDue: !!a.due && !!fmtD(a.due), dueTxt: 'By ' + fmtD(a.due),
-        canApply: a.kind === 'cut' && hasCost && !a.applied, isApplied: !!a.applied,
+        hasSave: (a.kind === 'cut' || a.kind === 'trim') && pm > 0, saveTxt: (a.kind === 'trim' ? 'Saves ' : '') + money(pm * 12) + ' a year', trimOn: a.kind === 'trim' && hasCost && !a.applied, trimVal: String(a.target === undefined ? '' : a.target), trimNow: hasCost ? 'now ' + money((costsNow.find((c) => String(c.id) === String(a.costId)) || {}).now) : '', trimAria: 'Monthly amount to aim for on ' + a.title, onTrim: (e) => this.actTrim(a.id, e.target.value), hasDue: !!a.due && !!fmtD(a.due), dueTxt: 'By ' + fmtD(a.due),
+        canApply: (a.kind === 'cut' || a.kind === 'trim') && hasCost && !a.applied, applyTxt: a.kind === 'trim' ? 'Trim in plan' : 'Apply to plan', isApplied: !!a.applied, appliedTxt: a.kind === 'trim' ? 'Trimmed in your plan' : 'Taken out of your plan',
         done: !!a.done, rowBg: a.done ? '#E9F8F0' : '#FFFFFF', boxBg: a.done ? '#7ED9B5' : '#FFFFFF', deco: a.done ? 'line-through' : 'none', aria: (a.done ? 'Mark not done: ' : 'Mark done: ') + a.title,
         onToggle: () => this.actPatch(a.id, { done: !a.done }),
         showOwner: couple, ownerCur: a.owner || 'both', ownerAria: 'Who is doing: ' + a.title, ownerOpts: [{ v: 'both', label: 'Both', sel: (a.owner || 'both') === 'both' }, { v: 'a', label: nA, sel: a.owner === 'a' }, { v: 'b', label: nB, sel: a.owner === 'b' }],
@@ -2739,7 +2760,7 @@ class Component extends DCLogic {
       const d = !!(s.done || {})[q.id], def = { key: 'q:' + q.id, src: 'quest', title: q.title, why: q.why, due: q.due.toISOString(), perMonth: 0 };
       return { title: q.title, why: q.why, due: fmtD(q.due.toISOString()), done: d, deco: d ? 'line-through' : 'none', aria: (d ? 'Mark not done: ' : 'Mark done: ') + q.title, boxBg: d ? '#7ED9B5' : '#FFFFFF', onToggle: () => this.set({ done: Object.assign({}, s.done, { [q.id]: !d }) }), flags: this.flagBtns(def, ['do', 'ask', 'decide']) };
     });
-    const tiles = [{ k: 'A YEAR', v: money(yr), s: 'if you do every cut', bg: '#FFF1E6' }, { k: 'TO RETIREMENT', v: short(toRetV), s: Math.round(yrsW) + ' years of it', bg: '#FFF6E5' }, { k: 'TO 95', v: short(to95V), s: 'the whole stretch', bg: '#EEF3FF' }];
+    const tiles = [{ k: 'A YEAR', v: money(yr), s: 'if you do every cut and trim', bg: '#FFF1E6' }, { k: 'TO RETIREMENT', v: short(toRetV), s: Math.round(yrsW) + ' years of it', bg: '#FFF6E5' }, { k: 'TO 95', v: short(to95V), s: 'the whole stretch', bg: '#EEF3FF' }];
     if (potOn && Math.abs(pot) >= 500) tiles.push({ k: 'YOUR POT', v: short(Math.abs(pot)), s: (pot >= 0 ? 'better off at retirement' : 'worse off at retirement'), bg: '#E6F6EE' });
     const nDone = list.filter((a) => a.done).length;
     return {
@@ -2748,7 +2769,7 @@ class Component extends DCLogic {
       actLockedOn: locked >= 1, actMain: main, actMainOn: main.length > 0, actAsk: asks, actAskOn: asks.length > 0, actAskN: asks.length,
       actIdeas: ideas, actIdeasOn: ideas.length > 0, actIdeasN: ideas.length,
       actWhatIfOn: lineIds.length > 0, onActWhatIf: () => this.actWhatIf(),
-      hmActsOn: list.length > 0, hmActsBig: list.length + (list.length === 1 ? ' action' : ' actions'), hmActsSub: (cuts.length ? money(yr) + ' a year if you do every cut. ' : '') + nDone + ' done.'
+      hmActsOn: list.length > 0, hmActsBig: list.length + (list.length === 1 ? ' action' : ' actions'), hmActsSub: (cuts.length ? money(yr) + ' a year if you do every cut and trim. ' : '') + nDone + ' done.'
     };
   }
   // Live exchange rates. Only the currency code is sent; nothing about you or your plan. If it fails, the saved rate keeps working.
@@ -3725,7 +3746,7 @@ class Component extends DCLogic {
         title: cat[1], mustS: money(rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)), niceS: money(rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)),
         hasMix: rows.reduce((a, c) => a + (Number(c.now) || 0), 0) > 0, mustW: Math.round(100 * rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%', niceW: Math.round(100 * rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0) / Math.max(1, rows.reduce((a, c) => a + (Number(c.now) || 0), 0))) + '%',
         isOpen: !!(s.openCats || {})[cat[0]], chev: (s.openCats || {})[cat[0]] ? '▾' : '▸', count: rows.length + (rows.length === 1 ? ' cost' : ' costs'), nCnt: String(rows.length), nowN: rows.reduce((a, c) => a + (Number(c.now) || 0), 0), retN: rows.reduce((a, c) => a + (Number(c.ret) || 0), 0), mustN: rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0), dMustW: '0%', dNiceW: '0%', dRetW: '0%', dTip: '', onToggleCat: () => this.setState({ openCats: Object.assign({}, s.openCats, { [cat[0]]: !(s.openCats || {})[cat[0]] }) }), nowS: money(rows.reduce((a, c) => a + c.now, 0)), retS: money(rows.reduce((a, c) => a + c.ret, 0)),
-        rows: rows.map((c, ci) => ({ ...lifeStrip(c), ...((fk) => { const K = { cut: ['Cut', '#E4452C', '#FFFFFF', 'Flagged to cut'], do: ['Do', '#F2A900', '#1B2340', 'Flagged to do'], ask: ['Ask', '#4A5FD6', '#FFFFFF', 'Flagged to ask about'], decide: ['Decide', '#7A4FD6', '#FFFFFF', 'Flagged to decide'] }[fk] || null; return { flagOn: !!K, flagTxt: K ? K[0] : '', flagBg: K ? K[1] : '', flagFg: K ? K[2] : '', flagAria: K ? K[3] + '. Open to change it.' : '' }; })(((this.state.sh.actions || []).find((q) => q.key === 'c:' + c.id) || {}).kind), flags: this.flagBtns({ key: 'c:' + c.id, src: 'cost', title: c.name || 'Cost', why: '', perMonth: Number(c.now) || 0, retMonth: Number(c.ret) || 0, costId: c.id, cat: c.cat }, ['cut', 'do', 'ask']), isFut: !!tmapC[c.id], notFut: !tmapC[c.id], futCls: tmapC[c.id] ? 'cfut' : '', futNote: tmapC[c.id] ? 'Not in your monthly costs. ' + nextSwap(tmapC[c.id].ag, tmapC[c.id].ev) + ', paid as a one-off.' + (c.stop ? ' Ends when you retire.' : '') + ' Retired $/mo is only that spread out.' : '', ovCls: (c.repl && c.veh && (sh.assets || []).some((a) => a.id === c.veh && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5)) ? 'ovb' : '', ovTip: 'Different from what a new one costs on What have you got', kid: kidOf(c), showKid: c.cat === 'kids' && kidsL.length > 0, kCur: kidOf(c), kOpts: [{ v: '', label: 'Shared (all children)', sel: kidOf(c) ? null : '' }].concat(kidsL.map((k) => ({ v: k.id, label: k.name || 'Child', sel: kidOf(c) === k.id ? '' : null }))), onKidSel: (e) => updCost(c.id, { kid: e.target.value || 'none' }), veh: c.veh || '', isVeh: false, rowStyle: 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px' + ((c.veh && vehIds[c.veh]) || (homeOnC && cat[0] === 'home') || (cat[0] === 'kids' && kidOf(c)) ? ';margin-left:14px;padding-left:10px;border-left:3px solid #A7C4FF' : ''), showVeh: vehsL.length > 0, vCur: c.veh || '', vOpts: [{ v: '', label: 'No vehicle', sel: c.veh ? null : '' }].concat(vehsL.map((a) => ({ v: a.id, label: a.name || 'Vehicle', sel: c.veh === a.id ? '' : null }))), onVehSel: (e) => updCost(c.id, { veh: e.target.value || undefined }), isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.gift && c.bal > 0 ? money(c.bal) + ' family loan, a gift. You pay interest only' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '▴' : '⋯', moreAria: 'More options for ' + c.name,
+        rows: rows.map((c, ci) => ({ ...lifeStrip(c), ...((fk, fa) => { const K = { cut: ['Cut', '#E4452C', '#FFFFFF', 'Flagged to cut'], trim: ['Trim', '#1F8A8A', '#FFFFFF', 'Flagged to trim'], do: ['Do', '#F2A900', '#1B2340', 'Flagged to do'], ask: ['Ask', '#4A5FD6', '#FFFFFF', 'Flagged to ask about'], decide: ['Decide', '#7A4FD6', '#FFFFFF', 'Flagged to decide'] }[fk] || null; return { flagOn: !!K, flagTxt: K ? (fk === 'trim' && fa && fa.target !== undefined ? 'Trim to $' + fmtN(fa.target) : K[0]) : '', flagBg: K ? K[1] : '', flagFg: K ? K[2] : '', flagAria: K ? K[3] + '. Open to change it.' : '' }; })(((this.state.sh.actions || []).find((q) => q.key === 'c:' + c.id) || {}).kind, (this.state.sh.actions || []).find((q) => q.key === 'c:' + c.id)), ...((fa) => ({ trimOn: !!fa && fa.kind === 'trim' && !fa.applied, trimVal: fa && fa.target !== undefined ? String(fa.target) : '', trimAria: 'Monthly amount to aim for on ' + (c.name || 'this cost'), onTrim: (e) => fa && this.actTrim(fa.id, e.target.value), trimSave: fa && fa.kind === 'trim' ? 'Saves $' + fmtN(Number(fa.perMonth) || 0) + ' a month ($' + fmtN((Number(fa.perMonth) || 0) * 12) + ' a year)' : '' }))((this.state.sh.actions || []).find((q) => q.key === 'c:' + c.id)), flags: this.flagBtns({ key: 'c:' + c.id, src: 'cost', title: c.name || 'Cost', why: '', perMonth: Number(c.now) || 0, retMonth: Number(c.ret) || 0, costId: c.id, cat: c.cat }, ['cut', 'trim', 'do', 'ask']), isFut: !!tmapC[c.id], notFut: !tmapC[c.id], futCls: tmapC[c.id] ? 'cfut' : '', futNote: tmapC[c.id] ? 'Not in your monthly costs. ' + nextSwap(tmapC[c.id].ag, tmapC[c.id].ev) + ', paid as a one-off.' + (c.stop ? ' Ends when you retire.' : '') + ' Retired $/mo is only that spread out.' : '', ovCls: (c.repl && c.veh && (sh.assets || []).some((a) => a.id === c.veh && Math.abs((Number(c.amt) || 0) - rv(a)) > 0.5)) ? 'ovb' : '', ovTip: 'Different from what a new one costs on What have you got', kid: kidOf(c), showKid: c.cat === 'kids' && kidsL.length > 0, kCur: kidOf(c), kOpts: [{ v: '', label: 'Shared (all children)', sel: kidOf(c) ? null : '' }].concat(kidsL.map((k) => ({ v: k.id, label: k.name || 'Child', sel: kidOf(c) === k.id ? '' : null }))), onKidSel: (e) => updCost(c.id, { kid: e.target.value || 'none' }), veh: c.veh || '', isVeh: false, rowStyle: 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #E3DCC8;padding-top:6px' + ((c.veh && vehIds[c.veh]) || (homeOnC && cat[0] === 'home') || (cat[0] === 'kids' && kidOf(c)) ? ';margin-left:14px;padding-left:10px;border-left:3px solid #A7C4FF' : ''), showVeh: vehsL.length > 0, vCur: c.veh || '', vOpts: [{ v: '', label: 'No vehicle', sel: c.veh ? null : '' }].concat(vehsL.map((a) => ({ v: a.id, label: a.name || 'Vehicle', sel: c.veh === a.id ? '' : null }))), onVehSel: (e) => updCost(c.id, { veh: e.target.value || undefined }), isRo: !!c.ro, notRo: !c.ro, roNote: c.ro ? (c.src === 'have' ? 'Set aside for retirement' : (c.gift && c.bal > 0 ? money(c.bal) + ' family loan, a gift. You pay interest only' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : c.bal > 0 ? money(c.bal) + ' owing' + (c.rate > 0 ? ' at ' + c.rate + '%' : '') : 'Paid as you go')) : '', roSrc: c.src === 'have' ? 'from What you have' : 'from What you owe', roGoTxt: c.src === 'have' ? 'Change it on What you have →' : 'Change it on What you owe →', roAmt: c.src === 'have' && !(c.now > 0) ? money(c.ret) + ' a month in retirement' : money(c.now) + ' a month', onRoGo: () => this.goStep(c.src === 'have' ? 2 : 3), onFz: fzOn, onUnfz: fzOff, gCur: c.cat, gAria: 'Group: ' + c.name, gOpts: CATS.map((k) => ({ v: k[0], label: k[1], sel: c.cat === k[0] ? '' : null })), onGroupSel: (e) => updCost(c.id, { cat: e.target.value }), cid: c.id, hasBank: false, bankTxt: '', bankFixTxt: '', onBankFix: () => {}, canUp: ci > 0, canDown: ci < rows.length - 1, onUp: () => moveRow(cat[0], dids, ci, -1), onDown: () => moveRow(cat[0], dids, ci, 1), isOpen: s.openRow === c.id, onToggleRow: () => this.setState({ openRow: s.openRow === c.id ? null : c.id }), moreIcon: s.openRow === c.id ? '▴' : '⋯', moreAria: 'More options for ' + c.name,
         isNice: c.kind === 'nice', isMust: c.kind !== 'nice',
         kindTip: c.kind === 'nice' ? 'Nice to have: you could cut this if you had to. Tap to change it to Must have.' : 'Must have: a bill or cost you cannot skip. Tap to change it to Nice to have.',
         curOpts: FXC.map((k) => ({ v: k[0], label: k[0] + ' ' + k[1], sel: (c.cur || 'AUD') === k[0] })), curCur: c.cur || 'AUD', onCur: (e) => setCur(c, e.target.value), showCurSel: c.freq !== 'e' && !c.ro,
@@ -5167,7 +5188,8 @@ class Component extends DCLogic {
         P.kicker = 'YOUR COSTS'; P.big = money(tN); P.sub = 'a month today (' + money(tN * 12) + ' a year, ' + money(tN * 12 / 52) + ' a week)';
         const saveMo6 = Math.max(0, Number(act.extra) || 0) * 52 / 12, left6 = costsTakeMo - tN - saveMo6;
         P.bars = barOf(keys.map((k, i) => ({ v: sm((c) => c.cat === k), c: pal[i] })).concat([{ v: saveMo6, c: '#FFFFFF' }, { v: left6, c: 'repeating-linear-gradient(135deg,rgba(255,246,229,.6) 0 5px,rgba(255,246,229,.22) 5px 10px)' }]));
-        P.rows = (costsTakeMo > 0 ? [row(left6 >= 0 ? 'Left from take-home pay' : 'Short of take-home pay', money(Math.abs(left6)) + ' a month', { sub: 'Take-home ' + money(costsTakeMo) + ' less all your costs' + (saveMo6 > 0 ? ' and your ' + money(saveMo6) + ' regular saving' : '') + '. The striped end of the bar above.', vStyle: 'font-weight:800;color:' + (left6 >= 0 ? '#7FD6B2' : '#FF8A7A') + ';text-align:right' })] : []).concat([row('In retirement', money(tR) + ' a month', Object.assign({ sub: money(tR * 12 / 52) + ' a week. Loans end, kids grow up' }, cw('retcost', 'How we got your costs in retirement', 'Each cost line has a retirement amount. Loans end, kids grow up and some lines stop, so it is usually lower than today.', keys.map((k) => ({ k, v: cs.reduce((t, c) => t + (c.cat === k ? (Number(c.ret) || 0) : 0), 0) })).filter((x) => x.v > 0.5).map((x) => ({ l: gnames[x.k], a: mm(x.v) + ' a month', h: mm(x.v * 12) + ' a year' })).concat([{ l: 'Total in retirement', a: mm(tR) + ' a month', h: mm(tR * 12) + ' a year, ' + mm(tR * 12 / 52) + ' a week', b: true }, { l: 'Today, for comparison', a: mm(tN) + ' a month', h: mm(tN * 12) + ' a year' }]), ['Change any line in Costs. Its retirement amount is the second figure on the row.']))), ]);
+        const fsav6 = (sh.actions || []).filter((q) => (q.kind === 'cut' || q.kind === 'trim') && q.costId && !q.applied && cs.some((c) => String(c.id) === String(q.costId))).reduce((t, q) => t + (Number(q.perMonth) || 0), 0), fRow6 = fsav6 >= 1 ? [row('If you do your cuts and trims', '+' + money(fsav6) + ' a month', { sub: money(fsav6 * 12) + ' a year back. The effect on your retirement is on the Results step.', vStyle: 'font-weight:800;color:#7FD6B2;text-align:right' })] : [];
+        P.rows = (costsTakeMo > 0 ? [row(left6 >= 0 ? 'Left from take-home pay' : 'Short of take-home pay', money(Math.abs(left6)) + ' a month', { sub: 'Take-home ' + money(costsTakeMo) + ' less all your costs' + (saveMo6 > 0 ? ' and your ' + money(saveMo6) + ' regular saving' : '') + '. The striped end of the bar above.', vStyle: 'font-weight:800;color:' + (left6 >= 0 ? '#7FD6B2' : '#FF8A7A') + ';text-align:right' })] : []).concat(fRow6).concat([row('In retirement', money(tR) + ' a month', Object.assign({ sub: money(tR * 12 / 52) + ' a week. Loans end, kids grow up' }, cw('retcost', 'How we got your costs in retirement', 'Each cost line has a retirement amount. Loans end, kids grow up and some lines stop, so it is usually lower than today.', keys.map((k) => ({ k, v: cs.reduce((t, c) => t + (c.cat === k ? (Number(c.ret) || 0) : 0), 0) })).filter((x) => x.v > 0.5).map((x) => ({ l: gnames[x.k], a: mm(x.v) + ' a month', h: mm(x.v * 12) + ' a year' })).concat([{ l: 'Total in retirement', a: mm(tR) + ' a month', h: mm(tR * 12) + ' a year, ' + mm(tR * 12 / 52) + ' a week', b: true }, { l: 'Today, for comparison', a: mm(tN) + ' a month', h: mm(tN * 12) + ' a year' }]), ['Change any line in Costs. Its retirement amount is the second figure on the row.']))), ]);
         { const po = s.paneOpen || {}, grp = (id, label, kind) => { const open = !!po[id], items = keys.map((k, i) => ({ k, i, v: sm((c) => c.cat === k && c.kind === kind) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
             return [row(label, money(sm((c) => c.kind === kind)), { hasTog: items.length > 0, togOpen: open, togRot: open ? 'rotate(180deg)' : 'none', togAria: (open ? 'Hide' : 'Show') + ' the groups in ' + label, onTog: () => this.setState({ paneOpen: Object.assign({}, po, { [id]: !open }) }) })].concat(items.map((x) => row(gnames[x.k], money(x.v), { lStyle: col(pal[x.i]) + ';padding-left:16px', disp: open ? 'flex' : 'none' }))); };
           P.rows = P.rows.concat(grp('mu', 'Must-haves today', 'must'), grp('ni', 'Nice-to-haves today', 'nice')); }
