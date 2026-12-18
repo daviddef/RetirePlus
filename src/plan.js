@@ -527,6 +527,7 @@ const NEWS_TO = {
   'Boost it and Grow it': { step: 4, find: 'Boost it' },
   'The interest bill': { step: 3, find: 'Interest bill' },
   'Bright ideas on every step': { step: 3, find: 'Ask family to be your bank' },
+  'Try extra repayments with a slider': { step: 3, find: 'Small extra repayments' },
   'Keeping it in the family': { step: 3, find: 'What kind of loan' },
   'A clearer money picture': { step: 9, find: 'Look at age' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
@@ -571,6 +572,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-18', t: 'Try extra repayments with a slider', b: 'The "Small extra repayments" bright idea on What you owe now has a slider. Drag it to see how many years sooner a loan clears, the interest saved and what it does to your pot, then send it to a what-if.' },
   { d: '2026-12-18', t: 'Bright ideas on every step', b: 'Tap the lightbulb next to the info button on any step for a few real ideas, using your own numbers where we can. Flag the ones you like as Do, Ask or Decide and they land on your action list.' },
   { d: '2026-12-18', t: 'Interest, tucked away', b: 'The interest bill and the family loan details now sit behind a small Interest button under each loan, so the page stays calm. The headlines (the interest bill a year, and what stays in the family) live in the right-hand panel.' },
   { d: '2026-12-17', t: 'Keeping it in the family', b: 'Borrowing from parents instead of a bank? Open a loan\'s type panel and mark who lent it. You will see how much interest stays in the family against what a bank would charge, a five-step checklist for a proper loan agreement (written, terms, security, the lender\'s will, tax), and plain notes on tax, the pension and estates.' },
@@ -1423,7 +1425,7 @@ class Component extends DCLogic {
   pickAdd(id) {
     const s = this.state, pk = s.pick; if (!pk) return;
     const scl = this.resetTrims(s.scenarios, pk.reset), tgt = scl.find((x) => x.id === id); if (!tgt) return;
-    const key = (m) => m.type === 'cost' ? 'cost:' + m.cat + ':' + (m.line || '') : m.type === 'rate' ? 'rate:' + m.loan : m.type === 'deal' ? 'deal:' + m.dealId : m.type === 'trim' ? 'trim' : m.type === 'crash' ? 'crash' : null;
+    const key = (m) => m.type === 'cost' ? 'cost:' + m.cat + ':' + (m.line || '') : m.type === 'rate' ? 'rate:' + m.loan : m.type === 'deal' ? 'deal:' + m.dealId : m.type === 'trim' ? 'trim' : m.type === 'crash' ? 'crash' : m.type === 'payx' ? 'payx' : null;
     const mods = (tgt.mods || []).slice();
     pk.mods.forEach((m) => { const k = key(m), i = k ? mods.findIndex((z) => key(z) === k) : -1; if (i >= 0) mods[i] = Object.assign({}, m, { id: mods[i].id }); else mods.push(m); });
     this.set({ scenarios: scl.map((x) => x.id === id ? Object.assign({}, x, { mods }) : x), active: id });
@@ -2715,7 +2717,7 @@ class Component extends DCLogic {
     const YR0 = new Date().getFullYear();
     const retYear = YR0 + Math.max(sc.retire, sh.age) - sh.age;
     let inh = (sh.inherit || []).slice(), costs = (sh.costs || []).slice();
-    const moves = [], works = []; let crashM = null; let prop = null, debtsM = null, supCost = 0, supNet = 0, invLump = 0, invMonthly = 0; const supSched = [];
+    const moves = [], works = []; let crashM = null; let prop = null, debtsM = null, supCost = 0, supNet = 0, invLump = 0, invMonthly = 0, payX = 0; const supSched = [];
     const scaleLine = (c, f, from) => {
       const cc = Object.assign({}, c);
       const steps = (c.steps || []).filter((s) => s && isFinite(s.y)).map((s) => ({ y: s.y, v: s.v }));
@@ -2753,6 +2755,8 @@ class Component extends DCLogic {
       } else if (m.type === 'super') {
         const a = Math.max(0, Number(m.amt) || 0), cs = a * (1 - (Number(m.payTax) || 0) / 100), nt = a * (1 - (isFinite(Number(m.conTax)) && m.conTax !== '' ? Number(m.conTax) : 15) / 100);
         if (Number(m.n) > 0) supSched.push({ n: Math.round(Number(m.n)), from: Math.max(0, Math.round(Number(m.from) || 0)), cost: cs, net: nt }); else { supCost += cs; supNet += nt; }
+      } else if (m.type === 'payx') {
+        payX += Math.max(0, Number(m.amt) || 0);
       } else if (m.type === 'invest') {
         invLump += Math.max(0, Number(m.amt) || 0); invMonthly += Math.max(0, Number(m.monthly) || 0);
       } else if (m.type === 'trim') {
@@ -2762,7 +2766,7 @@ class Component extends DCLogic {
       else if (m.type === 'crash') crashM = m;
       else if (m.type === 'work') works.push(m);
     });
-    return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves, __work: works, crashOn: !!crashM }, crashM ? { crashPct: Math.max(5, Math.min(70, Number(crashM.pct) || 30)), crashYear: Math.max(0, Math.min(15, Math.round(Number(crashM.year) || 0))), crashRec: Math.max(0, Math.min(15, Math.round(Number(crashM.rec) || 0))) } : {}, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {}, supSched.length ? { __supSched: supSched } : {}, (() => { const mv = Math.min(invLump, Math.max(0, Number(sh.cash) || 0)); return (mv > 0 ? { cash: (Number(sh.cash) || 0) - mv, shares: (Number(sh.shares) || 0) + mv } : {}); })(), invMonthly > 0 ? { __shAdd: invMonthly * 12 } : {});
+    return Object.assign({}, sh, prop || {}, { inherit: inh, costs, __moves: moves, __work: works, crashOn: !!crashM }, crashM ? { crashPct: Math.max(5, Math.min(70, Number(crashM.pct) || 30)), crashYear: Math.max(0, Math.min(15, Math.round(Number(crashM.year) || 0))), crashRec: Math.max(0, Math.min(15, Math.round(Number(crashM.rec) || 0))) } : {}, debtsM ? { debts: debtsM } : {}, (supCost || supNet) ? { __supCost: supCost, __supNet: supNet } : {}, supSched.length ? { __supSched: supSched } : {}, (() => { const mv = Math.min(invLump, Math.max(0, Number(sh.cash) || 0)); return (mv > 0 ? { cash: (Number(sh.cash) || 0) - mv, shares: (Number(sh.shares) || 0) + mv } : {}); })(), invMonthly > 0 ? { __shAdd: invMonthly * 12 } : {}, payX > 0 ? { __payX: payX } : {});
   }
 
   // Home options: compare keeping, downsizing, buying a retirement home now and buying an investment, with the real engine
@@ -3032,7 +3036,7 @@ class Component extends DCLogic {
     const yBf = (r) => yB0 === null ? Math.max(0, r - sh.age) : yB0;
     const svShare = Math.max(0, Math.min(100, Number(sh.saveLeft) || 0)) / 100;
     const at = (r, extra, ov0, rec, wk) => {
-      const ov = ov0 === undefined ? (sc.payExtra || 0) : ov0;
+      const ov = (ov0 === undefined ? (sc.payExtra || 0) : ov0) + (sh.__payX || 0);
       let cash = sh.cash, shares = sh.shares, sup = sh.sup, pv = pv0, loan = loan0;
       // Loans month by month. Extra repayments go to the highest rate first; money freed when a loan clears rolls on.
       const ds = (sh.debts || []).map((d) => ({ id: d.id, B: d.bal, rate: d.rate / 1200, pay: d.pay, t: loanType(d) })).sort((p, q) => q.rate - p.rate);
@@ -3870,6 +3874,8 @@ class Component extends DCLogic {
       } else if (m.type === 'rate') {
         const dbr = (sh.debts || []).find((d) => d.id === m.loan);
         o.title = 'Cheaper loan rate'; o.isRate = true; o.drop = m.drop; o.loanOpts = [chip('All loans', !m.loan, () => updMod(m.id, { loan: '' }))].concat((sh.debts || []).map((d) => chip((d.name || 'Loan') + ' ' + (Number(d.rate) || 0) + '%', m.loan === d.id, () => updMod(m.id, { loan: d.id })))); o.summary = (dbr ? dbr.name : 'Every loan') + ': ' + (Number(m.drop) || 0) + '% a year lower, with the same repayments, so it clears sooner and costs less interest.';
+      } else if (m.type === 'payx') {
+        o.title = 'Extra loan repayments'; o.summary = money(Number(m.amt) || 0) + ' a month extra on your loans, highest interest rate first, until each clears. It comes out of your take-home pay.';
       } else if (m.type === 'invest') {
         o.title = 'Invest in shares'; o.summary = [(Number(m.amt) > 0 ? money(m.amt) + ' moved from savings into shares now' : ''), (Number(m.monthly) > 0 ? money(m.monthly) + ' a month more into shares until you stop work. It comes out of your take-home pay' : '')].filter(Boolean).join('. ') + '.';
       } else if (m.type === 'crash') {
@@ -3941,7 +3947,7 @@ class Component extends DCLogic {
     const potDelta = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return sgn(endOf(l) - endOf(labBase), short) + ' at 95'; if (!a.ok && !b.ok) { const d = a.dep - b.dep; return d === 0 ? 'money runs out the same year' : 'money lasts ' + yrsTxt(Math.abs(d)) + (d > 0 ? 'longer' : 'shorter'); } return a.ok ? 'money now lasts to 95' : 'money runs out at ' + a.dep; };
     const potSign = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return Math.sign(Math.round((endOf(l) - endOf(labBase)) / 1000)); if (!a.ok && !b.ok) return Math.sign(a.dep - b.dep); return a.ok ? 1 : -1; };
     const endTxt2 = (l) => l.tr.trace.ok ? short(endOf(l)) + ' left at 95' : 'runs out at ' + l.tr.trace.dep;
-    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'work' ? 'Part-time' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : m.type === 'trim' ? 'Trim costs' : m.type === 'crash' ? 'Market crash' : m.type === 'invest' ? 'Invest in shares' : (m.name || 'Extra spend');
+    const modName = (m) => m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'work' ? 'Part-time' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : m.type === 'trim' ? 'Trim costs' : m.type === 'crash' ? 'Market crash' : m.type === 'invest' ? 'Invest in shares' : m.type === 'payx' ? 'Extra loan repayments' : (m.name || 'Extra spend');
     const labCards = labs.map((l) => {
       const on = l.sc.id === act.id, sm = (l.sc.mods || []).filter((m) => m.on !== false), wd = (l.full.spend - labBase.full.spend) / 52;
       return { isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, color: l.col, active: on, cardStyle: 'display:flex;flex-direction:column;gap:6px;border:2px solid #1B2340;border-left:10px solid ' + l.col + ';border-radius:14px;padding:10px 12px;background:' + (on ? '#FFE08A' : '#FFFFFF') + ';box-shadow:' + (on ? '3px 3px 0 #1B2340' : 'none'),
@@ -5188,7 +5194,17 @@ class Component extends DCLogic {
           else bi('owe-bank', 'Keep borrowing in the family', 'If a parent or relative has savings sitting at a bank, a loan to you at a rate in between what they earn and what a bank charges can win for both of you. Put it in writing, and remember the lender pays tax on the interest.');
           if (bankLoans[0]) bi('owe-rate', 'Ask your lender for a better rate', 'Banks often keep their best rates for new customers. Ring and ask for their best current rate, or ask a broker to compare. Half a percent off ' + short(Number(bankLoans[0].bal) || 0) + ' is about ' + money((Number(bankLoans[0].bal) || 0) * 0.005) + ' a year.');
           if (famOpen.length) bi('owe-agree', 'Put the family loan in writing', famOpen.map((d) => d.name).join(' and ') + ' still ' + (famOpen.length === 1 ? 'has' : 'have') + ' agreement steps to tick. A signed agreement proves it is a loan, protects everyone and keeps the family on good terms. Open the interest button under the loan for the checklist.');
-          bi('owe-extra', 'Small extra repayments, big difference', 'Even a modest extra monthly repayment can take years off a loan. Try the calculator icon on a loan to see the date and the interest it saves.');
+          { const pt = dl.filter((d) => loanType(d) === 'pi' && !isFamLoan(d) && (Number(d.bal) || 0) > 0 && (Number(d.rate) || 0) > 0 && (Number(d.pay) || 0) > 0).sort((a, b) => (Number(b.rate) || 0) - (Number(a.rate) || 0))[0];
+            if (pt) {
+              const v = clampTv('bxx', 200, 0, 2000), bal = Number(pt.bal) || 0, rt = Number(pt.rate) || 0, pm = Number(pt.pay) || 0, l0 = loanRun(bal, rt, pm, 0), l1 = loanRun(bal, rt, pm + v, 0), pmod = { id: 'm' + Date.now() + 'px', type: 'payx', on: true, amt: v };
+              let eff = 'Drag to see what a little extra each month does to the ' + (pt.name || 'loan') + '.', pot = '';
+              if (v > 0 && l1.n !== null) {
+                const saved = Math.max(0, (l0.n === null ? l1.interest * 2 : l0.interest) - l1.interest);
+                eff = l0.n === null ? 'Instead of never clearing, ' + (pt.name || 'the loan') + ' is paid off in ' + spanTxt(l1.n) + ' (' + monthYear(l1.n) + ').' : (pt.name || 'The loan') + ' is paid off ' + spanTxt(Math.max(0, l0.n - l1.n)) + ' sooner (' + monthYear(l1.n) + ' instead of ' + monthYear(l0.n) + '), with about ' + short(saved) + ' less interest.';
+                try { const b0 = this.calc(sh, act, false, true), b1 = this.calc(sh, Object.assign({}, act, { mods: (act.mods || []).concat([pmod]) }), false, true), dv = (b1.have || 0) - (b0.have || 0); pot = ' In your plan, your pot at ' + act.retire + ' ' + (Math.abs(dv) < 500 ? 'barely changes' : dv > 0 ? 'is about ' + short(dv) + ' higher' : 'is about ' + short(-dv) + ' lower') + ', because the extra comes out of your take-home pay.'; } catch (e) { /* ignore */ }
+              }
+              ideas.push({ id: 'owe-extra', h: 'Small extra repayments, big difference', t: 'Even a modest extra monthly repayment can take years off a loan. Drag to try it on your ' + (pt.name || 'loan') + ' (the highest rate you are repaying).', hasSl: true, sid: 'tip-bxx', smin: 0, smax: 2000, sstep: 50, sval: v, sdisp: money(v) + ' a month extra', seff: eff + pot, hasBtn: v > 0, btn: 'Try it in a what-if', onBtn: () => this.askScen('Extra ' + money(v) + ' a month on loans', [pmod], act.id), onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { bxx: Number(e.target.value) }) }) });
+            } else bi('owe-extra', 'Small extra repayments, big difference', 'Even a modest extra monthly repayment can take years off a loan. Try the calculator icon on a loan to see the date and the interest it saves.'); }
         } else if (bs === 4) {
           bi('idea-business', 'Buy a job or a business?', 'A small business (a franchise or an established local one) can replace a salary and sometimes sell for a lump sum later. It carries more risk than property or shares, so ask for three years of tax returns and have an accountant look at them first.');
           bi('idea-etf', 'Boring beats clever', 'Low-cost diversified index funds (ETFs) are the usual way to grow money in shares without picking winners. Compare fees, and spread across countries and years rather than one big purchase.');
@@ -5221,7 +5237,7 @@ class Component extends DCLogic {
         OUT.bulbOpen = opn; OUT.bulbDisp = opn ? 'flex' : 'none'; OUT.bulbBg = opn ? '#FFE08A' : '#fff'; OUT.bulbAria = (opn ? 'Hide the bright ideas for this step' : 'Show ' + ideas.length + ' bright ideas for this step');
         OUT.bulbTitle = ideas.length + (ideas.length === 1 ? ' bright idea' : ' bright ideas') + ' for this step';
         OUT.onBulb = () => this.setState({ bulbStep: s.bulbStep === s.step ? 0 : s.step });
-        OUT.bulbRows = ideas.map((x) => ({ h: x.h, t: x.t, flags: this.flagBtns({ key: 'bi:' + x.id, src: 'idea', title: x.h, why: x.t.length > 150 ? x.t.slice(0, 147) + '...' : x.t, perMonth: 0 }, ['do', 'ask', 'decide']) }));
+        OUT.bulbRows = ideas.map((x) => ({ h: x.h, t: x.t, hasSl: !!x.hasSl, sid: x.sid || '', smin: x.smin || 0, smax: x.smax || 0, sstep: x.sstep || 1, sval: x.sval || 0, sdisp: x.sdisp || '', seff: x.seff || '', onSl: x.onSl || (() => {}), hasBtn: !!x.hasBtn, btn: x.btn || '', onBtn: x.onBtn || (() => {}), flags: this.flagBtns({ key: 'bi:' + x.id, src: 'idea', title: x.h, why: x.t.length > 150 ? x.t.slice(0, 147) + '...' : x.t, perMonth: 0 }, ['do', 'ask', 'decide']) }));
       } catch (e) { OUT.bulbN = 0; OUT.bulbOn = false; OUT.bulbRows = []; }
       OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
       OUT.hasActions = OUT.actionList.length > 0;
