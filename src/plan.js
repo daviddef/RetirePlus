@@ -3745,6 +3745,7 @@ class Component extends DCLogic {
     const retYrTrim = tiers.mine, retYrRaw = retMoRaw * 12;
     const baseSp = retYrTrim;
     const needBase = baseSp > 0 ? r.needFor(baseSp) : 0;
+    costGroups.forEach((g) => { let done = false; g.rows.forEach((r) => { r.hdrBefore = false; if (!done && !r.isVeh && g.showHdr) { r.hdrBefore = true; done = true; } }); });
     const cutOf = (id) => { const v = (s.ideaCut || {})[id]; return v === undefined || v === null ? 50 : Number(v); };
     const trimItems = costs.filter((c) => c.ret > 0).map((c) => ({ c, yr: c.ret * 12 * (1 - (c.kind === 'nice' ? act.trimNice : act.trimMust) / 100) })).filter((x) => x.yr > 0).sort((a, b) => b.yr - a.yr).slice(0, 6).map((x) => {
       const pct = cutOf(x.c.id), saveYr = x.yr * pct / 100, drop = pct > 0 && baseSp > 0 ? needBase - r.needFor(Math.max(0, baseSp - saveYr)) : 0, kindTxt = x.c.kind === 'nice' ? 'Nice to have' : 'Must have';
