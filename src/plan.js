@@ -528,6 +528,7 @@ const NEWS_TO = {
   'The interest bill': { step: 3, find: 'Interest bill' },
   'Bright ideas on every step': { step: 3, find: 'Ask family to be your bank' },
   'Try extra repayments with a slider': { step: 3, find: 'Small extra repayments' },
+  'Tap the numbers in an idea': { step: 3, find: 'Ask family to be your bank' },
   'Keeping it in the family': { step: 3, find: 'What kind of loan' },
   'A clearer money picture': { step: 9, find: 'Look at age' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
@@ -572,6 +573,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-18', t: 'Tap the numbers in an idea', b: 'In the bright ideas on What you owe, the numbers are now yellow pills. Tap one (how much family lends, what they earn at the bank, the rate you pay them, their tax rate) and slide it to watch the savings change, then send it to a what-if.' },
   { d: '2026-12-18', t: 'Try extra repayments with a slider', b: 'The "Small extra repayments" bright idea on What you owe now has a slider. Drag it to see how many years sooner a loan clears, the interest saved and what it does to your pot, then send it to a what-if.' },
   { d: '2026-12-18', t: 'Bright ideas on every step', b: 'Tap the lightbulb next to the info button on any step for a few real ideas, using your own numbers where we can. Flag the ones you like as Do, Ask or Decide and they land on your action list.' },
   { d: '2026-12-18', t: 'Interest, tucked away', b: 'The interest bill and the family loan details now sit behind a small Interest button under each loan, so the page stays calm. The headlines (the interest bill a year, and what stays in the family) live in the right-hand panel.' },
@@ -5189,10 +5191,33 @@ class Component extends DCLogic {
           if (couple) bi('have-split', 'Even out super between you', 'Contribution splitting lets one of you move part of last year\'s concessional contributions into the other\'s super. Worth asking your fund or accountant about if your balances are uneven, or one of you can reach your super years later than the other.');
           bi('have-bank', 'Make idle cash work', 'Cash in a plain savings account usually earns less than a high-interest account, and money in an offset against a home loan saves you the full loan rate. Check what the "Make your savings work harder" idea below shows for you.');
         } else if (bs === 3) {
-          const b = bankLoans[0];
-          if (b) { const r0 = Number(b.rate) || 0, bal = Number(b.bal) || 0, mid = Math.round((r0 + bankR) / 2 * 4) / 4; bi('owe-bank', 'Ask family to be your bank', 'Your ' + (b.name || 'loan') + ' costs ' + r0 + '%. If family has savings earning about ' + bankR + '%, a loan to you at ' + mid + '% beats the bank for both of you: you save about ' + money(bal * (r0 - mid) / 100) + ' a year, and they earn about ' + money(bal * (mid - bankR) / 100) + ' a year more than they would at the bank. Put it in writing, and remember the lender pays tax on that interest.'); }
-          else bi('owe-bank', 'Keep borrowing in the family', 'If a parent or relative has savings sitting at a bank, a loan to you at a rate in between what they earn and what a bank charges can win for both of you. Put it in writing, and remember the lender pays tax on the interest.');
-          if (bankLoans[0]) bi('owe-rate', 'Ask your lender for a better rate', 'Banks often keep their best rates for new customers. Ring and ask for their best current rate, or ask a broker to compare. Half a percent off ' + short(Number(bankLoans[0].bal) || 0) + ' is about ' + money((Number(bankLoans[0].bal) || 0) * 0.005) + ' a year.');
+          const b = bankLoans[0], pc2b = (v) => (Math.round(v * 100) / 100) + '%';
+          // Pills: tap a number in the text to slide it and watch the rest of the sentence move.
+          const pk = s.bxPill || '', tvk = (k, d, lo, hi) => Math.min(hi, Math.max(lo, tv(k, d)));
+          const setPill = (k) => this.setState({ bxPill: pk === k ? '' : k });
+          const mkPills = (id, segsIn, note) => {
+            const segs = segsIn.map((g) => g.sl ? { pill: true, plain: false, txt: g.txt, on: pk === g.key, bg: pk === g.key ? '#FFC83D' : '#FFE08A', aria: 'Change ' + g.sl.label + ', now ' + g.txt, click: () => setPill(g.key), key: g.key, sl: g.sl } : { pill: false, plain: true, txt: g.txt, on: false, bg: '', aria: '', click: () => {}, key: '', sl: null });
+            const o = segs.find((g) => g.pill && g.on), sl = o ? o.sl : null;
+            return { segs: segs.map((g) => ({ pill: g.pill, plain: g.plain, txt: g.txt, on: g.on, bg: g.bg, aria: g.aria, click: g.click })), hasPills: true, pSl: !!sl, pId: 'tip-p-' + id, pLabel: sl ? sl.label : '', pMin: sl ? sl.min : 0, pMax: sl ? sl.max : 1, pStep: sl ? sl.step : 1, pVal: sl ? sl.val : 0, pDisp: sl ? sl.disp : '', onPSl: (e) => { if (sl) this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [o.key]: Number(e.target.value) }) }); }, onPReset: () => { if (!o) return; const tvv = Object.assign({}, s.tipVal || {}); delete tvv[o.key]; this.setState({ tipVal: tvv }); }, note };
+          };
+          if (b) {
+            const r0 = Number(b.rate) || 0, balFull = Number(b.bal) || 0, balMax = Math.max(10000, Math.round(balFull / 5000) * 5000);
+            const amt = Math.min(balFull, tvk('fb-amt', balFull, 10000, balMax)), fbr = tvk('fb-bank', bankR, 0.5, Math.max(1, r0 - 0.5)), midDef = Math.round((r0 + fbr) / 2 * 20) / 20, flr = tvk('fb-rate', midDef, fbr, r0), ftx = tvk('fb-tax', 30, 0, 47);
+            const youSave = amt * (r0 - flr) / 100, themPre = amt * (flr - fbr) / 100, themPost = themPre * (1 - ftx / 100), pc2 = (v) => (Math.round(v * 100) / 100) + '%';
+            const dis = (txt, k, lab, mn, mx, st, v, f) => ({ txt, key: k, sl: { label: lab, min: mn, max: mx, step: st, val: v, disp: f(v) } });
+            const pm = { id: 'm' + Date.now() + 'fr', type: 'rate', on: true, loan: b.id, drop: Math.round(Math.max(0, (r0 - flr) * amt / Math.max(1, balFull)) * 100) / 100 };
+            const card = mkPills('owe-bank', [
+              { txt: 'Your ' + (b.name || 'loan') + ' costs ' + pc2(r0) + '. If family has ' }, dis(short(amt), 'fb-amt', 'how much they lend', 10000, balMax, 5000, amt, short),
+              { txt: ' earning ' }, dis(pc2(fbr), 'fb-bank', 'what their savings earn at the bank', 0.5, Math.max(1, r0 - 0.5), 0.05, fbr, pc2),
+              { txt: ', a loan to you at ' }, dis(pc2(flr), 'fb-rate', 'the rate they charge you', fbr, r0, 0.05, flr, pc2),
+              { txt: ' beats the bank for both of you. You save about ' + money(youSave) + ' a year. They earn ' + money(themPre) + ' a year more before tax, about ' + money(themPost) + ' after tax at ' }, dis(Math.round(ftx) + '%', 'fb-tax', 'their tax rate on interest', 0, 47, 1, ftx, (v) => Math.round(v) + '%'), { txt: '.' }
+            ], 'This does not avoid tax. Interest they charge you is taxed like bank interest, at their own rate, so more interest means more tax in dollars but more in their pocket too. The only way to pay no tax is an interest-free loan, and then they give up the income as well. Put it in writing.');
+            ideas.push(Object.assign({ id: 'owe-bank', h: 'Ask family to be your bank', t: '', hasBtn2: youSave > 1, btn2: 'Try this in a what-if', onBtn2: () => this.askScen(short(amt) + ' from family at ' + pc2(flr), [pm], act.id) }, card));
+          } else bi('owe-bank', 'Keep borrowing in the family', 'If a parent or relative has savings sitting at a bank, a loan to you at a rate in between what they earn and what a bank charges can win for both of you. Interest they charge you is taxed like bank interest, at their own rate. Put it in writing.');
+          if (bankLoans[0]) { const bl = bankLoans[0], bal = Number(bl.bal) || 0, cut = tvk('rt-cut', 0.5, 0.1, 1.5), card = mkPills('owe-rate', [
+              { txt: 'Banks often keep their best rates for new customers. Ring and ask for their best current rate, or ask a broker to compare. ' }, { txt: pc2b(cut), key: 'rt-cut', sl: { label: 'how much lower the rate is', min: 0.1, max: 1.5, step: 0.05, val: cut, disp: pc2b(cut) } },
+              { txt: ' off ' + short(bal) + ' is about ' + money(bal * cut / 100) + ' a year, and about ' + short(bal * cut / 100 * 10) + ' over ten years.' }], '');
+            ideas.push(Object.assign({ id: 'owe-rate', h: 'Ask your lender for a better rate', t: '', hasBtn2: true, btn2: 'Try this rate in a what-if', onBtn2: () => this.askScen('Loan rate ' + pc2b(cut) + ' lower', [{ id: 'm' + Date.now() + 'rt', type: 'rate', on: true, loan: bl.id, drop: cut }], act.id) }, card)); }
           if (famOpen.length) bi('owe-agree', 'Put the family loan in writing', famOpen.map((d) => d.name).join(' and ') + ' still ' + (famOpen.length === 1 ? 'has' : 'have') + ' agreement steps to tick. A signed agreement proves it is a loan, protects everyone and keeps the family on good terms. Open the interest button under the loan for the checklist.');
           { const pt = dl.filter((d) => loanType(d) === 'pi' && !isFamLoan(d) && (Number(d.bal) || 0) > 0 && (Number(d.rate) || 0) > 0 && (Number(d.pay) || 0) > 0).sort((a, b) => (Number(b.rate) || 0) - (Number(a.rate) || 0))[0];
             if (pt) {
@@ -5237,7 +5262,7 @@ class Component extends DCLogic {
         OUT.bulbOpen = opn; OUT.bulbDisp = opn ? 'flex' : 'none'; OUT.bulbBg = opn ? '#FFE08A' : '#fff'; OUT.bulbAria = (opn ? 'Hide the bright ideas for this step' : 'Show ' + ideas.length + ' bright ideas for this step');
         OUT.bulbTitle = ideas.length + (ideas.length === 1 ? ' bright idea' : ' bright ideas') + ' for this step';
         OUT.onBulb = () => this.setState({ bulbStep: s.bulbStep === s.step ? 0 : s.step });
-        OUT.bulbRows = ideas.map((x) => ({ h: x.h, t: x.t, hasSl: !!x.hasSl, sid: x.sid || '', smin: x.smin || 0, smax: x.smax || 0, sstep: x.sstep || 1, sval: x.sval || 0, sdisp: x.sdisp || '', seff: x.seff || '', onSl: x.onSl || (() => {}), hasBtn: !!x.hasBtn, btn: x.btn || '', onBtn: x.onBtn || (() => {}), flags: this.flagBtns({ key: 'bi:' + x.id, src: 'idea', title: x.h, why: x.t.length > 150 ? x.t.slice(0, 147) + '...' : x.t, perMonth: 0 }, ['do', 'ask', 'decide']) }));
+        OUT.bulbRows = ideas.map((x) => ({ h: x.h, t: x.t, hasSl: !!x.hasSl, sid: x.sid || '', smin: x.smin || 0, smax: x.smax || 0, sstep: x.sstep || 1, sval: x.sval || 0, sdisp: x.sdisp || '', seff: x.seff || '', onSl: x.onSl || (() => {}), hasBtn: !!x.hasBtn, btn: x.btn || '', onBtn: x.onBtn || (() => {}), tDisp: x.hasPills ? 'none' : 'block', pDisp: x.hasPills ? 'block' : 'none', segs: x.segs || [], pSlDisp: x.pSl ? 'flex' : 'none', pId: x.pId || '', pLabel: x.pLabel || '', pMin: x.pMin || 0, pMax: x.pMax || 1, pStep: x.pStep || 1, pVal: x.pVal || 0, pValDisp: x.pDisp || '', onPSl: x.onPSl || (() => {}), onPReset: x.onPReset || (() => {}), note: x.note || '', noteDisp: x.note ? 'block' : 'none', btn2Disp: x.hasBtn2 ? 'inline-flex' : 'none', btn2: x.btn2 || '', onBtn2: x.onBtn2 || (() => {}), flags: this.flagBtns({ key: 'bi:' + x.id, src: 'idea', title: x.h, why: x.t.length > 150 ? x.t.slice(0, 147) + '...' : x.t, perMonth: 0 }, ['do', 'ask', 'decide']) }));
       } catch (e) { OUT.bulbN = 0; OUT.bulbOn = false; OUT.bulbRows = []; }
       OUT.actionList = [7, 3, 4, 6, 2].reduce((l, n) => l.concat(tips[n].slice(0, 1).map((t) => ({ h: t.h, t: t.t, goLabel: 'Open ' + STEPN[n] + ' →', onGo: () => this.goStep(n) }))), []).slice(0, 5);
       OUT.hasActions = OUT.actionList.length > 0;
