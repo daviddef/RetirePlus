@@ -1502,8 +1502,9 @@ class Component extends DCLogic {
       const list = Array.prototype.filter.call(document.querySelectorAll(FOC), vis);
       const i = list.indexOf(t);
       if (i < 0) return;
-      let j = i + (isTab && e.shiftKey ? -1 : 1);
-      if (isEnter) { while (j < list.length && !textual(list[j])) j++; }
+      const dir = isTab && e.shiftKey ? -1 : 1;
+      let j = i + dir;
+      if (isEnter || (isTab && t.closest && t.closest('.crow'))) { while (j >= 0 && j < list.length && !textual(list[j])) j += dir; }
       const nx = list[j];
       if (!nx) return;
       e.preventDefault();
