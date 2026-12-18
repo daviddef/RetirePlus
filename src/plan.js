@@ -2664,13 +2664,13 @@ class Component extends DCLogic {
   // Live exchange rates. Only the currency code is sent; nothing about you or your plan. If it fails, the saved rate keeps working.
   fxRefresh(codes, auto, say) {
     const s0 = this.state, sh0 = s0.sh || {}, onBase = s0.scenarios && s0.scenarios[0] && s0.active === s0.scenarios[0].id;
-    const used = {}; (sh0.costs || []).forEach((c) => { if (c && c.cur && c.cur !== 'AUD') used[c.cur] = 1; }); (codes || []).forEach((k) => { if (k && k !== 'AUD') used[k] = 1; });
+    const used = {}; (sh0.costs || []).concat(sh0.inherit || []).forEach((c) => { if (c && c.cur && c.cur !== 'AUD') used[c.cur] = 1; }); (codes || []).forEach((k) => { if (k && k !== 'AUD') used[k] = 1; });
     const need = Object.keys(used), today = new Date().toISOString().slice(0, 10);
     if (!need.length || typeof fetch !== 'function') return;
     if (auto && (!onBase || need.every((k) => sh0.fx && sh0.fx[k] && sh0.fx[k].d === today))) return;
     Promise.all(need.map((k) => fetch('https://api.frankfurter.dev/v1/latest?base=' + k + '&symbols=AUD').then((r) => r.json()).then((j) => ({ k, v: Number(j && j.rates && j.rates.AUD), d: (j && j.date) || today })).catch(() => ({ k, v: 0 })))).then((res) => {
       const ok = res.filter((x) => x.v > 0), sh = this.state.sh, fx = Object.assign({}, sh.fx || {}); ok.forEach((x) => { fx[x.k] = { r: x.v, d: x.d }; });
-      if (ok.length) { this.updSh({ fx, costs: (sh.costs || []).map((c) => (c && c.cur && c.cur !== 'AUD' && fx[c.cur] && Number(c.famt) > 0) ? Object.assign({}, c, fxPatch(c, fx[c.cur].r)) : c) }); }
+      if (ok.length) { const patch = { fx, costs: (sh.costs || []).map((c) => (c && c.cur && c.cur !== 'AUD' && fx[c.cur] && Number(c.famt) > 0) ? Object.assign({}, c, fxPatch(c, fx[c.cur].r)) : c) }; if ((sh.inherit || []).some((x) => x && x.cur && x.cur !== 'AUD' && fx[x.cur] && Number(x.famt) > 0)) patch.inherit = sh.inherit.map((x) => (x && x.cur && x.cur !== 'AUD' && fx[x.cur] && Number(x.famt) > 0) ? Object.assign({}, x, { amount: Math.round(x.famt * fx[x.cur].r) }) : x); this.updSh(patch); }
       if (say || !ok.length) this.setState({ acctMsg: ok.length ? 'Rates updated: ' + ok.map((x) => '1 ' + x.k + ' = A$' + x.v.toFixed(4)).join(', ') + '.' : 'Could not reach the rate service, so the saved rate is being used.' });
     }).catch(() => {});
   }
@@ -3789,15 +3789,18 @@ class Component extends DCLogic {
     const inh = sh.inherit || [];
     const setInh = (fn) => this.updSh({ inherit: fn(inh) });
     const updInh = (id, patch) => setInh((l) => l.map((x) => x.id === id ? Object.assign({}, x, patch) : x));
+    const setCurInh = (x, code) => { if (code === 'AUD') { updInh(x.id, { cur: undefined, famt: undefined }); return; } const rate = fxRate(sh, code); updInh(x.id, { cur: code, famt: rate > 0 ? Math.round((Number(x.amount) || 0) / rate) : 0 }); this.fxRefresh([code], false, true); };
+    const setFxInh = (x, v) => updInh(x.id, { famt: v, amount: Math.round(v * fxRate(sh, x.cur)) });
     const inhNet = (x) => (x.amount || 0) / Math.max(1, x.split || 1) * (x.sure === undefined || x.sure === null ? 100 : x.sure) / 100;
     const inhRows = inh.map((x) => {
       const hasAge = x.fromAge > 0, mode = x.timing || (hasAge ? 'exp' : 'year'), yr = this.inhYear(x);
       const timeOpts = [['exp', 'Expected'], ['early', 'Earlier'], ['late', 'Later'], ['year', 'Pick a year']].filter((t) => hasAge || t[0] === 'year').map((t) => ({ label: t[1], pressed: mode === t[0], bg: mode === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updInh(x.id, { timing: t[0] }) }));
       const sexOpts = [['f', 'Female table'], ['m', 'Male table']].map((t) => ({ label: t[1], pressed: (x.sex || 'f') === t[0], bg: (x.sex || 'f') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => updInh(x.id, { sex: t[0] }) }));
-      const summary = money(inhNet(x)) + ' counts in ' + yr + ' (you would be ' + (sh.age + yr - YR0) + (hasAge ? ', they would be ' + (Math.round(x.fromAge) + yr - YR0) : '') + ').' + (hasAge ? ' Earlier case ' + this.inhYear(x, 'early') + ', expected ' + this.inhYear(x, 'exp') + ', later case ' + this.inhYear(x, 'late') + '.' : '');
-      return { name: x.name, amount: x.amount, split: x.split || 1, year: x.year || '', fromAge: x.fromAge || '', sure: x.sure === undefined || x.sure === null ? 100 : x.sure, timeOpts, sexOpts, showAge: hasAge || true, showYear: mode === 'year', summary,
+      const summary = money(inhNet(x)) + ' counts in ' + yr + '  ·  you will be ' + (sh.age + yr - YR0) + (hasAge ? ', they will be ' + (Math.round(x.fromAge) + yr - YR0) : '') + (hasAge ? '  ·  range ' + this.inhYear(x, 'early') + ' to ' + this.inhYear(x, 'late') : '');
+      const isF = !!(x.cur && x.cur !== 'AUD'), fxR = isF ? fxRate(sh, x.cur) : 1, fxF = isF ? (sh.fx || {})[x.cur] : null;
+      return { name: x.name, amount: x.amount, amtV: isF ? (x.famt || '') : x.amount, amtCls: isF ? '' : 'mny', curCur: x.cur || 'AUD', curAria: 'Currency for ' + x.name, curOpts: FXC.map((k) => ({ v: k[0], label: k[0], sel: (x.cur || 'AUD') === k[0] })), onCur: (e) => setCurInh(x, e.target.value), fxDisp: isF ? 'flex' : 'none', fxNote: isF ? '= ' + money(x.amount || 0) + ' at 1 ' + x.cur + ' = A$' + fxR.toFixed(4) + (fxF && fxF.d ? ' (' + fxF.d + ')' : ' (rough rate)') : '', onFxRefresh: () => this.fxRefresh([x.cur], false, true), yearDisp: mode === 'year' ? 'flex' : 'none', split: x.split || 1, year: x.year || '', fromAge: x.fromAge || '', sure: x.sure === undefined || x.sure === null ? 100 : x.sure, timeOpts, sexOpts, showAge: hasAge || true, showYear: mode === 'year', summary,
         nameAria: 'Name of this inheritance', amtAria: 'Total amount in today\'s dollars: ' + x.name, splitAria: 'Shared between how many people: ' + x.name, ageAria: 'Their age now: ' + x.name, yearAria: 'Year you expect it: ' + x.name, sureAria: 'How sure, percent: ' + x.name, delAria: 'Delete ' + x.name,
-        onName: (e) => updInh(x.id, { name: e.target.value.slice(0, 60) }), onAmt: (e) => updInh(x.id, { amount: num(e) }), onSplit: (e) => updInh(x.id, { split: Math.max(1, Math.round(num(e))) }), onAge: (e) => updInh(x.id, { fromAge: Math.min(110, Math.round(num(e))) }), onYear: (e) => updInh(x.id, { year: Math.round(Number(e.target.value)) || 0 }), onSure: (e) => updInh(x.id, { sure: Math.min(100, num(e)) }), onDel: () => setInh((l) => l.filter((y) => y.id !== x.id)) };
+        onName: (e) => updInh(x.id, { name: e.target.value.slice(0, 60) }), onAmt: (e) => isF ? setFxInh(x, num(e)) : updInh(x.id, { amount: num(e) }), onSplit: (e) => updInh(x.id, { split: Math.max(1, Math.round(num(e))) }), onAge: (e) => updInh(x.id, { fromAge: Math.min(110, Math.round(num(e))) }), onYear: (e) => updInh(x.id, { year: Math.round(Number(e.target.value)) || 0 }), onSure: (e) => updInh(x.id, { sure: Math.min(100, num(e)) }), onDel: () => setInh((l) => l.filter((y) => y.id !== x.id)) };
     });
     const inhExpected = inh.reduce((a, x) => a + inhNet(x), 0);
     const noInh = inh.length ? this.calc(Object.assign({}, sh, { inherit: [] }), act, false, true) : r;
