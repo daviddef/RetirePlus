@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="4b1f5d4769">
+<meta name="build" content="41a1befed5">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -6862,25 +6862,33 @@ window.RetirePlus.start(Component);
 (function () {
   var m0 = document.querySelector('meta[name=build]');
   if (!m0 || !window.fetch) return;
-  var cur = m0.getAttribute('content'), shown = false;
+  var cur = m0.getAttribute('content'), shown = false, busy = false;
+  var base = location.pathname.replace(/[^/]*$/, '');
   function banner() {
     var d = document.createElement('button');
     d.type = 'button';
+    d.id = 'newver';
+    d.setAttribute('role', 'status');
     d.textContent = 'A newer version is ready. Tap to refresh.';
-    d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;min-height:44px;padding:0 18px;border:2px solid #1B2340;border-radius:999px;background:#FFC83D;color:#1B2340;font:800 15px Nunito,sans-serif;box-shadow:3px 3px 0 #1B2340;cursor:pointer';
+    d.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483000;min-height:48px;padding:0 20px;border:2px solid #1B2340;border-radius:999px;background:#FFC83D;color:#1B2340;font:800 16px Nunito,sans-serif;box-shadow:3px 3px 0 #1B2340;cursor:pointer;max-width:92vw';
     d.onclick = function () { location.reload(); };
     document.body.appendChild(d);
   }
-  function check() {
-    if (shown) return;
-    fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
-      var m = /<meta name="build" content="([a-z0-9]+)"/.exec(t);
-      if (m && m[1] !== cur) { shown = true; banner(); }
-    }).catch(function () {});
+  function seen(t) { t = String(t || '').trim(); if (/^[a-z0-9]{6,}$/.test(t) && t !== cur) { shown = true; banner(); } }
+  function viaPage() {
+    return fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /<meta name="build" content="([a-z0-9]+)"/.exec(t); if (m) seen(m[1]);
+    });
   }
-  setTimeout(check, 4000);
-  setInterval(check, 300000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  function check() {
+    if (shown || busy || document.hidden) return;
+    busy = true;
+    fetch(base + 'build.txt?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(seen).catch(function () { return viaPage(); }).catch(function () {}).then(function () { busy = false; });
+  }
+  setTimeout(check, 3000);
+  setInterval(check, 60000);
+  ['visibilitychange', 'focus', 'pageshow', 'online'].forEach(function (ev) { window.addEventListener(ev, check); });
+  document.addEventListener('visibilitychange', check);
 })();
 </script>
 </body>

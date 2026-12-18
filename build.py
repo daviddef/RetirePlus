@@ -8,30 +8,38 @@ runtime = (src / 'runtime.js').read_text()
 plan = (src / 'plan.js').read_text()
 assert '</script' not in tpl and '</script' not in plan
 import hashlib
-stamp = hashlib.sha1((tpl + runtime + plan).encode()).hexdigest()[:10]
+stamp = hashlib.sha1((tpl + runtime + plan + pathlib.Path(__file__).read_text()).encode()).hexdigest()[:10]
 newver = '''<script>
 (function () {
   var m0 = document.querySelector('meta[name=build]');
   if (!m0 || !window.fetch) return;
-  var cur = m0.getAttribute('content'), shown = false;
+  var cur = m0.getAttribute('content'), shown = false, busy = false;
+  var base = location.pathname.replace(/[^/]*$/, '');
   function banner() {
     var d = document.createElement('button');
     d.type = 'button';
+    d.id = 'newver';
+    d.setAttribute('role', 'status');
     d.textContent = 'A newer version is ready. Tap to refresh.';
-    d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;min-height:44px;padding:0 18px;border:2px solid #1B2340;border-radius:999px;background:#FFC83D;color:#1B2340;font:800 15px Nunito,sans-serif;box-shadow:3px 3px 0 #1B2340;cursor:pointer';
+    d.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483000;min-height:48px;padding:0 20px;border:2px solid #1B2340;border-radius:999px;background:#FFC83D;color:#1B2340;font:800 16px Nunito,sans-serif;box-shadow:3px 3px 0 #1B2340;cursor:pointer;max-width:92vw';
     d.onclick = function () { location.reload(); };
     document.body.appendChild(d);
   }
-  function check() {
-    if (shown) return;
-    fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
-      var m = /<meta name="build" content="([a-z0-9]+)"/.exec(t);
-      if (m && m[1] !== cur) { shown = true; banner(); }
-    }).catch(function () {});
+  function seen(t) { t = String(t || '').trim(); if (/^[a-z0-9]{6,}$/.test(t) && t !== cur) { shown = true; banner(); } }
+  function viaPage() {
+    return fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /<meta name="build" content="([a-z0-9]+)"/.exec(t); if (m) seen(m[1]);
+    });
   }
-  setTimeout(check, 4000);
-  setInterval(check, 300000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  function check() {
+    if (shown || busy || document.hidden) return;
+    busy = true;
+    fetch(base + 'build.txt?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(seen).catch(function () { return viaPage(); }).catch(function () {}).then(function () { busy = false; });
+  }
+  setTimeout(check, 3000);
+  setInterval(check, 60000);
+  ['visibilitychange', 'focus', 'pageshow', 'online'].forEach(function (ev) { window.addEventListener(ev, check); });
+  document.addEventListener('visibilitychange', check);
 })();
 </script>'''
 html = f'''<!doctype html>
@@ -173,4 +181,5 @@ window.RetirePlus.start(Component);
 </html>
 '''
 (root / 'index.html').write_text(html)
+(root / 'build.txt').write_text(stamp)
 print('built index.html', len(html), 'bytes')
