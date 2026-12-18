@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="9968121487">
+<meta name="build" content="3b87889ae0">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2669,6 +2669,8 @@ class Component extends DCLogic {
       lrows.push({ c: ['Total', '', money2(sumN(debts, dOwe)), '', money2(sumN(debts, (d) => d.pay)), money2(sumN(debts, (d) => dOwe(d) * (Number(d.rate) || 0) / 100)), ''], b: true, rule: true });
       table([C('Loan', 92), C('Type', 74), C('Balance', 58, 'r'), C('Rate', 30, 'r'), C('Repay a month', 52, 'r'), C('Interest a year', 52, 'r'), C('How the plan treats it', CW - 358)], lrows);
       para('Interest a year is the balance times the rate, a guide to the interest cost today. Interest on loans is only tax deductible where the money was borrowed to earn income, so check with your tax agent.');
+      const famLs = debts.filter((d) => isFamLoan(d) && (Number(d.bal) || 0) > 0);
+      if (famLs.length) { para('Loans from family:', 8.5, 0); famLs.forEach((d) => { const bal = Number(d.bal) || 0, rt = Number(d.rate) || 0, br = Number(d.bankRate) > 0 ? Number(d.bankRate) : 6.5, lt = d.lendTax === undefined || d.lendTax === null || d.lendTax === '' ? 30 : Number(d.lendTax) || 0, fy = bal * rt / 100, by = bal * br / 100; para('- ' + d.name + ': ' + (fy > 1 ? 'interest of about ' + money(fy) + ' a year goes to the lender' : 'no interest is charged') + ', against about ' + money(by) + ' a year at a bank rate of ' + br + '%, a saving of about ' + money(Math.max(0, by - fy)) + ' a year. Taxable to the lender at about ' + lt + '% on any interest. Written agreement steps done: ' + famDoneN(d) + ' of ' + FAM_STEPS.length + '.', 8, 0.25); }); }
     }
 
     // ---- Things you own ----
@@ -2712,6 +2714,8 @@ class Component extends DCLogic {
         crow.push([c.name + (c.with ? ' (with ' + c.with + ')' : ''), (f === 'e' ? 'Every ' + (c.every || '?') + ' yrs' : FQ[f]), money2(amt), f === 'once' ? '-' : money2(c.now), money2(c.ret), [acctN(c.acct), c.via && c.via !== acctN(c.acct) ? c.via : ''].filter(Boolean).join(', ') + (couple ? (acctN(c.acct) || c.via ? ' / ' : '') + byTxt(c) : ''), c.kind === 'nice' ? 'Nice' : 'Must']);
         if ((c.steps || []).length) notes.push(c.name + ': starts at ' + money2(c.now) + ' a month, then ' + c.steps.slice().sort((a, b) => a.y - b.y).map((x) => 'from ' + x.y + ' ' + money2(x.v)).join(', ') + '.');
         if (c.rise !== null && c.rise !== undefined && c.rise !== '') notes.push(c.name + ': rises ' + c.rise + '% a year instead of inflation.');
+        if (c.cur && c.cur !== 'AUD' && Number(c.famt) > 0) notes.push(c.name + ': set in ' + c.cur + ' ' + Math.round(Number(c.famt)).toLocaleString('en-AU') + ' (' + ((FQ[c.freq || 'm'] || 'Monthly').toLowerCase()) + '), converted at 1 ' + c.cur + ' = A$' + fxRate(sh, c.cur).toFixed(4) + ((sh.fx && sh.fx[c.cur] && sh.fx[c.cur].d) ? ' (' + sh.fx[c.cur].d + ')' : ' (rough rate)') + '.');
+        if (c.fam && c.fam.end) notes.push(c.name + ': support for ' + (c.fam.who || 'a family member') + (c.fam.age ? ', now ' + c.fam.age : '') + ', counted until age ' + c.fam.end + ', then it stops.');
       });
       const sn = ls.reduce((t, c) => t + (Number(c.now) || 0), 0), sr = ls.reduce((t, c) => t + (Number(c.ret) || 0), 0); tNow += sn; tRet += sr;
       crow.push({ c: ['Total ' + cat[1].toLowerCase(), '', '', money2(sn), money2(sr), '', ''], b: true });
@@ -2735,7 +2739,7 @@ class Component extends DCLogic {
     const inh = sh.inherit || [], ir = v.inhRows || [];
     if (!inh.length) para('None entered.'); else {
       table([C('Source', 90), C('Total', 78, 'r'), C('Shared between', 50, 'r'), C('Likelihood', 50, 'r'), C('Timing', 80), C('Counted in the plan', CW - 348)],
-        inh.map((i, k) => [i.name, money(i.amount), String(i.split || 1), pc(i.sure), i.timing === 'year' ? 'In ' + i.year : 'When their age reaches ' + (i.fromAge || ''), (ir[k] && ir[k].summary) || '']));
+        inh.map((i, k) => [i.name, money(i.amount) + (i.cur && i.cur !== 'AUD' && Number(i.famt) > 0 ? ' (' + i.cur + ' ' + Math.round(Number(i.famt)).toLocaleString('en-AU') + ')' : ''), String(i.split || 1), pc(i.sure), i.timing === 'year' ? 'In ' + i.year : 'When their age reaches ' + (i.fromAge || ''), (ir[k] && ir[k].summary) || '']));
       para(v.inhVerdict);
     }
 
@@ -2801,13 +2805,13 @@ class Component extends DCLogic {
     if (!sel.length) para('No scenarios were selected, so everything in this summary is the baseline.');
     else {
       para('The baseline is shown in full in the sections above. Each scenario below lists only what is different from it. Anything not listed follows the baseline.');
-      const FLN = { now: 'a month now', ret: 'a month retired', amt: 'amount', bal: 'balance', rate: 'rate', pay: 'repayment', val: 'worth', amount: 'amount', price: 'price', year: 'year', fromAge: 'from age', sure: 'likelihood', kind: 'type', freq: 'how often', every: 'every (years)', rent: 'rent a week', growth: 'growth', dep: 'deposit', term: 'term (years)', type: 'type' };
+      const FLN = { now: 'a month now', ret: 'a month retired', amt: 'amount', bal: 'balance', rate: 'rate', pay: 'repayment', val: 'worth', amount: 'amount', price: 'price', year: 'year', fromAge: 'from age', sure: 'likelihood', kind: 'type', freq: 'how often', every: 'every (years)', acct: 'paid from', cur: 'currency', famt: 'amount in that currency', rent: 'rent a week', growth: 'growth', dep: 'deposit', term: 'term (years)', type: 'type' };
       const KNP = { inherit: 'Inheritance', costs: 'Cost', debts: 'Loan', holdings: 'Account', assets: 'Thing you own', deals: 'Property idea', props: 'Investment property', hasProp: 'Own an investment property', salary: 'Salary', salary2: 'Partner salary', sup: 'Super', supB: 'Partner super', shares: 'Shares', cash: 'Cash', bank: 'Interest on cash', inf: 'Inflation', drift: 'Spending drift', homeLoans: 'Loans on the home', legacy: 'Home and estate', care: 'Aged care', takeMe: 'Take-home pay', takeB: 'Partner take-home pay', takeHome: 'Take-home pay' };
       const PCTK = { rate: 1, sure: 1, pct: 1, dep: 1, growth: 1, vac: 1, mgmt: 1, tax: 1, buyCostPct: 1, sellPct: 1, rentG: 1, rise: 1, bank: 1, inf: 1, drift: 1, homeG: 1, superPct: 1, taxPct: 1 };
       const NUMK = { year: 1, age: 1, fromAge: 1, term: 1, hold: 1, buyIn: 1, every: 1, split: 1, care: 1, careAge: 1, careYears: 1 };
-      const fmtV = (f, t) => t === null || t === undefined || t === '' ? '-' : typeof t === 'boolean' ? (t ? 'Yes' : 'No') : typeof t === 'number' ? (PCTK[f] ? pc(t) : NUMK[f] ? String(t) : (Math.round(t) === t ? money(t) : money2(t))) : (typeof t === 'object' ? 'Edited' : String(t));
+      const fmtV = (f, t) => t === null || t === undefined || t === '' ? '-' : f === 'acct' ? ((accts.find((a) => a.id === t) || {}).name || String(t)) : f === 'famt' ? Math.round(Number(t) || 0).toLocaleString('en-AU') : typeof t === 'boolean' ? (t ? 'Yes' : 'No') : typeof t === 'number' ? (PCTK[f] ? pc(t) : NUMK[f] ? String(t) : (Math.round(t) === t ? money(t) : money2(t))) : (typeof t === 'object' ? 'Edited' : String(t));
       const nameOf = (it) => it && typeof it === 'object' ? (it.name || String(it.id || 'item')) : String(it);
-      const amtOf = (it) => { if (!it || typeof it !== 'object') return ''; const f = ['now', 'bal', 'val', 'amount', 'price', 'amt', 'pay'].find((k) => it[k] !== undefined && it[k] !== null && it[k] !== ''); return f ? FLN[f] + ' ' + fmtV(f, it[f]) : ''; };
+      const amtOf = (it) => { if (!it || typeof it !== 'object') return ''; const f = ['now', 'bal', 'val', 'amount', 'price', 'amt', 'pay'].find((k) => it[k] !== undefined && it[k] !== null && it[k] !== ''); return f ? FLN[f] + ' ' + fmtV(f, it[f]) + (it.cur && it.cur !== 'AUD' && Number(it.famt) > 0 ? ' (' + it.cur + ' ' + Math.round(Number(it.famt)).toLocaleString('en-AU') + ')' : '') : ''; };
       const fieldDiff = (label, a, b, out) => { a = a || {}; b = b || {}; Object.keys(Object.assign({}, a, b)).forEach((f) => { if (f === 'id' || f === 'name' && label.indexOf(':') < 0 && false) return; if (JSON.stringify(a[f]) !== JSON.stringify(b[f])) out.push([label + ' - ' + (FLN[f] || f), fmtV(f, a[f]), fmtV(f, b[f])]); }); };
       const diffKey = (k, a, b) => {
         const out = [], nm = KNP[k] || k;
