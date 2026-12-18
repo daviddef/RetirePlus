@@ -2079,6 +2079,7 @@ class Component extends DCLogic {
       onStmPick: () => { const el = document.getElementById('stm-file'); if (el) el.click(); },
       onStmFile: (e) => { const fs = Array.prototype.slice.call((e.target && e.target.files) || []); try { e.target.value = ''; } catch (x) {} if (fs.length) { this.setState({ stmBusy: true, stmMsg: 'Reading ' + fs.length + (fs.length === 1 ? ' file' : ' files') + '...', bankOpen: true }, () => this.stmFiles(fs)); } },
       bankOpen: !!s.bankOpen, openBank: () => this.setState({ bankOpen: true }), closeBank: () => this.setState({ bankOpen: false }),
+      bkSrchDisp: 'none', bkSrchLbl: 'Search', bkSrchAria: 'Search your transactions', bkSrchOpen: false, onBkSrch: () => {}, onBkQ: () => {}, bkSrchInfo: '', bkSrchRows: [], bkSrchHas: false, onBkSrchClr: () => {},
       placeBarOn: false, placeBarTxt: '', onPlaceAdd: () => {}, onPlaceReport: () => {}, bkTabsOn: false, bkSrcOn: true, bkSrcsOn: false, bkSrcs: [], ppNudgeOn: false, ppNudgeTxt: '', ppHint: '', ppDoneOn: false, ppDoneTxt: '', ckOn: false, ckSteps: [], ckNavOn: false, ckBackOn: false, ckNextOn: false, ckNextTxt: '', onCkBack: () => {}, onCkNext: () => {}, ckTilesOn: false, ckTiles: [], bkModes: [], cardsOn: false, cardsHas: false, cardsDone: false, bkCardL: [], cardsLeftTxt: '', cardsSkipOn: false, cardsSkipTxt: '', onCardsRestore: () => {}, cardsAllClear: false, cancelRows: [], cancelOn: false, cancelNote: '', placeOn: false, placeTxt: '', onPlaceGo: () => {}, bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
@@ -2195,6 +2196,23 @@ class Component extends DCLogic {
     const ignN = rows.filter((x) => x.ign && !x.inP).length; O.bkIgnN = ignN; O.bkIgnTxt = ignN + (ignN === 1 ? ' charge is' : ' charges are') + ' hidden as not a cost.'; O.onIgnClear = () => this.updSh({ merchIgnore: {} });
     O.bkRawNew = newRows; O.bkRawLow = lowRaw; O.bkNew = newRows; O.bkLow = lowRaw;
     const nm = st.names || [];
+    { const open = !!s.bkSrchOn, q = String(s.bkQ || '').trim(), toks = q.toLowerCase().split(/\s+/).filter(Boolean), num = (x) => { const v = parseFloat(String(x).replace(/[$,]/g, '')); return isFinite(v) ? v : null; };
+      const test = (t, tk) => { const A = Math.abs(Number(t.amt) || 0), D = String(t.desc || '').toLowerCase() + ' ' + String(t.src || '').toLowerCase(); let m;
+        if ((m = /^>=?\$?([\d,.]+)$/.exec(tk))) return A >= num(m[1]); if ((m = /^<=?\$?([\d,.]+)$/.exec(tk))) return A <= num(m[1]);
+        if ((m = /^\$?([\d,.]+)-\$?([\d,.]+)$/.exec(tk))) { const lo = Math.min(num(m[1]), num(m[2])), hi = Math.max(num(m[1]), num(m[2])); return A >= lo && A <= hi; }
+        if (/^\$?\d[\d,]*(\.\d+)?$/.test(tk)) { const n = num(tk); return Math.abs(A - n) < 0.005 || D.indexOf(tk.replace(/^\$/, '')) >= 0; }
+        return D.indexOf(tk) >= 0; };
+      O.bkSrchOpen = open; O.bkSrchDisp = open ? 'flex' : 'none'; O.bkSrchAria = open ? 'Hide the transaction search' : 'Search your transactions';
+      O.onBkSrch = () => { this.setState({ bkSrchOn: !open }); if (!open) setTimeout(() => { const i = document.getElementById('bkq'); if (i) { try { i.focus(); } catch (x) { /* ignore */ } } }, 120); };
+      O.onBkQ = (e) => { const v = e.target.value; if (this._bkT) clearTimeout(this._bkT); this._bkT = setTimeout(() => this.setState({ bkQ: v }), 200); };
+      O.onBkSrchClr = () => { const i = document.getElementById('bkq'); if (i) i.value = ''; this.setState({ bkQ: '' }); };
+      if (open && toks.length) {
+        const hits = st.txns.filter((t) => toks.every((tk) => test(t, tk))).sort((x, y) => y.d - x.d), out = hits.reduce((t, x) => t + (Number(x.amt) < 0 ? -Number(x.amt) : 0), 0), inn = hits.reduce((t, x) => t + (Number(x.amt) > 0 ? Number(x.amt) : 0), 0);
+        O.bkSrchHas = true;
+        O.bkSrchInfo = hits.length ? hits.length + (hits.length === 1 ? ' match' : ' matches') + (hits.length > 150 ? ' (showing the newest 150)' : '') + (out > 0 ? ' · ' + money(out) + ' out' : '') + (inn > 0 ? ' · ' + money(inn) + ' in' : '') : 'No matches. Try part of a name, or an amount like 24.99, >200, or 50-100.';
+        O.bkSrchRows = hits.slice(0, 150).map((t) => ({ date: STMT.fmtDate(t.d), desc: String(t.desc || '').slice(0, 70), acct: t.src || '', amt: (Number(t.amt) < 0 ? '-' : '+') + money(Math.abs(Number(t.amt) || 0)), col: Number(t.amt) < 0 ? '#1B2340' : '#1E7B4F' }));
+      } else O.bkSrchInfo = open ? 'Type a name or an amount. Use spaces to combine, for example: coles >50. Amounts: 24.99, >200, <20, 50-100.' : '';
+    }
     O.bkFiles = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read'; O.bkFileNames = nm.join(', ');
     const kTot = (f) => newRows.filter(f).reduce((t, x) => t + x.perMonth, 0);
     O.bkKindNote = newRows.length ? 'Tap Must if you have to pay it, Nice if you could drop it. Unmarked count as nice.' : '';
