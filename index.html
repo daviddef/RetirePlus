@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="a1d12013a1">
+<meta name="build" content="51dc970962">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -6589,8 +6589,9 @@ class Component extends DCLogic {
         const sm = (f) => cs.filter(f).reduce((t, c) => t + (Number(c.now) || 0), 0);
         const tN = sm(() => true), tR = cs.reduce((t, c) => t + (Number(c.ret) || 0), 0);
         P.kicker = 'YOUR COSTS'; P.big = money(tN); P.sub = 'a month today (' + money(tN * 12) + ' a year, ' + money(tN * 12 / 52) + ' a week)';
-        P.bars = barOf(keys.map((k, i) => ({ v: sm((c) => c.cat === k), c: pal[i] })));
-        P.rows = [row('In retirement', money(tR) + ' a month', Object.assign({ sub: money(tR * 12 / 52) + ' a week. Loans end, kids grow up' }, cw('retcost', 'How we got your costs in retirement', 'Each cost line has a retirement amount. Loans end, kids grow up and some lines stop, so it is usually lower than today.', keys.map((k) => ({ k, v: cs.reduce((t, c) => t + (c.cat === k ? (Number(c.ret) || 0) : 0), 0) })).filter((x) => x.v > 0.5).map((x) => ({ l: gnames[x.k], a: mm(x.v) + ' a month', h: mm(x.v * 12) + ' a year' })).concat([{ l: 'Total in retirement', a: mm(tR) + ' a month', h: mm(tR * 12) + ' a year, ' + mm(tR * 12 / 52) + ' a week', b: true }, { l: 'Today, for comparison', a: mm(tN) + ' a month', h: mm(tN * 12) + ' a year' }]), ['Change any line in Costs. Its retirement amount is the second figure on the row.']))), ];
+        const saveMo6 = Math.max(0, Number(act.extra) || 0) * 52 / 12, left6 = costsTakeMo - tN - saveMo6;
+        P.bars = barOf(keys.map((k, i) => ({ v: sm((c) => c.cat === k), c: pal[i] })).concat([{ v: saveMo6, c: '#FFFFFF' }, { v: left6, c: 'repeating-linear-gradient(135deg,rgba(255,246,229,.6) 0 5px,rgba(255,246,229,.22) 5px 10px)' }]));
+        P.rows = (costsTakeMo > 0 ? [row(left6 >= 0 ? 'Left from take-home pay' : 'Short of take-home pay', money(Math.abs(left6)) + ' a month', { sub: 'Take-home ' + money(costsTakeMo) + ' less all your costs' + (saveMo6 > 0 ? ' and your ' + money(saveMo6) + ' regular saving' : '') + '. The striped end of the bar above.', vStyle: 'font-weight:800;color:' + (left6 >= 0 ? '#7FD6B2' : '#FF8A7A') + ';text-align:right' })] : []).concat([row('In retirement', money(tR) + ' a month', Object.assign({ sub: money(tR * 12 / 52) + ' a week. Loans end, kids grow up' }, cw('retcost', 'How we got your costs in retirement', 'Each cost line has a retirement amount. Loans end, kids grow up and some lines stop, so it is usually lower than today.', keys.map((k) => ({ k, v: cs.reduce((t, c) => t + (c.cat === k ? (Number(c.ret) || 0) : 0), 0) })).filter((x) => x.v > 0.5).map((x) => ({ l: gnames[x.k], a: mm(x.v) + ' a month', h: mm(x.v * 12) + ' a year' })).concat([{ l: 'Total in retirement', a: mm(tR) + ' a month', h: mm(tR * 12) + ' a year, ' + mm(tR * 12 / 52) + ' a week', b: true }, { l: 'Today, for comparison', a: mm(tN) + ' a month', h: mm(tN * 12) + ' a year' }]), ['Change any line in Costs. Its retirement amount is the second figure on the row.']))), ]);
         { const po = s.paneOpen || {}, grp = (id, label, kind) => { const open = !!po[id], items = keys.map((k, i) => ({ k, i, v: sm((c) => c.cat === k && c.kind === kind) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
             return [row(label, money(sm((c) => c.kind === kind)), { hasTog: items.length > 0, togOpen: open, togRot: open ? 'rotate(180deg)' : 'none', togAria: (open ? 'Hide' : 'Show') + ' the groups in ' + label, onTog: () => this.setState({ paneOpen: Object.assign({}, po, { [id]: !open }) }) })].concat(items.map((x) => row(gnames[x.k], money(x.v), { lStyle: col(pal[x.i]) + ';padding-left:16px', disp: open ? 'flex' : 'none' }))); };
           P.rows = P.rows.concat(grp('mu', 'Must-haves today', 'must'), grp('ni', 'Nice-to-haves today', 'nice')); }
