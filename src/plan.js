@@ -525,7 +525,7 @@ const NEWS_TO = {
   'One action list': { step: 9, find: 'Your action list' },
   'A clearer pot chart': { step: 9, find: 'Look at age' },
   'Boost it and Grow it': { step: 4, find: 'Boost it' },
-  'The interest bill': { step: 3, find: 'YOUR INTEREST BILL' },
+  'The interest bill': { step: 3, find: 'Interest bill' },
   'Keeping it in the family': { step: 3, find: 'What kind of loan' },
   'A clearer money picture': { step: 9, find: 'Look at age' },
   'Workings on more numbers': { step: 2, find: 'show the working' },
@@ -570,6 +570,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-18', t: 'Interest, tucked away', b: 'The interest bill and the family loan details now sit behind a small Interest button under each loan, so the page stays calm. The headlines (the interest bill a year, and what stays in the family) live in the right-hand panel.' },
   { d: '2026-12-17', t: 'Keeping it in the family', b: 'Borrowing from parents instead of a bank? Open a loan\'s type panel and mark who lent it. You will see how much interest stays in the family against what a bank would charge, a five-step checklist for a proper loan agreement (written, terms, security, the lender\'s will, tax), and plain notes on tax, the pension and estates.' },
   { d: '2026-12-17', t: 'The interest bill', b: 'Every loan on What you owe now shows what it costs in interest: a year, a month, and over the life of the loan, with a bar of what you owe against the interest on top. A red banner adds it all up across your loans.' },
   { d: '2026-12-17', t: 'Gifted family loans are not counted as owing', b: 'If a family loan is set to interest only with the capital a gift, it no longer counts in what you owe, the Owe chip, the net position or the accountant pack. You still see it, marked as gifted, with the interest you pay.' },
@@ -4443,7 +4444,7 @@ class Component extends DCLogic {
       }
       return { on: y1 > 1, y1, life, bal, line, lifeLbl, cons: true };
     };
-    const billFields = (d) => { const b = billOf(d), tot = Math.max(1, b.bal + b.life); return { intOn: b.on, intDisp: b.on ? 'flex' : 'none', intYr: money(b.y1), intMo: money(b.y1 / 12), intLife: short(b.life), intLifeLbl: b.lifeLbl, intLine: b.line, intBorrowW: (b.bal / tot * 100).toFixed(1) + '%', intCostW: (b.life / tot * 100).toFixed(1) + '%', intBorrowS: short(b.bal), intCostS: short(b.life) }; };
+    const billFields = (d) => { const b = billOf(d), tot = Math.max(1, b.bal + b.life), opn = !!(((s.lcalc || {})[d.id]) || {}).intOpen; return { intOn: b.on, intDisp: b.on && opn ? 'flex' : 'none', intYr: money(b.y1), intMo: money(b.y1 / 12), intLife: short(b.life), intLifeLbl: b.lifeLbl, intLine: b.line, intBorrowW: (b.bal / tot * 100).toFixed(1) + '%', intCostW: (b.life / tot * 100).toFixed(1) + '%', intBorrowS: short(b.bal), intCostS: short(b.life) }; };
     debtRows.forEach((row, k) => Object.assign(row, billFields(debts[k])));
     // Keeping it in the family: where the interest goes, plus a checklist for a proper loan agreement.
     const famFields = (d) => {
@@ -4459,7 +4460,9 @@ class Component extends DCLogic {
       const themL = bal <= 0 ? '' : famY > 1 ? 'They receive ' + money(famY) + ' a year. It is taxable income for them, so at ' + lt + '% they pay about ' + money(tax) + ' tax and keep ' + money(famY - tax) + '. This adds to their tax bill, it does not lower it. Money gifted with no interest would not be taxed.' : 'No interest is charged, so there is nothing for them to pay tax on.';
       const estL = bal <= 0 ? '' : (t === 'gift' ? 'This one is meant as a gift, so the ' + money(bal) + ' is an advance on your inheritance. Make sure their will forgives it, and count it as part of your share so the other children are treated fairly (and so you do not count it twice in an inheritance what-if).' : 'The ' + money(bal) + ' you owe them is an asset of their estate. Their will decides: forgive it (an early share of your inheritance) or collect it. The interest you pay only reaches the next generation if they save it and leave it to you.');
       const def = { key, src: 'loan', title: 'Put the ' + (d.name || 'family') + ' loan in writing', why: next ? 'Next: ' + next.t : 'The agreement is done', perMonth: 0 };
-      return { famDisp: fam ? 'flex' : 'none', famLine: line, famBank: br, onFamBank: (e) => updDebt(d.id, { bankRate: Math.max(0, Math.min(25, num(e))) }), famBankAria: 'What a bank would charge, percent: ' + d.name,
+      const opn = !!lc.intOpen, chip = b.on ? 'Interest ' + money(b.y1) + ' a year' + (fam ? ', kept in the family' : '') : (fam ? 'Family loan, no interest' : '');
+      return { intChipDisp: chip ? 'flex' : 'none', intChipTxt: chip, intChipOpen: opn, intChipBg: opn ? '#FFE08A' : '#fff', intChipRot: opn ? 'rotate(180deg)' : 'none', intChipAria: (opn ? 'Hide the interest details: ' : 'Show the interest details: ') + (d.name || 'loan'), onIntToggle: () => setLc({ intOpen: !opn }),
+        famDisp: fam && opn ? 'flex' : 'none', famLine: line, famBank: br, onFamBank: (e) => updDebt(d.id, { bankRate: Math.max(0, Math.min(25, num(e))) }), famBankAria: 'What a bank would charge, percent: ' + d.name,
         famTax: lt, onFamTax: (e) => updDebt(d.id, { lendTax: Math.max(0, Math.min(47, num(e))) }), famTaxAria: 'The lender tax rate on the interest, percent: ' + d.name, famYou: youL, famThem: themL, famEst: estL, famWhoDisp: bal > 0 ? 'flex' : 'none',
         famDone: done + ' of ' + FAM_STEPS.length + ' done', famNext: next ? 'Next: ' + next.t + '.' : 'All five done. Keep the signed copy somewhere safe, and tell your accountant.',
         famSteps: FAM_STEPS.map((f) => { const on = !!agree[f.k]; return { t: f.t, tip: f.tip, on, mark: on ? '✓' : '', bg: on ? '#7ED9B5' : '#fff', aria: (on ? 'Mark not done: ' : 'Mark done: ') + f.t, click: () => updDebt(d.id, { agree: Object.assign({}, agree, { [f.k]: !on }) }) }; }),
@@ -4471,6 +4474,7 @@ class Component extends DCLogic {
     debtRows.forEach((row, k) => Object.assign(row, famFields(debts[k])));
     const billAll = debts.map(billOf).filter((b) => b.on), billY1 = billAll.reduce((t, b) => t + b.y1, 0), billLife = billAll.reduce((t, b) => t + b.life, 0);
     const billTot = { billOn: billAll.length > 0, billDisp: billAll.length > 0 ? 'flex' : 'none', billY: money(billY1), billM: money(billY1 / 12), billLife: short(billLife), billLine: billAll.length ? 'Across your loans you pay about ' + money(billY1) + ' a year in interest. Run them to the end (or to age 95) and that is about ' + short(billLife) + ', money that never builds your pot.' : '' };
+    const famL = debts.filter((d) => isFamLoan(d) && (Number(d.bal) || 0) > 0), famYr = famL.reduce((t, d) => { const b = billOf(d); return t + (b.on ? b.y1 : 0); }, 0), famBankYr = famL.reduce((t, d) => t + (Number(d.bal) || 0) * (Number(d.bankRate) > 0 ? Number(d.bankRate) : 6.5) / 100, 0), famSavedYr = Math.max(0, famBankYr - famYr);
     debtRows.forEach((row, k) => Object.assign(row, calcFor(debts[k])));
     const addDebt = () => setDebts((ds) => ds.concat([{ id: 'n' + Date.now(), name: 'New loan', bal: 0, rate: 6, pay: 0 }]));
     const sliders2All = [
@@ -4994,6 +4998,8 @@ class Component extends DCLogic {
           const loanRows = runs.map((x) => row(x.d.name + (hl.indexOf(x.d.id) >= 0 ? ' (your home)' : ''), short(Number(x.d.bal)) + (x.d.type === 'gift' ? ' gifted' : ''), { sub: loanWhat(x), lStyle: 'font-weight:700;color:#FFC83D', hasWork: true, onWork: () => this.setState({ workOpen: 'loan:' + x.d.id }) }));
           P.rows = loanRows.concat(pL3 > 0 ? [row('Investment property loans', short(pL3), { sub: 'Interest only at 6%, about ' + short(pInt) + ' a year. It never clears while you keep the property.', lStyle: 'font-weight:700;color:#C9B6FF', hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) })] : []).concat([
             row('Everything you owe', short(owe + pL3), { sub: money(pay) + ' a month in repayments' , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
+            ...(billAll.length ? [row('Interest bill', short(billY1) + ' a year', { sub: money(billY1 / 12) + ' a month, about ' + short(billLife) + ' by the time the loans clear (or age 95). Open a loan\'s interest icon for the detail.', lStyle: 'font-weight:700;color:#FF9C8A', hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) })] : []),
+            ...(famL.length ? [row('Kept in the family', famYr > 1 ? short(famYr) + ' a year' : 'No interest', { sub: famYr > 1 ? 'Interest paid to family, not a bank' + (famSavedYr > 1 ? '. A bank would charge about ' + short(famBankYr) + ' a year, so about ' + short(famSavedYr) + ' a year stays in the family.' : '.') : 'Family loans with no interest, so nothing goes to a bank.', lStyle: 'font-weight:700;color:#7ED9B5' })] : []),
             row('Interest still to pay', short(intr + pIntRet) + (grow ? ' and growing' : ''), { sub: 'Until each loan clears, or until you retire at ' + act.retire + ' where it does not clear.' , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
             row('Debt free', pL3 > 0 ? 'Not while you keep the property' : notRep.length ? 'Not by repaying' : (maxN ? monthYear(maxN) : 'Already'), { sub: (maxN ? 'The loans being repaid clear ' + monthYear(maxN) + '. ' : '') + (notRep.length ? notRep.join(', ') + (notRep.length === 1 ? ' is' : ' are') + ' not being repaid.' : '') , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
             row('Still owing at ' + act.retire, balRet + pL3 < 1 ? 'Cleared' : short(balRet + pL3), { sub: 'What is left the day you retire' + (giftBal > 0 ? '. The ' + short(giftBal) + ' family loan is a gift, so it is not counted or taken off your savings.' : ' comes off your savings.') , hasWork: true, onWork: () => this.setState({ workOpen: 'owe' }) }),
