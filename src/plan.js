@@ -2261,7 +2261,7 @@ class Component extends DCLogic {
       O.hlPlanNote = pt > 0 && stt > pt * 1.1 ? 'The statements show ' + money(stt - pt) + ' a month more than your plan allows. That is about ' + money((stt - pt) * 12) + ' a year you have not planned for.' : '';
       const mx = Math.max.apply(null, H.series.map((x) => x.v).concat([1]));
       O.hlBars = H.series.map((x) => ({ label: x.label, h: Math.max(4, Math.round(x.v / mx * 70)), tip: x.label + ': ' + money(x.v) + (x.partial ? ' (part month)' : ''), bg: x.partial ? '#C9CFE8' : (H.avgFull && x.v > H.avgFull * 1.25 ? '#FF7A66' : '#4B63D6') }));
-      O.hlMsgs = H.msgs.map((m) => ({ title: m.title, body: m.body, bg: COL[m.lvl], dot: m.lvl === 'bad' ? '#E4452C' : m.lvl === 'watch' ? '#F2A900' : '#2E9E5B', hasAct: !!m.act, act: m.act, onAct: () => this.setState({ bankTab: m.go }) }));
+      O.hlMsgs = H.msgs.map((m) => ({ title: m.title, body: m.body, bg: COL[m.lvl], dot: m.lvl === 'bad' ? '#E4452C' : m.lvl === 'watch' ? '#F2A900' : '#2E9E5B', hasAct: !!m.act, act: m.act, onAct: () => this.setState({ bankMode: 'check', bkStep: 2, bankTab: m.go || 'new' }) }));
     }
     const nAct = newRows.length + lowRaw.length;
     O.bkBar = nm.length + (nm.length === 1 ? ' statement' : ' statements') + ' read (' + a.count + ' transactions). ' + (nAct ? newRows.length + ' not in your plan, ' + lowRaw.length + ' too low.' : 'Nothing needs fixing.');
