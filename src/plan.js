@@ -491,7 +491,13 @@ const FAM_STEPS = [
 ];
 const famDoneN = (d) => FAM_STEPS.filter((f) => d && d.agree && d.agree[f.k]).length;
 const loanDupes = (sh) => (sh.debts || []).some((d) => Number(d.pay) > 0) ? (sh.costs || []).filter((c) => c.cat === 'loans' && LOAN_LINE.test(c.name || '')) : [];
+const fmtN = (x) => { const s = String(Math.round(x)); return s.length < 4 ? s : s.replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+let _acKey = null, _acOut = null;
 const allCosts = (sh) => {
+  if (_acKey && _acKey.c === sh.costs && _acKey.d === sh.debts) return _acOut;
+  const out = allCostsRaw(sh); _acKey = { c: sh.costs, d: sh.debts }; _acOut = out; return out;
+};
+const allCostsRaw = (sh) => {
   const raw = sh.costs || [], dupIds = {}; loanDupes(sh).forEach((c) => { dupIds[c.id] = 1; });
   const lc = (sh.debts || []).filter((d) => Number(d.pay) > 0).map((d) => ({ src: 'owe', id: 'debt:' + d.id, cat: 'loans', name: d.name || 'Loan', now: Number(d.pay) || 0, ret: loanType(d) === 'gift' ? (Number(d.pay) || 0) : 0, kind: 'must', freq: 'm', ro: true, debt: d.id, bal: Number(d.bal) || 0, rate: Number(d.rate) || 0, gift: loanType(d) === 'gift' }));
   return raw.filter((c) => !dupIds[c.id]).concat(lc);
@@ -1010,7 +1016,7 @@ class Component extends DCLogic {
     const tw = (t, sz, b) => { cv.font = (b ? 'bold ' : '') + sz + 'px Arial, Helvetica, sans-serif'; return cv.measureText(t).width; };
     const clean = (x) => String(x == null ? '' : x).replace(/[–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/·/g, '-').replace(/→/g, '->').replace(/×/g, 'x').replace(/[✓✔]/g, '').replace(/⚠/g, '!').replace(/ /g, ' ').replace(/\s+/g, ' ').replace(/[^\x20-\x7e]/g, '').trim();
     const esc = (t) => t.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const money2 = (n) => { const x = Math.round((Number(n) || 0) * 100) / 100; return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     const pc = (n) => (Math.round((Number(n) || 0) * 100) / 100) + '%';
     const now = new Date(), dstr = now.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -1678,7 +1684,7 @@ class Component extends DCLogic {
 
   acctVals(s) {
     const sh = s.sh, couple = sh.who === 'couple', done = sh.ideasDone || {};
-    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const money = (n) => '$' + fmtN(n);
     // 2026-27 settings as published at time of writing. Always check ato.gov.au for the current year.
     const K = { concCap: 32500, sg: 0.12, maxBase: 270830, div293: 250000, mlsSingle: [105000, 123000, 164000], mlsFamily: [210000, 246000, 328000] };
     const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
@@ -1761,7 +1767,7 @@ class Component extends DCLogic {
   // Ideas playbook: researched Australian tax, super, property, pension and estate ideas, plus the property showdown
   playVals(s) {
     const sh = s.sh, couple = sh.who === 'couple', done = sh.ideasDone || {};
-    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const money = (n) => '$' + fmtN(n);
     const sf = (n) => { n = Math.round(n); const a = Math.abs(n); return (n < 0 ? '-' : '') + '$' + (a >= 1e6 ? (a / 1e6).toFixed(2).replace(/0$/, '') + 'm' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : a); };
     const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
     const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
@@ -2064,7 +2070,7 @@ class Component extends DCLogic {
   }
   stmVals(s) {
     const sh = s.sh, costs = allCosts(sh), accts = sh.accounts || [], st = s.stm;
-    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const money = (n) => '$' + fmtN(n);
     const cl = this.catsOf(sh), ids = cl.map((c) => c.id), fbCat = ids.indexOf('subs') >= 0 ? 'subs' : ids[0];
     const nameOf = (id) => (cl.find((c) => c.id === id) || {}).name || STMT.CAT_NAMES[id] || '';
     const O = {
@@ -2275,8 +2281,9 @@ class Component extends DCLogic {
       const uj = JSON.stringify(this.payload());
       if (this._lastJ === undefined) this._lastJ = uj;
       else if (uj !== this._lastJ) { const tn = Date.now(); if (tn - (this._chgT || 0) > 1500) this._undo = (this._undo || []).concat([this._lastJ]).slice(-40); this._chgT = tn; this._lastJ = uj; this._redo = []; }
-      window.localStorage.setItem('someday-plan-v1', JSON.stringify(this.payload()));
-      this.setState({ storage: 'ok', savedMs: Date.now(), savedAt: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) });
+      window.localStorage.setItem('someday-plan-v1', uj);
+      const at = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+      if (this.state.storage !== 'ok' || this.state.savedAt !== at) this.setState({ storage: 'ok', savedMs: Date.now(), savedAt: at });
     } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
   }
   stepHist(dir) {
@@ -2393,7 +2400,7 @@ class Component extends DCLogic {
     if (id) setTimeout(() => { try { const e = document.getElementById(id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { /* ignore */ } }, 450);
   }
   boostVals(s, sh, r, act) {
-    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const K = { concCap: 32500, sg: 0.12, maxBase: 270830, div293: 250000 };
     const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
@@ -2446,7 +2453,7 @@ class Component extends DCLogic {
     return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
   }
   growVals(s, sh, r, act) {
-    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
     const base = this.calc(sh, act, false, true); if (!base) return { grOn: false };
@@ -2474,7 +2481,7 @@ class Component extends DCLogic {
     return { grOn: true, grPrice: money(price), grGrowTxt: gr + '% a year', grSl2: { key: 'gr-' + gk, min: 1, max: 8, step: 0.5, val: gr, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [gk]: Number(e.target.value) }) }) }, grSl: { key: 'gr-' + key, min: 200000, max: 1500000, step: 25000, val: price, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }) }, grTiles: tiles, grVerdict: verdict, grUp: short(up), grHold: money(holdYr), grAssume: 'Assumes ' + dep + '% deposit plus ' + buyPct + '% costs, interest only at ' + rate + '%, rent 4% of price, running costs 1.2%, prices up ' + gr + '% a year, sold when you stop work, tax at ' + tax + '%. Shares use the return in your plan settings.', grShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
   }
   insVals(s, sh) {
-    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); }, short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); }, short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const list = Array.isArray(sh.insur) ? sh.insur : [], couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
     const set = (fn) => this.updSh({ insur: fn(list.slice()) }), upd = (id, p) => set((l) => l.map((x) => x.id === id ? Object.assign({}, x, p) : x));
     const KINDS = [['life', 'Life', 'Paid to your family if you die.'], ['tpd', 'TPD', 'A lump sum if you can never work again.'], ['trauma', 'Trauma', 'A lump sum for a serious illness.'], ['ip', 'Income protection', 'Monthly pay if illness or injury stops you working.']];
@@ -2500,7 +2507,7 @@ class Component extends DCLogic {
     return { insRows: rows, insHas: rows.length > 0, insEmpty: rows.length === 0, insCards: cards, insPrem: premTxt, insPremOn: !!premTxt, insAdd: KINDS.map((o) => ({ label: '+ ' + o[1], onClick: () => add(o[0]) })) };
   }
   homeVals(s, sh, r, act, shB, O) {
-    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const money = (n) => '$' + fmtN(n);
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const fmtD = (d) => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
     const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
@@ -2601,7 +2608,7 @@ class Component extends DCLogic {
     };
   }
   actVals(s, sh, r, act) {
-    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const money = (n) => '$' + fmtN(n);
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const fmtD = (iso) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
     const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
@@ -2995,7 +3002,8 @@ class Component extends DCLogic {
     tiers.mine = Math.round(mineYr);
     let tSmooth = 0; tLines.forEach((L) => { tSmooth += (L.c.ret || 0) * 12 * (1 - (L.c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(L.c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     const lumpA = {}; tEv.forEach((e) => { if (e.stop) return; const ag = sh.age + e.t; lumpA[ag] = (lumpA[ag] || 0) + e.amt; });
-    const famAfter = (a) => { let t = 0; allCosts(sh).forEach((c) => { const fe = famEnd(c); if (!fe || fe <= retY0) return; if (a >= sh.age + (fe - YR0)) t += retFam(c) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); }); return t; };
+    let famL = null;
+    const famAfter = (a) => { if (!famL) { famL = []; allCosts(sh).forEach((c) => { const fe = famEnd(c); if (!fe || fe <= retY0) return; famL.push({ at: sh.age + (fe - YR0), amt: retFam(c) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)) }); }); } let t = 0; for (let i = 0; i < famL.length; i++) if (a >= famL[i].at) t += famL[i].amt; return t; };
     const lumpAdj = (a) => sc.tier === 'mine' ? ((tLines.length ? (lumpA[a] || 0) - tSmooth : 0) - famAfter(a)) : 0;
     const spend = tiers[sc.tier] || tiers.comfy;
     const BDF = 25159, MTMAX = 37056, MTLIFE = 88935, DAP = sh.room * 0.0843, living = couple ? 0.6 : 0.25;
@@ -3181,7 +3189,7 @@ class Component extends DCLogic {
     if (String(s.workOpen).indexOf('calc:') === 0) { const cd0 = (this._calcW || {})[String(s.workOpen).slice(5)]; if (cd0) { O.workTitle = cd0.title; O.workIntro = cd0.intro; O.workLg = true; O.workGridOn = false; O.workOn = true; O.workNotes = (cd0.notes || []).map((x) => ({ t: x })); O.workLgRows = cd0.lines.map((x, i) => ({ l: x.l, a: x.a, h: x.h || '', bg: x.b ? '#FFF1C9' : (i % 2 ? '#FFFBF1' : '#fff'), fw: x.b ? '800' : '700' })); return O; } }
     if (String(s.workOpen).indexOf('loan:') === 0) {
       const d = (sh.debts || []).find((x) => String(x.id) === String(s.workOpen).slice(5)); if (!d || !(Number(d.bal) > 0)) return O;
-      const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+      const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
       const INFw = (Number(sh.inf) || 0) / 100, ret = Math.round(Number(act.retire) || 60), nR = Math.max(1, ret - (Number(sh.age) || 40)), YR0 = new Date().getFullYear();
       const io = d.type === 'io' || d.type === 'gift' || d.type === 'call', rt = Number(d.rate) || 0, pm = Number(d.pay) || 0;
       const full = this.loanPath(Object.assign({}, sh, { debts: [d] }), 45, 0), clr = full.findIndex((x) => x.end < 1), clears = !io && clr >= 0;
@@ -3194,7 +3202,7 @@ class Component extends DCLogic {
       O.workOn = true; return O;
     }
     const r = this.calc(sh, act), w = r && r.wk; if (!w || !w.rows.length) return O;
-    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const dash = (n) => Math.abs(n) < 1 ? '-' : money(n), kind = s.workOpen, rows = w.rows, ra = Math.round(r.ra), couple = sh.who === 'couple';
     const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner', pc = (n) => (Math.round(n * 100) / 100) + '%';
     const out = []; let g = 0, ad = 0, ot = 0, start = 0, end = 0, prevTot = (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0);
@@ -3281,7 +3289,7 @@ class Component extends DCLogic {
     if (modeNow === 'retired') act.retire = sh.age;
     const r = this.calc(sh, act);
     const YEL = '#FFC83D', WHITE = '#FFFFFF';
-    const money = (n) => '$' + Math.round(n).toLocaleString('en-AU');
+    const money = (n) => '$' + fmtN(n);
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const now = new Date();
     const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -4967,7 +4975,7 @@ class Component extends DCLogic {
       // A plain "how we got this" ledger for a row that is a sum, not a year-by-year table
       this._calcW = {};
       const cw = (id, title, intro, lines, notes) => { this._calcW[id] = { title, intro, lines, notes: notes || [] }; return { hasWork: true, onWork: () => this.setState({ workOpen: 'calc:' + id }) }; };
-      const mm = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-AU'); };
+      const mm = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
       const barOf = (parts) => { const tot = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1; return parts.filter((p) => p.v > 0).map((p) => ({ style: 'height:100%;width:' + (100 * p.v / tot).toFixed(1) + '%;background:' + p.c })); };
       const col = (c) => 'font-weight:700;color:' + c;
       if (stp === 2) {
