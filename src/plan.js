@@ -2083,7 +2083,7 @@ class Component extends DCLogic {
       placeBarOn: false, placeBarTxt: '', onPlaceAdd: () => {}, onPlaceReport: () => {}, bkTabsOn: false, bkSrcOn: true, bkSrcsOn: false, bkSrcs: [], ppNudgeOn: false, ppNudgeTxt: '', ppHint: '', ppDoneOn: false, ppDoneTxt: '', ckOn: false, ckSteps: [], ckNavOn: false, ckBackOn: false, ckNextOn: false, ckNextTxt: '', onCkBack: () => {}, onCkNext: () => {}, ckTilesOn: false, ckTiles: [], bkModes: [], cardsOn: false, cardsHas: false, cardsDone: false, bkCardL: [], cardsLeftTxt: '', cardsSkipOn: false, cardsSkipTxt: '', onCardsRestore: () => {}, cardsAllClear: false, cancelRows: [], cancelOn: false, cancelNote: '', placeOn: false, placeTxt: '', onPlaceGo: () => {}, bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
-      keyOn: false, keyL: [], grpFilters: [], grpRows: [], grpEmpty: false, grpEmptyTxt: '', grpMoreOn: false, grpMoreTxt: '', onGrpMore: () => {},
+      lkDisp: 'none', lkTitle: '', lkInfo: '', lkRows: [], lkHasCur: false, onLkClose: () => {}, onLkQ: () => {}, onLkClear: () => {}, keyOn: false, keyL: [], grpFilters: [], grpRows: [], grpEmpty: false, grpEmptyTxt: '', grpMoreOn: false, grpMoreTxt: '', onGrpMore: () => {},
       hlMsgs: [], hlBars: [], hlHead: '', hlSub: '', hlBg: '#FFFFFF', hlOn: false, hlPlanNote: '', stmCmp: [], stmRec: [], stmFees: [], stmTop: [], stmUns: [], stmAcctOpts: [], stmOneNote: '', stmGapNote: '', stmSummary: '', stmRecNote: '', stmFeeNote: '', stmHasRec: false, stmHasFees: false, stmHasUns: false, stmCmpNote: ''
     };
     if (!O.stmHas) return O;
@@ -2296,15 +2296,15 @@ class Component extends DCLogic {
       const all = a.merchants.filter((m) => ['xfer', 'save', 'inc', 'ref'].indexOf(m.cat) < 0).map((m) => {
         const r = recBy[m.key], rep = !!r, isFee = m.cat === 'fee', perMonth = rep ? r.perMonth : m.total / a.months;
         const mpl = STMT.matchPlan({ key: m.key, name: m.name, perMonth }, costs, dbt, mlinks), added = !!st.added[m.key], ign = !!ignM[m.key], inP = !!mpl || added;
-        const st0 = isFee ? 'fee' : ign ? 'ign' : inP ? 'plan' : 'miss';
+        const st0 = cancelM[m.key] ? 'cancel' : isFee ? 'fee' : ign ? 'ign' : inP ? 'plan' : 'miss';
         return { m, r, rep, isFee, perMonth, mpl, added, ign, inP, st0 };
       });
       const missL = all.filter((x) => x.st0 === 'miss'), missT = missL.reduce((t, x) => t + x.perMonth, 0), feeT = a.fees.reduce((t, f) => t + Math.abs(f.amt), 0);
-      const filt0 = s.bkFilt && ['all', 'rep', 'one', 'miss', 'fee'].indexOf(s.bkFilt) >= 0 ? s.bkFilt : (missL.length ? 'miss' : 'all');
-      const defs = [['miss', 'Missing from plan', (x) => x.st0 === 'miss'], ['rep', 'Repeating', (x) => x.rep], ['one', 'One-off', (x) => !x.rep && !x.isFee], ['fee', 'Fees', (x) => x.isFee], ['all', 'Everything', () => true]];
-      O.grpFilters = defs.map((d) => { const n = all.filter(d[2]).length; return { label: d[1], n, on: filt0 === d[0], bg: filt0 === d[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bkFilt: d[0], bkMore: false }) }; });
+      const filt0 = s.bkFilt && ['all', 'rep', 'one', 'miss', 'fee', 'cancel'].indexOf(s.bkFilt) >= 0 ? s.bkFilt : (missL.length ? 'miss' : 'all');
+      const defs = [['miss', 'Missing from plan', (x) => x.st0 === 'miss'], ['rep', 'Repeating', (x) => x.rep], ['one', 'One-off', (x) => !x.rep && !x.isFee], ['fee', 'Fees', (x) => x.isFee], ['cancel', 'Cancelled', (x) => x.st0 === 'cancel'], ['all', 'Everything', () => true]];
+      O.grpFilters = defs.filter((d) => d[0] !== 'cancel' || all.some(d[2])).map((d) => { const n = all.filter(d[2]).length; return { label: d[1], n, on: filt0 === d[0], bg: filt0 === d[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setState({ bkFilt: d[0], bkMore: false }) }; });
       const cur = defs.find((d) => d[0] === filt0), shown = all.filter(cur[2]).sort((x, y) => y.m.total - x.m.total), lim = s.bkMore ? 400 : 25;
-      O.grpEmpty = shown.length === 0; O.grpEmptyTxt = filt0 === 'miss' ? 'Nothing missing: every group on your statements is already in your plan, or marked as not a cost.' : filt0 === 'fee' ? 'No bank fees or interest found.' : 'Nothing here.';
+      O.grpEmpty = shown.length === 0; O.grpEmptyTxt = filt0 === 'miss' ? 'Nothing missing: every group on your statements is already in your plan, cancelled, or marked as not a cost.' : filt0 === 'fee' ? 'No bank fees or interest found.' : 'Nothing here.';
       O.grpMoreOn = shown.length > lim; O.grpMoreTxt = 'Show all ' + shown.length; O.onGrpMore = () => this.setState({ bkMore: true });
       O.grpRows = shown.slice(0, lim).map((x) => {
         const m = x.m, r = x.r, tf = txF(m.key), up = !!(r && r.changed && r.changed[1] > r.changed[0] * 1.03);
@@ -2312,15 +2312,33 @@ class Component extends DCLogic {
         return { ...tf, key: m.key, name: m.name,
           repTxt: x.rep ? cap(r.freq) + ' \u00b7 ' + money(r.typical) + ' each' : x.isFee ? 'Bank fee' : m.n === 1 ? 'One-off' : 'Not regular \u00b7 ' + m.n + ' payments',
           repBg: x.rep ? '#E6E9FF' : x.isFee ? '#FFD3C9' : '#F1EFE6',
-          stTxt: x.st0 === 'fee' ? 'Ask to have it waived' : x.st0 === 'ign' ? 'Not a cost' : x.added ? 'Added to your costs' : x.mpl ? 'In your plan: ' + x.mpl.label : 'Not in your plan', stBg: x.st0 === 'plan' ? '#CFF5E3' : x.st0 === 'miss' ? '#FFE9A8' : x.st0 === 'fee' ? '#FFD3C9' : '#F1EFE6',
+          stTxt: x.st0 === 'cancel' ? 'Cancelled: saves ' + money(x.perMonth * 12) + ' a year' : x.st0 === 'fee' ? 'Ask to have it waived' : x.st0 === 'ign' ? 'Not a cost' : x.added ? 'Added to your costs' : x.mpl ? 'In your plan: ' + x.mpl.label : 'Not in your plan', stBg: x.st0 === 'plan' || x.st0 === 'cancel' ? '#CFF5E3' : x.st0 === 'miss' ? '#FFE9A8' : x.st0 === 'fee' ? '#FFD3C9' : '#F1EFE6',
           hasPrice: up, priceTxt: up ? 'Price up: ' + money(r.changed[0]) + ' to ' + money(r.changed[1]) : '',
-          perMo: money(x.perMonth) + ' a month', sub: money(m.total) + ' over ' + (Math.round(a.months * 10) / 10) + ' months' + (x.rep ? '' : ', averaged'),
+          perMo: money(x.perMonth), sub: money(m.total) + ' over ' + (Math.round(a.months * 10) / 10) + ' months' + (x.rep ? '' : ', averaged'),
           catCur: ids.indexOf(m.cat) >= 0 || m.cat === 'xfer' ? m.cat : '', catOpts: grpOpts(ids.indexOf(m.cat) >= 0 ? m.cat : ''), aria: 'Group for ' + m.name, onCat: (e) => setMerch(m.key, e.target.value),
-          canAdd: x.st0 === 'miss', onAdd: () => { const pc = ids.includes(m.cat) ? m.cat : fbCat, amt = Math.round(x.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: m.name, now: amt, ret: amt, kind: mkind[m.key] === 'must' ? 'must' : 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, this.state.stm.added, { [m.key]: true }) }); },
+          isMiss: x.st0 === 'miss', isPlan: x.st0 === 'plan', isUndo: x.st0 === 'cancel' || x.st0 === 'ign', undoTxt: x.st0 === 'cancel' ? 'Undo cancelled' : 'Count it again',
+          onAdd: () => { const pc = ids.includes(m.cat) ? m.cat : fbCat, amt = Math.round(x.perMonth * 100) / 100; this.updSh({ costs: (this.state.sh.costs || []).concat([{ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), cat: pc, name: m.name, now: amt, ret: amt, kind: mkind[m.key] === 'must' ? 'must' : 'nice', freq: 'm' }]) }); this.stmSet({ added: Object.assign({}, this.state.stm.added, { [m.key]: true }) }); },
           inPlanOn: !!x.mpl && !x.added, onPlanGo: () => { if (x.mpl) this.setState({ bankOpen: false }, () => this.searchGo(x.mpl.go)); },
-          canIgn: !x.isFee && !x.inP, ignTxt: x.ign ? 'Count it again' : 'Not a cost', onIgn: setIg,
-          canLink: !x.isFee && !x.added && (!x.mpl || !x.mpl.linked), linkCur: mlinks[m.key] || '', linkOpts: linkOpts(mlinks[m.key] || ''), linkAria: 'Which cost or loan covers ' + m.name, onLink: (e) => setLink(m.key, e.target.value) };
+          onCancel: () => cancelNow(m.key, m.name, x.perMonth), onIgn: () => setIgn(m.key, true),
+          onUndo: () => { if (x.st0 === 'cancel') { const mi = Object.assign({}, this.state.sh.merchIgnore || {}), mc = Object.assign({}, this.state.sh.merchCancel || {}); delete mi[m.key]; delete mc[m.key]; this.updSh({ merchIgnore: mi, merchCancel: mc, actions: (this.state.sh.actions || []).filter((q) => q.key !== 'm:' + m.key) }); } else setIgn(m.key, false); },
+          onLinkOpen: () => { this.setState({ bkLink: m.key, bkLQ: '' }); setTimeout(() => { const i = document.getElementById('bklq'); if (i) { i.value = ''; try { i.focus(); } catch (e2) { /* ignore */ } } }, 120); } };
       });
+      // the smart "already covered by" picker: one search panel for the whole list
+      { const lk = s.bkLink, g0 = lk ? all.find((x) => x.m.key === lk) : null;
+        O.lkDisp = g0 ? 'flex' : 'none'; O.onLkClose = () => this.setState({ bkLink: '' });
+        O.onLkQ = (e) => { const v = e.target.value; if (this._lkT) clearTimeout(this._lkT); this._lkT = setTimeout(() => this.setState({ bkLQ: v }), 120); };
+        if (g0) {
+          const q = String(s.bkLQ || '').trim().toLowerCase().split(/\s+/).filter(Boolean), curL = String(mlinks[lk] || '');
+          const toks = String(g0.m.name).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+          const cand = costs.filter((c) => !c.ro).map((c) => ({ v: 'c:' + c.id, name: c.name, sub: nameOf(c.cat) || 'Cost', amt: Number(c.now) || 0 })).concat((sh.debts || []).map((d) => ({ v: 'd:' + d.id, name: d.name, sub: 'Loan', amt: Number(d.pay) || 0 })));
+          const sc = (c) => { const hay = (c.name + ' ' + c.sub + ' ' + Math.round(c.amt)).toLowerCase(); if (q.length && !q.every((w) => hay.indexOf(w) >= 0)) return -1; let v = 0; toks.forEach((w) => { if (hay.indexOf(w) >= 0) v += 3; }); if (g0.perMonth > 0 && c.amt > 0) v += Math.max(0, 2 - Math.abs(c.amt - g0.perMonth) / Math.max(5, g0.perMonth)); return v; };
+          const res = cand.map((c) => ({ c, v: sc(c) })).filter((r) => r.v >= 0).sort((p1, p2) => p2.v - p1.v || String(p1.c.name).localeCompare(String(p2.c.name))).slice(0, 40);
+          O.lkTitle = 'Which cost or loan covers ' + g0.m.name + '?'; O.lkHasCur = !!curL;
+          O.lkInfo = q.length ? (res.length ? res.length + (res.length === 1 ? ' match' : ' matches') : 'No matches. Try part of a name, or an amount.') : 'Best guesses first. Type to search all ' + cand.length + '.';
+          O.lkRows = res.map((r) => ({ name: r.c.name, sub: r.c.sub, amt: r.c.amt > 0 ? money(r.c.amt) : '', bg: curL === r.c.v ? '#CFF5E3' : '#FFFDF6', onPick: () => { setLink(lk, r.c.v); this.setState({ bkLink: '' }); } }));
+          O.onLkClear = () => { setLink(lk, ''); this.setState({ bkLink: '' }); };
+        }
+      }
       const kt = [], goF = (f) => () => this.setState({ bkFilt: f, bkMore: false });
       if (missL.length) kt.push({ txt: missL.length + (missL.length === 1 ? ' group is' : ' groups are') + ' missing from your plan: about ' + money(missT) + ' a month (' + money(missT * 12) + ' a year).', dot: '#F2A900', bg: '#FFF1C2', go: 'Show them', onClick: goF('miss') });
       if (a.fees.length) kt.push({ txt: 'Fees and interest charged: ' + money(feeT) + '. Ask the bank to waive them, or move to an account without them.', dot: '#E4452C', bg: '#FFD3C9', go: 'Show fees', onClick: goF('fee') });
