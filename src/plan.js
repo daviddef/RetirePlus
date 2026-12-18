@@ -3934,7 +3934,7 @@ class Component extends DCLogic {
       const on = sc.id === act.id;
       const dy = ea !== null && eb !== null ? eb - ea : null;
       const shortT = i === 0 ? (ea === null ? 'not by 75' : 'age ' + ea) : dy === null ? (ea === null ? 'out of reach' : 'now reachable') : dy === 0 ? 'same as baseline' : Math.abs(dy) + (Math.abs(dy) === 1 ? ' yr' : ' yrs') + (dy > 0 ? ' sooner' : ' later');
-      return { name: sc.name + (i === 0 ? ' (baseline)' : ''), short: shortT, line: '', delta, dc: i === 0 ? '#3A4266' : dc, pressed: on, bg: on ? '#FFE08A' : '#FFFFFF', onClick: () => this.set({ active: sc.id }) };
+      return { name: sc.name + (i === 0 && !/baseline/i.test(sc.name) ? ' (baseline)' : ''), short: shortT, line: '', delta, dc: i === 0 ? '#3A4266' : dc, pressed: on, bg: on ? '#FFE08A' : '#FFFFFF', onClick: () => this.set({ active: sc.id }) };
     });
 
 // Scenario lab: one baseline, any scenarios drawn against it
@@ -3993,7 +3993,9 @@ class Component extends DCLogic {
       if (!l) return { isEmpty: true, hasData: false, propTxt: '', propBg: '#fff', isBase: false, notBase: true, cardStyle: 'display:flex;flex-direction:column;gap:10px;border:2px dashed #1B2340;border-radius:16px;padding:14px 16px;background:#FFFDF6', cur: '', opts, hasOpts: othersSc.length > 0, onSel: cmpSel(k - 1), showQuick: k === 1 && othersSc.length === 0, quick: quickAdd.slice(0, 4) };
       const lc = labCards[l.i], ea = l.full.earliest, eb = labBase.full.earliest, dy = dYears(l), wd = (l.full.spend - labBase.full.spend) / 52, ok = l.tr.trace.ok;
       const ageDelta = l.i === 0 ? '' : dy === null ? (ea === null && eb !== null ? 'Out of reach' : ea !== null && eb === null ? 'Now reachable' : '') : dy === 0 ? 'Same as baseline' : yrsTxt(Math.abs(dy)) + (dy > 0 ? 'sooner' : 'later');
-      return { isEmpty: false, hasData: true, isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, cur: String(l.sc.id), opts, onSel: cmpSel(k - 1),
+      const vdY = l.i === 0 ? null : dy, vdE = l.i === 0 ? 0 : (ok && labBase.tr.trace.ok ? endOf(l) - endOf(labBase) : (!ok ? -1 : 1)), vdBad = l.i !== 0 && ((vdY !== null && vdY < 0) || !ok || (vdY === 0 && vdE < -500)), vdGood = l.i !== 0 && !vdBad && ((vdY !== null && vdY > 0) || vdE > 500);
+      const verdict = l.i === 0 ? '' : [vdY === null ? (ea === null && eb !== null ? 'Retiring is out of reach' : ea !== null && eb === null ? 'Retiring becomes possible' : '') : vdY === 0 ? 'Same retire age' : 'Retire ' + yrsTxt(Math.abs(vdY)).trim() + (vdY > 0 ? ' sooner' : ' later'), !ok ? 'money runs out at ' + l.tr.trace.dep : (Math.abs(vdE) > 500 ? short(Math.abs(vdE)) + (vdE > 0 ? ' more' : ' less') + ' at 95' : '')].filter(Boolean).join(' · ');
+      return { isEmpty: false, hasData: true, verdict, verdictCol: l.i === 0 ? '#3A4266' : vdBad ? '#B3261E' : vdGood ? '#157A55' : '#3A4266', isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, cur: String(l.sc.id), opts, onSel: cmpSel(k - 1),
         cardStyle: 'display:flex;flex-direction:column;gap:12px;border:2px solid #1B2340;border-top:10px solid ' + l.col + ';border-radius:16px;padding:14px 16px;background:#fff;box-shadow:4px 4px 0 #1B2340',
         age: ea === null ? 'Not by 75' : 'Age ' + ea, starAge: cmpStar && ea !== null && ea === bestAge && distinctN(cmpLive.map((q) => q.full.earliest)) > 1, ageDelta, ageDc: l.i === 0 ? '#3A4266' : dy === null ? (ea === null && eb !== null ? '#B3261E' : '#157A55') : dCol(dy), retireTxt: 'Plan to retire at ' + l.tr.ra,
         weekly: money(l.full.spend / 52), weeklyDelta: l.i === 0 ? 'a week' : Math.abs(wd) >= 1 ? sgn(wd, money) + ' a week' : 'a week, same as baseline',
@@ -4028,8 +4030,8 @@ class Component extends DCLogic {
       ]],
       ['WHAT YOU HAVE WHEN YOU RETIRE', [
         numRow('Super', (l) => stOf(l).sup || 0, (v) => sv(v), 1, 500, (d) => short(d)),
-        numRow('Shares', (l) => stOf(l).shares || 0, (v) => sv(v), 1, 500, (d) => short(d)),
-        numRow('Cash', (l) => stOf(l).cash || 0, (v) => sv(v), 1, 500, (d) => short(d)),
+        numRow('Shares', (l) => stOf(l).shares || 0, (v) => (v < 0 ? 'Short ' + short(-v) : sv(v)), 1, 500, (d) => short(d)),
+        numRow('Cash', (l) => stOf(l).cash || 0, (v) => (v < 0 ? 'Short ' + short(-v) : sv(v)), 1, 500, (d) => short(d)),
         numRow('Other things counted', (l) => stOf(l).add || 0, (v) => sv(v), 1, 500, (d) => short(d), { hz: true }),
         numRow('Investment property equity', (l) => Math.max(0, (stOf(l).pv || 0) - (stOf(l).loan || 0)), (v) => sv(v), 1, 500, (d) => short(d), { hz: true }),
         numRow('Total pot', (l) => l.full.have || 0, (v) => sv(v), 1, 500, (d) => short(d)),
@@ -4042,7 +4044,7 @@ class Component extends DCLogic {
       ]],
       ['THE LONG RUN', [
         { label: 'Money at 95', keep: true, get: (l) => (l.tr.trace.ok ? Math.round(endOf(l) / 1000) * 1000 : 'x' + l.tr.trace.dep), fmt: (v, l) => (l.tr.trace.ok ? short(endOf(l)) : 'Runs out at ' + l.tr.trace.dep), eq: (a, b) => a === b,
-          delta: (l) => { const sg = potSign(l), ta = l.tr.trace, tb = labBase.tr.trace; if (ta.ok && tb.ok) { const dd = endOf(l) - endOf(labBase); return Math.abs(dd) < 500 ? { sign: 0, same: true, text: 'same as baseline' } : { sign: sg, same: false, text: (dd > 0 ? '▲ ' : '▼ ') + short(Math.abs(dd)) + (sg > 0 ? ' more, better' : ' less, worse') }; } return { sign: sg, same: sg === 0, text: (sg > 0 ? '▲ ' : sg < 0 ? '▼ ' : '') + potDelta(l) + (sg > 0 ? ' better' : sg < 0 ? ' worse' : '') }; } }
+          delta: (l) => { const sg = potSign(l), ta = l.tr.trace, tb = labBase.tr.trace; if (ta.ok && tb.ok) { const dd = endOf(l) - endOf(labBase); return Math.abs(dd) < 500 ? { sign: 0, same: true, text: 'same as baseline' } : { sign: sg, same: false, text: (dd > 0 ? '▲ ' : '▼ ') + short(Math.abs(dd)) + (sg > 0 ? ' more, better' : ' less, worse') }; } if (!ta.ok && !tb.ok) { const dd = ta.dep - tb.dep; return { sign: dd === 0 ? 0 : dd > 0 ? 1 : -1, same: dd === 0, text: dd === 0 ? 'same as baseline' : (dd > 0 ? '▲ ' + dd + (dd === 1 ? ' year' : ' years') + ' longer' : '▼ ' + (-dd) + (dd === -1 ? ' year' : ' years') + ' sooner') }; } if (!ta.ok) return { sign: -1, same: false, text: '▼ ' + Math.max(1, 95 - ta.dep) + ' years short of 95' }; return { sign: sg, same: sg === 0, text: (sg > 0 ? '▲ ' : sg < 0 ? '▼ ' : '') + potDelta(l) + (sg > 0 ? ' better' : sg < 0 ? ' worse' : '') }; } }
       ]]
     ];
     const cmpAllOn = !!s.cmpAll;
@@ -4070,13 +4072,14 @@ class Component extends DCLogic {
       const W = 1000, H = 220, PL = 8, PR = 8, PT = 24, PB = 8, n = A1l - A0l;
       let mx = 0, mn = 0; cmpLive.forEach((l) => l.ser.forEach((v) => { if (v > mx) mx = v; if (v < mn) mn = v; }));
       if (mx <= mn) mx = mn + 1;
-      const X = (i) => PL + (W - PL - PR) * i / n, Y = (v) => PT + (H - PT - PB) * (1 - (v - mn) / (mx - mn));
+      let clipNote = ''; { const peaks = cmpLive.map((l) => ({ l, m: Math.max.apply(null, l.ser.concat([0])) })).sort((a, b) => b.m - a.m); if (peaks.length > 1 && peaks[1].m > 0 && peaks[0].m > 3 * peaks[1].m) { clipNote = peaks[0].l.sc.name + ' climbs off the top, to ' + short(peaks[0].m); mx = Math.max(peaks[1].m * 1.5, mn + 1); } }
+      const X = (i) => PL + (W - PL - PR) * i / n, Y = (v) => Math.max(PT, PT + (H - PT - PB) * (1 - (v - mn) / (mx - mn)));
       const lines = cmpLive.map((l) => ({ pts: l.ser.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), color: l.col, w: l.i === 0 ? 3 : 4, dash: l.i === 0 ? '9 7' : '' }));
       const dots = cmpLive.map((l) => { const i = Math.max(0, Math.min(n, l.tr.ra - A0l)); return { xp: (X(i) / W * 100).toFixed(2), yp: (Y(l.ser[i] || 0) / H * 100).toFixed(2), color: l.col, title: l.sc.name + ' retires at ' + l.tr.ra }; });
       const ticks = []; for (let a = Math.ceil(A0l / 10) * 10; a <= A1l; a += 10) ticks.push({ xp: (X(a - A0l) / W * 100).toFixed(2), lbl: a });
-      return { lines, dots, ticks, zeroOn: mn < 0, zeroY: Y(0).toFixed(1), topLbl: short(mx) + (mn < 0 ? ' · below zero is overdrawn' : ''), aria: 'Your money over the years for ' + cmpLive.map((l) => l.sc.name).join(', ') };
+      return { lines, dots, ticks, zeroOn: mn < 0, zeroY: Y(0).toFixed(1), topLbl: short(mx) + (mn < 0 ? ' · below zero is overdrawn' : '') + (clipNote ? ' · ' + clipNote : ''), aria: 'Your money over the years for ' + cmpLive.map((l) => l.sc.name).join(', ') };
     })();
-    const cmpLegend = cmpLive.map((l) => ({ name: l.sc.name + (l.i === 0 ? ' (baseline)' : ''), color: l.col, line: l.i === 0 ? 'dashed' : 'solid' }));
+    const cmpLegend = cmpLive.map((l) => ({ name: l.sc.name + (l.i === 0 && !/baseline/i.test(l.sc.name) ? ' (baseline)' : ''), color: l.col, line: l.i === 0 ? 'dashed' : 'solid' }));
     const labAct = labs.find((l) => l.sc.id === act.id) || labBase;
     const labDelta = baseIsAct ? [] : (() => {
       const l = labAct, d = dYears(l), wd = (l.full.spend - labBase.full.spend) / 52, ed = endOf(l) - endOf(labBase);

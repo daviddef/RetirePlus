@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="89e818fd86">
+<meta name="build" content="5304854996">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -1009,14 +1009,14 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <sc-if value="{{shut_lab}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_lab}}</p></sc-if>
 <sc-if value="{{open_lab}}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:14px">
-<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">Side by side</h3><span style="font-size:14px;font-weight:700;color:#3A4266">Your baseline against up to two what-ifs. Every row lines up. Green is better than your baseline, red is worse, blue is just different.</span></div>
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px"><span style="font-size:14px;font-weight:700;color:#3A4266">Your baseline against up to two what-ifs. Green is better than your baseline, red is worse, blue is just different.</span></div>
 <div style="display:flex;flex-direction:column;gap:6px">
 <div class="cmpH cmpHW">
 <sc-for list="{{cmpCols}}" as="c" hint-placeholder-count="3"><div style="{{c.hStyle}}">
 <sc-if value="{{c.hasData}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:6px">
 <div style="display:flex;gap:6px;align-items:center;min-width:0"><div style="flex:1 1 0;min-width:0"><sc-if value="{{c.isBase}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(15px,1.6vw,18px);line-height:1.15;min-width:0;overflow-wrap:anywhere">{{c.name}}</span><sc-if value="{{c.isBase}}" hint-placeholder-val="{{ false }}"><span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:2px 9px">BASELINE</span></sc-if></div></sc-if>
 <sc-if value="{{c.notBase}}" hint-placeholder-val="{{ true }}"><label class="rsel" style="display:block"><span class="rselv" style="background:#FFF6E5"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(15px,1.6vw,18px)">{{c.name}}</span><span aria-hidden="true">&#9662;</span></span><select aria-label="Choose the what-if for this column" data-cur="{{c.cur}}" onChange="{{c.onSel}}"><sc-for list="{{c.opts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label></sc-if></div><button onClick="{{c.onEdit}}" aria-label="{{c.editLabel}}" title="{{c.editLabel}}" style="position:absolute;top:-17px;right:-7px;z-index:2;width:36px;height:36px;border:2px solid #1B2340;border-radius:50%;background:#FFF1C9;box-shadow:2px 2px 0 #1B2340;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div><sc-if value="{{c.isBase}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:700;color:#3A4266">Your starting point</span></sc-if>
-</div></sc-if>
+<span style="font-size:13px;font-weight:800;line-height:1.35;color:{{c.verdictCol}}">{{c.verdict}}</span></div></sc-if>
 <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:10px;justify-content:center;min-height:0">
 <span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;color:#3A4266">Add a what-if to compare</span>
 <sc-if value="{{c.hasOpts}}" hint-placeholder-val="{{ false }}"><label class="rsel" style="display:block"><span class="rselv" style="background:#FFF6E5"><span>Pick one of yours</span><span aria-hidden="true">&#9662;</span></span><select aria-label="Choose a what-if to compare" data-cur="{{c.cur}}" onChange="{{c.onSel}}"><sc-for list="{{c.opts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label></sc-if>
@@ -1024,10 +1024,10 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div></sc-if>
 </div></sc-for>
 </div>
+<div class="cmpR"><div class="cmpL">WHAT CHANGES</div><div class="cmpCs"><sc-for list="{{cmpCols}}" as="c" hint-placeholder-count="3"><div class="cmpC" style="background:#fff"><sc-if value="{{c.hasData}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;font-weight:700;line-height:1.35;color:#1B2340">{{c.mods}}</span></sc-if></div></sc-for></div></div>
 <sc-for list="{{cmpSecs}}" as="sec" hint-placeholder-count="3"><div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:14px;letter-spacing:1px;background:#1B2340;color:#FFF6E5;border-radius:8px;padding:4px 10px;margin-top:10px">{{sec.title}}</div><sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="4"><div class="cmpR"><div class="cmpL">{{r.label}}</div><div class="cmpCs"><sc-for list="{{r.cells}}" as="x" hint-placeholder-count="3"><div class="cmpC" style="{{x.style}}"><span class="cmpV" style="color:{{x.col}}">{{x.txt}}</span><span class="cmpD" style="color:{{x.subCol}}">{{x.sub}}</span></div></sc-for></div></div></sc-for></sc-for>
 <sc-if value="{{cmpNoDiff}}" hint-placeholder-val="{{ false }}"><div style="background:#FFF1C9;border:2px solid #1B2340;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;color:#1B2340">These plans look the same so far. Change something in a what-if and the differences show up here.</div></sc-if>
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px"><sc-if value="{{hasSameNote}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;font-weight:700;color:#3A4266">{{cmpSameNote}}</span></sc-if><button aria-pressed="{{cmpAllOn}}" onClick="{{onCmpAll}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#fff;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{cmpAllLabel}}</button></div>
-<div class="cmpR"><div class="cmpL">WHAT CHANGES</div><div class="cmpCs"><sc-for list="{{cmpCols}}" as="c" hint-placeholder-count="3"><div class="cmpC" style="background:#fff"><sc-if value="{{c.hasData}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;font-weight:700;line-height:1.35;color:#1B2340">{{c.mods}}</span></sc-if></div></sc-for></div></div>
 <div class="cmpR"><div class="cmpL">PROPERTY</div><div class="cmpCs"><sc-for list="{{cmpCols}}" as="c" hint-placeholder-count="3"><div class="cmpC" style="background:{{c.propBg}}"><sc-if value="{{c.hasData}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;font-weight:700;line-height:1.35;color:#1B2340">{{c.propTxt}}</span></sc-if></div></sc-for></div></div>
 </div>
 <sc-if value="{{cmpHasChart}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px">
@@ -5437,7 +5437,7 @@ class Component extends DCLogic {
       const on = sc.id === act.id;
       const dy = ea !== null && eb !== null ? eb - ea : null;
       const shortT = i === 0 ? (ea === null ? 'not by 75' : 'age ' + ea) : dy === null ? (ea === null ? 'out of reach' : 'now reachable') : dy === 0 ? 'same as baseline' : Math.abs(dy) + (Math.abs(dy) === 1 ? ' yr' : ' yrs') + (dy > 0 ? ' sooner' : ' later');
-      return { name: sc.name + (i === 0 ? ' (baseline)' : ''), short: shortT, line: '', delta, dc: i === 0 ? '#3A4266' : dc, pressed: on, bg: on ? '#FFE08A' : '#FFFFFF', onClick: () => this.set({ active: sc.id }) };
+      return { name: sc.name + (i === 0 && !/baseline/i.test(sc.name) ? ' (baseline)' : ''), short: shortT, line: '', delta, dc: i === 0 ? '#3A4266' : dc, pressed: on, bg: on ? '#FFE08A' : '#FFFFFF', onClick: () => this.set({ active: sc.id }) };
     });
 
 // Scenario lab: one baseline, any scenarios drawn against it
@@ -5496,7 +5496,9 @@ class Component extends DCLogic {
       if (!l) return { isEmpty: true, hasData: false, propTxt: '', propBg: '#fff', isBase: false, notBase: true, cardStyle: 'display:flex;flex-direction:column;gap:10px;border:2px dashed #1B2340;border-radius:16px;padding:14px 16px;background:#FFFDF6', cur: '', opts, hasOpts: othersSc.length > 0, onSel: cmpSel(k - 1), showQuick: k === 1 && othersSc.length === 0, quick: quickAdd.slice(0, 4) };
       const lc = labCards[l.i], ea = l.full.earliest, eb = labBase.full.earliest, dy = dYears(l), wd = (l.full.spend - labBase.full.spend) / 52, ok = l.tr.trace.ok;
       const ageDelta = l.i === 0 ? '' : dy === null ? (ea === null && eb !== null ? 'Out of reach' : ea !== null && eb === null ? 'Now reachable' : '') : dy === 0 ? 'Same as baseline' : yrsTxt(Math.abs(dy)) + (dy > 0 ? 'sooner' : 'later');
-      return { isEmpty: false, hasData: true, isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, cur: String(l.sc.id), opts, onSel: cmpSel(k - 1),
+      const vdY = l.i === 0 ? null : dy, vdE = l.i === 0 ? 0 : (ok && labBase.tr.trace.ok ? endOf(l) - endOf(labBase) : (!ok ? -1 : 1)), vdBad = l.i !== 0 && ((vdY !== null && vdY < 0) || !ok || (vdY === 0 && vdE < -500)), vdGood = l.i !== 0 && !vdBad && ((vdY !== null && vdY > 0) || vdE > 500);
+      const verdict = l.i === 0 ? '' : [vdY === null ? (ea === null && eb !== null ? 'Retiring is out of reach' : ea !== null && eb === null ? 'Retiring becomes possible' : '') : vdY === 0 ? 'Same retire age' : 'Retire ' + yrsTxt(Math.abs(vdY)).trim() + (vdY > 0 ? ' sooner' : ' later'), !ok ? 'money runs out at ' + l.tr.trace.dep : (Math.abs(vdE) > 500 ? short(Math.abs(vdE)) + (vdE > 0 ? ' more' : ' less') + ' at 95' : '')].filter(Boolean).join(' · ');
+      return { isEmpty: false, hasData: true, verdict, verdictCol: l.i === 0 ? '#3A4266' : vdBad ? '#B3261E' : vdGood ? '#157A55' : '#3A4266', isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, cur: String(l.sc.id), opts, onSel: cmpSel(k - 1),
         cardStyle: 'display:flex;flex-direction:column;gap:12px;border:2px solid #1B2340;border-top:10px solid ' + l.col + ';border-radius:16px;padding:14px 16px;background:#fff;box-shadow:4px 4px 0 #1B2340',
         age: ea === null ? 'Not by 75' : 'Age ' + ea, starAge: cmpStar && ea !== null && ea === bestAge && distinctN(cmpLive.map((q) => q.full.earliest)) > 1, ageDelta, ageDc: l.i === 0 ? '#3A4266' : dy === null ? (ea === null && eb !== null ? '#B3261E' : '#157A55') : dCol(dy), retireTxt: 'Plan to retire at ' + l.tr.ra,
         weekly: money(l.full.spend / 52), weeklyDelta: l.i === 0 ? 'a week' : Math.abs(wd) >= 1 ? sgn(wd, money) + ' a week' : 'a week, same as baseline',
@@ -5531,8 +5533,8 @@ class Component extends DCLogic {
       ]],
       ['WHAT YOU HAVE WHEN YOU RETIRE', [
         numRow('Super', (l) => stOf(l).sup || 0, (v) => sv(v), 1, 500, (d) => short(d)),
-        numRow('Shares', (l) => stOf(l).shares || 0, (v) => sv(v), 1, 500, (d) => short(d)),
-        numRow('Cash', (l) => stOf(l).cash || 0, (v) => sv(v), 1, 500, (d) => short(d)),
+        numRow('Shares', (l) => stOf(l).shares || 0, (v) => (v < 0 ? 'Short ' + short(-v) : sv(v)), 1, 500, (d) => short(d)),
+        numRow('Cash', (l) => stOf(l).cash || 0, (v) => (v < 0 ? 'Short ' + short(-v) : sv(v)), 1, 500, (d) => short(d)),
         numRow('Other things counted', (l) => stOf(l).add || 0, (v) => sv(v), 1, 500, (d) => short(d), { hz: true }),
         numRow('Investment property equity', (l) => Math.max(0, (stOf(l).pv || 0) - (stOf(l).loan || 0)), (v) => sv(v), 1, 500, (d) => short(d), { hz: true }),
         numRow('Total pot', (l) => l.full.have || 0, (v) => sv(v), 1, 500, (d) => short(d)),
@@ -5545,7 +5547,7 @@ class Component extends DCLogic {
       ]],
       ['THE LONG RUN', [
         { label: 'Money at 95', keep: true, get: (l) => (l.tr.trace.ok ? Math.round(endOf(l) / 1000) * 1000 : 'x' + l.tr.trace.dep), fmt: (v, l) => (l.tr.trace.ok ? short(endOf(l)) : 'Runs out at ' + l.tr.trace.dep), eq: (a, b) => a === b,
-          delta: (l) => { const sg = potSign(l), ta = l.tr.trace, tb = labBase.tr.trace; if (ta.ok && tb.ok) { const dd = endOf(l) - endOf(labBase); return Math.abs(dd) < 500 ? { sign: 0, same: true, text: 'same as baseline' } : { sign: sg, same: false, text: (dd > 0 ? '▲ ' : '▼ ') + short(Math.abs(dd)) + (sg > 0 ? ' more, better' : ' less, worse') }; } return { sign: sg, same: sg === 0, text: (sg > 0 ? '▲ ' : sg < 0 ? '▼ ' : '') + potDelta(l) + (sg > 0 ? ' better' : sg < 0 ? ' worse' : '') }; } }
+          delta: (l) => { const sg = potSign(l), ta = l.tr.trace, tb = labBase.tr.trace; if (ta.ok && tb.ok) { const dd = endOf(l) - endOf(labBase); return Math.abs(dd) < 500 ? { sign: 0, same: true, text: 'same as baseline' } : { sign: sg, same: false, text: (dd > 0 ? '▲ ' : '▼ ') + short(Math.abs(dd)) + (sg > 0 ? ' more, better' : ' less, worse') }; } if (!ta.ok && !tb.ok) { const dd = ta.dep - tb.dep; return { sign: dd === 0 ? 0 : dd > 0 ? 1 : -1, same: dd === 0, text: dd === 0 ? 'same as baseline' : (dd > 0 ? '▲ ' + dd + (dd === 1 ? ' year' : ' years') + ' longer' : '▼ ' + (-dd) + (dd === -1 ? ' year' : ' years') + ' sooner') }; } if (!ta.ok) return { sign: -1, same: false, text: '▼ ' + Math.max(1, 95 - ta.dep) + ' years short of 95' }; return { sign: sg, same: sg === 0, text: (sg > 0 ? '▲ ' : sg < 0 ? '▼ ' : '') + potDelta(l) + (sg > 0 ? ' better' : sg < 0 ? ' worse' : '') }; } }
       ]]
     ];
     const cmpAllOn = !!s.cmpAll;
@@ -5573,13 +5575,14 @@ class Component extends DCLogic {
       const W = 1000, H = 220, PL = 8, PR = 8, PT = 24, PB = 8, n = A1l - A0l;
       let mx = 0, mn = 0; cmpLive.forEach((l) => l.ser.forEach((v) => { if (v > mx) mx = v; if (v < mn) mn = v; }));
       if (mx <= mn) mx = mn + 1;
-      const X = (i) => PL + (W - PL - PR) * i / n, Y = (v) => PT + (H - PT - PB) * (1 - (v - mn) / (mx - mn));
+      let clipNote = ''; { const peaks = cmpLive.map((l) => ({ l, m: Math.max.apply(null, l.ser.concat([0])) })).sort((a, b) => b.m - a.m); if (peaks.length > 1 && peaks[1].m > 0 && peaks[0].m > 3 * peaks[1].m) { clipNote = peaks[0].l.sc.name + ' climbs off the top, to ' + short(peaks[0].m); mx = Math.max(peaks[1].m * 1.5, mn + 1); } }
+      const X = (i) => PL + (W - PL - PR) * i / n, Y = (v) => Math.max(PT, PT + (H - PT - PB) * (1 - (v - mn) / (mx - mn)));
       const lines = cmpLive.map((l) => ({ pts: l.ser.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), color: l.col, w: l.i === 0 ? 3 : 4, dash: l.i === 0 ? '9 7' : '' }));
       const dots = cmpLive.map((l) => { const i = Math.max(0, Math.min(n, l.tr.ra - A0l)); return { xp: (X(i) / W * 100).toFixed(2), yp: (Y(l.ser[i] || 0) / H * 100).toFixed(2), color: l.col, title: l.sc.name + ' retires at ' + l.tr.ra }; });
       const ticks = []; for (let a = Math.ceil(A0l / 10) * 10; a <= A1l; a += 10) ticks.push({ xp: (X(a - A0l) / W * 100).toFixed(2), lbl: a });
-      return { lines, dots, ticks, zeroOn: mn < 0, zeroY: Y(0).toFixed(1), topLbl: short(mx) + (mn < 0 ? ' · below zero is overdrawn' : ''), aria: 'Your money over the years for ' + cmpLive.map((l) => l.sc.name).join(', ') };
+      return { lines, dots, ticks, zeroOn: mn < 0, zeroY: Y(0).toFixed(1), topLbl: short(mx) + (mn < 0 ? ' · below zero is overdrawn' : '') + (clipNote ? ' · ' + clipNote : ''), aria: 'Your money over the years for ' + cmpLive.map((l) => l.sc.name).join(', ') };
     })();
-    const cmpLegend = cmpLive.map((l) => ({ name: l.sc.name + (l.i === 0 ? ' (baseline)' : ''), color: l.col, line: l.i === 0 ? 'dashed' : 'solid' }));
+    const cmpLegend = cmpLive.map((l) => ({ name: l.sc.name + (l.i === 0 && !/baseline/i.test(l.sc.name) ? ' (baseline)' : ''), color: l.col, line: l.i === 0 ? 'dashed' : 'solid' }));
     const labAct = labs.find((l) => l.sc.id === act.id) || labBase;
     const labDelta = baseIsAct ? [] : (() => {
       const l = labAct, d = dYears(l), wd = (l.full.spend - labBase.full.spend) / 52, ed = endOf(l) - endOf(labBase);
