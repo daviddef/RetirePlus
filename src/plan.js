@@ -1508,9 +1508,9 @@ class Component extends DCLogic {
       const nx = list[j];
       if (!nx) return;
       e.preventDefault();
-      nx.focus();
+      try { nx.focus({ preventScroll: true }); } catch (x) { nx.focus(); }
       try { if (nx.select) nx.select(); } catch (x) {}
-      try { const r = nx.getBoundingClientRect(); if (r.top < 150 || r.bottom > window.innerHeight - 20) nx.scrollIntoView({ block: 'center' }); } catch (x) {}
+      try { const r = nx.getBoundingClientRect(), vh = window.innerHeight, top = 130, bot = vh - 40; if (r.top < top) window.scrollBy(0, r.top - top - 10); else if (r.bottom > bot) window.scrollBy(0, r.bottom - bot + 10); } catch (x) {}
     });
   }
 

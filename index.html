@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="383d258c5b">
+<meta name="build" content="59af627878">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -3011,9 +3011,9 @@ class Component extends DCLogic {
       const nx = list[j];
       if (!nx) return;
       e.preventDefault();
-      nx.focus();
+      try { nx.focus({ preventScroll: true }); } catch (x) { nx.focus(); }
       try { if (nx.select) nx.select(); } catch (x) {}
-      try { const r = nx.getBoundingClientRect(); if (r.top < 150 || r.bottom > window.innerHeight - 20) nx.scrollIntoView({ block: 'center' }); } catch (x) {}
+      try { const r = nx.getBoundingClientRect(), vh = window.innerHeight, top = 130, bot = vh - 40; if (r.top < top) window.scrollBy(0, r.top - top - 10); else if (r.bottom > bot) window.scrollBy(0, r.bottom - bot + 10); } catch (x) {}
     });
   }
 
