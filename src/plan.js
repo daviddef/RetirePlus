@@ -1580,17 +1580,21 @@ class Component extends DCLogic {
   navVals(s, OUT) {
     const step = Number(OUT.stepAttr) || Math.min(11, Math.max(1, Number(s.step) || 1));
     const L = {
-      2: [['Money you have', 'sec-own'], ['Things you own', 'sec-things']],
+      1: [['About you', 'sec-goal']],
+      2: [['Money you have', 'sec-have'], ['Your property', 'sec-own'], ['Things you own', 'sec-things']],
       4: [['Boosts', 'sec-boost', null, OUT.bsOn], ['Growth', 'sec-grow', null, OUT.grOn], ['Property', 'sec-prop', 'prop']],
       5: [['Inheritance', 'sec-inh', 'inh'], ['Aged care', 'sec-care'], ['Funeral wishes', 'sec-end'], ['Legacy', 'sec-leg'], ['Insurance', 'sec-ins'], ['Documents', 'sec-docs']],
       6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Working years', 'sec-work', 'work']],
+      7: [['Retire sooner', 'sec-sooner'], ['Prices and spending', 'sec-prices']],
       8: [['Market crash', 'sec-crash'], ['Compare plans', 'sec-lab', 'lab']],
       10: [['The PDF', 'sec-pack'], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
       11: [['Your path', 'sec-path', null, OUT.pathOn], ['Ask your accountant', 'sec-pathask', null, OUT.pathAskOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
     };
-    const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]); const cur = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || '');
-    const items = list.map((x) => ({ cur: x[1] === cur ? 'true' : 'false', bg: x[1] === cur ? '#FFC83D' : '#fff', label: x[0], onClick: () => { const so = s.secOpen || {}; const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
-    return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false };
+    const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
+    const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
+    const curId = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || ''), ci = this._navIds.indexOf(curId);
+    const items = list.map((x, k) => ({ i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
+    return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false, stepTone: TONE[step - 1] || '#FFC83D' };
   }
 
   jump11(id, block) {
@@ -5846,7 +5850,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
-    try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false }); }
+    try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false, stepTone: '#FFC83D' }); }
     try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }

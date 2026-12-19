@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="94cd7e0ed5">
+<meta name="build" content="accb95272e">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -96,6 +96,17 @@ input[type=range]{accent-color:#1B2340;width:100%;height:28px;margin:0}
 @media (max-width:820px){#topbar .wsteps{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%)}}
 @media (max-width:700px){#topbar .wsteps .wh .wl,#topbar .wsteps .wm{display:block!important}}
 .savepulse{animation:svp 2.6s ease-out infinite}
+.subnav{display:flex;align-items:center;gap:0;overflow-x:auto;padding:5px 8px;margin-top:8px;border:2px solid #1B2340;border-radius:14px;background:color-mix(in srgb,var(--tone) 30%,#FFF6E5);box-shadow:3px 3px 0 #1B2340;scrollbar-width:none}.subnav::-webkit-scrollbar{display:none}
+.sn-k{flex:none;font-weight:800;font-size:11px;letter-spacing:1.2px;color:#3A4266;padding-right:8px}
+.sn-item{display:flex;align-items:center;flex:none;animation-duration:.4s;animation-timing-function:cubic-bezier(.2,.9,.3,1.3);animation-fill-mode:both;animation-delay:calc(var(--i)*60ms)}.sn-item.sa{animation-name:snin}.sn-item.sb{animation-name:snin2}
+.sn-node{display:flex;align-items:center;gap:6px;border:0;background:none;padding:3px 10px 3px 3px;border-radius:999px;font-family:inherit;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;transition:background .25s,box-shadow .25s,transform .2s;min-height:30px}.sn-node:hover{transform:translateY(-1px)}
+.sn-dot{width:22px;height:22px;border-radius:50%;border:2px solid #1B2340;background:#fff;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:12px;transition:background .3s,transform .3s}
+.sn-node.cur{background:#fff;box-shadow:inset 0 0 0 2px #1B2340}.sn-node.cur .sn-dot{background:var(--tone);transform:scale(1.12);animation:snpulse 1.8s ease-out infinite}
+.sn-node.dn .sn-dot{background:#7ED9B5}
+.sn-line{width:16px;height:3px;border-radius:2px;background:#E3DCC8;margin:0 1px;transition:background .5s}.sn-line.dn{background:#3FB982}.sn-line.lst{display:none}
+@keyframes snin{from{opacity:0;transform:translateX(-12px) scale(.8)}to{opacity:1;transform:none}}@keyframes snin2{from{opacity:0;transform:translateX(-12px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes snpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tone) 75%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+@media (prefers-reduced-motion:reduce){.sn-item,.sn-node.cur .sn-dot{animation:none!important}}
 @keyframes srchfl{0%{box-shadow:0 0 0 0 #FFC83D;background:#FFF1C2}60%{box-shadow:0 0 0 10px rgba(255,200,61,0);background:#FFF1C2}100%{box-shadow:0 0 0 0 rgba(255,200,61,0);background:transparent}}.srchflash{animation:srchfl 2s ease-out;border-radius:12px}
 .newspulse{animation:nwp 1.6s ease-in-out infinite}@keyframes nwp{0%{box-shadow:0 0 0 0 rgba(255,200,61,.95);background:#FFF1C2}70%{box-shadow:0 0 0 12px rgba(255,200,61,0)}100%{box-shadow:0 0 0 0 rgba(255,200,61,0)}}@media (prefers-reduced-motion:reduce){.newspulse{animation:none;box-shadow:0 0 0 4px #FFC83D}}
 @keyframes svp{0%{box-shadow:0 0 0 0 rgba(63,185,130,.85)}70%{box-shadow:0 0 0 11px rgba(63,185,130,0)}100%{box-shadow:0 0 0 0 rgba(63,185,130,0)}}
@@ -163,7 +174,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <button onClick="{{toggleBackup}}" title="{{saveTitle}}" aria-label="Backup and restore. {{saveTitle}}" class="{{saveCls}}" style="flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9H7z" fill="none" stroke="#1B2340" stroke-width="2" stroke-linejoin="round"/><path d="M9 13.5l2.2 2.2L15.5 11" fill="none" stroke="#1B2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div class="wframe"><div class="wsteps" role="navigation" aria-label="Steps"><sc-for list="{{wizSteps}}" as="w" hint-placeholder-count="9"><button class="{{w.cls}}" aria-current="{{w.cur}}" title="{{w.tip}}" onClick="{{w.go}}" style="background:{{w.bg}}"><span class="wh"><span class="wic" style="background:{{w.ibg}}"><sc-if value="{{w.k1}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></sc-if><sc-if value="{{w.k2}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg></sc-if><sc-if value="{{w.k3}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg></sc-if><sc-if value="{{w.k4}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></sc-if><sc-if value="{{w.k5}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></sc-if><sc-if value="{{w.k6}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></sc-if><sc-if value="{{w.k7}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></sc-if><sc-if value="{{w.k8}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></sc-if><sc-if value="{{w.k9}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8"/></svg></sc-if><sc-if value="{{w.k10}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg></sc-if><sc-if value="{{w.k11}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></sc-if></span><span class="wl">{{w.label}}</span></span><span class="wm">{{w.met}}</span><sc-if value="{{w.done}}" hint-placeholder-val="{{ false }}"><span class="wck">✓</span></sc-if></button></sc-for></div></div></sc-if>
-<sc-if value="{{stepNavOn}}" hint-placeholder-val="{{ false }}"><nav aria-label="On this step" style="display:flex;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:6px 2px 2px;scrollbar-width:none"><span style="flex:none;font-weight:800;font-size:11px;letter-spacing:1.2px;color:#3A4266;padding-right:4px">THIS STEP</span><sc-for list="{{stepNav}}" as="n" hint-placeholder-count="5"><button aria-current="{{n.cur}}" onClick="{{n.onClick}}" style="flex:none;min-height:32px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:{{n.bg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:inherit">{{n.label}}</button></sc-for></nav></sc-if>
+<sc-if value="{{stepNavOn}}" hint-placeholder-val="{{ false }}"><nav class="subnav" aria-label="On this step" style="--tone:{{stepTone}}"><span class="sn-k">THIS STEP</span><sc-for list="{{stepNav}}" as="n" hint-placeholder-count="5"><span class="sn-item {{n.anim}}" style="--i:{{n.i}}"><button class="sn-node {{n.cls}}" aria-current="{{n.cur}}" onClick="{{n.onClick}}"><span class="sn-dot" aria-hidden="true">{{n.dot}}</span><span class="sn-l">{{n.label}}</span></button><span class="sn-line {{n.lcls}}" aria-hidden="true"></span></span></sc-for></nav></sc-if>
 </div>
 
 <sc-if value="{{showHome}}" hint-placeholder-val="{{ false }}">
@@ -265,7 +276,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 
 <section data-s="1" aria-label="About you" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px"><span style="flex:1 1 260px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px;line-height:1.25">{{aboutLine}}</span><button aria-label="Change your details" onClick="{{onEditAbout}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 18px;background:#FFF6E5;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer">Change</button></section>
 
-<section data-s="1" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
+<section id="sec-goal" data-s="1" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
 <div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#FF7A66;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">1</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What do you want?</h2></div>
 
 <sc-if value="{{showGoal}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px">
@@ -287,7 +298,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </sc-for>
 </section>
 
-<section data-s="2" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
+<section id="sec-have" data-s="2" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
 <div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#7ED9B5;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">2</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What have you got?</h2></div>
 <p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Ballpark is fine. Check your super balance in myGov or your fund's app. Couples: your ages, pay and super sit side by side; shares and savings are joint totals. Your own home isn't counted here.</p>
 <sc-if value="{{hasPair}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:18px">
@@ -536,7 +547,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </sc-if>
 </section>
 
-<section data-s="7" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
+<section id="sec-sooner" data-s="7" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
 <div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#8CC9FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">7</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What are you doing about it?</h2><span style="background:#1B2340;color:#FFF6E5;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:1px 8px">WHAT-IF</span></div>
 <sc-for list="{{sliders3}}" as="sl" hint-placeholder-count="1">
 <div class="{{sl.chgCls}}" style="display:flex;flex-direction:column;gap:4px">
@@ -559,7 +570,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </sc-for>
 </section>
 
-<section data-s="7" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
+<section id="sec-prices" data-s="7" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
 <div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Prices and spending</h2></div>
 <p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Two dials that make the plan tougher or kinder. Same in every what-if.</p>
 <sc-for list="{{sliders4}}" as="sl" hint-placeholder-count="2">
@@ -3036,17 +3047,21 @@ class Component extends DCLogic {
   navVals(s, OUT) {
     const step = Number(OUT.stepAttr) || Math.min(11, Math.max(1, Number(s.step) || 1));
     const L = {
-      2: [['Money you have', 'sec-own'], ['Things you own', 'sec-things']],
+      1: [['About you', 'sec-goal']],
+      2: [['Money you have', 'sec-have'], ['Your property', 'sec-own'], ['Things you own', 'sec-things']],
       4: [['Boosts', 'sec-boost', null, OUT.bsOn], ['Growth', 'sec-grow', null, OUT.grOn], ['Property', 'sec-prop', 'prop']],
       5: [['Inheritance', 'sec-inh', 'inh'], ['Aged care', 'sec-care'], ['Funeral wishes', 'sec-end'], ['Legacy', 'sec-leg'], ['Insurance', 'sec-ins'], ['Documents', 'sec-docs']],
       6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Working years', 'sec-work', 'work']],
+      7: [['Retire sooner', 'sec-sooner'], ['Prices and spending', 'sec-prices']],
       8: [['Market crash', 'sec-crash'], ['Compare plans', 'sec-lab', 'lab']],
       10: [['The PDF', 'sec-pack'], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
       11: [['Your path', 'sec-path', null, OUT.pathOn], ['Ask your accountant', 'sec-pathask', null, OUT.pathAskOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
     };
-    const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]); const cur = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || '');
-    const items = list.map((x) => ({ cur: x[1] === cur ? 'true' : 'false', bg: x[1] === cur ? '#FFC83D' : '#fff', label: x[0], onClick: () => { const so = s.secOpen || {}; const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
-    return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false };
+    const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
+    const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
+    const curId = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || ''), ci = this._navIds.indexOf(curId);
+    const items = list.map((x, k) => ({ i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
+    return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false, stepTone: TONE[step - 1] || '#FFC83D' };
   }
 
   jump11(id, block) {
@@ -7302,7 +7317,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
-    try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false }); }
+    try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false, stepTone: '#FFC83D' }); }
     try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
