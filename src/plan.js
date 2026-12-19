@@ -531,7 +531,7 @@ const NEWS_TO = {
   'Spending health from your bank statements': { step: 6, find: 'bank statements' },
   'Smarter found charges': { step: 6, find: 'bank statements' },
   'Your way of checking the bank': { step: 6, find: 'bank statements' },
-  'One action list': { step: 9, find: 'Your action list' },
+  'One action list': { step: 11, find: 'Your action list' },
   'A clearer pot chart': { step: 9, find: 'Look at age' },
   'Boost it and Grow it': { step: 4, find: 'Boost it' },
   'The interest bill': { step: 3, find: 'Interest bill' },
@@ -2995,7 +2995,7 @@ class Component extends DCLogic {
       const yRet = YR + Math.max(0, aRet - aNow), yPen = YR + Math.max(0, 67 - aNow);
       const raw = [
         { l: 'Today', sub: 'age ' + aNow, yr: YR, bg: '#FFFFFF', go: () => this.goStep(1), aria: name + ' today, age ' + aNow },
-        { l: 'Retire at ' + aRet, sub: String(yRet) + (ok ? '' : ', not funded yet'), yr: yRet, bg: ok ? COL[who] : '#FFFFFF', go: () => this.homeGo(9, 'sec-actions'), aria: name + ' retires at ' + aRet + ' in ' + yRet },
+        { l: 'Retire at ' + aRet, sub: String(yRet) + (ok ? '' : ', not funded yet'), yr: yRet, bg: ok ? COL[who] : '#FFFFFF', go: () => this.homeGo(11, 'sec-actions'), aria: name + ' retires at ' + aRet + ' in ' + yRet },
         { l: 'Pension age', sub: '67, ' + yPen, yr: yPen, bg: '#FFFFFF', go: () => this.goStep(9), aria: name + ' Age Pension age, 67, in ' + yPen }
       ];
       if (withEnd) raw.push({ l: 'Plan ends', sub: '95', yr: endYr, bg: '#FFFFFF', go: () => this.goStep(1), aria: 'Plan ends at 95' });
@@ -3034,15 +3034,15 @@ class Component extends DCLogic {
     const KL = { cut: ['Cut', '#E4452C', '#fff'], trim: ['Trim', '#1F8A8A', '#fff'], do: ['Do', '#F2A900', '#1B2340'], decide: ['Decide', '#7A4FD6', '#fff'], ask: ['Ask', '#4A5FD6', '#fff'] };
     const ord = { cut: 0, trim: 1, do: 2, decide: 3, ask: 4 }, list = (sh.actions || []);
     const open = list.filter((a) => !a.done && a.kind !== 'ask').sort((a, b) => (ord[a.kind] - ord[b.kind]) || ((Number(b.perMonth) || 0) - (Number(a.perMonth) || 0)));
-    const nextA = open.slice(0, 3).map((a) => { const k = KL[a.kind] || KL.do; return { title: a.title, sub: a.due ? 'By ' + fmtD(new Date(a.due)) : k[0], chip: (a.kind === 'cut' || a.kind === 'trim') && Number(a.perMonth) > 0 ? 'saves ' + money(Number(a.perMonth) * 12) + ' a year' : k[0], chipBg: a.kind === 'cut' || a.kind === 'trim' ? '#E6F6EE' : '#FFF1C9', go: () => this.homeGo(9, 'sec-actions') }; });
+    const nextA = open.slice(0, 3).map((a) => { const k = KL[a.kind] || KL.do; return { title: a.title, sub: a.due ? 'By ' + fmtD(new Date(a.due)) : k[0], chip: (a.kind === 'cut' || a.kind === 'trim') && Number(a.perMonth) > 0 ? 'saves ' + money(Number(a.perMonth) * 12) + ' a year' : k[0], chipBg: a.kind === 'cut' || a.kind === 'trim' ? '#E6F6EE' : '#FFF1C9', go: () => this.homeGo(11, 'sec-actions') }; });
     const qd = (this._qdef || []).filter((q) => !(s.done || {})[q.id] && !list.some((a) => a.key === 'q:' + q.id));
-    const nextQ = qd.slice(0, 3 - nextA.length).map((q) => ({ title: q.title, sub: 'By ' + fmtD(q.due), chip: 'Quest', chipBg: '#EEF3FF', go: () => this.homeGo(9, 'sec-actions') }));
+    const nextQ = qd.slice(0, 3 - nextA.length).map((q) => ({ title: q.title, sub: 'By ' + fmtD(q.due), chip: 'Quest', chipBg: '#EEF3FF', go: () => this.homeGo(11, 'sec-actions') }));
     const hmNext = nextA.concat(nextQ);
     const nAsk = list.filter((a) => a.kind === 'ask' && !a.done).length;
     // ---- the roadmap's "up next"
     const evs = [];
-    list.filter((a) => !a.done && a.due && a.kind !== 'ask').forEach((a) => evs.push({ d: new Date(a.due), what: a.title, chip: 'Action', go: () => this.homeGo(9, 'sec-actions') }));
-    (this._qdef || []).filter((q) => !(s.done || {})[q.id] && !list.some((a) => a.key === 'q:' + q.id)).slice(0, 3).forEach((q) => evs.push({ d: q.due, what: q.title, chip: 'Quest', go: () => this.homeGo(9, 'sec-actions') }));
+    list.filter((a) => !a.done && a.due && a.kind !== 'ask').forEach((a) => evs.push({ d: new Date(a.due), what: a.title, chip: 'Action', go: () => this.homeGo(11, 'sec-actions') }));
+    (this._qdef || []).filter((q) => !(s.done || {})[q.id] && !list.some((a) => a.key === 'q:' + q.id)).slice(0, 3).forEach((q) => evs.push({ d: q.due, what: q.title, chip: 'Quest', go: () => this.homeGo(11, 'sec-actions') }));
     list.filter((a) => !a.done && a.kind === 'ask').slice(0, 1).forEach((a) => evs.push({ d: new Date(now.getTime() + 21 * 864e5), what: 'Ask your accountant: ' + a.title + (nAsk > 1 ? ' (and ' + (nAsk - 1) + ' more)' : ''), chip: 'Tax pack', go: () => this.homeGo(10, 'sec-asks') }));
     const yDate = (aNow, aTo, plusDays) => { const d = new Date(YR + Math.max(0, aTo - aNow), now.getMonth(), now.getDate()); d.setDate(d.getDate() + (plusDays || 0)); return d; };
     if (vAct) {
@@ -3065,9 +3065,9 @@ class Component extends DCLogic {
       hmChipsMonth: [ch('Pay', 1), ch('Costs', 6, 'sec-costs'), ch('Bills', 6, 'sec-bills')],
       hmChipsOwe: [ch('Loans', 3, 'sec-owe')], hmChipsLeave: [ch('Legacy', 5, 'sec-leg'), ch('Inheritances', 5, 'sec-inh')],
       hmNext, hmNextOn: hmNext.length > 0, hmNextSum: O.actCutOn ? O.actYrS + ' a year flagged, about ' + O.actRetS + ' by retirement.' : (list.length ? list.filter((a) => a.done).length + ' of ' + list.length + ' actions done.' : 'Flag a cost or a bank finding to start your list.'),
-      hmNextChips: [ch('Action list', 9, 'sec-actions')].concat(nAsk ? [ch('Accountant (' + nAsk + ')', 10, 'sec-asks')] : []),
+      hmNextChips: [ch('Action list', 11, 'sec-actions')].concat(nAsk ? [ch('Accountant (' + nAsk + ')', 10, 'sec-asks')] : []),
       rmEvents, rmEventsOn: rmEvents.length > 0,
-      rmStrip: [{ k: 'NET WORTH', v: O.hmNet, col: '#1B2340', chip: ch('Have', 2) }, { k: 'LEFT EACH MONTH', v: O.hmLeft, col: O.hmLeftColor, chip: ch('Costs', 6, 'sec-costs') }, { k: 'YOU OWE', v: O.hmLoanBig, col: '#1B2340', chip: ch('Owe', 3, 'sec-owe') }, { k: 'COSTS TODAY', v: O.hmCosts, col: '#1B2340', chip: ch('Costs', 6, 'sec-costs') }, { k: 'FLAGGED SAVINGS', v: O.actCutOn ? O.actYrS + '/yr' : 'none yet', col: O.actCutOn ? '#1E7B4F' : '#3A4266', chip: ch('Action list', 9, 'sec-actions') }],
+      rmStrip: [{ k: 'NET WORTH', v: O.hmNet, col: '#1B2340', chip: ch('Have', 2) }, { k: 'LEFT EACH MONTH', v: O.hmLeft, col: O.hmLeftColor, chip: ch('Costs', 6, 'sec-costs') }, { k: 'YOU OWE', v: O.hmLoanBig, col: '#1B2340', chip: ch('Owe', 3, 'sec-owe') }, { k: 'COSTS TODAY', v: O.hmCosts, col: '#1B2340', chip: ch('Costs', 6, 'sec-costs') }, { k: 'FLAGGED SAVINGS', v: O.actCutOn ? O.actYrS + '/yr' : 'none yet', col: O.actCutOn ? '#1E7B4F' : '#3A4266', chip: ch('Action list', 11, 'sec-actions') }],
       rmBars: groups.map((g) => ({ style: 'height:100%;width:' + (100 * g.v / gTot).toFixed(1) + '%;background:' + g.c })),
       rmChips: groups.map((g) => ({ label: g.name + ' ' + money(g.v), dot: 'display:inline-block;width:10px;height:10px;border-radius:50%;background:' + g.c + ';border:1.5px solid #1B2340;margin-right:6px', go: () => this.homeGo(6, 'sec-costs', g.id) })),
       rmHas: groups.length > 0
