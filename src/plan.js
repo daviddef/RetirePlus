@@ -582,6 +582,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Loan contracts in Documents', b: 'The Documents section now lists every loan with a link to its contract or family loan agreement, and says how many are still missing one. It is the same link you set on What you owe, so adding it in either place updates both.' },
   { d: '2026-12-19', t: 'Slimmer top of every page', b: 'Back and Next are now round arrows at each end of the step bar, the info and ideas buttons moved up beside search, the title row is gone, and the steps you are not on fade back. "Show everything on one page" lives in Settings under Layout.' },
   { d: '2026-12-19', t: 'Show the working on every card', b: 'The cards on the right of Later life, Ideas, Costs, Owe and Have now have a Show the working button on every row, so you can see how each number was built: legacy, home equity, property ideas, must-haves, what is left each month and more.' },
   { d: '2026-12-19', t: 'A clearer Story timeline', b: 'Each tick along the bottom now reads one name and age per line, for a couple: you on top, your partner underneath. Chapters and the chart are linked: tap a chapter and its years light up on the chart. Your partner\'s pension age and plan-to age show as pins when there is room.' },
@@ -3046,7 +3047,10 @@ class Component extends DCLogic {
     });
     const add = (kind) => set((l) => l.concat([{ id: 'dc' + Date.now() + Math.floor(Math.random() * 1000), kind, who: 'a', name: '', where: '', year: 0 }]));
     const have = new Set(list.map((x) => x.kind)), missing = ['will', 'poa', 'bdn'].filter((k) => !have.has(k)).map((k) => kn(k)[1].toLowerCase());
-    return { docRows: rows, docHas: rows.length > 0, docEmpty: rows.length === 0, docAdd: KINDS.map((o) => ({ label: '+ ' + o[1], onClick: () => add(o[0]) })), docMissOn: missing.length > 0 && rows.length > 0, docMiss: 'Not recorded yet: ' + missing.join(', ') + '.' };
+    const dts = (sh.debts || []).filter((d) => d && (Number(d.bal) > 0 || d.doc)), setDoc = (id, v) => this.updSh({ debts: (sh.debts || []).map((d) => { if (d.id !== id) return d; const m = Object.assign({}, d); if (v) m.doc = v; else delete m.doc; return m; }) });
+    const docLoans = dts.map((d) => Object.assign({ name: d.name || 'Loan', sub: '$' + fmtN(Number(d.bal) || 0) + (isFamLoan(d) ? ' · family loan: keep the signed agreement here' : ' · loan contract or statement'), has: !!d.doc, tick: d.doc ? '\u2713 Linked' : 'No link yet', tickBg: d.doc ? '#CFF5E3' : '#FFF1C9' }, linkFields(d.doc, (v) => setDoc(d.id, v), 'Link to the contract for ' + (d.name || 'this loan'))));
+    const loanMiss = docLoans.filter((x) => !x.has).length, loanSum = docLoans.length ? (loanMiss === 0 ? 'Every loan has a contract link.' : loanMiss + ' of ' + docLoans.length + ' loans have no contract link yet.') : '';
+    return { docLoans, docLoanOn: docLoans.length > 0, docLoanSum: loanSum, docRows: rows, docHas: rows.length > 0, docEmpty: rows.length === 0, docAdd: KINDS.map((o) => ({ label: '+ ' + o[1], onClick: () => add(o[0]) })), docMissOn: missing.length > 0 && rows.length > 0, docMiss: 'Not recorded yet: ' + missing.join(', ') + '.' };
   }
   homeVals(s, sh, r, act, shB, O) {
     const money = (n) => '$' + fmtN(n);
@@ -5922,7 +5926,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false, stepTone: '#FFC83D' }); }
-    try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '' }); }
+    try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '', docLoans: [], docLoanOn: false, docLoanSum: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
