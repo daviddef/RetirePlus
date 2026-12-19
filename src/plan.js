@@ -482,6 +482,8 @@ const loanType = (d) => (d && (d.type === 'io' || d.type === 'free' || d.type ==
 const oweBal = (d) => loanType(d) === 'gift' ? 0 : Math.max(0, Number(d && d.bal) || 0);
 // A loan from family (not a bank): gifted and call-in loans always are, and any other loan can be marked as one.
 const docUrl = (v) => { const s = String(v || '').trim(); if (!s) return ''; const u = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s; return /^https?:\/\/[^\s]+\.[^\s]+/i.test(u) ? u : ''; };
+// A saved web link with an Open button: used for policies and documents (only the address is kept, never the file)
+const linkFields = (val, setVal, aria) => { const ok = !!docUrl(val); return { docV: val || '', onDoc: (e) => setVal(String(e.target.value || '').trim().slice(0, 500)), docAria: aria, docOkDisp: ok ? 'inline-flex' : 'none', docClrDisp: val ? 'inline-flex' : 'none', docHint: ok ? 'Saved. Tap Open to check it still works.' : (val ? 'That does not look like a web link. Paste the full address.' : 'Paste a link (Drive, Dropbox, email). Only the link is saved, never the file.'), onDocOpen: () => { const u = docUrl(val); if (u) window.open(u, '_blank', 'noopener'); }, onDocClr: () => setVal(undefined) }; };
 const isFamLoan = (d) => !!d && (d.lender === 'family' || d.type === 'gift' || d.type === 'call');
 const FAM_STEPS = [
   { k: 'w', t: 'A written loan agreement, signed by both', tip: 'It proves the money is a loan and not a gift, and it is the paper everything else hangs off.' },
@@ -679,6 +681,7 @@ const HELP = {
     ['Try it as a what-if', 'Adds the idea to a scenario.', 'Shows how it moves your retirement date, without touching your baseline.']] },
   5: { t: 'Later life: coming in, care and left behind', i: 'Money you might receive, care in your 80s, and what you leave for the people you care about.', f: [
     ['Inheritances you expect', 'The amount, the age you expect it, how sure you are, and how many share it.', 'Adds that money at that age. A lower sureness counts for less, so the plan stays honest.'],
+    ['Wills and documents', 'Where each will, power of attorney, nomination and policy is kept, with a link to it.', 'Only the link is saved, never the file. It is for finding things fast and for your accountant.'],
     ['Aged care', 'None, care at home, or a care home, from what age. Couples set it for each person.', 'Adds those costs late in life so your pot is tested against them. Each person counts from their own age, so an age gap matters.'],
     ['What you leave behind', 'Your kids, how it is shared, and how much of your super is still there at the end.', 'Shows what is left for them after tax. It doesn\'t change when you can retire.'],
     ['Funeral wishes', 'Pick a size and an amount.', 'Allowed for at the end so the people left don\'t have to find it.']] },
@@ -834,6 +837,7 @@ class Component extends DCLogic {
       T('Inflation', 'inflation prices cost of living', 7, [], 'everyday inflation'),
       T('Spending after 75', 'spending slows later life drift', 7, [], 'after 75'),
       T('Aged care', 'aged care nursing home room bond', 5, [], ['aged care']),
+      T('Wills, policies and documents: store links', 'will wills power of attorney documents paperwork policy links contract store where kept life insurance tpd nomination', 5, [], ['wills and documents']),
       T('Scenarios and what-ifs', 'scenario scenarios what if compare baseline lab', 8, ['lab'], ['manage scenarios', 'scenario lab', 'what-ifs'], { top: 1 }),
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
@@ -1303,6 +1307,15 @@ class Component extends DCLogic {
       para('Details I have recorded. Policy numbers are for reference. Cover held inside super comes out of the super balance, so premiums there are not a separate cost.');
       const KL = { life: 'Life', tpd: 'TPD', trauma: 'Trauma', ip: 'Income protection' };
       table([C('Cover', 95), C('Whose', 60), C('Where', 62), C('Amount', 70, 'r'), C('Premium a year', 70, 'r'), C('Insurer, ref and who is paid', CW - 357)], insL.map((x) => [KL[x.kind] || 'Life', x.who === 'b' && couple ? nameB : nameA, x.where === 'super' ? 'In super' : 'Outside', Number(x.sum) > 0 ? money(Number(x.sum)) + (x.kind === 'ip' ? ' /mo' : '') : '', Number(x.prem) > 0 ? money(Number(x.prem)) : '', [x.insurer, x.ref ? 'ref ' + x.ref : '', x.paidTo ? 'paid to ' + x.paidTo : '', x.endAge ? 'ends at ' + x.endAge : '', x.note].filter(Boolean).join(', ').slice(0, 120)]));
+    }
+    {
+      const dl = (Array.isArray(sh.docs) ? sh.docs : []).filter((x) => x && (x.name || x.where || docUrl(x.doc))), pl = (Array.isArray(sh.insur) ? sh.insur : []).filter((x) => docUrl(x.doc));
+      if (dl.length || pl.length) {
+        const DK = { will: 'Will', poa: 'Power of attorney', acd: 'Medical wishes', bdn: 'Super nomination', fun: 'Funeral plan', other: 'Other' }, PK = { life: 'Life policy', tpd: 'TPD policy', trauma: 'Trauma policy', ip: 'Income protection policy' };
+        const wh = (w) => (couple ? (w === 'b' ? nameB : w === 'both' ? 'Both' : nameA) : '');
+        para('Documents and where to find them:', 8.5, 0);
+        table([C('Document', 120), C('Whose', 55), C('Where the original is', 130), C('Reviewed', 50), C('Link', CW - 355)], dl.map((x) => [(DK[x.kind] || 'Other') + (x.name ? ': ' + x.name : ''), wh(x.who), x.where || '', x.year ? String(x.year) : '', docUrl(x.doc).slice(0, 150)]).concat(pl.map((x) => [(PK[x.kind] || 'Policy') + (x.insurer ? ': ' + x.insurer : ''), wh(x.who), '', '', docUrl(x.doc).slice(0, 150)])));
+      }
     }
 
     const flg = (sh.actions || []).slice().sort((a, b) => (a.kind === 'ask' ? 0 : 1) - (b.kind === 'ask' ? 0 : 1));
@@ -2746,7 +2759,7 @@ class Component extends DCLogic {
       return { title: (x.insurer ? x.insurer + ' ' : '') + k[1], what: k[2], insurer: x.insurer || '', ref: x.ref || '', sum: sum || '', prem: prem || '', endAge: endA || '', paidTo: x.paidTo || '', note: x.note || '', sumLabel: isIp ? 'Pays, $ a month' : 'Cover amount, $', summary, showWho: couple,
         kindOpts: KINDS.map((o) => pill(x.kind === o[0] || (!x.kind && o[0] === 'life'), o[1], () => upd(x.id, { kind: o[0] }))), whoOpts: [pill(w === 'a', nA, () => upd(x.id, { who: 'a' })), pill(w === 'b', nB, () => upd(x.id, { who: 'b' }))], whereOpts: [pill(!sup, 'Outside super', () => upd(x.id, { where: 'own' })), pill(sup, 'Inside super', () => upd(x.id, { where: 'super' }))],
         onInsurer: (e) => upd(x.id, { insurer: e.target.value.slice(0, 50) }), onRef: (e) => upd(x.id, { ref: e.target.value.slice(0, 40) }), onSum: (e) => upd(x.id, { sum: num(e) }), onPrem: (e) => upd(x.id, { prem: num(e) }), onEnd: (e) => upd(x.id, { endAge: Math.min(110, Math.round(num(e))) }), onPaid: (e) => upd(x.id, { paidTo: e.target.value.slice(0, 60) }), onNote: (e) => upd(x.id, { note: e.target.value.slice(0, 200) }),
-        onDel: () => set((l) => l.filter((y) => y.id !== x.id)), delAria: 'Delete this policy', insAria: 'Insurer', refAria: 'Policy or member number', sumAria: 'Cover amount', premAria: 'Premium a year', endAria: 'Cover ends at age', paidAria: 'Who it is paid to', noteAria: 'Notes' };
+        onDel: () => set((l) => l.filter((y) => y.id !== x.id)), delAria: 'Delete this policy', ...linkFields(x.doc, (v) => upd(x.id, { doc: v }), 'Link to the policy documents for ' + (x.insurer || 'this policy')), insAria: 'Insurer', refAria: 'Policy or member number', sumAria: 'Cover amount', premAria: 'Premium a year', endAria: 'Cover ends at age', paidAria: 'Who it is paid to', noteAria: 'Notes' };
     });
     const people = couple ? [['a', nA], ['b', nB]] : [['a', nA]];
     const tot = people.map((pp) => { const mine = list.filter((x) => (x.who === 'b' && couple ? 'b' : 'a') === pp[0]), sm = (kd) => mine.filter((x) => (x.kind || 'life') === kd).reduce((t, x) => t + (Number(x.sum) || 0), 0); return { name: pp[1], life: sm('life'), tpd: sm('tpd'), trauma: sm('trauma'), ip: sm('ip') }; });
@@ -2756,6 +2769,25 @@ class Component extends DCLogic {
     const premTxt = list.length ? 'Premiums: ' + money(premOut) + ' a year outside super (a real cost for your Costs list) and ' + money(premSup) + ' a year inside super (comes out of your super balance).' : '';
     const add = (kind) => set((l) => l.concat([{ id: 'in' + Date.now() + Math.floor(Math.random() * 1000), kind, who: 'a', where: 'own', insurer: '', ref: '', sum: 0, prem: 0, endAge: 0, paidTo: '', note: '' }]));
     return { insRows: rows, insHas: rows.length > 0, insEmpty: rows.length === 0, insCards: cards, insPrem: premTxt, insPremOn: !!premTxt, insAdd: KINDS.map((o) => ({ label: '+ ' + o[1], onClick: () => add(o[0]) })) };
+  }
+  // Wills and other paperwork: where each one is kept, plus a link, so it can be found in a hurry
+  docsVals(s, sh) {
+    const list = Array.isArray(sh.docs) ? sh.docs : [], couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner', YRn = new Date().getFullYear();
+    const KINDS = [['will', 'Will', 'Who gets what, and who carries it out.'], ['poa', 'Power of attorney', 'Who can manage money for you if you cannot.'], ['acd', 'Medical wishes', 'Your health care choices, and who speaks for you.'], ['bdn', 'Super nomination', 'Who your super fund pays if you die.'], ['fun', 'Funeral plan', 'What you want, and anything prepaid.'], ['other', 'Other', 'Anything else worth finding in a hurry.']];
+    const kn = (k) => KINDS.find((x) => x[0] === k) || KINDS[5], set = (fn) => this.updSh({ docs: fn(list.slice()) }), upd = (id, p) => set((l) => l.map((x) => x.id === id ? Object.assign({}, x, p) : x));
+    const pill = (on, label, onClick) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#FFFFFF', onClick });
+    const rows = list.map((x) => {
+      const k = kn(x.kind), w = couple ? (x.who === 'b' ? 'b' : x.who === 'both' ? 'both' : 'a') : 'a', yr = Number(x.year) || 0, old = yr > 0 && YRn - yr >= 4;
+      const whoT = couple ? (w === 'a' ? nA : w === 'b' ? nB : 'Both of you') : '';
+      return Object.assign({ title: k[1] + (whoT ? ' · ' + whoT : ''), what: k[2], name: x.name || '', where: x.where || '', year: yr || '', showWho: couple,
+        kindOpts: KINDS.map((o) => pill(k[0] === o[0], o[1], () => upd(x.id, { kind: o[0] }))), whoOpts: [pill(w === 'a', nA, () => upd(x.id, { who: 'a' })), pill(w === 'b', nB, () => upd(x.id, { who: 'b' })), pill(w === 'both', 'Both', () => upd(x.id, { who: 'both' }))],
+        review: yr ? (old ? 'Last reviewed ' + yr + '. Worth a look: wills and nominations are best checked every three to five years, and after any big life change.' : 'Last reviewed ' + yr + '.') : 'Add the year you last reviewed it.', reviewCol: old ? '#8A5A00' : '#3A4266',
+        onName: (e) => upd(x.id, { name: e.target.value.slice(0, 80) }), onWhere: (e) => upd(x.id, { where: e.target.value.slice(0, 100) }), onYear: (e) => upd(x.id, { year: Math.max(0, Math.min(YRn, Math.round(Number(e.target.value) || 0))) }),
+        onDel: () => set((l) => l.filter((y) => y.id !== x.id)), delAria: 'Delete this document', nameAria: 'What it is called', whereAria: 'Where the original is kept', yearAria: 'Year last reviewed' }, linkFields(x.doc, (v) => upd(x.id, { doc: v }), 'Link to the ' + k[1].toLowerCase()));
+    });
+    const add = (kind) => set((l) => l.concat([{ id: 'dc' + Date.now() + Math.floor(Math.random() * 1000), kind, who: 'a', name: '', where: '', year: 0 }]));
+    const have = new Set(list.map((x) => x.kind)), missing = ['will', 'poa', 'bdn'].filter((k) => !have.has(k)).map((k) => kn(k)[1].toLowerCase());
+    return { docRows: rows, docHas: rows.length > 0, docEmpty: rows.length === 0, docAdd: KINDS.map((o) => ({ label: '+ ' + o[1], onClick: () => add(o[0]) })), docMissOn: missing.length > 0 && rows.length > 0, docMiss: 'Not recorded yet: ' + missing.join(', ') + '.' };
   }
   homeVals(s, sh, r, act, shB, O) {
     const money = (n) => '$' + fmtN(n);
@@ -5603,6 +5635,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
+    try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
     OUT.openHome = () => this.setState({ home: !s.home, showBackup: false }, () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} });
