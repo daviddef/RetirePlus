@@ -481,6 +481,7 @@ const loanType = (d) => (d && (d.type === 'io' || d.type === 'free' || d.type ==
 // What you really owe: a family loan whose capital is a gift is interest only and never repaid, so its balance is not counted as owing.
 const oweBal = (d) => loanType(d) === 'gift' ? 0 : Math.max(0, Number(d && d.bal) || 0);
 // A loan from family (not a bank): gifted and call-in loans always are, and any other loan can be marked as one.
+const docUrl = (v) => { const s = String(v || '').trim(); if (!s) return ''; const u = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s; return /^https?:\/\/[^\s]+\.[^\s]+/i.test(u) ? u : ''; };
 const isFamLoan = (d) => !!d && (d.lender === 'family' || d.type === 'gift' || d.type === 'call');
 const FAM_STEPS = [
   { k: 'w', t: 'A written loan agreement, signed by both', tip: 'It proves the money is a loan and not a gift, and it is the paper everything else hangs off.' },
@@ -1127,7 +1128,7 @@ class Component extends DCLogic {
     const debts = sh.debts || [];
     para('Liabilities:', 8.5, 0);
     table([C('Loan', 190), C('Balance owing', 90, 'r'), C('Interest rate', 70, 'r'), C('Repayment a month', CW - 350, 'r')],
-      debts.map((d) => [d.name + (loanType(d) === 'gift' ? ' (family loan, capital is a gift)' : isFamLoan(d) ? ' (family loan, agreement ' + famDoneN(d) + ' of ' + FAM_STEPS.length + ' steps done)' : ''), money2(d.bal), pc(d.rate), money2(d.pay)]).concat([{ c: ['Total loans owing (excludes gifted capital)', money2(debts.reduce((t, d) => t + oweBal(d), 0)), '', money2(debts.reduce((t, d) => t + (Number(d.pay) || 0), 0))], b: true, rule: true }]));
+      debts.map((d) => [d.name + (loanType(d) === 'gift' ? ' (family loan, capital is a gift)' : isFamLoan(d) ? ' (family loan, agreement ' + famDoneN(d) + ' of ' + FAM_STEPS.length + ' steps done)' : '') + (docUrl(d.doc) ? ' [contract: ' + docUrl(d.doc) + ']' : ''), money2(d.bal), pc(d.rate), money2(d.pay)]).concat([{ c: ['Total loans owing (excludes gifted capital)', money2(debts.reduce((t, d) => t + oweBal(d), 0)), '', money2(debts.reduce((t, d) => t + (Number(d.pay) || 0), 0))], b: true, rule: true }]));
     kv([['Retirement pot less loans', money(potTot - debts.reduce((t, d) => t + oweBal(d), 0))]]);
 
     // ---- Statement of financial position ----
@@ -4721,6 +4722,7 @@ class Component extends DCLogic {
         famSteps: FAM_STEPS.map((f) => { const on = !!agree[f.k]; return { t: f.t, tip: f.tip, tipDisp: !on && f.k === nxK ? 'block' : 'none', on, mark: on ? '✓' : '', bg: on ? '#7ED9B5' : '#fff', aria: (on ? 'Mark not done: ' : 'Mark done: ') + f.t, click: () => updDebt(d.id, { agree: Object.assign({}, agree, { [f.k]: !on }) }) }; }),
         famActLbl: onList ? 'On your action list (tap to remove)' : (done >= FAM_STEPS.length ? 'Agreement done' : 'Add "put it in writing" to my actions'), famActBg: onList ? '#7ED9B5' : '#fff', onFamAct: () => { if (done >= FAM_STEPS.length && !onList) return; this.actFlag(def, 'do'); },
         famNotesDisp: lc.famOpen ? 'flex' : 'none', famNotesOpen: !!lc.famOpen, famNotesLbl: lc.famOpen ? 'Hide: tax, pension, estate' : 'What to know: tax, pension, estate', onFamNotes: () => setLc({ famOpen: !lc.famOpen }),
+        docV: d.doc || '', onDoc: (e) => updDebt(d.id, { doc: String(e.target.value || '').trim().slice(0, 500) }), docAria: 'Link to the contract for ' + (d.name || 'this loan'), docOkDisp: docUrl(d.doc) ? 'inline-flex' : 'none', docBadDisp: d.doc && !docUrl(d.doc) ? 'block' : 'none', docHint: docUrl(d.doc) ? 'Saved. Tap Open to check it still works.' : (d.doc ? 'That does not look like a web link. Paste the full address.' : 'Paste a link to the signed contract (Drive, Dropbox, email). Only the link is saved, never the file.'), onDocOpen: () => { const u = docUrl(d.doc); if (u) window.open(u, '_blank', 'noopener'); }, docClrDisp: d.doc ? 'inline-flex' : 'none', onDocClr: () => updDebt(d.id, { doc: undefined }),
         famPickDisp: (t === 'pi' || t === 'io' || t === 'free') ? 'flex' : 'none', lBank: d.lender !== 'family', lFam: d.lender === 'family', lBankBg: d.lender !== 'family' ? '#FFE08A' : '#fff', lFamBg: d.lender === 'family' ? '#FFE08A' : '#fff',
         onLBank: () => updDebt(d.id, { lender: undefined }), onLFam: () => updDebt(d.id, { lender: 'family' }) };
     };
