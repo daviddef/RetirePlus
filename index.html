@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="c0c41b561a">
+<meta name="build" content="6688118a83">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -596,7 +596,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div style="display:flex;align-items:center;gap:10px"><div style="flex:1 1 auto;height:12px;border:2px solid #1B2340;border-radius:999px;background:#F4F0E4;overflow:hidden"><div style="width:{{o.barW}}%;height:100%;background:{{o.barCol}}"></div></div><span style="flex:0 0 auto;font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;color:{{o.betterCol}}">{{o.better}}</span></div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 12px;font-size:13px;font-weight:700"><div style="display:flex;flex-direction:column"><span style="font-size:11px;font-weight:800;color:#3A4266">STOP WORK</span><span style="font-weight:800">{{o.stop}}</span><span style="font-size:12px;color:{{o.soonerCol}}">{{o.sooner}}</span></div><div style="display:flex;flex-direction:column"><span style="font-size:11px;font-weight:800;color:#3A4266">CASH NEEDED NOW</span><span style="font-weight:800">{{o.upfront}}</span></div><div style="display:flex;flex-direction:column"><span style="font-size:11px;font-weight:800;color:#3A4266">EACH WEEK NOW</span><span style="font-weight:800">{{o.week}}</span></div><div style="display:flex;flex-direction:column"><span style="font-size:11px;font-weight:800;color:#3A4266">YOU END UP IN</span><span style="font-weight:800">{{o.end}}</span></div></div></div></sc-for></div>
 <span style="font-size:12px;font-weight:700;color:#3A4266">{{pcKey}}</span>
-<div style="display:flex;flex-direction:column;gap:8px;border:2px solid #1B2340;border-radius:16px;padding:12px;background:#F4F0FF"><span style="font-weight:800;font-size:12px;letter-spacing:.08em;color:#3A4266">CHANGE THE NUMBERS</span><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px"><sc-for list="{{pcIn}}" as="f" hint-placeholder-count="6"><label style="display:flex;flex-direction:column;font-size:12px;font-weight:800;gap:2px">{{f.label}}<input enterkeyhint="next" type="text" inputmode="decimal" class="mny" aria-label="{{f.aria}}" value="{{f.v}}" onChange="{{f.on}}" style="width:100%;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;background:#fff"></label></sc-for></div><span style="font-size:12px;font-weight:700;color:#3A4266;line-height:1.4">{{pcNote}}</span></div>
+<div style="display:flex;flex-direction:column;gap:8px;border:2px solid #1B2340;border-radius:16px;padding:12px;background:#F4F0FF"><span style="font-weight:800;font-size:12px;letter-spacing:.08em;color:#3A4266">CHANGE THE NUMBERS</span><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px 12px;align-items:end"><sc-for list="{{pcIn}}" as="f" hint-placeholder-count="6"><label style="display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;font-weight:800;gap:2px;white-space:nowrap">{{f.label}}<input enterkeyhint="next" type="text" inputmode="decimal" class="mny" placeholder="{{f.ph}}" aria-label="{{f.aria}}" value="{{f.v}}" onChange="{{f.on}}" style="width:100%;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;background:#fff"></label></sc-for></div><span style="font-size:12px;font-weight:700;color:#3A4266;line-height:1.4">{{pcNote}}</span></div>
 </section>
 <span style="font-weight:800;font-size:12px;letter-spacing:.08em;color:#3A4266;border-top:2px dashed #C9C2AD;padding-top:12px">AND IF YOU WANT A LIFESTYLE OR HOLIDAY PROPERTY INSTEAD OF AN INVESTMENT</span></sc-if>
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Same price, two lives. Slide anything and both sides update. All figures are in today's dollars, interest only, and rough: stamp duty, land tax and repairs vary. Based on Budget 2026-27 reporting, so confirm the rules with the ATO.</p>
@@ -4117,7 +4117,7 @@ class Component extends DCLogic {
     const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H, true), keep = R.opts[0];
     const setH = (patch) => this.set({ hopt: Object.assign({}, H, patch) });
     const nv = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
-    const F = (k, label, aria) => ({ label, aria, v: H[k] > 0 ? H[k] : 0, on: (e) => setH({ [k]: nv(e) }) });
+    const F = (k, label, aria, ph) => ({ label, aria, ph: ph || '', v: H[k] > 0 ? H[k] : (k === 'moveAge' ? '' : 0), on: (e) => setH({ [k]: nv(e) }) });
     const E = (o) => (o.earliest === null || o.earliest === undefined ? 99 : o.earliest);
     const order = R.opts.slice().sort((a, b) => E(a) - E(b) || b.gap - a.gap);
     const best = order[0], maxUp = Math.max(1, ...R.opts.map((o) => Math.max(0, o.gap - keep.gap)));
@@ -4138,7 +4138,7 @@ class Component extends DCLogic {
     const head = best.key === 'keep' ? 'On these numbers, staying put wins' : best.name + ' comes out on top';
     const sub = best.key === 'keep' ? 'None of the property moves beats keeping things as they are. Change the price, rent or smaller home below and see what would flip it.' : (bs > 0 ? 'You stop work ' + bs + (bs === 1 ? ' year' : ' years') + ' sooner and it ' : 'It ') + 'leaves you about ' + short(Math.abs(bd)) + (bd >= 0 ? ' better off' : ' worse off') + ' at ' + R.ra + ' than staying put.';
     return { pcOn: true, pcRows: rows, pcHead: head, pcSub: sub,
-      pcIn: [F('price', 'Property price today, $', 'Property price today'), F('dep', 'Deposit, %', 'Deposit percent'), F('rate', 'Loan rate, %', 'Loan rate percent'), F('rentWk', 'Rent, $ a week', 'Rent a week'), F('down', 'Smaller home price today, $', 'Smaller home price'), F('moveAge', 'Move or sell at age (blank = your retire age)', 'Move age')],
+      pcIn: [F('price', 'Property price today, $', 'Property price today'), F('dep', 'Deposit, %', 'Deposit percent'), F('rate', 'Loan rate, %', 'Loan rate percent'), F('rentWk', 'Rent, $ a week', 'Rent a week'), F('down', 'Smaller home price today, $', 'Smaller home price'), F('moveAge', 'Move or sell at age', 'Move age', 'Retire age')],
       pcNote: 'Every option uses your real plan and the same money, so they are either/or: pick at most one. "Better off" is your pot at ' + R.ra + ' compared with staying put, in today\'s dollars. Sale costs ' + H.sellPct + '%, moving ' + money(H.moveCost) + '. The deal tax rate is a rough 37% on the taxable gain, so check it with your accountant.',
       pcKey: 'Bars show how much better off than staying put. Red means worse.' };
   }

@@ -2592,7 +2592,7 @@ class Component extends DCLogic {
     const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H, true), keep = R.opts[0];
     const setH = (patch) => this.set({ hopt: Object.assign({}, H, patch) });
     const nv = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
-    const F = (k, label, aria) => ({ label, aria, v: H[k] > 0 ? H[k] : 0, on: (e) => setH({ [k]: nv(e) }) });
+    const F = (k, label, aria, ph) => ({ label, aria, ph: ph || '', v: H[k] > 0 ? H[k] : (k === 'moveAge' ? '' : 0), on: (e) => setH({ [k]: nv(e) }) });
     const E = (o) => (o.earliest === null || o.earliest === undefined ? 99 : o.earliest);
     const order = R.opts.slice().sort((a, b) => E(a) - E(b) || b.gap - a.gap);
     const best = order[0], maxUp = Math.max(1, ...R.opts.map((o) => Math.max(0, o.gap - keep.gap)));
@@ -2613,7 +2613,7 @@ class Component extends DCLogic {
     const head = best.key === 'keep' ? 'On these numbers, staying put wins' : best.name + ' comes out on top';
     const sub = best.key === 'keep' ? 'None of the property moves beats keeping things as they are. Change the price, rent or smaller home below and see what would flip it.' : (bs > 0 ? 'You stop work ' + bs + (bs === 1 ? ' year' : ' years') + ' sooner and it ' : 'It ') + 'leaves you about ' + short(Math.abs(bd)) + (bd >= 0 ? ' better off' : ' worse off') + ' at ' + R.ra + ' than staying put.';
     return { pcOn: true, pcRows: rows, pcHead: head, pcSub: sub,
-      pcIn: [F('price', 'Property price today, $', 'Property price today'), F('dep', 'Deposit, %', 'Deposit percent'), F('rate', 'Loan rate, %', 'Loan rate percent'), F('rentWk', 'Rent, $ a week', 'Rent a week'), F('down', 'Smaller home price today, $', 'Smaller home price'), F('moveAge', 'Move or sell at age (blank = your retire age)', 'Move age')],
+      pcIn: [F('price', 'Property price today, $', 'Property price today'), F('dep', 'Deposit, %', 'Deposit percent'), F('rate', 'Loan rate, %', 'Loan rate percent'), F('rentWk', 'Rent, $ a week', 'Rent a week'), F('down', 'Smaller home price today, $', 'Smaller home price'), F('moveAge', 'Move or sell at age', 'Move age', 'Retire age')],
       pcNote: 'Every option uses your real plan and the same money, so they are either/or: pick at most one. "Better off" is your pot at ' + R.ra + ' compared with staying put, in today\'s dollars. Sale costs ' + H.sellPct + '%, moving ' + money(H.moveCost) + '. The deal tax rate is a rough 37% on the taxable gain, so check it with your accountant.',
       pcKey: 'Bars show how much better off than staying put. Red means worse.' };
   }
