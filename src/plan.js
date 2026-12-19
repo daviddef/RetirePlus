@@ -2555,57 +2555,105 @@ class Component extends DCLogic {
     if (couple) { const lo = ppl.slice().sort((a, b) => a.sal - b.sal)[0]; if (lo.sal > 40000) notes.push('Spouse super offset: needs a partner earning under about $40,000, so not for you right now.'); }
     return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
   }
-  // "Your path": the few moves worth doing, ranked by how much sooner each gets you to stop work
+  // "Your path": moves an adviser would raise, each tried on your real plan and ranked by how much sooner it gets you to stop work
   pathVals(s, sh, r, act, OUT) {
-    const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false };
+    const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {} };
     const stp = s.step || 1; if (stp !== 4 && stp !== 9) return off;
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
-    const base = this.calc(sh, act, false, true); if (!base) return off;
+    const base = this.calcC(sh, act, false, true); if (!base) return off;
     const E = (c) => (c && c.earliest !== null && c.earliest !== undefined ? c.earliest : null);
-    const b0 = E(base), ra = base.ra;
-    const eff = (e, have) => { const yrs = b0 !== null && e !== null ? b0 - e : b0 === null && e !== null ? 99 : e === null && b0 !== null ? -99 : 0; return { yrs, dHave: (have || 0) - (base.have || 0), e }; };
+    const b0 = E(base), ra = base.ra, YR0 = new Date().getFullYear();
+    const eff = (e, dHave, e0) => { const a = e0 === undefined ? b0 : e0; const yrs = a !== null && e !== null ? a - e : a === null && e !== null ? 99 : e === null && a !== null ? -99 : 0; return { yrs, dHave: dHave || 0, e }; };
     const cands = [];
-    const push = (id, title, why, ef, btn, onBtn) => { const y = ef.yrs, d = ef.dHave, tier = y > 0 && d >= 0 ? 3 : y === 0 && d >= 500 ? 2 : y > 0 ? 1 : Math.abs(d) < 500 && y === 0 ? 0 : -1; cands.push({ id, title, why, ef, btn, onBtn, tier, score: tier * 1e12 + y * 1e9 + d }); };
-    const calcMods = (mods) => this.calc(sh, Object.assign({}, act, { mods: (act.mods || []).concat(mods) }), false, true);
+    const push = (o) => { const ef = o.ef, y = ef.yrs, d = ef.dHave, tier = y > 0 && d >= 0 ? 3 : y === 0 && d >= 500 ? 2 : y > 0 ? 1 : Math.abs(d) < 500 && y === 0 ? 0 : -1; cands.push(Object.assign({ tier, score: tier * 1e12 + y * 1e9 + d, grp: '', big: false }, o)); };
+    const gapOf = (c) => (c && c.have !== undefined ? (c.have || 0) - (c.needA || 0) : 0), gap0 = gapOf(base);
+    const calcMods = (mods) => this.calcC(sh, Object.assign({}, act, { mods: (act.mods || []).concat(mods) }), false, true);
+    const interest = (bal, rate, pay) => { let B = bal, tot = 0, n = 0; const i = rate / 1200; while (B > 0.5 && n < 600) { const x = B * i; if (pay <= x) return { tot: x * 12 * Math.max(1, (ra - (Number(sh.age) || ra))), n: 600, io: true }; tot += x; B = B + x - pay; n++; } return { tot, n, io: false }; };
+    const fresh = (mods) => mods.map((m, i) => Object.assign({}, m, { id: 'm' + Date.now() + 'p' + i }));
+    const ask = (name, mods) => () => this.askScen(name, fresh(mods));
+    const via = (name, mods, why, btn, extra) => { const c = calcMods(mods); push(Object.assign({ id: name, title: name, why, ef: eff(E(c), gapOf(c) - gap0), btn: btn || 'Add to a what-if', onBtn: ask(name, mods) }, extra || {})); };
+    const debts = (sh.debts || []).filter((d) => (Number(d.bal) || 0) > 0);
+    const bankLoans = debts.filter((d) => d.type !== 'gift' && d.type !== 'call' && (Number(d.rate) || 0) >= 4).sort((a, b) => (Number(b.bal) || 0) - (Number(a.bal) || 0));
     // 1. your flagged cuts and trims
     try {
-      const costs = sh.costs || [], YR0 = new Date().getFullYear();
+      const costs = sh.costs || [];
       const acts = (sh.actions || []).filter((a) => (a.kind === 'cut' || a.kind === 'trim') && a.costId && !a.applied && costs.some((c) => String(c.id) === String(a.costId)));
       if (acts.length) {
         const mods = acts.map((a, i) => { const c0 = costs.find((c) => String(c.id) === String(a.costId)), n0 = Number(c0 && c0.now) || 0; return { id: 'pth' + i, type: 'cost', cat: a.cat || (c0 && c0.cat), line: a.costId, pct: a.kind === 'trim' && n0 > 0 ? Math.round(100 * (Number(a.perMonth) || 0) / n0) : 100, from: YR0 }; });
         const c = calcMods(mods), pm = acts.reduce((t, a) => t + (Number(a.perMonth) || 0), 0);
-        push('cuts', 'Do your flagged cuts and trims', money(pm) + ' a month back, from ' + acts.length + (acts.length === 1 ? ' line' : ' lines') + ' you flagged.', eff(E(c), c.have), 'Try it as a what-if', () => this.actWhatIf());
+        push({ id: 'cuts', title: 'Do your flagged cuts and trims', why: money(pm) + ' a month back, from ' + acts.length + (acts.length === 1 ? ' line' : ' lines') + ' you flagged. Every dollar saved is after-tax money.', ef: eff(E(c), gapOf(c) - gap0), btn: 'Try it as a what-if', onBtn: () => this.actWhatIf() });
       }
     } catch (e) {}
-    // 2. save a bit more every month
+    // 2. pay the loan off faster
     try {
-      const mod = { id: 'pthS', type: 'invest', on: true, amt: 0, monthly: 500 }, c = calcMods([mod]);
-      push('save', 'Save $500 a month more', 'Into shares: about ' + money(500 * 12 / 52) + ' a week, from today.', eff(E(c), c.have), 'Add to a what-if', () => this.askScen('Save $500 a month more', [Object.assign({}, mod, { id: 'm' + Date.now() + 'sv' })]));
+      if (bankLoans.length) {
+        const d = bankLoans[0], bal = Number(d.bal) || 0, rate = Number(d.rate) || 0, pay = Number(d.pay) || 0, a = interest(bal, rate, pay), b2 = interest(bal, rate, pay + 500), saved = Math.max(0, a.tot - b2.tot), yrs = a.io || b2.io ? 0 : Math.max(0, (a.n - b2.n) / 12);
+        if (saved >= 500) push({ id: 'payx', title: 'Pay $500 a month extra on ' + (d.name || 'your loan').toLowerCase(), why: 'Each dollar repaid saves ' + rate.toFixed(2).replace(/0$/, '') + '% interest, guaranteed and tax-free. Hard for savings to beat that.', ef: { yrs: 0, dHave: saved, e: b0 }, custom: { stop: 'Saves about ' + short(saved) + ' interest', gain: yrs >= 0.5 ? 'Loan clears ' + (Math.round(yrs * 2) / 2) + ' years sooner' : 'Pays down faster', pot: 'Tax-free and guaranteed' }, btn: 'Add to a what-if', onBtn: ask('Pay $500 a month extra', [{ id: 'pthX', type: 'payx', on: true, amt: 500 }]) });
+      }
     } catch (e) {}
-    // 3. a second property, from the Grow it numbers
+    // 3. a cheaper loan: family money beats the bank for both sides
+    try {
+      const d = bankLoans[0];
+      if (d && (Number(d.bal) || 0) >= 50000) {
+        const rate = Number(d.rate) || 0, dep = Number(sh.bank) || 3.5, mid = Math.round((rate + dep) / 2 * 4) / 4, drop = Math.max(0.25, Math.round((rate - mid) * 4) / 4);
+        const bal = Number(d.bal) || 0, pay = Number(d.pay) || 0, a = interest(bal, rate, pay);
+        const swap = (id, title, why, dr) => { const b2 = interest(bal, rate - dr, pay), saved = Math.max(0, a.tot - b2.tot), yrs = a.io || b2.io ? 0 : Math.max(0, (a.n - b2.n) / 12); if (saved < 500) return; push({ id, title, why, grp: 'loan', ef: { yrs: 0, dHave: saved, e: b0 }, custom: { stop: 'Saves about ' + short(saved) + ' interest', gain: yrs >= 0.5 ? 'Loan clears ' + (Math.round(yrs * 2) / 2) + ' years sooner' : 'Lower repayments', pot: 'Paid back as you go' }, btn: 'Add to a what-if', onBtn: ask(title, [{ id: id + 'm', type: 'rate', on: true, loan: d.id, drop: dr }]) }); };
+        swap('fam', 'Swap your ' + short(bal) + ' ' + (d.name || 'bank loan').toLowerCase() + ' for a family loan', 'Family lends at about ' + mid + '%. You pay ' + drop + '% less than the bank and they earn more than a bank deposit pays. Needs a written agreement. Their interest is taxable to them.', drop);
+        swap('bank', 'Ask your bank for a better rate', 'Half a point off ' + (d.name || 'your loan').toLowerCase() + '. Lenders often cut it if you ask, or if you threaten to refinance.', 0.5);
+      }
+    } catch (e) {}
+    // 4. super: put pre-tax pay into super
+    try {
+      const K = { concCap: 32500, sg: 0.12, maxBase: 270830, div293: 250000 }, couple = sh.who === 'couple';
+      const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
+      const ppl = [{ n: sh.nameA || 'You', sal: Number(sh.salary) || 0 }].concat(couple ? [{ n: sh.nameB || 'Partner', sal: Number(sh.salary2) || 0 }] : []);
+      ppl.forEach((q) => {
+        if (q.sal <= 0) return;
+        const sg = Math.min(q.sal, K.maxBase) * K.sg, room = Math.max(0, K.concCap - sg), m = marg(q.sal);
+        if (room < 3000) return;
+        const amt = Math.min(10000, Math.floor(room / 500) * 500), con = (q.sal + sg + amt) > K.div293 ? 0.30 : 0.15;
+        if (m - con < 0.1) return;
+        via((couple ? q.n + ': ' : '') + 'Put ' + money(amt) + ' a year into super', [{ id: 'pthS' + q.n, type: 'super', on: true, amt, payTax: Math.round(m * 100), conTax: Math.round(con * 100) }], 'Taxed ' + Math.round(con * 100) + '% inside super instead of ' + Math.round(m * 100) + '% in your hand. Locked away until 60.', 'Add to a what-if', { grp: 'super' + q.n });
+      });
+    } catch (e) {}
+    // 5. invest the spare money
+    try { via('Invest $500 a month more', [{ id: 'pthI', type: 'invest', on: true, amt: 0, monthly: 500 }], 'Into shares, about ' + money(500 * 12 / 52) + ' a week from now. Easy to sell, but markets can fall.'); } catch (e) {}
+    // 6. spend a little less on the nice-to-haves once retired
+    try { via('Spend 10% less on nice-to-haves', [{ id: 'pthT', type: 'trim', on: true, nice: 10, must: 0 }], 'Small, painless cuts to the fun spending once you stop work add up over 30 years.'); } catch (e) {}
+    // 7. property: one decision, the best of the options, so the card never argues with itself
     let hasProp = false;
     try {
-      const g = OUT && OUT.grNum;
-      if (g && OUT.grTiles && OUT.grTiles[2]) {
+      const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H), keep = R.opts[0];
+      const opts = R.opts.slice(1).filter((o) => (o.mods || []).length).map((o) => ({ o, ef: eff(o.earliest === undefined ? null : o.earliest, (o.gap || 0) - (keep.gap || 0), keep.earliest === undefined ? null : keep.earliest) }));
+      if (opts.length) {
         hasProp = true;
-        const tile = OUT.grTiles[2];
-        push('prop', 'Buy a ' + short(g.price) + ' investment property', 'Needs about ' + short(g.up) + ' up front and ' + money(g.holdYr) + ' a year to hold. Risky and slow to sell.', eff(g.e[2] === undefined ? null : g.e[2], g.h[2]), 'Try it as a what-if', tile.onBtn);
+        const sc = (x) => (x.ef.yrs > 0 && x.ef.dHave >= 0 ? 3 : x.ef.yrs === 0 && x.ef.dHave >= 500 ? 2 : x.ef.yrs > 0 ? 1 : 0) * 1e12 + x.ef.yrs * 1e9 + x.ef.dHave;
+        opts.sort((a, b) => sc(b) - sc(a));
+        const top = opts[0], rest = opts.slice(1).map((x) => x.o.name + ' (' + (x.o.earliest === null ? 'not by 75' : 'stop at ' + x.o.earliest) + ', ' + ((x.o.gap || 0) >= 0 ? 'spare ' + short(x.o.gap) : 'short ' + short(x.o.gap)) + ')');
+        push({ id: 'prop', title: top.o.name, why: (top.o.desc || '').replace(/\.$/, '') + '. A big decision: test it in the Property showdown first.', alts: rest.length ? 'We also tried: ' + rest.join(', ') + '.' : '', ef: top.ef, btn: 'Try it as a what-if', onBtn: ask(top.o.name, top.o.mods), big: true, grp: 'prop' });
       }
     } catch (e) {}
     if (!cands.length) return off;
+    // keep one move per group (the best), so alternatives do not clutter the list
     cands.sort((a, b) => b.score - a.score);
-    const best = cands[0].tier >= 2 ? cands[0] : null;
+    const seen = {}, kept = cands.filter((c) => { if (!c.grp) return true; if (seen[c.grp]) return false; seen[c.grp] = 1; return true; });
+    const quick = kept.filter((c) => !c.big), big = kept.filter((c) => c.big);
+    const ordered = quick.concat(big);
+    const best = quick.find((c) => c.tier >= 2) || null;
     const ageTxt = (e) => (e === null ? 'Not by 75' : 'Stop at ' + e);
-    const rows = cands.map((c, i) => {
-      const y = c.ef.yrs, good = c.tier >= 2, same = c.tier === 0, trade = c.tier === 1;
+    const lim = s.pathAll ? 99 : 4;
+    const rows = ordered.map((c, i) => {
+      const y = c.ef.yrs, good = c.tier >= 2, same = c.tier === 0, trade = c.tier === 1, isB = !!best && c.id === best.id;
       const gain = Math.abs(y) >= 90 ? (y > 0 ? 'Makes it possible' : 'Puts it out of reach') : y > 0 ? y + (y === 1 ? ' year sooner' : ' years sooner') : y < 0 ? Math.abs(y) + (y === -1 ? ' year later' : ' years later') : 'Same stop age';
-      const pot = (Math.abs(c.ef.dHave) < 500 ? 'Pot about the same' : (c.ef.dHave > 0 ? '+' : '-') + short(c.ef.dHave) + ' in your pot at ' + ra);
-      return { n: String(i + 1), title: c.title, why: c.why, stop: ageTxt(c.ef.e), gain, pot, isBest: !!best && c.id === best.id, bg: good ? (best && c.id === best.id ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, tag: best && c.id === best.id ? 'BEST NEXT MOVE' : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
+      const pot = Math.abs(c.ef.dHave) < 500 ? 'About the same at ' + ra : (c.ef.dHave > 0 ? '+' : '-') + short(c.ef.dHave) + (c.ef.dHave > 0 ? ' better off at ' : ' worse off at ') + ra;
+      const first = i === 0 || (c.big && !ordered[i - 1].big);
+      return { n: String(i + 1), title: c.title, why: c.why, alts: c.alts || '', altsOn: !!c.alts, stop: c.custom ? c.custom.stop : ageTxt(c.ef.e), gain: c.custom ? c.custom.gain : gain, pot: c.custom ? c.custom.pot : pot, isBest: isB, bg: good ? (isB ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, hd: c.big ? 'BIG DECISION: THINK IT THROUGH FIRST' : 'QUICK WINS: DO THESE FIRST', hdOn: first, show: i < lim, tag: isB ? 'BEST NEXT MOVE' : c.big ? (good ? 'BIG PRIZE, BIG RISK' : trade ? 'SOONER, BUT COSTS YOU' : 'NOT WORTH IT NOW') : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
     });
-    const head = best ? 'Start with: ' + best.title.charAt(0).toLowerCase() + best.title.slice(1) : 'Nothing here beats where you are today';
-    const sub = (b0 === null ? 'Today you could not stop by 75.' : 'Today you could stop work at ' + b0 + '.') + (best ? ' This move gets you to ' + (best.ef.e === null ? 'not by 75' : best.ef.e) + (best.ef.yrs > 0 && best.ef.yrs < 90 ? ', ' + best.ef.yrs + (best.ef.yrs === 1 ? ' year' : ' years') + ' sooner.' : '.') : ' Try the ideas below or change your goal.');
-    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, onShowdown: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
+    const head = best ? 'Start with: ' + best.title.charAt(0).toLowerCase() + best.title.slice(1) : 'No quick win beats where you are today';
+    const sub = (b0 === null ? 'Today you could not stop by 75.' : 'Today you could stop work at ' + b0 + '.') + (best ? ' This move gets you to ' + (best.ef.e === null ? 'not by 75' : best.ef.e) + (best.ef.yrs > 0 && best.ef.yrs < 90 ? ', ' + best.ef.yrs + (best.ef.yrs === 1 ? ' year' : ' years') + ' sooner.' : ', and ' + (best.ef.dHave >= 500 ? short(best.ef.dHave) + ' more in your pot.' : 'it helps.')) : ' Try the big decision below or change your goal.');
+    const hidden = rows.length - rows.filter((x) => x.show).length;
+    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, pathMoreOn: hidden > 0 || !!s.pathAll, pathMoreTxt: s.pathAll ? 'Show fewer' : 'Show ' + hidden + ' more', onPathMore: () => this.setState({ pathAll: !s.pathAll }), onShowdown: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
   }
   growVals(s, sh, r, act) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
@@ -5483,7 +5531,7 @@ class Component extends DCLogic {
     OUT.goBoost = OUT.jumpTo('sec-boost'); OUT.goGrow = OUT.jumpTo('sec-grow'); OUT.goProp = OUT.jumpTo('sec-prop');
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
-    try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, onShowdown: () => {} }); }
+    try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
