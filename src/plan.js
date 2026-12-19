@@ -2620,7 +2620,7 @@ class Component extends DCLogic {
 
   // The Story page: your chosen plan as one journey from today to the end, with the moments that matter pinned on it
   storyVals(s, sh, r, act) {
-    const off = { stVB: '0 0 480 356', stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stHeadCol: '#1B2340', stGhostOn: false, stGhost: '', stPot: '', stArea: '', stCmp: '', stCmpOn: false, stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stRetX: '0', stAria: '', stGoPath: () => {}, stGoLab: () => {} };
+    const off = { stGrow: { on: false, items: [], why: '', note: '' }, stVB: '0 0 480 356', stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stHeadCol: '#1B2340', stGhostOn: false, stGhost: '', stPot: '', stArea: '', stCmp: '', stCmpOn: false, stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stRetX: '0', stAria: '', stGoPath: () => {}, stGoLab: () => {} };
     if ((s.step || 1) !== 9) return off;
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '') + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
@@ -2635,7 +2635,7 @@ class Component extends DCLogic {
     if (base0 && act.id !== base0.id) { try { const vw = this.viewOf(s.bsh || sh, scl, base0.id), cb = this.calcC(vw.sh, Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, base0), true, true); if (cb && cb.trace) G = Object.assign({ c: cb }, series(cb)); } catch (e) { G = null; } }
     const potAt = (a) => Math.max(0, S.v[a - A0] === undefined ? 0 : S.v[a - A0]);
     const vmax0 = Math.max(1, ...S.v, ...(G ? G.v : [0])), stepsB = [100000, 250000, 500000, 1000000, 2000000, 5000000], bst = stepsB.find((x) => vmax0 * 1.08 / x <= 4) || 5000000, vmax = Math.ceil(vmax0 * 1.08 / bst) * bst;
-    const VW = Math.max(480, Math.min(1100, (typeof window === 'undefined' ? 600 : window.innerWidth) - 70)), XL = 44, XR = VW - 12, YT = 126, YB = 316, W = XR - XL;
+    const VW = Math.max(480, Math.min(1100, ((typeof window === 'undefined' ? 0 : Number(window.innerWidth) || 0) || 600) - 70)), XL = 44, XR = VW - 12, YT = 126, YB = 316, W = XR - XL;
     const xA = (a) => XL + (a - A0) / nA * W, Y = (v) => YB - Math.max(0, v) / vmax * (YB - YT);
     const line = (A, V) => A.map((a, i) => (i ? 'L' : 'M') + f1(xA(a)) + ',' + f1(Y(V[i]))).join(' ');
     const lastOk = ok ? S.a.length - 1 : Math.max(0, S.a.findIndex((a) => dep !== null && a >= dep) - 1);
@@ -2695,6 +2695,32 @@ class Component extends DCLogic {
     const stRead = { age: String(selAge), year: String(yrDate(selAge)), pot: !ok && dep !== null && selAge >= dep ? '$0' : short(potAt(selAge)), potCol: !ok && dep !== null && selAge >= dep ? '#E4452C' : '#1B2340', lines: readLines.map((l) => ({ k: l[0], v: l[1], bad: l[0] === 'Not covered' })), ev: evAt.join(' · '), evOn: evAt.length > 0, phase: ph(selAge)[0], linesOn: readLines.length > 0 };
     const stHov = []; for (let a = A0; a <= A1; a++) { const bw = W / nA; stHov.push({ x: f1(xA(a) - bw / 2), w: f1(bw), onClick: () => this.setState({ cfAge: a }), onEnter: () => this.setState({ cfAge: a }) }); }
     const sel = { x: f1(xA(selAge)), cy: f1(Y(!ok && dep !== null && selAge >= dep ? 0 : potAt(selAge))) };
+    // ---- how the pot grows: start + saved + inheritances + growth - spending = end
+    let grow = { on: false };
+    try {
+      const pr = c.preRows || [], po = (c.rows || []).filter((q) => ok || dep === null || q.age <= dep);
+      const start = S.v[0] || 0, endV = ok ? (tr.bal[tr.bal.length - 1] || 0) : 0;
+      const saved = pr.reduce((t, q) => t + Math.max(0, Number(q.left) || 0), 0), inhT = pr.reduce((t, q) => t + (Number(q.inh) || 0), 0) + po.reduce((t, q) => t + (Number(q.inh) || 0), 0), drawT = po.reduce((t, q) => t + (Number(q.draw) || 0), 0);
+      const gain = endV - start - saved - inhT + drawT;
+      let g = null; for (let i = 0; i < (c.rows || []).length - 1 && i < tr.bal.length - 1; i++) { const q = c.rows[i]; if (!(Number(q.inh) > 0) && tr.bal[i] - q.draw > 50000) { g = tr.bal[i + 1] / (tr.bal[i] - q.draw) - 1; break; } }
+      let pk0 = 0, pk0Age = ra; S.a.forEach((a, i) => { if (S.v[i] > pk0) { pk0 = S.v[i]; pk0Age = a; } });
+      const pkAge = Math.max(ra, Math.min(pk0Age, ra + 3)), pk = potAt(pkAge);
+      const pkRow = pkAge < ra ? null : (c.rows || []).find((q) => q.age === pkAge), pkDraw = pkRow ? pkRow.draw : ((c.rows || [])[0] || {}).draw || 0, pkEarn = g !== null ? pk * g : 0;
+      const ln = (k, v, sign, col) => ({ k, v: Math.abs(v) < 500 ? '$0' : (sign === '-' ? '-' : sign === '+' ? '+' : '') + short(Math.abs(v)), col });
+      const items = [ln('You have today', start, '', '#1B2340')];
+      if (saved > 1000) items.push(ln('You save while you work', saved, '+', '#2F7D5B'));
+      if (inhT > 1000) items.push(ln('Inheritances', inhT, '+', '#2F7D5B'));
+      items.push(ln('Your money growing', gain, gain >= 0 ? '+' : '-', gain >= 0 ? '#2F7D5B' : '#C23A26'));
+      items.push(ln('Spent from your pot', drawT, '-', '#C23A26'));
+      items.push(ln(ok ? 'Left at ' + A1 : 'Left after ' + (dep || A1), endV, '', '#1B2340'));
+      const gp = g !== null ? (g * 100).toFixed(1).replace(/\.0$/, '') : null;
+      let why;
+      if (g === null) why = 'Everything here is in today\'s dollars, so inflation is already taken out.';
+      else if (pkEarn > pkDraw * 1.15) why = 'Why it keeps growing: soon after you stop (' + short(pk) + ' at ' + pkAge + ') your pot earns about ' + short(pkEarn) + ' a year, after inflation (about ' + gp + '% a year). You only spend about ' + short(pkDraw) + ' a year from it. When growth beats spending, the pot grows even while you live off it.';
+      else if (pkEarn < pkDraw * 0.85) why = 'Why it shrinks: soon after you stop (' + short(pk) + ' at ' + pkAge + ') your pot earns about ' + short(pkEarn) + ' a year, after inflation (about ' + gp + '% a year), but you draw about ' + short(pkDraw) + ' a year. When spending beats growth, the pot slowly runs down.';
+      else why = 'Roughly a balance: soon after you stop (' + short(pk) + ' at ' + pkAge + ') your pot earns about ' + short(pkEarn) + ' a year (about ' + gp + '% after inflation) and you draw about ' + short(pkDraw) + '. That is why it holds up.';
+      grow = { on: true, items, why: why + ' All in today\'s dollars. Your home is not counted.', note: g !== null ? 'Growth uses the return for your "how brave" setting (about ' + gp + '% a year above inflation).' : '' };
+    } catch (e) { grow = { on: false }; }
     // ---- the story in words
     const need = c.needA, have = c.have, earliest = c.earliest;
     const yrsTo = ra - A0;
@@ -2720,7 +2746,7 @@ class Component extends DCLogic {
     const stScen = scl.map((sc, i) => ({ name: i === 0 ? 'Baseline' : sc.name, on: sc.id === s.active, bg: sc.id === s.active ? '#FFC83D' : '#fff', onClick: () => this.set({ active: sc.id }), aria: 'Show ' + (i === 0 ? 'Baseline' : sc.name) + (sc.id === s.active ? ' (showing)' : '') }));
     let cmp = '';
     if (G) { const dRa = G.c.ra - ra, dEnd = (tr.bal[tr.bal.length - 1] || 0) - (G.c.trace.bal[G.c.trace.bal.length - 1] || 0); cmp = 'Compared with Baseline: ' + (dRa > 0 ? 'you stop ' + dRa + (dRa === 1 ? ' year' : ' years') + ' sooner' : dRa < 0 ? 'you stop ' + (-dRa) + ' later' : 'same stop age') + ', and ' + (Math.abs(dEnd) < 5000 ? 'about the same left at ' + A1 : short(Math.abs(dEnd)) + (dEnd > 0 ? ' more' : ' less') + ' left at ' + A1) + '.'; }
-    return Object.assign(off, { stVB: '0 0 ' + VW + ' 356', stOn: true, stScen, stPins, stPhases, stTiles: tiles, stChap: chap, stHov, stGridY, stAxis, stHead: head, stSub: sub, stHeadCol: headCol, stGhostOn: !!G, stGhost: ghostLine, stCmp: cmp, stCmpOn: !!G, stPot: potLine, stArea: potArea, stGone: gone, stSel: sel, stRead: stRead, stRetX: f1(xA(ra)), stGoPath: () => this.goStep(11), stGoLab: () => this.goStep(8), stAria: 'Your journey from age ' + A0 + ' to ' + A1 + '. ' + head + ' ' + sub });
+    return Object.assign(off, { stGrow: grow, stVB: '0 0 ' + VW + ' 356', stOn: true, stScen, stPins, stPhases, stTiles: tiles, stChap: chap, stHov, stGridY, stAxis, stHead: head, stSub: sub, stHeadCol: headCol, stGhostOn: !!G, stGhost: ghostLine, stCmp: cmp, stCmpOn: !!G, stPot: potLine, stArea: potArea, stGone: gone, stSel: sel, stRead: stRead, stRetX: f1(xA(ra)), stGoPath: () => this.goStep(11), stGoLab: () => this.goStep(8), stAria: 'Your journey from age ' + A0 + ' to ' + A1 + '. ' + head + ' ' + sub });
   }
 
   pathVals(s, sh, r, act, OUT) {
