@@ -1587,8 +1587,8 @@ class Component extends DCLogic {
       6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Working years', 'sec-work', 'work']],
       7: [['Retire sooner', 'sec-sooner'], ['Prices and spending', 'sec-prices']],
       8: [['Market crash', 'sec-crash'], ['Compare plans', 'sec-lab', 'lab']],
-      10: [['The PDF', 'sec-pack'], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
-      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Ask your accountant', 'sec-pathask', null, OUT.pathAskOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
+      10: [['The PDF', 'sec-pack'], ['Suggested questions', 'sec-pathask', null, OUT.pathAskOn], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
+      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
     };
     const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
     const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
@@ -2796,7 +2796,7 @@ class Component extends DCLogic {
 
   pathVals(s, sh, r, act, OUT) {
     const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, pathWhoOn: false, pathWho: [], pathTogOn: false, pathTog: '', pathAskOn: false, pathAsk: [], pathNone: false };
-    const stp = s.step || 1; if (stp !== 11) return off;
+    const stp = s.step || 1; if (stp !== 11 && stp !== 10) return off;
     const full = stp === 11, nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner', couple0 = sh.who === 'couple';
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
@@ -2927,7 +2927,7 @@ class Component extends DCLogic {
       if (tm.length >= 2) { const c = calcMods(fresh(tm)), ef = eff(E(c), gapOf(c) - gap0); togOn = true; tog = 'All the moves that change your plan, done together: ' + (ef.e === null ? 'not by 75' : 'stop at ' + ef.e) + (ef.yrs > 0 && ef.yrs < 90 ? ', ' + ef.yrs + (ef.yrs === 1 ? ' year' : ' years') + ' sooner' : '') + ', ' + (Math.abs(ef.dHave) < 500 ? 'about the same pot' : (ef.dHave > 0 ? '+' : '-') + short(ef.dHave) + ' in the pot') + ' at ' + ra + '. Moves overlap, so this is the whole plan re-run, not a sum.'; }
     } catch (e) {} }
     const asks = [], A = (id, who, title, why) => { asks.push({ id, who, title, why }); };
-    if (full) { try {
+    if (full || stp === 10) { try {
       const holds = sh.holdings || [], supOf = (own) => holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0);
       const pp = [{ k: 'a', n: nameA, sal: Number(sh.salary) || 0 }].concat(couple0 ? [{ k: 'b', n: nameB, sal: Number(sh.salary2) || 0 }] : []);
       pp.forEach((q) => {
@@ -2942,7 +2942,7 @@ class Component extends DCLogic {
     } catch (e) {} }
     const askRows = asks.filter(inView).map((a, i) => { const key = 'path:' + a.id, on = onActs.some((x) => x.key === key); return { n: String(i + 1), title: a.title, why: a.why, whoTxt: whoTxt(a.who), whoOn: !!whoTxt(a.who), whoBg: whoBg(a.who), onList: on, addLbl: on ? 'On my list \u2713' : 'Add to my actions', addBg: on ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key, src: 'path', title: a.title, why: a.why, owner: couple0 ? a.who : '' }, 'ask') }; });
     const moreTxt = full ? '' : 'See all ' + (ordered.length) + ' moves on the Path tab';
-    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, pathMoreOn: !full && ordered.length > rows.filter((x) => x.show).length, pathMoreTxt: moreTxt, onPathMore: () => this.goStep(11), pathWhoOn: full && couple0, pathWho: mkChips(), pathTogOn: togOn, pathTog: tog, pathAskOn: full && askRows.length > 0, pathAsk: askRows, pathNone: full && rows.length === 0, onShowdown: () => this.jump11('sec-propcmp') };
+    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, pathMoreOn: !full && ordered.length > rows.filter((x) => x.show).length, pathMoreTxt: moreTxt, onPathMore: () => this.goStep(11), pathWhoOn: full && couple0, pathWho: mkChips(), pathTogOn: togOn, pathTog: tog, pathAskOn: askRows.length > 0, pathAsk: askRows, pathNone: full && rows.length === 0, onShowdown: () => this.jump11('sec-propcmp') };
   }
   growVals(s, sh, r, act) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };

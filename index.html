@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="f0324d657a">
+<meta name="build" content="8645ba1135">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -600,11 +600,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <sc-if value="{{p.altsOn}}" hint-placeholder-val="{{ false }}"><span style="flex:1 1 100%;font-size:12px;font-weight:700;color:#5A6385;line-height:1.4;padding-left:42px">{{p.alts}}</span></sc-if></div></div></sc-if></sc-for></div>
 <sc-if value="{{pathHasProp}}" hint-placeholder-val="{{ false }}"><button onClick="{{onShowdown}}" style="align-self:flex-start;min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Compare investment and lifestyle property</button></sc-if>
 </section></sc-if>
-<sc-if value="{{pathAskOn}}" hint-placeholder-val="{{ false }}"><section data-s="11" id="sec-pathask" aria-label="Ask your accountant" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px">
-<div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">ASK YOUR ACCOUNTANT</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px;line-height:1.15">Things we cannot put a number on</span><span style="font-size:14px;font-weight:700;color:#3A4266;line-height:1.4">A good accountant raises these. Add one to your actions and it goes in your Tax pack, with the right person's name on it.</span></div>
-<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{pathAsk}}" as="a" hint-placeholder-count="3"><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start;background:#F6F2FF;border:2px solid #1B2340;border-radius:16px;padding:12px"><div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 240px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px;line-height:1.2">{{a.title}}</span><sc-if value="{{a.whoOn}}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;font-size:11px;font-weight:800;background:{{a.whoBg}};border:2px solid #1B2340;border-radius:999px;padding:0 8px;line-height:16px">{{a.whoTxt}}</span></sc-if><span style="font-size:13px;font-weight:600;color:#3A4266;line-height:1.4">{{a.why}}</span></div><button onClick="{{a.onAdd}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 14px;background:{{a.addBg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.addLbl}}</button></div></sc-for></div>
-<span style="font-size:12px;color:#3A4266;font-weight:700">General information, not advice. Check each one with your accountant.</span>
-</section></sc-if>
+
 <section class="m-quest" data-s="11" id="sec-actions" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px">Your action list</h2><sc-if value="{{actHas}}" hint-placeholder-val="{{ true }}"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{actHead}}</span></sc-if></div>
 <sc-if value="{{actNone}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45;font-weight:600">Nothing flagged yet. On a cost line or a bank finding, tap Cut, Do or Ask and it lands here, with what it saves you.</p></sc-if>
@@ -729,6 +725,11 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Hand-over time: a boring black and white PDF of your plan, the questions you have flagged, and a sheet of every setting, including the ones you did not choose. <button onClick="{{openTaxIdeas}}" style="border:0;background:none;padding:0;font:inherit;font-weight:800;color:#1B2340;text-decoration:underline;cursor:pointer">Tax ideas now live on the Path tab &rarr;</button></p>
 <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center"><button onClick="{{downloadReport}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:6px 18px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;box-shadow:3px 3px 0 #1B2340">Download accountant summary (PDF)</button><span style="font-size:13px;font-weight:700;color:#3A4266">People, income, assets, loans, spending by line, bills and accounts, inheritances, assumptions and plans.</span><sc-if value="{{hasPackChips}}" hint-placeholder-val="{{ true }}"><div style="flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><span style="font-size:13px;font-weight:800;color:#3A4266">Include:</span><span style="min-height:34px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:#1B2340;color:#fff;font-weight:800;font-size:13px">Baseline, always</span><sc-for list="{{packChips}}" as="o" hint-placeholder-count="2"><button aria-pressed="{{o.on}}" onClick="{{o.tap}}" style="min-height:34px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px;background:{{o.bg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{o.label}}</button></sc-for><span style="font-size:12px;font-weight:700;color:#5A6385">Chosen scenarios show only what differs from the baseline.</span></div></sc-if></div>
 </section>
+<sc-if value="{{pathAskOn}}" hint-placeholder-val="{{ false }}"><section data-s="10" id="sec-pathask" aria-label="Ask your accountant" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">ASK YOUR ACCOUNTANT</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px;line-height:1.15">Things we cannot put a number on</span><span style="font-size:14px;font-weight:700;color:#3A4266;line-height:1.4">A good accountant raises these. Add one to your actions and it goes in your Tax pack, with the right person's name on it.</span></div>
+<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{pathAsk}}" as="a" hint-placeholder-count="3"><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start;background:#F6F2FF;border:2px solid #1B2340;border-radius:16px;padding:12px"><div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 240px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px;line-height:1.2">{{a.title}}</span><sc-if value="{{a.whoOn}}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;font-size:11px;font-weight:800;background:{{a.whoBg}};border:2px solid #1B2340;border-radius:999px;padding:0 8px;line-height:16px">{{a.whoTxt}}</span></sc-if><span style="font-size:13px;font-weight:600;color:#3A4266;line-height:1.4">{{a.why}}</span></div><button onClick="{{a.onAdd}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 14px;background:{{a.addBg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{a.addLbl}}</button></div></sc-for></div>
+<span style="font-size:12px;color:#3A4266;font-weight:700">General information, not advice. Check each one with your accountant.</span>
+</section></sc-if>
 <sc-if value="{{actAskOn}}" hint-placeholder-val="{{ false }}"><section data-s="10" id="sec-asks" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Flagged for your accountant ({{actAskN}})</h2><p style="margin:0;font-size:14px;color:#3A4266;line-height:1.45;font-weight:600">These go in the PDF below. Add notes, give each to one of you, or tick them off once answered.</p><sc-for list="{{actAsk}}" as="a" hint-placeholder-count="3">
 <div style="border:2px solid #1B2340;border-radius:16px;padding:12px 14px;background:{{a.rowBg}};display:flex;gap:12px;align-items:flex-start">
 <button aria-pressed="{{a.done}}" aria-label="{{a.aria}}" onClick="{{a.onToggle}}" style="flex:none;width:44px;height:44px;border-radius:12px;border:2px solid #1B2340;background:{{a.boxBg}};display:flex;align-items:center;justify-content:center;padding:0"><sc-if value="{{a.done}}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" fill="none" stroke="#1B2340" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></sc-if></button>
@@ -3059,8 +3060,8 @@ class Component extends DCLogic {
       6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Working years', 'sec-work', 'work']],
       7: [['Retire sooner', 'sec-sooner'], ['Prices and spending', 'sec-prices']],
       8: [['Market crash', 'sec-crash'], ['Compare plans', 'sec-lab', 'lab']],
-      10: [['The PDF', 'sec-pack'], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
-      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Ask your accountant', 'sec-pathask', null, OUT.pathAskOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
+      10: [['The PDF', 'sec-pack'], ['Suggested questions', 'sec-pathask', null, OUT.pathAskOn], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
+      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
     };
     const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
     const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
@@ -4268,7 +4269,7 @@ class Component extends DCLogic {
 
   pathVals(s, sh, r, act, OUT) {
     const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, pathWhoOn: false, pathWho: [], pathTogOn: false, pathTog: '', pathAskOn: false, pathAsk: [], pathNone: false };
-    const stp = s.step || 1; if (stp !== 11) return off;
+    const stp = s.step || 1; if (stp !== 11 && stp !== 10) return off;
     const full = stp === 11, nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner', couple0 = sh.who === 'couple';
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
@@ -4399,7 +4400,7 @@ class Component extends DCLogic {
       if (tm.length >= 2) { const c = calcMods(fresh(tm)), ef = eff(E(c), gapOf(c) - gap0); togOn = true; tog = 'All the moves that change your plan, done together: ' + (ef.e === null ? 'not by 75' : 'stop at ' + ef.e) + (ef.yrs > 0 && ef.yrs < 90 ? ', ' + ef.yrs + (ef.yrs === 1 ? ' year' : ' years') + ' sooner' : '') + ', ' + (Math.abs(ef.dHave) < 500 ? 'about the same pot' : (ef.dHave > 0 ? '+' : '-') + short(ef.dHave) + ' in the pot') + ' at ' + ra + '. Moves overlap, so this is the whole plan re-run, not a sum.'; }
     } catch (e) {} }
     const asks = [], A = (id, who, title, why) => { asks.push({ id, who, title, why }); };
-    if (full) { try {
+    if (full || stp === 10) { try {
       const holds = sh.holdings || [], supOf = (own) => holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0);
       const pp = [{ k: 'a', n: nameA, sal: Number(sh.salary) || 0 }].concat(couple0 ? [{ k: 'b', n: nameB, sal: Number(sh.salary2) || 0 }] : []);
       pp.forEach((q) => {
@@ -4414,7 +4415,7 @@ class Component extends DCLogic {
     } catch (e) {} }
     const askRows = asks.filter(inView).map((a, i) => { const key = 'path:' + a.id, on = onActs.some((x) => x.key === key); return { n: String(i + 1), title: a.title, why: a.why, whoTxt: whoTxt(a.who), whoOn: !!whoTxt(a.who), whoBg: whoBg(a.who), onList: on, addLbl: on ? 'On my list \u2713' : 'Add to my actions', addBg: on ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key, src: 'path', title: a.title, why: a.why, owner: couple0 ? a.who : '' }, 'ask') }; });
     const moreTxt = full ? '' : 'See all ' + (ordered.length) + ' moves on the Path tab';
-    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, pathMoreOn: !full && ordered.length > rows.filter((x) => x.show).length, pathMoreTxt: moreTxt, onPathMore: () => this.goStep(11), pathWhoOn: full && couple0, pathWho: mkChips(), pathTogOn: togOn, pathTog: tog, pathAskOn: full && askRows.length > 0, pathAsk: askRows, pathNone: full && rows.length === 0, onShowdown: () => this.jump11('sec-propcmp') };
+    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, pathMoreOn: !full && ordered.length > rows.filter((x) => x.show).length, pathMoreTxt: moreTxt, onPathMore: () => this.goStep(11), pathWhoOn: full && couple0, pathWho: mkChips(), pathTogOn: togOn, pathTog: tog, pathAskOn: askRows.length > 0, pathAsk: askRows, pathNone: full && rows.length === 0, onShowdown: () => this.jump11('sec-propcmp') };
   }
   growVals(s, sh, r, act) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
