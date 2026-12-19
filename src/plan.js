@@ -826,7 +826,7 @@ class Component extends DCLogic {
       T('Extra on your loans', 'extra loan repayments pay down mortgage faster', 7, [], 'extra you put on your loans'),
       T('Inflation', 'inflation prices cost of living', 7, [], 'everyday inflation'),
       T('Spending after 75', 'spending slows later life drift', 7, [], 'after 75'),
-      T('Aged care', 'aged care nursing home room bond', 5, [], 'Aged care, later in life'),
+      T('Aged care', 'aged care nursing home room bond', 5, [], ['aged care']),
       T('Scenarios and what-ifs', 'scenario scenarios what if compare baseline lab', 8, ['lab'], ['manage scenarios', 'scenario lab', 'what-ifs'], { top: 1 }),
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
