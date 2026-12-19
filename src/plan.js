@@ -1593,7 +1593,7 @@ class Component extends DCLogic {
     const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
     const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
     const curId = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || ''), ci = this._navIds.indexOf(curId);
-    const items = list.map((x, k) => ({ i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
+    const items = list.map((x, k) => ({ i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; this._navLock = true; clearTimeout(this._navLockT); this._navLockT = setTimeout(() => { this._navLock = false; }, 900); if (s.navAct !== x[1]) this.setState({ navAct: x[1] }); const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('secflash'); void el.offsetWidth; el.classList.add('secflash'); setTimeout(() => el.classList.remove('secflash'), 1400); } }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
     return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false, stepTone: TONE[step - 1] || '#FFC83D' };
   }
 
@@ -1636,8 +1636,26 @@ class Component extends DCLogic {
   }
   installNavSpy() {
     let t = 0;
-    const tick = () => { t = 0; try { const ids = this._navIds || []; if (ids.length < 2) return; let best = ids[0]; ids.forEach((id) => { const el = document.getElementById(id); if (el && el.getClientRects().length && el.getBoundingClientRect().top <= 230) best = id; }); if (best !== this.state.navAct) this.setState({ navAct: best }); } catch (e) { /* ignore */ } };
+    const tick = () => { t = 0; try { const ids = this._navIds || []; if (ids.length < 2) return; let best = ids[0]; const tb = document.getElementById('topbar'), lim = (tb ? tb.offsetHeight : 150) + 40; ids.forEach((id) => { const el = document.getElementById(id); if (el && el.getClientRects().length && el.getBoundingClientRect().top <= lim) best = id; }); if (!this._navLock && best !== this.state.navAct) this.setState({ navAct: best }); } catch (e) { /* ignore */ } };
     window.addEventListener('scroll', () => { if (!t) t = requestAnimationFrame(tick); }, { passive: true });
+    // keep the sticky bar height as a CSS variable, and draw the stem from the active step down to the sub row
+    let last = '';
+    const place = () => {
+      try {
+        const tb = document.getElementById('topbar'); if (!tb) return;
+        document.documentElement.style.setProperty('--tbh', tb.offsetHeight + 'px');
+        const nav = tb.querySelector('.subwrap'), cur = tb.querySelector('.wsteps button.wcur .wn') || tb.querySelector('.wsteps button.wcur'), fr = tb.querySelector('.wframe');
+        if (!nav || !cur || !fr) return;
+        const nr = nav.getBoundingClientRect(), cr = cur.getBoundingClientRect(), fb = fr.getBoundingClientRect();
+        nav.style.setProperty('--stemx', Math.round(cr.left + cr.width / 2 - nr.left) + 'px');
+        nav.style.setProperty('--stemh', Math.max(6, Math.round(nr.top - fb.bottom + 2)) + 'px');
+        const key = String(this.state.step || '') + '|' + (nav.querySelectorAll('.sn-item').length);
+        if (key !== last) { last = key; nav.classList.toggle('ka'); nav.classList.toggle('kb', !nav.classList.contains('ka')); }
+      } catch (e) { /* ignore */ }
+    };
+    let pt = 0; const sched = () => { if (!pt) pt = requestAnimationFrame(() => { pt = 0; place(); }); };
+    try { new MutationObserver(sched).observe(document.getElementById('topbar') || document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { /* ignore */ }
+    window.addEventListener('resize', sched); sched();
   }
   componentDidMount() {
     try { this.installNavSpy(); } catch (e) { /* ignore */ }
