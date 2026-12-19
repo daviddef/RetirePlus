@@ -2656,7 +2656,7 @@ class Component extends DCLogic {
       const hl = (sh.homeLoans || []), hd = (sh.debts || []).filter((d) => hl.indexOf(d.id) >= 0 && Number(d.bal) > 0 && d.type !== 'io' && d.type !== 'gift' && d.type !== 'call');
       if (hd.length) { const lp = this.loanPath(Object.assign({}, sh, { debts: hd }), 45, 0), k = lp.findIndex((x) => x.end < 1); if (k >= 0) add(A0 + k + 1, 'Home loan paid off', 'life', 65, ''); }
     } catch (e) {}
-    (sh.inherit || []).forEach((i) => { const yr = Number(i.year); if (yr > 0) { const amt = (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * Math.min(100, Math.max(0, i.sure === undefined || i.sure === null || i.sure === '' ? 100 : Number(i.sure))) / 100; if (amt >= 50000) add(A0 + (yr - YR0), 'Inheritance ' + short(amt), 'money', 80, ''); } });
+    { const iy = {}; (sh.inherit || []).forEach((i) => { const yr = Number(i.year); if (yr > 0) { const amt = (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * Math.min(100, Math.max(0, i.sure === undefined || i.sure === null || i.sure === '' ? 100 : Number(i.sure))) / 100; if (amt > 0) { iy[yr] = iy[yr] || { t: 0, n: 0 }; iy[yr].t += amt; iy[yr].n++; } } }); Object.keys(iy).forEach((yr) => { if (iy[yr].t >= 50000) add(A0 + (Number(yr) - YR0), (iy[yr].n > 1 ? 'Inheritances ' : 'Inheritance ') + short(iy[yr].t), 'money', 80, ''); }); }
     (act.mods || []).forEach((m) => {
       if (m.on === false) return;
       if (m.type === 'move' && Number(m.y) > 0) add(A0 + (Number(m.y) - YR0), 'Sell and move home', 'prop', 75, '');
