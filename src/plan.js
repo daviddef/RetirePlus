@@ -2620,7 +2620,7 @@ class Component extends DCLogic {
 
   // The Story page: your chosen plan as one journey from today to the end, with the moments that matter pinned on it
   storyVals(s, sh, r, act) {
-    const off = { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stHeadCol: '#1B2340', stGhostOn: false, stGhost: '', stPot: '', stArea: '', stCmp: '', stCmpOn: false, stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stRetX: '0', stAria: '', stGoPath: () => {}, stGoLab: () => {} };
+    const off = { stVB: '0 0 480 356', stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stHeadCol: '#1B2340', stGhostOn: false, stGhost: '', stPot: '', stArea: '', stCmp: '', stCmpOn: false, stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stRetX: '0', stAria: '', stGoPath: () => {}, stGoLab: () => {} };
     if ((s.step || 1) !== 9) return off;
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '') + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
@@ -2635,7 +2635,7 @@ class Component extends DCLogic {
     if (base0 && act.id !== base0.id) { try { const vw = this.viewOf(s.bsh || sh, scl, base0.id), cb = this.calcC(vw.sh, Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, base0), true, true); if (cb && cb.trace) G = Object.assign({ c: cb }, series(cb)); } catch (e) { G = null; } }
     const potAt = (a) => Math.max(0, S.v[a - A0] === undefined ? 0 : S.v[a - A0]);
     const vmax0 = Math.max(1, ...S.v, ...(G ? G.v : [0])), stepsB = [100000, 250000, 500000, 1000000, 2000000, 5000000], bst = stepsB.find((x) => vmax0 * 1.08 / x <= 4) || 5000000, vmax = Math.ceil(vmax0 * 1.08 / bst) * bst;
-    const XL = 44, XR = 468, YT = 126, YB = 316, W = XR - XL;
+    const VW = Math.max(480, Math.min(1100, (typeof window === 'undefined' ? 600 : window.innerWidth) - 70)), XL = 44, XR = VW - 12, YT = 126, YB = 316, W = XR - XL;
     const xA = (a) => XL + (a - A0) / nA * W, Y = (v) => YB - Math.max(0, v) / vmax * (YB - YT);
     const line = (A, V) => A.map((a, i) => (i ? 'L' : 'M') + f1(xA(a)) + ',' + f1(Y(V[i]))).join(' ');
     const lastOk = ok ? S.a.length - 1 : Math.max(0, S.a.findIndex((a) => dep !== null && a >= dep) - 1);
@@ -2672,7 +2672,7 @@ class Component extends DCLogic {
     const lanes = [[], [], [], []], laneY = [50, 72, 94, 116 - 2];
     const placed = [];
     uniq.forEach((p) => {
-      const lw = p.label.length * 6.1 + 16, cx = xA(p.age); let rx = Math.min(480 - lw - 2, Math.max(2, cx - lw / 2));
+      const lw = p.label.length * 6.1 + 16, cx = xA(p.age); let rx = Math.min(VW - lw - 2, Math.max(2, cx - lw / 2));
       for (let L = 0; L < 3; L++) { if (lanes[L].every((q) => rx > q[1] + 4 || rx + lw < q[0] - 4)) { lanes[L].push([rx, rx + lw]); placed.push(Object.assign({}, p, { L, rx, lw, cx })); return; } }
     });
     const stPins = placed.sort((a, b) => a.age - b.age).map((p) => { const col = COL[p.kind] || COL.life, ly = laneY[p.L], cy = Y(potAt(p.age)); return { x: f1(p.cx), rx: f1(p.rx), rw: f1(p.lw), ry: f1(ly - 14), tx: f1(p.rx + p.lw / 2), ty: f1(ly), line: f1(ly + 5), cy: f1(cy), fill: col[0], ink: col[1], label: p.label, age: p.age, ring: p.kind === 'work' ? '#FFC83D' : col[0], aria: p.label + ', age ' + p.age + ', ' + yrDate(p.age) }; });
@@ -2720,7 +2720,7 @@ class Component extends DCLogic {
     const stScen = scl.map((sc, i) => ({ name: i === 0 ? 'Baseline' : sc.name, on: sc.id === s.active, bg: sc.id === s.active ? '#FFC83D' : '#fff', onClick: () => this.set({ active: sc.id }), aria: 'Show ' + (i === 0 ? 'Baseline' : sc.name) + (sc.id === s.active ? ' (showing)' : '') }));
     let cmp = '';
     if (G) { const dRa = G.c.ra - ra, dEnd = (tr.bal[tr.bal.length - 1] || 0) - (G.c.trace.bal[G.c.trace.bal.length - 1] || 0); cmp = 'Compared with Baseline: ' + (dRa > 0 ? 'you stop ' + dRa + (dRa === 1 ? ' year' : ' years') + ' sooner' : dRa < 0 ? 'you stop ' + (-dRa) + ' later' : 'same stop age') + ', and ' + (Math.abs(dEnd) < 5000 ? 'about the same left at ' + A1 : short(Math.abs(dEnd)) + (dEnd > 0 ? ' more' : ' less') + ' left at ' + A1) + '.'; }
-    return Object.assign(off, { stOn: true, stScen, stPins, stPhases, stTiles: tiles, stChap: chap, stHov, stGridY, stAxis, stHead: head, stSub: sub, stHeadCol: headCol, stGhostOn: !!G, stGhost: ghostLine, stCmp: cmp, stCmpOn: !!G, stPot: potLine, stArea: potArea, stGone: gone, stSel: sel, stRead: stRead, stRetX: f1(xA(ra)), stGoPath: () => this.goStep(11), stGoLab: () => this.goStep(8), stAria: 'Your journey from age ' + A0 + ' to ' + A1 + '. ' + head + ' ' + sub });
+    return Object.assign(off, { stVB: '0 0 ' + VW + ' 356', stOn: true, stScen, stPins, stPhases, stTiles: tiles, stChap: chap, stHov, stGridY, stAxis, stHead: head, stSub: sub, stHeadCol: headCol, stGhostOn: !!G, stGhost: ghostLine, stCmp: cmp, stCmpOn: !!G, stPot: potLine, stArea: potArea, stGone: gone, stSel: sel, stRead: stRead, stRetX: f1(xA(ra)), stGoPath: () => this.goStep(11), stGoLab: () => this.goStep(8), stAria: 'Your journey from age ' + A0 + ' to ' + A1 + '. ' + head + ' ' + sub });
   }
 
   pathVals(s, sh, r, act, OUT) {
