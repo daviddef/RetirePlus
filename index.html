@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="431eb118e7">
+<meta name="build" content="47658b3363">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -4188,6 +4188,15 @@ class Component extends DCLogic {
     });
     if (sh.care && sh.care !== 'none') add(Number(sh.careAge) || 85, (couple ? nameA + ': a' : 'A') + 'ged care starts', 'life', 62, '');
     if (couple && sh.careB && sh.careB !== 'none') add((Number(sh.careAgeB) || 85) + (A0 - (Number(sh.age2) || A0)), nameB + ': aged care starts', 'life', 61, '');
+    if (couple && age2 > 0) {
+      // her milestones, in his axis ages; low priority so a crowded chart drops them first
+      const LG = sh.legacy || {}, toA = (ageOfB) => A0 + (ageOfB - age2);
+      if (age2 < 67) add(toA(67), nameB + ': Age Pension age (67)', 'money', 57, '');
+      const dB2 = Number(LG.dieAgeB) > 0 ? Number(LG.dieAgeB) : Math.round(this.lifeEnd(age2, LG.sexB || 'f'));
+      const dA2 = Number(LG.dieAgeA) > 0 ? Number(LG.dieAgeA) : Math.round(this.lifeEnd(A0, LG.sexA || 'f'));
+      if (dB2 > age2) add(toA(dB2), nameB + ': plan to ' + dB2, 'life', 40, '');
+      if (dA2 > A0) add(dA2, nameA + ': plan to ' + dA2, 'life', 39, '');
+    }
     (sh.costs || []).forEach((q) => { if (q.fam && Number(q.fam.end) > 0 && Number(q.fam.age) > 0) add(A0 + (Number(q.fam.end) - Number(q.fam.age)), (q.fam.who || 'Family') + "'s support ends", 'life', 50, ''); });
     if (sh.crashOn) add(A0 + (Number(sh.crashYear) || 0), 'Market falls ' + (Number(sh.crashPct) || 0) + '%', 'warn', 55, '');
     // one pin per age and label, best first, then lay them out in lanes so nothing overlaps
