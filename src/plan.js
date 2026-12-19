@@ -2657,18 +2657,22 @@ class Component extends DCLogic {
     try { via('Invest $500 a month more', [{ id: 'pthI', type: 'invest', on: true, amt: 0, monthly: 500 }], 'Into shares, about ' + money(500 * 12 / 52) + ' a week from now. Easy to sell, but markets can fall.'); } catch (e) {}
     // 6. spend a little less on the nice-to-haves once retired
     try { via('Spend 10% less on nice-to-haves', [{ id: 'pthT', type: 'trim', on: true, nice: 10, must: 0 }], 'Small, painless cuts to the fun spending once you stop work add up over 30 years.', undefined, { when: 'In retirement' }); } catch (e) {}
-    // 7. property: one decision, the best of the options, so the card never argues with itself
+    // 7. property: each option is its own row (they draw on the same money, so they are either/or), each with a plain verdict
     let hasProp = false;
     try {
       const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H), keep = R.opts[0];
-      const opts = R.opts.slice(1).filter((o) => (o.mods || []).length).map((o) => ({ o, ef: eff(o.earliest === undefined ? null : o.earliest, (o.gap || 0) - (keep.gap || 0), keep.earliest === undefined ? null : keep.earliest) }));
-      if (opts.length) {
+      const ass = 'Assumes a ' + short(H.price) + ' property, ' + H.dep + '% deposit, a ' + H.rate + '% loan and rent of about ' + money(H.rentWk) + ' a week. Change these in the Property showdown.';
+      const DEF = {
+        buyhome: 'This one is the home you will live in. You buy it now, rent it out until you move in at ' + (H.moveAge || 60) + ', then sell your current home and clear the new loan. ' + ass,
+        invest: 'This one is a pure investment: you buy it, rent it out and never move in. You keep living in your own home. ' + ass,
+        down: 'Sell your home at ' + (H.moveAge || 60) + ', buy a smaller one, and the leftover cash goes into your pot.'
+      };
+      R.opts.slice(1).filter((o) => (o.mods || []).length).forEach((o) => {
         hasProp = true;
-        const sc = (x) => (x.ef.yrs > 0 && x.ef.dHave >= 0 ? 3 : x.ef.yrs === 0 && x.ef.dHave >= 500 ? 2 : x.ef.yrs > 0 ? 1 : 0) * 1e12 + x.ef.yrs * 1e9 + x.ef.dHave;
-        opts.sort((a, b) => sc(b) - sc(a));
-        const top = opts[0], rest = opts.slice(1).map((x) => x.o.name + ' (' + (x.o.earliest === null ? 'not by 75' : 'stop at ' + x.o.earliest) + ', ' + ((x.o.gap || 0) >= 0 ? 'spare ' + short(x.o.gap) : 'short ' + short(x.o.gap)) + ')');
-        push({ id: 'prop', title: top.o.name, why: (top.o.desc || '').replace(/\.$/, '') + '. A big decision: test it in the Property showdown first.', alts: rest.length ? 'We also tried: ' + rest.join(', ') + '.' : '', ef: top.ef, btn: 'Try it as a what-if', onBtn: ask(top.o.name, top.o.mods), big: true, grp: 'prop', when: 'Big decision' });
-      }
+        const ef = eff(o.earliest === undefined ? null : o.earliest, (o.gap || 0) - (keep.gap || 0), keep.earliest === undefined ? null : keep.earliest);
+        const verdict = ef.yrs > 0 && ef.dHave >= 0 ? 'Verdict: yes, worth testing. It gets you there sooner and leaves you better off.' : ef.yrs > 0 ? 'Verdict: a trade-off. It gets you there sooner, but leaves about ' + short(-ef.dHave) + ' less in the pot at ' + ra + '. Only worth it if the earlier date matters more than the money.' : ef.dHave >= 500 ? 'Verdict: a small plus. Same stop age, about ' + short(ef.dHave) + ' more in the pot.' : 'Verdict: not on these numbers. It does not get you there sooner' + (ef.dHave <= -500 ? ' and leaves about ' + short(-ef.dHave) + ' less in the pot.' : '.');
+        push({ id: 'prop-' + o.key, title: o.name, why: DEF[o.key] || (o.desc || ''), verdict, ef, btn: 'Try it as a what-if', onBtn: ask(o.name, o.mods), big: true, when: 'Big decision', eo: true });
+      });
     } catch (e) {}
     if (!cands.length) return off;
     // keep one move per group (the best), so alternatives do not clutter the list
@@ -2686,7 +2690,7 @@ class Component extends DCLogic {
       const gain = Math.abs(y) >= 90 ? (y > 0 ? 'Makes it possible' : 'Puts it out of reach') : y > 0 ? y + (y === 1 ? ' year sooner' : ' years sooner') : y < 0 ? Math.abs(y) + (y === -1 ? ' year later' : ' years later') : 'Same stop age';
       const pot = Math.abs(c.ef.dHave) < 500 ? 'About the same at ' + ra : (c.ef.dHave > 0 ? '+' : '-') + short(c.ef.dHave) + (c.ef.dHave > 0 ? ' better off at ' : ' worse off at ') + ra;
       const first = i === 0 || (c.big && !ordered[i - 1].big);
-      return { n: String(i + 1), title: c.title, why: c.why, alts: c.alts || '', altsOn: !!c.alts, stop: c.custom ? c.custom.stop : ageTxt(c.ef.e), gain: c.custom ? c.custom.gain : gain, pot: c.custom ? c.custom.pot : pot, isBest: isB, bg: good ? (isB ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, hd: c.big ? 'BIG DECISION: THINK IT THROUGH FIRST' : 'QUICK WINS: DO THESE FIRST', hdOn: first, show: i < lim, whoTxt: whoTxt(c.who), whoOn: !!whoTxt(c.who), whoBg: whoBg(c.who), whenTxt: c.when || '', onList: onActs.some((a) => a.key === 'path:' + c.id), addOn: c.id !== 'cuts', addLbl: onActs.some((a) => a.key === 'path:' + c.id) ? 'On my list \u2713' : 'Add to my actions', addBg: onActs.some((a) => a.key === 'path:' + c.id) ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key: 'path:' + c.id, src: 'path', title: c.title, why: c.why, owner: couple0 ? c.who : '' }, 'do'), tag: isB ? 'BEST NEXT MOVE' : c.big ? (good ? 'BIG PRIZE, BIG RISK' : trade ? 'SOONER, BUT COSTS YOU' : 'NOT WORTH IT NOW') : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
+      return { n: String(i + 1), title: c.title, why: c.why, alts: c.alts || '', altsOn: !!c.alts, stop: c.custom ? c.custom.stop : ageTxt(c.ef.e), gain: c.custom ? c.custom.gain : gain, pot: c.custom ? c.custom.pot : pot, isBest: isB, bg: good ? (isB ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, hd: c.big ? 'THE PROPERTY QUESTION: THESE USE THE SAME MONEY, SO PICK AT MOST ONE' : 'QUICK WINS: DO THESE FIRST', hdOn: first, show: i < lim, verdictOn: !!c.verdict, verdict: c.verdict || '', eoOn: !!c.eo, whoTxt: whoTxt(c.who), whoOn: !!whoTxt(c.who), whoBg: whoBg(c.who), whenTxt: c.when || '', onList: onActs.some((a) => a.key === 'path:' + c.id), addOn: c.id !== 'cuts', addLbl: onActs.some((a) => a.key === 'path:' + c.id) ? 'On my list \u2713' : 'Add to my actions', addBg: onActs.some((a) => a.key === 'path:' + c.id) ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key: 'path:' + c.id, src: 'path', title: c.title, why: c.why, owner: couple0 ? c.who : '' }, 'do'), tag: isB ? 'BEST NEXT MOVE' : c.big ? (good ? 'BIG PRIZE, BIG RISK' : trade ? 'SOONER, BUT COSTS YOU' : 'NOT WORTH IT NOW') : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
     });
     const head = best ? 'Start with: ' + best.title.charAt(0).toLowerCase() + best.title.slice(1) : 'No quick win beats where you are today';
     const sub = (b0 === null ? 'Today you could not stop by 75.' : 'Today you could stop work at ' + b0 + '.') + (best ? ' This move gets you to ' + (best.ef.e === null ? 'not by 75' : best.ef.e) + (best.ef.yrs > 0 && best.ef.yrs < 90 ? ', ' + best.ef.yrs + (best.ef.yrs === 1 ? ' year' : ' years') + ' sooner.' : ', and ' + (best.ef.dHave >= 500 ? short(best.ef.dHave) + ' more in your pot.' : 'it helps.')) : ' Try the big decision below or change your goal.');
