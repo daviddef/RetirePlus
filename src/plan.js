@@ -5253,7 +5253,12 @@ class Component extends DCLogic {
       },
       downloadReport: () => this.downloadReport(),
       hasPackChips: (s.scenarios || []).length > 1,
-      packChips: (s.scenarios || []).slice(1).map((x) => { const inc = !Array.isArray(s.packSel) || s.packSel.indexOf(x.id) >= 0; return { label: (inc ? '\u2713 ' : '') + (x.name || 'Scenario'), on: inc, bg: inc ? '#FFC83D' : '#fff', tap: () => { const all = (this.state.scenarios || []).slice(1).map((q) => q.id), cur = Array.isArray(this.state.packSel) ? this.state.packSel.filter((i) => all.indexOf(i) >= 0) : all; this.setState({ packSel: cur.indexOf(x.id) >= 0 ? cur.filter((i) => i !== x.id) : cur.concat([x.id]) }); } }; }),
+      pk: (() => {
+        const all = (s.scenarios || []).slice(1), ids = all.map((x) => x.id), cur = Array.isArray(s.packSel) ? s.packSel.filter((i) => ids.indexOf(i) >= 0) : ids, q = String(s.packQ || '').trim().toLowerCase();
+        const rows = all.filter((x) => !q || String(x.name || 'Scenario').toLowerCase().indexOf(q) >= 0).map((x) => { const on = cur.indexOf(x.id) >= 0; return { name: x.name || 'Scenario', on, tick: on ? '\u2713' : '', bg: on ? '#FFF1C4' : '#fff', tap: () => { const c2 = Array.isArray(this.state.packSel) ? this.state.packSel.filter((i) => ids.indexOf(i) >= 0) : ids.slice(); this.setState({ packSel: c2.indexOf(x.id) >= 0 ? c2.filter((i) => i !== x.id) : c2.concat([x.id]) }); } }; });
+        const n = cur.length, label = n === 0 ? 'Baseline only' : n === ids.length ? 'Baseline + all ' + n : 'Baseline + ' + n + ' of ' + ids.length;
+        return { open: !!s.packDd, label, q: s.packQ || '', rows, none: rows.length === 0, onToggle: () => this.setState({ packDd: !this.state.packDd, packQ: '' }), onQ: (e) => this.setState({ packQ: e.target.value }), onAll: () => this.setState({ packSel: ids.slice() }), onNone: () => this.setState({ packSel: [] }) };
+      })(),
       closeBackup: () => this.setState({ showBackup: false, msg: '' }),
       downloadBackup: () => { try { const blob = new Blob([JSON.stringify(this.payload(), null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Someday-my-plan-backup.json'; document.body.appendChild(a); a.click(); setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (x) {} }, 600); this.setState({ msg: 'Saved a backup file. Keep it somewhere private.' }); } catch (e) { this.setState({ msg: 'Could not make the file. Use Copy backup code instead.' }); } },
       pickBackupFile: () => { const el = document.getElementById('bk-file'); if (el) el.click(); },
