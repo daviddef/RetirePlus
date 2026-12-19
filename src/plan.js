@@ -2577,6 +2577,41 @@ class Component extends DCLogic {
     return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
   }
   // "Your path": moves an adviser would raise, each tried on your real plan and ranked by how much sooner it gets you to stop work
+  // Property showdown, part 1: every home and property path we have discussed, ranked side by side on one set of assumptions
+  propCmp(s, sh, act) {
+    const off = { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' };
+    if (!(s.pbOpen && s.pbTab === 'showdown')) return off;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
+    const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H, true), keep = R.opts[0];
+    const setH = (patch) => this.set({ hopt: Object.assign({}, H, patch) });
+    const nv = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+    const F = (k, label, aria) => ({ label, aria, v: H[k] > 0 ? H[k] : 0, on: (e) => setH({ [k]: nv(e) }) });
+    const E = (o) => (o.earliest === null || o.earliest === undefined ? 99 : o.earliest);
+    const order = R.opts.slice().sort((a, b) => E(a) - E(b) || b.gap - a.gap);
+    const best = order[0], maxUp = Math.max(1, ...R.opts.map((o) => Math.max(0, o.gap - keep.gap)));
+    const fresh = (mods) => mods.map((m, i) => Object.assign({}, m, { id: 'm' + Date.now() + 'q' + i }));
+    const endHome = { keep: 'Your home', buyhome: 'The ' + short(H.price) + ' home', invest: 'Your home', down: 'A ' + short(H.down) + ' home', investsell: 'A ' + short(H.down) + ' home' };
+    const how = { keep: 'Nothing sold, nothing bought.', down: 'Sell your home at ' + R.ma + ' and buy a smaller one.', buyhome: 'Buy it now, rent it out, move in at ' + R.ma + ', sell your old home.', invest: 'Buy it now, rent it out, keep it. You stay in your home.', investsell: 'Buy it now, rent it out. At ' + R.ma + ' sell it and your home, buy a smaller one.' };
+    const rows = order.map((o, i) => {
+      const d = o.gap - keep.gap, sooner = keep.earliest !== null && keep.earliest !== undefined && o.earliest !== null && o.earliest !== undefined ? keep.earliest - o.earliest : 0;
+      return { rank: String(i + 1), name: o.name, isBest: i === 0 && o.key !== 'keep', isBase: o.key === 'keep', how: how[o.key] || o.desc, stop: o.earliest === null ? 'Not by 75' : 'Age ' + o.earliest,
+        sooner: o.key === 'keep' ? 'Starting point' : sooner > 0 ? sooner + (sooner === 1 ? ' year' : ' years') + ' sooner' : sooner < 0 ? (-sooner) + ' later' : 'Same age',
+        soonerCol: o.key === 'keep' ? '#3A4266' : sooner > 0 ? '#1E8F5A' : sooner < 0 ? '#C23A26' : '#3A4266',
+        better: o.key === 'keep' ? 'Baseline' : (d >= 0 ? '+' : '-') + short(Math.abs(d)), betterCol: o.key === 'keep' ? '#3A4266' : d >= 0 ? '#1E8F5A' : '#C23A26',
+        barW: o.key === 'keep' ? 0 : Math.round(Math.max(0, d) / maxUp * 100), barCol: d >= 0 ? '#58C98F' : '#FF7A66',
+        upfront: o.upfront > 0 ? short(o.upfront) : 'Nothing', week: o.key === 'keep' || o.key === 'down' ? 'No change' : (o.hold >= 0 ? 'Earns ' : 'Costs ') + money(Math.abs(o.hold)),
+        end: endHome[o.key] || '', tryOn: o.key !== 'keep', onTry: () => this.setState({ pbOpen: false }, () => this.askScen(o.name, fresh(o.mods))) };
+    });
+    const bd = best.gap - keep.gap, bs = keep.earliest !== null && keep.earliest !== undefined && best.earliest !== null && best.earliest !== undefined ? keep.earliest - best.earliest : 0;
+    const head = best.key === 'keep' ? 'On these numbers, staying put wins' : best.name + ' comes out on top';
+    const sub = best.key === 'keep' ? 'None of the property moves beats keeping things as they are. Change the price, rent or smaller home below and see what would flip it.' : (bs > 0 ? 'You stop work ' + bs + (bs === 1 ? ' year' : ' years') + ' sooner and it ' : 'It ') + 'leaves you about ' + short(Math.abs(bd)) + (bd >= 0 ? ' better off' : ' worse off') + ' at ' + R.ra + ' than staying put.';
+    return { pcOn: true, pcRows: rows, pcHead: head, pcSub: sub,
+      pcIn: [F('price', 'Property price today, $', 'Property price today'), F('dep', 'Deposit, %', 'Deposit percent'), F('rate', 'Loan rate, %', 'Loan rate percent'), F('rentWk', 'Rent, $ a week', 'Rent a week'), F('down', 'Smaller home price today, $', 'Smaller home price'), F('moveAge', 'Move or sell at age (blank = your retire age)', 'Move age')],
+      pcNote: 'Every option uses your real plan and the same money, so they are either/or: pick at most one. "Better off" is your pot at ' + R.ra + ' compared with staying put, in today\'s dollars. Sale costs ' + H.sellPct + '%, moving ' + money(H.moveCost) + '. The deal tax rate is a rough 37% on the taxable gain, so check it with your accountant.',
+      pcKey: 'Bars show how much better off than staying put. Red means worse.' };
+  }
+
   pathVals(s, sh, r, act, OUT) {
     const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, pathWhoOn: false, pathWho: [], pathTogOn: false, pathTog: '', pathAskOn: false, pathAsk: [], pathNone: false };
     const stp = s.step || 1; if (stp !== 9 && stp !== 11) return off;
@@ -2661,12 +2696,12 @@ class Component extends DCLogic {
     let hasProp = false;
     try {
       const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H, true), keep = R.opts[0];
-      const ass = 'Assumes a ' + short(H.price) + ' property, ' + H.dep + '% deposit, a ' + H.rate + '% loan and rent of about ' + money(H.rentWk) + ' a week. Tap Change the numbers to adjust these.';
+      const ass = 'Assumes a ' + short(H.price) + ' property, ' + H.dep + '% deposit, a ' + H.rate + '% loan and rent of about ' + money(H.rentWk) + ' a week. Tap Compare all options to change these.';
       const DEF = {
         buyhome: 'This one is the home you will live in. You buy it now, rent it out until you move in at ' + (H.moveAge || 60) + ', then sell your current home and clear the new loan. ' + ass,
         invest: 'This one is a pure investment: you buy it, rent it out and never move in. You keep living in your own home. ' + ass,
         down: 'Sell your home at ' + (H.moveAge || 60) + ', buy a smaller one, and the leftover cash goes into your pot.',
-        investsell: 'Buy an investment property now and rent it out. At ' + (H.moveAge || 60) + ' sell it, sell your home too, and buy a smaller place with the cash. ' + ass + ' The smaller home is assumed to cost ' + short(H.down) + ' (today\'s dollars), which you can change with Change the numbers.'
+        investsell: 'Buy an investment property now and rent it out. At ' + (H.moveAge || 60) + ' sell it, sell your home too, and buy a smaller place with the cash. ' + ass + ' The smaller home is assumed to cost ' + short(H.down) + ' (today\'s dollars), which you can change with Compare all options.'
       };
       // Like-for-like check: end up in a home that costs the same as the retirement home, so the only difference is selling and re-buying
       let isAlt = '';
@@ -2697,7 +2732,7 @@ class Component extends DCLogic {
       const gain = Math.abs(y) >= 90 ? (y > 0 ? 'Makes it possible' : 'Puts it out of reach') : y > 0 ? y + (y === 1 ? ' year sooner' : ' years sooner') : y < 0 ? Math.abs(y) + (y === -1 ? ' year later' : ' years later') : 'Same stop age';
       const pot = Math.abs(c.ef.dHave) < 500 ? 'About the same at ' + ra : (c.ef.dHave > 0 ? '+' : '-') + short(c.ef.dHave) + (c.ef.dHave > 0 ? ' better off at ' : ' worse off at ') + ra;
       const first = i === 0 || (c.big && !ordered[i - 1].big);
-      return { n: String(i + 1), title: c.title, why: c.why, alts: c.alts || '', altsOn: !!c.alts, showOn: String(c.id).indexOf('prop-') === 0, onShow: () => { this.goStep(4); setTimeout(() => { try { const e = document.getElementById('sec-homeopts'); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) {} }, 350); }, stop: c.custom ? c.custom.stop : ageTxt(c.ef.e), gain: c.custom ? c.custom.gain : gain, pot: c.custom ? c.custom.pot : pot, isBest: isB, bg: good ? (isB ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, hd: c.big ? 'THE PROPERTY QUESTION: THESE USE THE SAME MONEY, SO PICK AT MOST ONE' : 'QUICK WINS: DO THESE FIRST', hdOn: first, show: i < lim, verdictOn: !!c.verdict, verdict: c.verdict || '', eoOn: !!c.eo, whoTxt: whoTxt(c.who), whoOn: !!whoTxt(c.who), whoBg: whoBg(c.who), whenTxt: c.when || '', onList: onActs.some((a) => a.key === 'path:' + c.id), addOn: c.id !== 'cuts', addLbl: onActs.some((a) => a.key === 'path:' + c.id) ? 'On my list \u2713' : 'Add to my actions', addBg: onActs.some((a) => a.key === 'path:' + c.id) ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key: 'path:' + c.id, src: 'path', title: c.title, why: c.why, owner: couple0 ? c.who : '' }, 'do'), tag: isB ? 'BEST NEXT MOVE' : c.big ? (good ? 'BIG PRIZE, BIG RISK' : trade ? 'SOONER, BUT COSTS YOU' : 'NOT WORTH IT NOW') : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
+      return { n: String(i + 1), title: c.title, why: c.why, alts: c.alts || '', altsOn: !!c.alts, showOn: String(c.id).indexOf('prop-') === 0, onShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }), stop: c.custom ? c.custom.stop : ageTxt(c.ef.e), gain: c.custom ? c.custom.gain : gain, pot: c.custom ? c.custom.pot : pot, isBest: isB, bg: good ? (isB ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, hd: c.big ? 'THE PROPERTY QUESTION: THESE USE THE SAME MONEY, SO PICK AT MOST ONE' : 'QUICK WINS: DO THESE FIRST', hdOn: first, show: i < lim, verdictOn: !!c.verdict, verdict: c.verdict || '', eoOn: !!c.eo, whoTxt: whoTxt(c.who), whoOn: !!whoTxt(c.who), whoBg: whoBg(c.who), whenTxt: c.when || '', onList: onActs.some((a) => a.key === 'path:' + c.id), addOn: c.id !== 'cuts', addLbl: onActs.some((a) => a.key === 'path:' + c.id) ? 'On my list \u2713' : 'Add to my actions', addBg: onActs.some((a) => a.key === 'path:' + c.id) ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key: 'path:' + c.id, src: 'path', title: c.title, why: c.why, owner: couple0 ? c.who : '' }, 'do'), tag: isB ? 'BEST NEXT MOVE' : c.big ? (good ? 'BIG PRIZE, BIG RISK' : trade ? 'SOONER, BUT COSTS YOU' : 'NOT WORTH IT NOW') : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
     });
     const head = best ? 'Start with: ' + best.title.charAt(0).toLowerCase() + best.title.slice(1) : 'No quick win beats where you are today';
     const sub = (b0 === null ? 'Today you could not stop by 75.' : 'Today you could stop work at ' + b0 + '.') + (best ? ' This move gets you to ' + (best.ef.e === null ? 'not by 75' : best.ef.e) + (best.ef.yrs > 0 && best.ef.yrs < 90 ? ', ' + best.ef.yrs + (best.ef.yrs === 1 ? ' year' : ' years') + ' sooner.' : ', and ' + (best.ef.dHave >= 500 ? short(best.ef.dHave) + ' more in your pot.' : 'it helps.')) : ' Try the big decision below or change your goal.');
@@ -5647,6 +5682,7 @@ class Component extends DCLogic {
     OUT.goBoost = OUT.jumpTo('sec-boost'); OUT.goGrow = OUT.jumpTo('sec-grow'); OUT.goProp = OUT.jumpTo('sec-prop');
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
+    try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '' }); }
