@@ -842,7 +842,7 @@ class Component extends DCLogic {
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
-      T('Ideas playbook', 'ideas playbook tips opportunities strategies moves what should i do save tax retire sooner', 0, [], '', { act: 'playbook', top: 1 }),
+      T('More ideas on the Path tab', 'ideas playbook more ideas tips opportunities strategies moves what should i do save tax retire sooner', 0, [], '', { act: 'playbook', top: 1 }),
       T('Property showdown: investment or lifestyle', 'property showdown investment lifestyle rural holiday home compare buy negative gearing', 0, [], '', { act: 'showdown' }),
       T('Downsizer super contribution', 'downsizer downsize sell home super 300000 age 55', 0, [], '', { act: 'playbook', pid: 'downsizer' }),
       T('Capital gains tax changes and negative gearing', 'capital gains cgt discount indexation negative gearing budget investment property new build', 0, [], '', { act: 'playbook', pid: 'cgtshake' }),
@@ -952,8 +952,8 @@ class Component extends DCLogic {
     const s = this.state;
     const base = { srchOpen: false, srchQ: '', srchI: 0 };
     if (it.act === 'backup') { this.setState(Object.assign(base, { showBackup: true, msg: '' }), () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }); return; }
-    if (it.act === 'playbook') { this.setState(Object.assign(base, { pbOpen: true, pbTab: 'ideas', pbTag: 'all', pbOpenId: it.pid || '' }), () => { if (it.pid) { try { setTimeout(() => { const e = document.getElementById('pb-' + it.pid); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); } catch (x) {} } }); return; }
-    if (it.act === 'showdown') { this.setState(Object.assign(base, { pbOpen: true, pbTab: 'showdown' })); return; }
+    if (it.act === 'playbook') { this.setState(Object.assign(base, { pbTag: 'all', pbOpenId: it.pid || '' }), () => this.jump11(it.pid ? 'pb-' + it.pid : 'sec-ideaslib', it.pid ? 'center' : 'start')); return; }
+    if (it.act === 'showdown') { this.setState(base, () => this.jump11('sec-propcmp')); return; }
     if (it.act === 'settings') { this.setState(Object.assign(base, { settingsOpen: true })); return; }
     if (it.act === 'news') { this.setState(base, () => this.openNews()); return; }
     if (it.act === 'search') { this.setState(base, () => this.openSearch()); return; }
@@ -1575,6 +1575,12 @@ class Component extends DCLogic {
     window.addEventListener('resize', () => center(true));
     setTimeout(() => center(true), 200);
   }
+  // Go to the Path tab and scroll to a section on it (the playbook and the property comparison now live there)
+  jump11(id, block) {
+    this.goStep(11);
+    setTimeout(() => { try { const e = document.getElementById(id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: block || 'start' }); } catch (x) {} }, 500);
+  }
+
   goStep(n) {
     n = Math.max(1, Math.min(11, n));
     this.setState({ step: n, home: false, secOpen: this.stepOpens(n) }, () => {
@@ -2033,7 +2039,7 @@ class Component extends DCLogic {
     const cur = s.pbTag && tagsPresent.indexOf(s.pbTag) >= 0 ? s.pbTag : 'all';
     const dk = (x) => 'pb-' + x.id;
     const shown = all.filter((x) => cur === 'all' || x.tag === cur).map((x, i) => ({ x, i })).sort((a, b) => ((done[dk(a.x)] ? 1 : 0) - (done[dk(b.x)] ? 1 : 0)) || ((a.x.f ? 0 : 1) - (b.x.f ? 0 : 1)) || (a.i - b.i)).map((o) => o.x);
-    const go = (g) => { if (!g) return; if (g.act === 'showdown') this.setState({ pbTab: 'showdown' }); else if (g.act === 'bank') this.setState({ pbOpen: false, bankOpen: true }); else if (g.n) this.setState({ pbOpen: false }, () => this.goStep(g.n)); };
+    const go = (g) => { if (!g) return; if (g.act === 'showdown') this.jump11('sec-propcmp'); else if (g.act === 'bank') this.setState({ pbOpen: false, bankOpen: true }); else if (g.n) this.setState({ pbOpen: false }, () => this.goStep(g.n)); };
     const open = (u) => { try { window.open(u, '_blank', 'noopener,noreferrer'); } catch (e) {} };
     const cards = shown.map((x) => { const t = TAGS[x.tag] || ['#EEE', 'k1']; const isOpen = s.pbOpenId === x.id; const dn = !!done[dk(x)]; const o = { dom: 'pb-' + x.id, title: x.title, hook: x.hook, tag: x.tag, tagBg: t[0], lvl: x.lvl, lvlBg: LV[x.lvl] || '#EEE', fact: x.f, hasFact: !!x.f, isOpen, chev: isOpen ? '−' : '+', bg: dn ? '#F3F0E6' : '#fff', isDone: dn, doneTxt: dn ? 'Checked' : 'Mark as checked',
       how: x.how.map((b) => ({ t: b })), watch: x.watch.map((b) => ({ t: b })), ask: x.ask || '', hasAsk: !!x.ask, links: (x.links || []).map((l) => ({ t: l[0], onOpen: () => open(l[1]) })), hasLinks: !!(x.links || []).length, hasGo: !!x.go, goLabel: x.go ? x.go.label : '', onGo: () => go(x.go),
@@ -2072,8 +2078,8 @@ class Component extends DCLogic {
     const tg = (label, on, fn) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#fff', onClick: fn });
     const tryIt = (d, name) => () => { const dd = Object.assign({}, d, { buyIn: 1, id: 'sd' + Date.now() }); this.setState({ pbOpen: false }, () => this.askScen(name, [{ id: 'm' + Date.now(), type: 'deal', on: true, dealId: dd.id, deal: dd }])); };
     return {
-      pbOpen: !!s.pbOpen, openPb: () => this.setState({ pbOpen: true, pbTab: 'ideas', srchOpen: false }), closePb: () => this.setState({ pbOpen: false }),
-      pbIdeasOn: (s.pbTab || 'ideas') === 'ideas', pbShowOn: s.pbTab === 'showdown',
+      pbOpen: false, openPb: () => this.setState({ srchOpen: false }, () => this.jump11('sec-ideaslib')), closePb: () => this.setState({ pbOpen: false }),
+      pbIdeasOn: (s.step || 1) === 11, pbShowOn: (s.step || 1) === 11,
       pbTabs: [['ideas', 'Ideas (' + all.length + ')'], ['showdown', 'Property showdown']].map((t) => ({ label: t[1], pressed: (s.pbTab || 'ideas') === t[0], bg: (s.pbTab || 'ideas') === t[0] ? '#FFC83D' : '#fff', onClick: () => this.setState({ pbTab: t[0] }) })),
       pbTags: [{ label: 'All ' + all.length, pressed: cur === 'all', bg: cur === 'all' ? '#FFC83D' : '#fff', onClick: () => this.setState({ pbTag: 'all' }) }].concat(tagsPresent.map((t) => ({ label: t + ' ' + all.filter((x) => x.tag === t).length, pressed: cur === t, bg: cur === t ? '#FFC83D' : (TAGS[t] || ['#fff'])[0], onClick: () => this.setState({ pbTag: t }) }))),
       pbCards: cards, pbDoneN: Object.keys(done).filter((k) => k.indexOf('pb-') === 0 && done[k]).length,
@@ -2580,7 +2586,7 @@ class Component extends DCLogic {
   // Property showdown, part 1: every home and property path we have discussed, ranked side by side on one set of assumptions
   propCmp(s, sh, act) {
     const off = { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' };
-    if (!(s.pbOpen && s.pbTab === 'showdown')) return off;
+    if ((s.step || 1) !== 11) return off;
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
     const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H, true), keep = R.opts[0];
@@ -2732,7 +2738,7 @@ class Component extends DCLogic {
       const gain = Math.abs(y) >= 90 ? (y > 0 ? 'Makes it possible' : 'Puts it out of reach') : y > 0 ? y + (y === 1 ? ' year sooner' : ' years sooner') : y < 0 ? Math.abs(y) + (y === -1 ? ' year later' : ' years later') : 'Same stop age';
       const pot = Math.abs(c.ef.dHave) < 500 ? 'About the same at ' + ra : (c.ef.dHave > 0 ? '+' : '-') + short(c.ef.dHave) + (c.ef.dHave > 0 ? ' better off at ' : ' worse off at ') + ra;
       const first = i === 0 || (c.big && !ordered[i - 1].big);
-      return { n: String(i + 1), title: c.title, why: c.why, alts: c.alts || '', altsOn: !!c.alts, showOn: String(c.id).indexOf('prop-') === 0, onShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }), stop: c.custom ? c.custom.stop : ageTxt(c.ef.e), gain: c.custom ? c.custom.gain : gain, pot: c.custom ? c.custom.pot : pot, isBest: isB, bg: good ? (isB ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, hd: c.big ? 'THE PROPERTY QUESTION: THESE USE THE SAME MONEY, SO PICK AT MOST ONE' : 'QUICK WINS: DO THESE FIRST', hdOn: first, show: i < lim, verdictOn: !!c.verdict, verdict: c.verdict || '', eoOn: !!c.eo, whoTxt: whoTxt(c.who), whoOn: !!whoTxt(c.who), whoBg: whoBg(c.who), whenTxt: c.when || '', onList: onActs.some((a) => a.key === 'path:' + c.id), addOn: c.id !== 'cuts', addLbl: onActs.some((a) => a.key === 'path:' + c.id) ? 'On my list \u2713' : 'Add to my actions', addBg: onActs.some((a) => a.key === 'path:' + c.id) ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key: 'path:' + c.id, src: 'path', title: c.title, why: c.why, owner: couple0 ? c.who : '' }, 'do'), tag: isB ? 'BEST NEXT MOVE' : c.big ? (good ? 'BIG PRIZE, BIG RISK' : trade ? 'SOONER, BUT COSTS YOU' : 'NOT WORTH IT NOW') : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
+      return { n: String(i + 1), title: c.title, why: c.why, alts: c.alts || '', altsOn: !!c.alts, showOn: String(c.id).indexOf('prop-') === 0, onShow: () => this.jump11('sec-propcmp'), stop: c.custom ? c.custom.stop : ageTxt(c.ef.e), gain: c.custom ? c.custom.gain : gain, pot: c.custom ? c.custom.pot : pot, isBest: isB, bg: good ? (isB ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, hd: c.big ? 'THE PROPERTY QUESTION: THESE USE THE SAME MONEY, SO PICK AT MOST ONE' : 'QUICK WINS: DO THESE FIRST', hdOn: first, show: i < lim, verdictOn: !!c.verdict, verdict: c.verdict || '', eoOn: !!c.eo, whoTxt: whoTxt(c.who), whoOn: !!whoTxt(c.who), whoBg: whoBg(c.who), whenTxt: c.when || '', onList: onActs.some((a) => a.key === 'path:' + c.id), addOn: c.id !== 'cuts', addLbl: onActs.some((a) => a.key === 'path:' + c.id) ? 'On my list \u2713' : 'Add to my actions', addBg: onActs.some((a) => a.key === 'path:' + c.id) ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key: 'path:' + c.id, src: 'path', title: c.title, why: c.why, owner: couple0 ? c.who : '' }, 'do'), tag: isB ? 'BEST NEXT MOVE' : c.big ? (good ? 'BIG PRIZE, BIG RISK' : trade ? 'SOONER, BUT COSTS YOU' : 'NOT WORTH IT NOW') : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
     });
     const head = best ? 'Start with: ' + best.title.charAt(0).toLowerCase() + best.title.slice(1) : 'No quick win beats where you are today';
     const sub = (b0 === null ? 'Today you could not stop by 75.' : 'Today you could stop work at ' + b0 + '.') + (best ? ' This move gets you to ' + (best.ef.e === null ? 'not by 75' : best.ef.e) + (best.ef.yrs > 0 && best.ef.yrs < 90 ? ', ' + best.ef.yrs + (best.ef.yrs === 1 ? ' year' : ' years') + ' sooner.' : ', and ' + (best.ef.dHave >= 500 ? short(best.ef.dHave) + ' more in your pot.' : 'it helps.')) : ' Try the big decision below or change your goal.');
@@ -2760,7 +2766,7 @@ class Component extends DCLogic {
     } catch (e) {} }
     const askRows = asks.filter(inView).map((a, i) => { const key = 'path:' + a.id, on = onActs.some((x) => x.key === key); return { n: String(i + 1), title: a.title, why: a.why, whoTxt: whoTxt(a.who), whoOn: !!whoTxt(a.who), whoBg: whoBg(a.who), onList: on, addLbl: on ? 'On my list \u2713' : 'Add to my actions', addBg: on ? '#7ED9B5' : '#fff', onAdd: () => this.actFlag({ key, src: 'path', title: a.title, why: a.why, owner: couple0 ? a.who : '' }, 'ask') }; });
     const moreTxt = full ? '' : 'See all ' + (ordered.length) + ' moves on the Path tab';
-    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, pathMoreOn: !full && ordered.length > rows.filter((x) => x.show).length, pathMoreTxt: moreTxt, onPathMore: () => this.goStep(11), pathWhoOn: full && couple0, pathWho: mkChips(), pathTogOn: togOn, pathTog: tog, pathAskOn: full && askRows.length > 0, pathAsk: askRows, pathNone: full && rows.length === 0, onShowdown: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
+    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, pathMoreOn: !full && ordered.length > rows.filter((x) => x.show).length, pathMoreTxt: moreTxt, onPathMore: () => this.goStep(11), pathWhoOn: full && couple0, pathWho: mkChips(), pathTogOn: togOn, pathTog: tog, pathAskOn: full && askRows.length > 0, pathAsk: askRows, pathNone: full && rows.length === 0, onShowdown: () => this.jump11('sec-propcmp') };
   }
   growVals(s, sh, r, act) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
@@ -2788,7 +2794,7 @@ class Component extends DCLogic {
     tiles.forEach((t, i) => { t.win = best && best.i === i; });
     const cs2 = [base, cS, cP], gap = (cs2[best.i].have || 0) - Math.max.apply(null, cs2.filter((c, i) => i !== best.i).map((c) => c.have || 0)), close = best.i !== 0 && gap < 40000 && cs2[best.i].earliest === cs2.filter((c, i) => i !== best.i).sort((a2, b2) => (b2.have || 0) - (a2.have || 0))[0].earliest;
     const verdict = close ? 'On these assumptions it is a close call. Change the price growth and see how sensitive it is.' : best.i === 2 ? 'On these assumptions the property comes out on top. Run it through the Property showdown before you trust that.' : best.i === 1 ? 'On these assumptions, the same money in shares beats the property, with much less hassle and risk.' : 'On these assumptions, neither beats leaving things as they are.';
-    return { grNum: { price, holdYr, up, e: [base.earliest, cS.earliest, cP.earliest], h: [base.have || 0, cS.have || 0, cP.have || 0] }, grOn: true, grPrice: money(price), grGrowTxt: gr + '% a year', grSl2: { key: 'gr-' + gk, min: 1, max: 8, step: 0.5, val: gr, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [gk]: Number(e.target.value) }) }) }, grSl: { key: 'gr-' + key, min: 200000, max: 1500000, step: 25000, val: price, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }) }, grTiles: tiles, grVerdict: verdict, grUp: short(up), grHold: money(holdYr), grAssume: 'Assumes ' + dep + '% deposit plus ' + buyPct + '% costs, interest only at ' + rate + '%, rent 4% of price, running costs 1.2%, prices up ' + gr + '% a year, sold when you stop work, tax at ' + tax + '%. Shares use the return in your plan settings.', grShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
+    return { grNum: { price, holdYr, up, e: [base.earliest, cS.earliest, cP.earliest], h: [base.have || 0, cS.have || 0, cP.have || 0] }, grOn: true, grPrice: money(price), grGrowTxt: gr + '% a year', grSl2: { key: 'gr-' + gk, min: 1, max: 8, step: 0.5, val: gr, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [gk]: Number(e.target.value) }) }) }, grSl: { key: 'gr-' + key, min: 200000, max: 1500000, step: 25000, val: price, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }) }, grTiles: tiles, grVerdict: verdict, grUp: short(up), grHold: money(holdYr), grAssume: 'Assumes ' + dep + '% deposit plus ' + buyPct + '% costs, interest only at ' + rate + '%, rent 4% of price, running costs 1.2%, prices up ' + gr + '% a year, sold when you stop work, tax at ' + tax + '%. Shares use the return in your plan settings.', grShow: () => this.jump11('sec-propcmp') };
   }
   insVals(s, sh) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); }, short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
@@ -5677,7 +5683,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.actVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { actHas: false, actNone: true, actN: 0, actDoneN: 0, actHead: '', actCutOn: false, actYrS: '', actRetS: '', actTiles: [], actLocked: '', actLockedOn: false, actMain: [], actMainOn: false, actAsk: [], actAskOn: false, actAskN: 0, actIdeas: [], actIdeasOn: false, actIdeasN: 0, actWhatIfOn: false, onActWhatIf: () => {}, hmActsOn: false, hmActsBig: '', hmActsSub: '' }); }
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
-    OUT.openShowdown = () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false });
+    OUT.openShowdown = () => this.setState({ srchOpen: false }, () => this.jump11('sec-propcmp'));
     OUT.jumpTo = (id) => () => { const el = document.getElementById(id); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     OUT.goBoost = OUT.jumpTo('sec-boost'); OUT.goGrow = OUT.jumpTo('sec-grow'); OUT.goProp = OUT.jumpTo('sec-prop');
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
