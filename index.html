@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="9e0462e213">
+<meta name="build" content="450ae65d07">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -396,6 +396,22 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div>
 </section>
 
+<section data-s="4" aria-label="Ideas toolbar" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:#FFF1C9;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:12px 16px">
+<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;margin-right:auto">Jump to</span>
+<button onClick="{{goBoost}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Boost it</button>
+<button onClick="{{goGrow}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Shares or property</button>
+<button onClick="{{openShowdown}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#C9B6FF;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Property showdown</button>
+<button onClick="{{addIdeaTop}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">+ New purchase idea</button>
+</section>
+<sc-if value="{{pathOn}}" hint-placeholder-val="{{ false }}"><section class="m-path" data-s="4" aria-label="Your path" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 14px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">YOUR PATH</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;line-height:1.15;color:#1B2340">{{pathHead}}</span></div></div>
+<span style="font-size:14px;font-weight:700;color:#3A4266;line-height:1.4">{{pathSub}}</span>
+<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{pathRows}}" as="p" hint-placeholder-count="3"><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:{{p.bg}};border:2px solid #1B2340;border-radius:16px;padding:10px 12px">
+<span style="width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:#1B2340;color:#FFE08A;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:16px">{{p.n}}</span>
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 220px"><span style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;line-height:1.2;color:#1B2340">{{p.title}}<span style="font-family:'Nunito',sans-serif;font-size:10px;font-weight:800;letter-spacing:1px;background:#fff;border:2px solid #1B2340;border-radius:999px;padding:0 8px;line-height:16px">{{p.tag}}</span></span><span style="font-size:13px;font-weight:600;color:#3A4266;line-height:1.35">{{p.why}}</span><span style="display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;font-weight:800"><span style="color:{{p.gainCol}}">{{p.stop}} · {{p.gain}}</span><span style="color:#3A4266">{{p.pot}}</span></span></div>
+<button onClick="{{p.onBtn}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 14px;background:#FFC83D;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{p.btn}}</button></div></sc-for></div>
+<sc-if value="{{pathHasProp}}" hint-placeholder-val="{{ false }}"><button onClick="{{onShowdown}}" style="align-self:flex-start;min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Compare investment and lifestyle property</button></sc-if>
+</section></sc-if>
 <sc-if value="{{bsOn}}" hint-placeholder-val="{{ false }}"><section data-s="4" id="sec-boost" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px">Boost it</span><span style="font-size:14px;font-weight:700;color:#3A4266">Safe ways to put more into your pot. Drag, see what changes, and add it to a what-if.</span></div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
@@ -415,7 +431,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px">Grow it: shares or a second property?</span><span style="font-size:14px;font-weight:700;color:#3A4266">Same money, two paths. Drag the price and watch your stop date.</span></div>
 <div style="display:flex;flex-direction:column;gap:4px;background:#FFF1C9;border:2px solid #1B2340;border-radius:12px;padding:8px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{grSl.key}}" style="font-weight:800;font-size:15px">Property price</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{grPrice}}</span></div><input id="{{grSl.key}}" type="range" min="{{grSl.min}}" max="{{grSl.max}}" step="{{grSl.step}}" value="{{grSl.val}}" onChange="{{grSl.onSl}}"><span style="font-size:13px;font-weight:700;color:#3A4266">Needs about {{grUp}} up front, then about {{grHold}} a year to hold.</span></div>
 <div style="display:flex;flex-direction:column;gap:4px;background:#FFF1C9;border:2px solid #1B2340;border-radius:12px;padding:8px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{grSl2.key}}" style="font-weight:800;font-size:15px">Property price growth</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{grGrowTxt}}</span></div><input id="{{grSl2.key}}" type="range" min="{{grSl2.min}}" max="{{grSl2.max}}" step="{{grSl2.step}}" value="{{grSl2.val}}" onChange="{{grSl2.onSl}}"></div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
 <sc-for list="{{grTiles}}" as="t" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:6px;background:{{t.col}};border:2px solid #1B2340;border-radius:16px;padding:14px">
 <span style="font-weight:800;font-size:13px;letter-spacing:1px">{{t.name}}</span>
 <span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;line-height:1.1">{{t.big}}</span>
@@ -429,10 +445,10 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <button onClick="{{grShow}}" style="align-self:flex-start;min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Tune it in the Property showdown</button>
 </section></sc-if>
 <section data-s="4" class="{{chgProp}}" id="sec-prop" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
-<sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#C9B6FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">4</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Property ideas</h2></div></sc-if><sc-if value="{{wizOff}}" hint-placeholder-val="{{ false }}"><h2 style="margin:0"><button aria-expanded="{{open_prop}}" onClick="{{tog_prop}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Property ideas</span><span aria-hidden="true" style="font-size:22px">{{chev_prop}}</span></button></h2></sc-if>
+<sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#C9B6FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px">4</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Property moves</h2></div></sc-if><sc-if value="{{wizOff}}" hint-placeholder-val="{{ false }}"><h2 style="margin:0"><button aria-expanded="{{open_prop}}" onClick="{{tog_prop}}" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340;cursor:pointer"><span>Property moves</span><span aria-hidden="true" style="font-size:22px">{{chev_prop}}</span></button></h2></sc-if>
 <sc-if value="{{shut_prop}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">{{sum_prop}}</p></sc-if>
 <sc-if value="{{open_prop}}" hint-placeholder-val="{{ false }}">
-<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Thinking of buying an investment property? Enter the numbers, then see the verdict. Nothing changes your plan until you tick <b>Count it in my plan</b>.</p>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Nothing changes your plan until you tick <b>Count it in my plan</b>.</p>
 <div style="border:2px solid #1B2340;border-radius:14px;padding:12px 14px;background:#FFF6E5;display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between"><span style="font-weight:800;font-size:13px;letter-spacing:1px;color:#3A4266">YOUR PROPERTY POSITION</span><button onClick="{{goHave}}" style="min-height:40px;border:2px solid #1B2340;border-radius:12px;padding:4px 14px;background:#fff;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">Edit in What have you got</button></div><div class="pptiles"><sc-for list="{{ppTiles}}" as="q" hint-placeholder-count="4"><div style="background:#fff;border:2px solid #1B2340;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;font-weight:800;letter-spacing:.5px;color:#3A4266">{{q.l}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;line-height:1.1">{{q.v}}</span><span style="font-size:12px;font-weight:600;color:#3A4266;line-height:1.3">{{q.sub}}</span></div></sc-for></div><span style="font-size:12px;font-weight:600;color:#3A4266;line-height:1.4">{{ppNote}}</span></div>
 <sc-if value="{{hoOn}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:12px;border:2px solid #1B2340;border-radius:16px;padding:16px;background:#F4F0FF"><div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:50%;background:#C9B6FF;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="#1B2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Where should your money go?</h3></div>
 <p style="margin:0;font-size:14px;color:#3A4266;font-weight:600;line-height:1.45">Pick a path. We run each one through your real plan and show how it changes when you can stop work. {{hoNote}}</p>
@@ -446,8 +462,8 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div style="overflow-x:auto"><div style="min-width:560px;display:flex;flex-direction:column;border:2px solid #1B2340;border-radius:14px;background:#fff;overflow:hidden"><div style="display:grid;grid-template-columns:150px repeat(4,minmax(0,1fr));gap:0;background:#1B2340;color:#FFF6E5;font-weight:800;font-size:13px"><span style="padding:8px 10px">Side by side</span><sc-for list="{{hoCmpHead}}" as="h" hint-placeholder-count="4"><span style="padding:8px 10px">{{h}}</span></sc-for></div><sc-for list="{{hoCmpRows}}" as="r" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:150px repeat(4,minmax(0,1fr));gap:0;border-top:1px solid #D9D3C2;font-size:13px;font-weight:700;color:#1B2340"><span style="padding:8px 10px;font-weight:800;color:#3A4266;background:#F7F4EA">{{r.label}}</span><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><span style="padding:8px 10px;color:{{c.col}};font-weight:800">{{c.t}}</span></sc-for></div></sc-for></div></div>
 <p style="margin:0;font-size:15px;font-weight:800;line-height:1.4">{{hoVerdict}}</p>
 <sc-if value="{{hoMadeOn}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;font-weight:700;color:#1E8F5A">{{hoMade}}</p></sc-if>
-<div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#3A4266;font-weight:600;line-height:1.45;border-top:2px dashed #C9C2AD;padding-top:10px"><span><b>Renting it out first, then living in it:</b> the ATO treats it as your main residence only from the day you move in, so gains while it was rented are taxed in proportion when you sell. The 6-month overlap does not apply to a home you rented out first.</span><span><b>Selling your old home:</b> free of capital gains tax while it is your main residence. If you rent it out instead, you can keep treating it as your main residence for up to 6 years, but not for two homes at once.</span><span><b>Downsizer contribution:</b> from 55 you can put up to $300,000 each ($600,000 a couple) of the sale proceeds into super, outside the usual caps.</span><span><b>Age Pension:</b> your own home is exempt from the assets test. An investment property or sale cash is counted, so more property can lower a future pension.</span><span>These are general rules, not advice. Check dates and your situation with your accountant.</span></div></div></sc-if>
-<div style="display:flex;flex-direction:column;gap:12px;border-top:2px dashed #C9C2AD;padding-top:14px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Your ideas</h3>
+<details style="border-top:2px dashed #C9C2AD;padding-top:6px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:800;font-size:14px;color:#1B2340">Tax rules to know (ATO)</summary><div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#3A4266;font-weight:600;line-height:1.45"><span><b>Renting it out first, then living in it:</b> the ATO treats it as your main residence only from the day you move in, so gains while it was rented are taxed in proportion when you sell. The 6-month overlap does not apply to a home you rented out first.</span><span><b>Selling your old home:</b> free of capital gains tax while it is your main residence. If you rent it out instead, you can keep treating it as your main residence for up to 6 years, but not for two homes at once.</span><span><b>Downsizer contribution:</b> from 55 you can put up to $300,000 each ($600,000 a couple) of the sale proceeds into super, outside the usual caps.</span><span><b>Age Pension:</b> your own home is exempt from the assets test. An investment property or sale cash is counted, so more property can lower a future pension.</span><span>These are general rules, not advice. Check dates and your situation with your accountant.</span></div></details></div></sc-if>
+<div id="sec-ideas" style="display:flex;flex-direction:column;gap:12px;border-top:2px dashed #C9C2AD;padding-top:14px"><h3 style="margin:0;font-family:'Fredoka',sans-serif;font-size:22px">Your purchase ideas</h3>
 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><sc-for list="{{dealChips}}" as="o" hint-placeholder-count="1"><button class="{{o.chgCls}}" aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:4px 16px;background:{{o.bg}};font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px;color:#1B2340">{{o.label}}</button></sc-for><button onClick="{{onAddDeal}}" style="min-height:44px;border:2px dashed #1B2340;border-radius:999px;padding:4px 16px;background:#FFF6E5;font-weight:800;font-size:14px;color:#1B2340">+ New purchase idea</button></div>
 <sc-if value="{{noDeals}}"><p style="margin:0;font-size:14px;font-weight:700;color:#3A4266">No ideas yet. Tap <b>+ New purchase idea</b> to start.</p></sc-if>
 <sc-if value="{{hasDeal}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:14px">
@@ -552,24 +568,9 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </section>
 
 <section data-s="7" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:24px;display:flex;flex-direction:column;gap:18px">
-<div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">What will the world be like?</h2></div>
-<p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Prices keep rising, but spending usually eases as you age, and later life can bring aged care costs. These dials make the plan tougher or kinder. They are the same in every what-if.</p>
+<div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Prices and spending</h2></div>
+<p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Two dials that make the plan tougher or kinder. Same in every what-if.</p>
 <sc-for list="{{sliders4}}" as="sl" hint-placeholder-count="2">
-<div class="{{sl.chgCls}}" style="display:flex;flex-direction:column;gap:4px">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
-<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
-<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
-</div>
-</sc-for>
-<div style="display:flex;flex-direction:column;gap:8px">
-<span style="font-weight:800;font-size:15px">Plan for aged care later in life?</span>
-<div style="display:flex;flex-wrap:wrap;gap:10px">
-<sc-for list="{{agedOpts}}" as="o" hint-placeholder-count="2">
-<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 170px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35">{{o.sub}}</span></button>
-</sc-for>
-</div>
-</div>
-<sc-for list="{{sliders5}}" as="sl" hint-placeholder-count="0">
 <div class="{{sl.chgCls}}" style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
 <div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
@@ -747,6 +748,25 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </section>
 
 <!-- WORKING YEARS CHECK -->
+<section data-s="5" id="sec-care" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340">Aged care, later in life</h2>
+<p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Most people need some help in their 80s. Pick how much to allow for, so it is in the plan and not a surprise.</p>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:800;font-size:15px">Plan for aged care later in life?</span>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{agedOpts}}" as="o" hint-placeholder-count="2">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 170px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35">{{o.sub}}</span></button>
+</sc-for>
+</div>
+</div>
+<sc-for list="{{sliders5}}" as="sl" hint-placeholder-count="0">
+<div class="{{sl.chgCls}}" style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
+<span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
+</div>
+</sc-for>
+</section>
 <section data-s="5" class="{{chgLeg}}" id="sec-leg" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:16px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340">What you leave behind</h2>
 <p style="margin:0;font-size:15px;line-height:1.5;color:#3A4266">Australia has no inheritance or estate tax. The tax that bites is on super paid to adult children, and capital gains when they sell. This shows roughly what would reach each person, in today's dollars.</p>
@@ -943,6 +963,15 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div>
 </section>
 
+<sc-if value="{{pathOn}}" hint-placeholder-val="{{ false }}"><section class="m-path" data-s="9" aria-label="Your path" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 14px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">YOUR PATH</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;line-height:1.15;color:#1B2340">{{pathHead}}</span></div></div>
+<span style="font-size:14px;font-weight:700;color:#3A4266;line-height:1.4">{{pathSub}}</span>
+<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{pathRows}}" as="p" hint-placeholder-count="3"><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:{{p.bg}};border:2px solid #1B2340;border-radius:16px;padding:10px 12px">
+<span style="width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:#1B2340;color:#FFE08A;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:16px">{{p.n}}</span>
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 220px"><span style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;line-height:1.2;color:#1B2340">{{p.title}}<span style="font-family:'Nunito',sans-serif;font-size:10px;font-weight:800;letter-spacing:1px;background:#fff;border:2px solid #1B2340;border-radius:999px;padding:0 8px;line-height:16px">{{p.tag}}</span></span><span style="font-size:13px;font-weight:600;color:#3A4266;line-height:1.35">{{p.why}}</span><span style="display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;font-weight:800"><span style="color:{{p.gainCol}}">{{p.stop}} · {{p.gain}}</span><span style="color:#3A4266">{{p.pot}}</span></span></div>
+<button onClick="{{p.onBtn}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 14px;background:#FFC83D;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{p.btn}}</button></div></sc-for></div>
+<sc-if value="{{pathHasProp}}" hint-placeholder-val="{{ false }}"><button onClick="{{onShowdown}}" style="align-self:flex-start;min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Compare investment and lifestyle property</button></sc-if>
+</section></sc-if>
 <section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">What your nest egg looks like at {{ra}}</h2>
 <div style="display:flex;height:30px;border:2px solid #1B2340;border-radius:10px;overflow:hidden;background:#EEE8D8">
@@ -2126,8 +2155,9 @@ const HELP = {
     ['Price, deposit and costs', 'What it costs to buy and hold.', 'Drives the loan size, the yearly cash flow and the money tied up.'],
     ['Rent, growth and holding years', 'Income, how fast it might grow, and how long you keep it.', 'Sets the rent coming in against the costs, and what it is worth when you sell or retire.'],
     ['Try it as a what-if', 'Adds the idea to a scenario.', 'Shows how it moves your retirement date, without touching your baseline.']] },
-  5: { t: 'Legacy: coming in and left behind', i: 'Money you might receive, and what you leave for the people you care about.', f: [
+  5: { t: 'Later life: coming in, care and left behind', i: 'Money you might receive, care in your 80s, and what you leave for the people you care about.', f: [
     ['Inheritances you expect', 'The amount, the age you expect it, how sure you are, and how many share it.', 'Adds that money at that age. A lower sureness counts for less, so the plan stays honest.'],
+    ['Aged care', 'None, care at home, or a care home, from what age.', 'Adds those costs late in life so your pot is tested against them.'],
     ['What you leave behind', 'Your kids, how it is shared, and how much of your super is still there at the end.', 'Shows what is left for them after tax. It doesn\'t change when you can retire.'],
     ['Funeral wishes', 'Pick a size and an amount.', 'Allowed for at the end so the people left don\'t have to find it.']] },
   6: { t: 'Costs: where the money goes', i: 'Line by line, what you spend now and what you will spend retired.', f: [
@@ -2280,7 +2310,7 @@ class Component extends DCLogic {
       T('Extra on your loans', 'extra loan repayments pay down mortgage faster', 7, [], 'extra you put on your loans'),
       T('Inflation', 'inflation prices cost of living', 7, [], 'everyday inflation'),
       T('Spending after 75', 'spending slows later life drift', 7, [], 'after 75'),
-      T('Aged care', 'aged care nursing home room bond', 7, [], 'need care'),
+      T('Aged care', 'aged care nursing home room bond', 5, [], 'Aged care, later in life'),
       T('Scenarios and what-ifs', 'scenario scenarios what if compare baseline lab', 8, ['lab'], ['manage scenarios', 'scenario lab', 'what-ifs'], { top: 1 }),
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
@@ -2324,7 +2354,7 @@ class Component extends DCLogic {
     const s = this.state, sh = s.sh || {};
     const modeNow = sh.mode || 'plan';
     const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 10, 5];
-    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Legacy', 'Costs', 'Sooner', 'What-ifs', 'Results', 'Tax pack'];
+    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Later life', 'Costs', 'Sooner', 'What-ifs', 'Results', 'Tax pack'];
     const CATN = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
     const fmt = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
     const tag = (st) => (st ? LAB[st - 1] : '');
@@ -4009,6 +4039,58 @@ class Component extends DCLogic {
     if (couple) { const lo = ppl.slice().sort((a, b) => a.sal - b.sal)[0]; if (lo.sal > 40000) notes.push('Spouse super offset: needs a partner earning under about $40,000, so not for you right now.'); }
     return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
   }
+  // "Your path": the few moves worth doing, ranked by how much sooner each gets you to stop work
+  pathVals(s, sh, r, act, OUT) {
+    const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false };
+    const stp = s.step || 1; if (stp !== 4 && stp !== 9) return off;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
+    const base = this.calc(sh, act, false, true); if (!base) return off;
+    const E = (c) => (c && c.earliest !== null && c.earliest !== undefined ? c.earliest : null);
+    const b0 = E(base), ra = base.ra;
+    const eff = (e, have) => { const yrs = b0 !== null && e !== null ? b0 - e : b0 === null && e !== null ? 99 : e === null && b0 !== null ? -99 : 0; return { yrs, dHave: (have || 0) - (base.have || 0), e }; };
+    const cands = [];
+    const push = (id, title, why, ef, btn, onBtn) => { const y = ef.yrs, d = ef.dHave, tier = y > 0 && d >= 0 ? 3 : y === 0 && d >= 500 ? 2 : y > 0 ? 1 : Math.abs(d) < 500 && y === 0 ? 0 : -1; cands.push({ id, title, why, ef, btn, onBtn, tier, score: tier * 1e12 + y * 1e9 + d }); };
+    const calcMods = (mods) => this.calc(sh, Object.assign({}, act, { mods: (act.mods || []).concat(mods) }), false, true);
+    // 1. your flagged cuts and trims
+    try {
+      const costs = sh.costs || [], YR0 = new Date().getFullYear();
+      const acts = (sh.actions || []).filter((a) => (a.kind === 'cut' || a.kind === 'trim') && a.costId && !a.applied && costs.some((c) => String(c.id) === String(a.costId)));
+      if (acts.length) {
+        const mods = acts.map((a, i) => { const c0 = costs.find((c) => String(c.id) === String(a.costId)), n0 = Number(c0 && c0.now) || 0; return { id: 'pth' + i, type: 'cost', cat: a.cat || (c0 && c0.cat), line: a.costId, pct: a.kind === 'trim' && n0 > 0 ? Math.round(100 * (Number(a.perMonth) || 0) / n0) : 100, from: YR0 }; });
+        const c = calcMods(mods), pm = acts.reduce((t, a) => t + (Number(a.perMonth) || 0), 0);
+        push('cuts', 'Do your flagged cuts and trims', money(pm) + ' a month back, from ' + acts.length + (acts.length === 1 ? ' line' : ' lines') + ' you flagged.', eff(E(c), c.have), 'Try it as a what-if', () => this.actWhatIf());
+      }
+    } catch (e) {}
+    // 2. save a bit more every month
+    try {
+      const mod = { id: 'pthS', type: 'invest', on: true, amt: 0, monthly: 500 }, c = calcMods([mod]);
+      push('save', 'Save $500 a month more', 'Into shares: about ' + money(500 * 12 / 52) + ' a week, from today.', eff(E(c), c.have), 'Add to a what-if', () => this.askScen('Save $500 a month more', [Object.assign({}, mod, { id: 'm' + Date.now() + 'sv' })]));
+    } catch (e) {}
+    // 3. a second property, from the Grow it numbers
+    let hasProp = false;
+    try {
+      const g = OUT && OUT.grNum;
+      if (g && OUT.grTiles && OUT.grTiles[2]) {
+        hasProp = true;
+        const tile = OUT.grTiles[2];
+        push('prop', 'Buy a ' + short(g.price) + ' investment property', 'Needs about ' + short(g.up) + ' up front and ' + money(g.holdYr) + ' a year to hold. Risky and slow to sell.', eff(g.e[2] === undefined ? null : g.e[2], g.h[2]), 'Try it as a what-if', tile.onBtn);
+      }
+    } catch (e) {}
+    if (!cands.length) return off;
+    cands.sort((a, b) => b.score - a.score);
+    const best = cands[0].tier >= 2 ? cands[0] : null;
+    const ageTxt = (e) => (e === null ? 'Not by 75' : 'Stop at ' + e);
+    const rows = cands.map((c, i) => {
+      const y = c.ef.yrs, good = c.tier >= 2, same = c.tier === 0, trade = c.tier === 1;
+      const gain = Math.abs(y) >= 90 ? (y > 0 ? 'Makes it possible' : 'Puts it out of reach') : y > 0 ? y + (y === 1 ? ' year sooner' : ' years sooner') : y < 0 ? Math.abs(y) + (y === -1 ? ' year later' : ' years later') : 'Same stop age';
+      const pot = (Math.abs(c.ef.dHave) < 500 ? 'Pot about the same' : (c.ef.dHave > 0 ? '+' : '-') + short(c.ef.dHave) + ' in your pot at ' + ra);
+      return { n: String(i + 1), title: c.title, why: c.why, stop: ageTxt(c.ef.e), gain, pot, isBest: !!best && c.id === best.id, bg: good ? (best && c.id === best.id ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, tag: best && c.id === best.id ? 'BEST NEXT MOVE' : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
+    });
+    const head = best ? 'Start with: ' + best.title.charAt(0).toLowerCase() + best.title.slice(1) : 'Nothing here beats where you are today';
+    const sub = (b0 === null ? 'Today you could not stop by 75.' : 'Today you could stop work at ' + b0 + '.') + (best ? ' This move gets you to ' + (best.ef.e === null ? 'not by 75' : best.ef.e) + (best.ef.yrs > 0 && best.ef.yrs < 90 ? ', ' + best.ef.yrs + (best.ef.yrs === 1 ? ' year' : ' years') + ' sooner.' : '.') : ' Try the ideas below or change your goal.');
+    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, onShowdown: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
+  }
   growVals(s, sh, r, act) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
@@ -4035,7 +4117,7 @@ class Component extends DCLogic {
     tiles.forEach((t, i) => { t.win = best && best.i === i; });
     const cs2 = [base, cS, cP], gap = (cs2[best.i].have || 0) - Math.max.apply(null, cs2.filter((c, i) => i !== best.i).map((c) => c.have || 0)), close = best.i !== 0 && gap < 40000 && cs2[best.i].earliest === cs2.filter((c, i) => i !== best.i).sort((a2, b2) => (b2.have || 0) - (a2.have || 0))[0].earliest;
     const verdict = close ? 'On these assumptions it is a close call. Change the price growth and see how sensitive it is.' : best.i === 2 ? 'On these assumptions the property comes out on top. Run it through the Property showdown before you trust that.' : best.i === 1 ? 'On these assumptions, the same money in shares beats the property, with much less hassle and risk.' : 'On these assumptions, neither beats leaving things as they are.';
-    return { grOn: true, grPrice: money(price), grGrowTxt: gr + '% a year', grSl2: { key: 'gr-' + gk, min: 1, max: 8, step: 0.5, val: gr, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [gk]: Number(e.target.value) }) }) }, grSl: { key: 'gr-' + key, min: 200000, max: 1500000, step: 25000, val: price, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }) }, grTiles: tiles, grVerdict: verdict, grUp: short(up), grHold: money(holdYr), grAssume: 'Assumes ' + dep + '% deposit plus ' + buyPct + '% costs, interest only at ' + rate + '%, rent 4% of price, running costs 1.2%, prices up ' + gr + '% a year, sold when you stop work, tax at ' + tax + '%. Shares use the return in your plan settings.', grShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
+    return { grNum: { price, holdYr, up, e: [base.earliest, cS.earliest, cP.earliest], h: [base.have || 0, cS.have || 0, cP.have || 0] }, grOn: true, grPrice: money(price), grGrowTxt: gr + '% a year', grSl2: { key: 'gr-' + gk, min: 1, max: 8, step: 0.5, val: gr, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [gk]: Number(e.target.value) }) }) }, grSl: { key: 'gr-' + key, min: 200000, max: 1500000, step: 25000, val: price, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }) }, grTiles: tiles, grVerdict: verdict, grUp: short(up), grHold: money(holdYr), grAssume: 'Assumes ' + dep + '% deposit plus ' + buyPct + '% costs, interest only at ' + rate + '%, rent 4% of price, running costs 1.2%, prices up ' + gr + '% a year, sold when you stop work, tax at ' + tax + '%. Shares use the return in your plan settings.', grShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
   }
   insVals(s, sh) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); }, short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
@@ -6510,13 +6592,13 @@ class Component extends DCLogic {
         const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 10, 5];
         const wiz = s.wiz !== false, step0 = Math.min(10, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Ideas to try'], ['Later life', 'Later life and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
         o.bankTop = wiz && step === 6; o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : (i < vi ? 'wdn' : ''), bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10 }));
-        const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'What may come to you, and what you leave behind.', 'What you spend now and in retirement, line by line.', 'The quickest ways to get there sooner.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.'];
+        const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'Inheritance, aged care, funeral wishes and what you leave behind.', 'What you spend now and in retirement, line by line.', 'Retire age, how much you save, how brave your money is, and prices.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.'];
         o.wizTitle = modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]; o.wizSub = modeNow === 'costs' && step === 9 ? 'Where your money goes each month.' : WSUB[step - 1]; o.wizPos = (vi + 1) + ' of ' + VIS.length; { const H = HELP[step] || HELP[1]; o.helpTitle = H.t; o.helpIntro = H.i; o.helpItems = H.f.map((x) => ({ f: x[0], what: x[1], why: x[2] })); }
         o.hasPrev = vi > 0; o.hasNext = vi < VIS.length - 1; o.prevLabel = vi > 0 ? lab(VIS[vi - 1]) : ''; o.nextLabel = vi < VIS.length - 1 ? lab(VIS[vi + 1]) : '';
         o.onPrev = () => this.goStep(VIS[Math.max(0, vi - 1)]); o.onNext = () => this.goStep(VIS[Math.min(VIS.length - 1, vi + 1)]); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
@@ -6880,7 +6962,12 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.actVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { actHas: false, actNone: true, actN: 0, actDoneN: 0, actHead: '', actCutOn: false, actYrS: '', actRetS: '', actTiles: [], actLocked: '', actLockedOn: false, actMain: [], actMainOn: false, actAsk: [], actAskOn: false, actAskN: 0, actIdeas: [], actIdeasOn: false, actIdeasN: 0, actWhatIfOn: false, onActWhatIf: () => {}, hmActsOn: false, hmActsBig: '', hmActsSub: '' }); }
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
+    OUT.openShowdown = () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false });
+    OUT.jumpTo = (id) => () => { const el = document.getElementById(id); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    OUT.goBoost = OUT.jumpTo('sec-boost'); OUT.goGrow = OUT.jumpTo('sec-grow'); OUT.goProp = OUT.jumpTo('sec-prop');
+    OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
+    try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }

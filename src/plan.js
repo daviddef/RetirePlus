@@ -671,8 +671,9 @@ const HELP = {
     ['Price, deposit and costs', 'What it costs to buy and hold.', 'Drives the loan size, the yearly cash flow and the money tied up.'],
     ['Rent, growth and holding years', 'Income, how fast it might grow, and how long you keep it.', 'Sets the rent coming in against the costs, and what it is worth when you sell or retire.'],
     ['Try it as a what-if', 'Adds the idea to a scenario.', 'Shows how it moves your retirement date, without touching your baseline.']] },
-  5: { t: 'Legacy: coming in and left behind', i: 'Money you might receive, and what you leave for the people you care about.', f: [
+  5: { t: 'Later life: coming in, care and left behind', i: 'Money you might receive, care in your 80s, and what you leave for the people you care about.', f: [
     ['Inheritances you expect', 'The amount, the age you expect it, how sure you are, and how many share it.', 'Adds that money at that age. A lower sureness counts for less, so the plan stays honest.'],
+    ['Aged care', 'None, care at home, or a care home, from what age.', 'Adds those costs late in life so your pot is tested against them.'],
     ['What you leave behind', 'Your kids, how it is shared, and how much of your super is still there at the end.', 'Shows what is left for them after tax. It doesn\'t change when you can retire.'],
     ['Funeral wishes', 'Pick a size and an amount.', 'Allowed for at the end so the people left don\'t have to find it.']] },
   6: { t: 'Costs: where the money goes', i: 'Line by line, what you spend now and what you will spend retired.', f: [
@@ -825,7 +826,7 @@ class Component extends DCLogic {
       T('Extra on your loans', 'extra loan repayments pay down mortgage faster', 7, [], 'extra you put on your loans'),
       T('Inflation', 'inflation prices cost of living', 7, [], 'everyday inflation'),
       T('Spending after 75', 'spending slows later life drift', 7, [], 'after 75'),
-      T('Aged care', 'aged care nursing home room bond', 7, [], 'need care'),
+      T('Aged care', 'aged care nursing home room bond', 5, [], 'Aged care, later in life'),
       T('Scenarios and what-ifs', 'scenario scenarios what if compare baseline lab', 8, ['lab'], ['manage scenarios', 'scenario lab', 'what-ifs'], { top: 1 }),
       T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
       T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
@@ -869,7 +870,7 @@ class Component extends DCLogic {
     const s = this.state, sh = s.sh || {};
     const modeNow = sh.mode || 'plan';
     const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 10, 5];
-    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Legacy', 'Costs', 'Sooner', 'What-ifs', 'Results', 'Tax pack'];
+    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Later life', 'Costs', 'Sooner', 'What-ifs', 'Results', 'Tax pack'];
     const CATN = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
     const fmt = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
     const tag = (st) => (st ? LAB[st - 1] : '');
@@ -2554,6 +2555,58 @@ class Component extends DCLogic {
     if (couple) { const lo = ppl.slice().sort((a, b) => a.sal - b.sal)[0]; if (lo.sal > 40000) notes.push('Spouse super offset: needs a partner earning under about $40,000, so not for you right now.'); }
     return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
   }
+  // "Your path": the few moves worth doing, ranked by how much sooner each gets you to stop work
+  pathVals(s, sh, r, act, OUT) {
+    const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false };
+    const stp = s.step || 1; if (stp !== 4 && stp !== 9) return off;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
+    const base = this.calc(sh, act, false, true); if (!base) return off;
+    const E = (c) => (c && c.earliest !== null && c.earliest !== undefined ? c.earliest : null);
+    const b0 = E(base), ra = base.ra;
+    const eff = (e, have) => { const yrs = b0 !== null && e !== null ? b0 - e : b0 === null && e !== null ? 99 : e === null && b0 !== null ? -99 : 0; return { yrs, dHave: (have || 0) - (base.have || 0), e }; };
+    const cands = [];
+    const push = (id, title, why, ef, btn, onBtn) => { const y = ef.yrs, d = ef.dHave, tier = y > 0 && d >= 0 ? 3 : y === 0 && d >= 500 ? 2 : y > 0 ? 1 : Math.abs(d) < 500 && y === 0 ? 0 : -1; cands.push({ id, title, why, ef, btn, onBtn, tier, score: tier * 1e12 + y * 1e9 + d }); };
+    const calcMods = (mods) => this.calc(sh, Object.assign({}, act, { mods: (act.mods || []).concat(mods) }), false, true);
+    // 1. your flagged cuts and trims
+    try {
+      const costs = sh.costs || [], YR0 = new Date().getFullYear();
+      const acts = (sh.actions || []).filter((a) => (a.kind === 'cut' || a.kind === 'trim') && a.costId && !a.applied && costs.some((c) => String(c.id) === String(a.costId)));
+      if (acts.length) {
+        const mods = acts.map((a, i) => { const c0 = costs.find((c) => String(c.id) === String(a.costId)), n0 = Number(c0 && c0.now) || 0; return { id: 'pth' + i, type: 'cost', cat: a.cat || (c0 && c0.cat), line: a.costId, pct: a.kind === 'trim' && n0 > 0 ? Math.round(100 * (Number(a.perMonth) || 0) / n0) : 100, from: YR0 }; });
+        const c = calcMods(mods), pm = acts.reduce((t, a) => t + (Number(a.perMonth) || 0), 0);
+        push('cuts', 'Do your flagged cuts and trims', money(pm) + ' a month back, from ' + acts.length + (acts.length === 1 ? ' line' : ' lines') + ' you flagged.', eff(E(c), c.have), 'Try it as a what-if', () => this.actWhatIf());
+      }
+    } catch (e) {}
+    // 2. save a bit more every month
+    try {
+      const mod = { id: 'pthS', type: 'invest', on: true, amt: 0, monthly: 500 }, c = calcMods([mod]);
+      push('save', 'Save $500 a month more', 'Into shares: about ' + money(500 * 12 / 52) + ' a week, from today.', eff(E(c), c.have), 'Add to a what-if', () => this.askScen('Save $500 a month more', [Object.assign({}, mod, { id: 'm' + Date.now() + 'sv' })]));
+    } catch (e) {}
+    // 3. a second property, from the Grow it numbers
+    let hasProp = false;
+    try {
+      const g = OUT && OUT.grNum;
+      if (g && OUT.grTiles && OUT.grTiles[2]) {
+        hasProp = true;
+        const tile = OUT.grTiles[2];
+        push('prop', 'Buy a ' + short(g.price) + ' investment property', 'Needs about ' + short(g.up) + ' up front and ' + money(g.holdYr) + ' a year to hold. Risky and slow to sell.', eff(g.e[2] === undefined ? null : g.e[2], g.h[2]), 'Try it as a what-if', tile.onBtn);
+      }
+    } catch (e) {}
+    if (!cands.length) return off;
+    cands.sort((a, b) => b.score - a.score);
+    const best = cands[0].tier >= 2 ? cands[0] : null;
+    const ageTxt = (e) => (e === null ? 'Not by 75' : 'Stop at ' + e);
+    const rows = cands.map((c, i) => {
+      const y = c.ef.yrs, good = c.tier >= 2, same = c.tier === 0, trade = c.tier === 1;
+      const gain = Math.abs(y) >= 90 ? (y > 0 ? 'Makes it possible' : 'Puts it out of reach') : y > 0 ? y + (y === 1 ? ' year sooner' : ' years sooner') : y < 0 ? Math.abs(y) + (y === -1 ? ' year later' : ' years later') : 'Same stop age';
+      const pot = (Math.abs(c.ef.dHave) < 500 ? 'Pot about the same' : (c.ef.dHave > 0 ? '+' : '-') + short(c.ef.dHave) + ' in your pot at ' + ra);
+      return { n: String(i + 1), title: c.title, why: c.why, stop: ageTxt(c.ef.e), gain, pot, isBest: !!best && c.id === best.id, bg: good ? (best && c.id === best.id ? '#C9F2E1' : '#EAF8F1') : trade ? '#FFF1C9' : '#F4F0E8', gainCol: good ? '#14754A' : trade ? '#8A5A00' : same ? '#3A4266' : '#B3261E', btn: c.btn, onBtn: c.onBtn, tag: best && c.id === best.id ? 'BEST NEXT MOVE' : good ? 'WORTH A GO' : trade ? 'SOONER, BUT COSTS YOU' : same ? 'NO REAL CHANGE' : 'NOT WORTH IT NOW' };
+    });
+    const head = best ? 'Start with: ' + best.title.charAt(0).toLowerCase() + best.title.slice(1) : 'Nothing here beats where you are today';
+    const sub = (b0 === null ? 'Today you could not stop by 75.' : 'Today you could stop work at ' + b0 + '.') + (best ? ' This move gets you to ' + (best.ef.e === null ? 'not by 75' : best.ef.e) + (best.ef.yrs > 0 && best.ef.yrs < 90 ? ', ' + best.ef.yrs + (best.ef.yrs === 1 ? ' year' : ' years') + ' sooner.' : '.') : ' Try the ideas below or change your goal.');
+    return { pathOn: true, pathRows: rows, pathHead: head, pathSub: sub, pathHasProp: hasProp, onShowdown: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
+  }
   growVals(s, sh, r, act) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
@@ -2580,7 +2633,7 @@ class Component extends DCLogic {
     tiles.forEach((t, i) => { t.win = best && best.i === i; });
     const cs2 = [base, cS, cP], gap = (cs2[best.i].have || 0) - Math.max.apply(null, cs2.filter((c, i) => i !== best.i).map((c) => c.have || 0)), close = best.i !== 0 && gap < 40000 && cs2[best.i].earliest === cs2.filter((c, i) => i !== best.i).sort((a2, b2) => (b2.have || 0) - (a2.have || 0))[0].earliest;
     const verdict = close ? 'On these assumptions it is a close call. Change the price growth and see how sensitive it is.' : best.i === 2 ? 'On these assumptions the property comes out on top. Run it through the Property showdown before you trust that.' : best.i === 1 ? 'On these assumptions, the same money in shares beats the property, with much less hassle and risk.' : 'On these assumptions, neither beats leaving things as they are.';
-    return { grOn: true, grPrice: money(price), grGrowTxt: gr + '% a year', grSl2: { key: 'gr-' + gk, min: 1, max: 8, step: 0.5, val: gr, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [gk]: Number(e.target.value) }) }) }, grSl: { key: 'gr-' + key, min: 200000, max: 1500000, step: 25000, val: price, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }) }, grTiles: tiles, grVerdict: verdict, grUp: short(up), grHold: money(holdYr), grAssume: 'Assumes ' + dep + '% deposit plus ' + buyPct + '% costs, interest only at ' + rate + '%, rent 4% of price, running costs 1.2%, prices up ' + gr + '% a year, sold when you stop work, tax at ' + tax + '%. Shares use the return in your plan settings.', grShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
+    return { grNum: { price, holdYr, up, e: [base.earliest, cS.earliest, cP.earliest], h: [base.have || 0, cS.have || 0, cP.have || 0] }, grOn: true, grPrice: money(price), grGrowTxt: gr + '% a year', grSl2: { key: 'gr-' + gk, min: 1, max: 8, step: 0.5, val: gr, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [gk]: Number(e.target.value) }) }) }, grSl: { key: 'gr-' + key, min: 200000, max: 1500000, step: 25000, val: price, onSl: (e) => this.setState({ tipVal: Object.assign({}, s.tipVal || {}, { [key]: Number(e.target.value) }) }) }, grTiles: tiles, grVerdict: verdict, grUp: short(up), grHold: money(holdYr), grAssume: 'Assumes ' + dep + '% deposit plus ' + buyPct + '% costs, interest only at ' + rate + '%, rent 4% of price, running costs 1.2%, prices up ' + gr + '% a year, sold when you stop work, tax at ' + tax + '%. Shares use the return in your plan settings.', grShow: () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false }) };
   }
   insVals(s, sh) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); }, short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
@@ -5055,13 +5108,13 @@ class Component extends DCLogic {
         const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 10, 5];
         const wiz = s.wiz !== false, step0 = Math.min(10, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Property ideas'], ['Legacy', 'Inheritance and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Ideas to try'], ['Later life', 'Later life and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
         o.bankTop = wiz && step === 6; o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : (i < vi ? 'wdn' : ''), bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10 }));
-        const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'What may come to you, and what you leave behind.', 'What you spend now and in retirement, line by line.', 'The quickest ways to get there sooner.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.'];
+        const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'Inheritance, aged care, funeral wishes and what you leave behind.', 'What you spend now and in retirement, line by line.', 'Retire age, how much you save, how brave your money is, and prices.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.'];
         o.wizTitle = modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]; o.wizSub = modeNow === 'costs' && step === 9 ? 'Where your money goes each month.' : WSUB[step - 1]; o.wizPos = (vi + 1) + ' of ' + VIS.length; { const H = HELP[step] || HELP[1]; o.helpTitle = H.t; o.helpIntro = H.i; o.helpItems = H.f.map((x) => ({ f: x[0], what: x[1], why: x[2] })); }
         o.hasPrev = vi > 0; o.hasNext = vi < VIS.length - 1; o.prevLabel = vi > 0 ? lab(VIS[vi - 1]) : ''; o.nextLabel = vi < VIS.length - 1 ? lab(VIS[vi + 1]) : '';
         o.onPrev = () => this.goStep(VIS[Math.max(0, vi - 1)]); o.onNext = () => this.goStep(VIS[Math.min(VIS.length - 1, vi + 1)]); o.onWizOff = () => this.setWiz(false); o.onWizOn = () => this.setWiz(true);
@@ -5425,7 +5478,12 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.actVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { actHas: false, actNone: true, actN: 0, actDoneN: 0, actHead: '', actCutOn: false, actYrS: '', actRetS: '', actTiles: [], actLocked: '', actLockedOn: false, actMain: [], actMainOn: false, actAsk: [], actAskOn: false, actAskN: 0, actIdeas: [], actIdeasOn: false, actIdeasN: 0, actWhatIfOn: false, onActWhatIf: () => {}, hmActsOn: false, hmActsBig: '', hmActsSub: '' }); }
     try { Object.assign(OUT, this.acctVals(s)); } catch (e) { OUT.acctIdeas = []; OUT.acctTags = []; OUT.acctMsgOn = false; }
     OUT.showHome = !!s.home; OUT.homeAttr = s.home ? '1' : '0';
+    OUT.openShowdown = () => this.setState({ pbOpen: true, pbTab: 'showdown', srchOpen: false });
+    OUT.jumpTo = (id) => () => { const el = document.getElementById(id); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    OUT.goBoost = OUT.jumpTo('sec-boost'); OUT.goGrow = OUT.jumpTo('sec-grow'); OUT.goProp = OUT.jumpTo('sec-prop');
+    OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
+    try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
