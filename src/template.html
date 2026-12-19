@@ -635,21 +635,18 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <section data-s="5" id="sec-care" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
 <div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">2 · LATER YEARS</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340">Aged care</h2></div>
 <p style="margin:0;font-size:15px;line-height:1.45;color:#3A4266">Most people need some help in their 80s. Allow for it now so it is not a surprise.</p>
-<div style="display:flex;flex-direction:column;gap:8px">
-<span style="font-weight:800;font-size:15px">Plan for aged care later in life?</span>
-<div style="display:flex;flex-wrap:wrap;gap:10px">
-<sc-for list="{{agedOpts}}" as="o" hint-placeholder-count="2">
-<button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 170px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;text-align:left;font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600;color:#1B2340;background:{{o.bg}}">{{o.label}}<span style="display:block;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:#3A4266;line-height:1.35">{{o.sub}}</span></button>
-</sc-for>
-</div>
-</div>
-<sc-for list="{{sliders5}}" as="sl" hint-placeholder-count="0">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px"><sc-for list="{{careCards}}" as="c" hint-placeholder-count="1"><div style="display:flex;flex-direction:column;gap:12px;border:2px solid #1B2340;border-radius:16px;padding:14px;background:#FFF6E5;min-width:0">
+<sc-if value="{{c.nameOn}}" hint-placeholder-val="{{ false }}"><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:22px">{{c.name}}</span></sc-if>
+<span style="font-weight:800;font-size:15px">{{c.q}}</span>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{c.opts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 140px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:8px 12px;text-align:left;font-family:'Fredoka',sans-serif;font-size:17px;font-weight:600;color:#1B2340;background:{{o.bg}};cursor:pointer">{{o.label}}<span style="display:block;font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;color:#3A4266;line-height:1.35">{{o.sub}}</span></button></sc-for></div>
+<sc-for list="{{c.sliders}}" as="sl" hint-placeholder-count="0">
 <div class="{{sl.chgCls}}" style="display:flex;flex-direction:column;gap:4px">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:2px 10px;white-space:nowrap;flex:none">{{sl.display}}</span></div>
 <div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
 </sc-for>
+</div></sc-for></div>
 </section>
 <section data-s="5" class="{{chgLeg}}" id="sec-end" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px">
 <div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">3 · THE END</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;font-weight:600;color:#1B2340">When, and the final costs</h2></div>

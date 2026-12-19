@@ -679,7 +679,7 @@ const HELP = {
     ['Try it as a what-if', 'Adds the idea to a scenario.', 'Shows how it moves your retirement date, without touching your baseline.']] },
   5: { t: 'Later life: coming in, care and left behind', i: 'Money you might receive, care in your 80s, and what you leave for the people you care about.', f: [
     ['Inheritances you expect', 'The amount, the age you expect it, how sure you are, and how many share it.', 'Adds that money at that age. A lower sureness counts for less, so the plan stays honest.'],
-    ['Aged care', 'None, care at home, or a care home, from what age.', 'Adds those costs late in life so your pot is tested against them.'],
+    ['Aged care', 'None, care at home, or a care home, from what age. Couples set it for each person.', 'Adds those costs late in life so your pot is tested against them. Each person counts from their own age, so an age gap matters.'],
     ['What you leave behind', 'Your kids, how it is shared, and how much of your super is still there at the end.', 'Shows what is left for them after tax. It doesn\'t change when you can retire.'],
     ['Funeral wishes', 'Pick a size and an amount.', 'Allowed for at the end so the people left don\'t have to find it.']] },
   6: { t: 'Costs: where the money goes', i: 'Line by line, what you spend now and what you will spend retired.', f: [
@@ -1271,7 +1271,8 @@ class Component extends DCLogic {
       ['Interest on savings', pc(sh.bank) + ' a year'],
       ['Investment return used (' + scLabel(act) + ')', riskN[act.risk] || String(act.risk || '')],
       ['Spending after age 75', (sh.drift > 0 ? '+' : '') + pc(sh.drift) + ' a year change in real spending'],
-      ['Aged care', careN[sh.care] || ''],
+      ['Aged care' + (couple ? ' (' + nameA + ')' : ''), careN[sh.care] || ''],
+      ...(couple && sh.careB && sh.careB !== 'none' ? [['Aged care (' + nameB + ')', sh.careB === 'home' ? 'Care at home from age ' + sh.careAgeB : 'Aged care home from age ' + sh.careAgeB + ' for ' + sh.careYearsB + ' years, room price ' + money(sh.roomB || sh.room)]] : []),
       ['Super access', 'Super can only be used from age 60. Before then, spending comes from savings, shares and property.'],
       ['Planning horizon', 'To age 95'],
       ['Extra saving each week (' + scLabel(act) + ')', money(act.extra || 0)],
@@ -1319,7 +1320,7 @@ class Component extends DCLogic {
       const FLN = { now: 'a month now', ret: 'a month retired', amt: 'amount', bal: 'balance', rate: 'rate', pay: 'repayment', val: 'worth', amount: 'amount', price: 'price', year: 'year', fromAge: 'from age', sure: 'likelihood', kind: 'type', freq: 'how often', every: 'every (years)', acct: 'paid from', cur: 'currency', famt: 'amount in that currency', rent: 'rent a week', growth: 'growth', dep: 'deposit', term: 'term (years)', type: 'type' };
       const KNP = { inherit: 'Inheritance', costs: 'Cost', debts: 'Loan', holdings: 'Account', assets: 'Thing you own', deals: 'Property idea', props: 'Investment property', hasProp: 'Own an investment property', salary: 'Salary', salary2: 'Partner salary', sup: 'Super', supB: 'Partner super', shares: 'Shares', cash: 'Cash', bank: 'Interest on cash', inf: 'Inflation', drift: 'Spending drift', homeLoans: 'Loans on the home', legacy: 'Home and estate', care: 'Aged care', takeMe: 'Take-home pay', takeB: 'Partner take-home pay', takeHome: 'Take-home pay' };
       const PCTK = { rate: 1, sure: 1, pct: 1, dep: 1, growth: 1, vac: 1, mgmt: 1, tax: 1, buyCostPct: 1, sellPct: 1, rentG: 1, rise: 1, bank: 1, inf: 1, drift: 1, homeG: 1, superPct: 1, taxPct: 1 };
-      const NUMK = { year: 1, age: 1, fromAge: 1, term: 1, hold: 1, buyIn: 1, every: 1, split: 1, care: 1, careAge: 1, careYears: 1 };
+      const NUMK = { year: 1, age: 1, fromAge: 1, term: 1, hold: 1, buyIn: 1, every: 1, split: 1, care: 1, careAge: 1, careYears: 1, careAgeB: 1, careYearsB: 1 };
       const fmtV = (f, t) => t === null || t === undefined || t === '' ? '-' : f === 'acct' ? ((accts.find((a) => a.id === t) || {}).name || String(t)) : f === 'famt' ? Math.round(Number(t) || 0).toLocaleString('en-AU') : typeof t === 'boolean' ? (t ? 'Yes' : 'No') : typeof t === 'number' ? (PCTK[f] ? pc(t) : NUMK[f] ? String(t) : (Math.round(t) === t ? money(t) : money2(t))) : (typeof t === 'object' ? 'Edited' : String(t));
       const nameOf = (it) => it && typeof it === 'object' ? (it.name || String(it.id || 'item')) : String(it);
       const amtOf = (it) => { if (!it || typeof it !== 'object') return ''; const f = ['now', 'bal', 'val', 'amount', 'price', 'amt', 'pay'].find((k) => it[k] !== undefined && it[k] !== null && it[k] !== ''); return f ? FLN[f] + ' ' + fmtV(f, it[f]) + (it.cur && it.cur !== 'AUD' && Number(it.famt) > 0 ? ' (' + it.cur + ' ' + Math.round(Number(it.famt)).toLocaleString('en-AU') + ')' : '') : ''; };
@@ -3261,6 +3262,9 @@ class Component extends DCLogic {
     const lumpAdj = (a) => sc.tier === 'mine' ? ((tLines.length ? (lumpA[a] || 0) - tSmooth : 0) - famAfter(a)) : 0;
     const spend = tiers[sc.tier] || tiers.comfy;
     const BDF = 25159, MTMAX = 37056, MTLIFE = 88935, DAP = sh.room * 0.0843, living = couple ? 0.6 : 0.25;
+    // Aged care is per person. The first person is the plan's lead; the second (couples only) has their own mode, age, stay and room, measured on their own birthday.
+    const cA = { m: sh.care, from: Number(sh.careAge) || 85, yrs: Number(sh.careYears) || 3, dap: DAP }, cB = couple && sh.careB && sh.careB !== 'none' ? { m: sh.careB, from: Number(sh.careAgeB) || 85, yrs: Number(sh.careYearsB) || 3, dap: (Number(sh.roomB) || Number(sh.room) || 0) * 0.0843 } : null;
+    const careSt = (c, ag) => (!c ? 0 : c.m === 'home' && ag >= c.from ? 1 : c.m === 'facility' && ag >= c.from && ag < c.from + c.yrs ? 2 : 0);
     const maxP = couple ? 48516 : 32180;
     const thr = sh.home ? (couple ? 499000 : 333000) : (couple ? 766000 : 600000);
     const nP = couple ? 2 : 1;
@@ -3341,7 +3345,7 @@ class Component extends DCLogic {
       return { cash, shares, sup, add, pv, loan, liq, rL, debt, out: Math.max(0, cash + shares + add - debt), f: (Math.max(0, cash + shares + add - debt) + sup) > 0 ? Math.max(0, cash + shares + add - debt) / (Math.max(0, cash + shares + add - debt) + sup) : 0, rO: (cash + shares + add) > 0 ? (cash * rc + (shares + add) * R) / (cash + shares + add) : R, wO: (cash + shares + add) > 0 ? Math.min(1, (shares + Math.max(0, add)) / (cash + shares + add)) : 1, w: gross > 0 ? Math.min(1, (shares + sup + Math.max(0, add)) / gross) : 1 };
     };
     const run = (L, r, sp, st, crash, collect, rows) => {
-      let mtLeft = MTLIFE; const bal = [];
+      let mtLeftA = MTLIFE, mtLeftB = MTLIFE; const bal = [];
       const PRES = 60; let two = r < PRES, O = two ? L * st.f : 0, S = two ? L - O : 0;
       const cp = (sh.crashPct || 0) / 100, cy = sh.crashYear || 0, rec = sh.crashRec || 0;
       const bump = rec > 0 && cp > 0 && cp < 1 ? Math.pow(1 / (1 - cp), 1 / rec) - 1 : 0;
@@ -3367,8 +3371,9 @@ class Component extends DCLogic {
         const pn = pen(L + pvt - lt), pf = Math.min(1, pn / maxP);
         const p = penN(L + pvt - lt, elig(a));
         let spt = Math.max(0, sp * (a >= 75 ? Math.pow(1 + drift, a - 75) : 1) + mvAdj(a) + lumpAdj(a));
-        if (sh.care === 'home' && a >= sh.careAge) spt += 16250 - 13437 * pf;
-        else if (sh.care === 'facility' && a >= sh.careAge && a < sh.careAge + sh.careYears) { const mt = Math.min(MTMAX * (1 - pf), mtLeft); mtLeft -= mt; spt = spt * living + BDF + mt + DAP; }
+        { const sA = careSt(cA, a), sB = cB ? careSt(cB, (Number(sh.age2) || sh.age) + (a - sh.age)) : 0, nFac = (sA === 2 ? 1 : 0) + (sB === 2 ? 1 : 0), nHome = (sA === 1 ? 1 : 0) + (sB === 1 ? 1 : 0);
+          if (nFac) { let fees = 0; if (sA === 2) { const mt = Math.min(MTMAX * (1 - pf), mtLeftA); mtLeftA -= mt; fees += BDF + mt + cA.dap; } if (sB === 2) { const mt = Math.min(MTMAX * (1 - pf), mtLeftB); mtLeftB -= mt; fees += BDF + mt + cB.dap; } spt = spt * (nFac === 2 ? 0.25 : living) + fees; }
+          if (nHome) spt += nHome * (16250 - 13437 * pf); }
         if (rows) rows.push({ age: a, spend: spt + Math.max(0, -rent), pen: p, rent: Math.max(0, rent), work: wk, draw: Math.max(0, spt + Math.max(0, -rent) - p - Math.max(0, rent) - wk), inh: inhMap[a] || 0 });
         L = (L - (spt - p - rent - wk)) * (1 + st.rL) + wkE;
         if (crash && rec > 0 && t >= cy && t < cy + rec) L += L * st.w * bump;
@@ -5058,6 +5063,23 @@ class Component extends DCLogic {
       ],
       agedOpts: [optSh('care', 'none', 'No care budget', 'Stay healthy and at home'), optSh('care', 'home', 'Care at home', 'Help at home from your chosen age (Support at Home fees)'), optSh('care', 'facility', 'An aged care home', 'A stay in a home: daily fees plus your room')],
       sliders5: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might you need care?', 75, 92, 1, retAge, 'Most people who use residential care start in their 80s.', sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would you stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []),
+      careCards: (() => {
+        const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner', YRc = new Date().getFullYear(), age1 = Number(sh.age) || 0, age2 = Number(sh.age2) || age1, END = 95;
+        const mode = (c, id, lab, sub, setter) => { const cur = c || 'none'; return { label: lab, sub, pressed: cur === id, bg: cur === id ? YEL : WHITE, onClick: setter }; };
+        const subs = { none: ['No care budget', 'Stay healthy and at home'], home: ['Care at home', 'Help at home from your chosen age (Support at Home fees)'], facility: ['An aged care home', 'A stay in a home: daily fees plus your room'] };
+        const cardA = (() => {
+          const note = couple ? 'That is ' + (YRc + (Number(sh.careAge) || 85) - age1) + (age2 + (Number(sh.careAge) || 85) - age1 > END - 1 ? '' : ', when ' + nB + ' is ' + (age2 + (Number(sh.careAge) || 85) - age1)) + '. Most people who use residential care start in their 80s.' : 'Most people who use residential care start in their 80s.';
+          return { name: couple ? nA : '', nameOn: couple, q: couple ? 'Care for ' + nA + '?' : 'Plan for aged care later in life?', opts: ['none', 'home', 'facility'].map((id) => optSh('care', id, subs[id][0], subs[id][1])),
+            sliders: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might ' + (couple ? nA : 'you') + ' need care?', 75, 92, 1, retAge, note, sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would ' + (couple ? nA : 'you') + ' stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []) };
+        })();
+        if (!couple) return [cardA];
+        const cur = sh.careB || 'none', setB = (id) => () => this.updSh({ careB: id, careAgeB: Number(sh.careAgeB) || 85, careYearsB: Number(sh.careYearsB) || 3, roomB: Number(sh.roomB) || Number(sh.room) || 500000 });
+        const aB = Number(sh.careAgeB) || 85, leadAt = age1 + (aB - age2);
+        const noteB = 'That is ' + (YRc + aB - age2) + (leadAt > END - 1 ? ', after the age this plan runs to, so it will not be counted.' : ', when ' + nA + ' is ' + leadAt + '.') + ' Most people who use residential care start in their 80s.';
+        const cardB = { name: nB, nameOn: true, q: 'Care for ' + nB + '?', opts: ['none', 'home', 'facility'].map((id) => mode(sh.careB, id, subs[id][0], subs[id][1], setB(id))),
+          sliders: (cur === 'none' ? [] : [mkSl('careAgeB', 'careAgeB', 'From what age might ' + nB + ' need care?', 75, 92, 1, retAge, noteB, sh)]).concat(cur === 'facility' ? [mkSl('careYearsB', 'careYearsB', 'How long would ' + nB + ' stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years.', sh), mkSl('roomB', 'roomB', 'Price of the room', 200000, 900000, 25000, money, 'Daily way: price x 8.43% a year, same as above.', sh)] : []) };
+        return [cardA, cardB];
+      })(),
       sliders3: [].concat([mkSl('extra', 'extra', 'Extra you put away each week', 0, 1000, 10, money, "On top of your employer's 12% super. It goes into shares and investments. Think of it as your Someday jar.", act)], (sh.debts || []).length ? [mkSl('payExtra', 'payExtra', 'Extra you put on your loans each month', 0, 15000, 250, money, 'On top of your normal repayments. It goes to the highest-rate loan first, and when a loan is cleared its repayment rolls into the next one. Paying a loan off lifts the money you can live on before 60.', act)] : []),
       riskOpts: [optSc('risk', 'cautious', 'Cautious', 'Steadier. About 4.5% a year before inflation.'), optSc('risk', 'balanced', 'Balanced', 'The usual mix. About 6% a year before inflation.'), optSc('risk', 'bold', 'Bold', 'Bumpier ride. About 7% a year before inflation.')],
       sellOpts: sh.hasProp ? [optSc('sell', !act.sell, act.sell ? 'Keep the property instead' : 'Sell the property when I retire', act.sell ? 'Keep the rent coming in, and the property keeps growing.' : 'Turns it into investments (after about 5% selling costs). Capital gains tax is not included yet.', { bg: act.sell ? YEL : WHITE, pressed: act.sell })] : [],
@@ -5646,6 +5668,7 @@ class Component extends DCLogic {
       row('Inflation', (Number(GA.inf) || 0) + '% a year', '', 'set');
       row('Spending drift in retirement', (Number(GA.drift) || 0) + '% a year', '', (Number(GA.drift) || 0) !== 0 ? 'set' : 'off');
       row('Aged care', GA.care && GA.care !== 'none' ? (CARE[GA.care] || GA.care) + ' from ' + GA.careAge + (GA.care === 'facility' ? ' for ' + GA.careYears + ' years' : '') : 'Not included', '', GA.care && GA.care !== 'none' ? 'set' : 'off');
+      if (cpl && GA.careB && GA.careB !== 'none') row('Aged care (second person)', (CARE[GA.careB] || GA.careB) + ' from ' + GA.careAgeB + (GA.careB === 'facility' ? ' for ' + GA.careYearsB + ' years' : ''), '', 'set');
       row('Crash test', GA.crashOn ? GA.crashPct + '% fall in ' + (GA.crashYear ? 'year ' + GA.crashYear : 'the first year') : 'Off', '', GA.crashOn ? 'set' : 'off');
       row('Home growth above inflation', (Number(lg.homeG) || 0) + '% a year', '', 'set');
       row('Children and estate', (lg.kids || []).length ? (lg.kids || []).length + ' beneficiaries, ' + (Number(lg.taxPct) || 0) + '% of the estate kept after tax and costs' : 'No beneficiaries added', '', (lg.kids || []).length ? 'set' : 'off');
