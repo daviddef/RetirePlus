@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="abee788743">
+<meta name="build" content="94cd7e0ed5">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -57,7 +57,7 @@ input[type=range]{accent-color:#1B2340;width:100%;height:28px;margin:0}
 .wsteps button{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px 2px 4px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}
 .wn{width:30px;height:30px;border-radius:50%;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-size:15px;font-weight:700}
 @media (max-width:700px){.wsteps .wl{display:none}.wsteps button.wcur .wl{display:inline}}.wsteps button{flex:1 1 auto;justify-content:center}.wsteps .wt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0}.wsteps .wm{font-size:11px;font-weight:700;color:#3A4266;white-space:nowrap}.wsteps .wm:empty{display:none}.wsteps button.wcur .wm{color:#1B2340}@media (max-width:700px){.wsteps .wm{display:none}.wsteps button.wcur .wm{display:block}}
-[data-wiz="1"] [data-s]{display:none!important}
+[data-wiz="1"] [data-s]{display:none!important}[id^="sec-"]{scroll-margin-top:190px}
 [data-wiz="1"][data-step="1"] [data-s~="1"]{display:flex!important}
 [data-wiz="1"][data-step="2"] [data-s~="2"]{display:flex!important}
 [data-wiz="1"][data-step="3"] [data-s~="3"]{display:flex!important}
@@ -163,6 +163,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <button onClick="{{toggleBackup}}" title="{{saveTitle}}" aria-label="Backup and restore. {{saveTitle}}" class="{{saveCls}}" style="flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9H7z" fill="none" stroke="#1B2340" stroke-width="2" stroke-linejoin="round"/><path d="M9 13.5l2.2 2.2L15.5 11" fill="none" stroke="#1B2340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div class="wframe"><div class="wsteps" role="navigation" aria-label="Steps"><sc-for list="{{wizSteps}}" as="w" hint-placeholder-count="9"><button class="{{w.cls}}" aria-current="{{w.cur}}" title="{{w.tip}}" onClick="{{w.go}}" style="background:{{w.bg}}"><span class="wh"><span class="wic" style="background:{{w.ibg}}"><sc-if value="{{w.k1}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></sc-if><sc-if value="{{w.k2}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg></sc-if><sc-if value="{{w.k3}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg></sc-if><sc-if value="{{w.k4}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></sc-if><sc-if value="{{w.k5}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></sc-if><sc-if value="{{w.k6}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></sc-if><sc-if value="{{w.k7}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></sc-if><sc-if value="{{w.k8}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></sc-if><sc-if value="{{w.k9}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8"/></svg></sc-if><sc-if value="{{w.k10}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg></sc-if><sc-if value="{{w.k11}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></sc-if></span><span class="wl">{{w.label}}</span></span><span class="wm">{{w.met}}</span><sc-if value="{{w.done}}" hint-placeholder-val="{{ false }}"><span class="wck">✓</span></sc-if></button></sc-for></div></div></sc-if>
+<sc-if value="{{stepNavOn}}" hint-placeholder-val="{{ false }}"><nav aria-label="On this step" style="display:flex;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:6px 2px 2px;scrollbar-width:none"><span style="flex:none;font-weight:800;font-size:11px;letter-spacing:1.2px;color:#3A4266;padding-right:4px">THIS STEP</span><sc-for list="{{stepNav}}" as="n" hint-placeholder-count="5"><button aria-current="{{n.cur}}" onClick="{{n.onClick}}" style="flex:none;min-height:32px;border:2px solid #1B2340;border-radius:999px;padding:0 12px;background:{{n.bg}};font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:inherit">{{n.label}}</button></sc-for></nav></sc-if>
 </div>
 
 <sc-if value="{{showHome}}" hint-placeholder-val="{{ false }}">
@@ -1055,7 +1056,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pieceNote}}</span>
 </section>
 
-<section data-s="8" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<section data-s="8" id="sec-crash" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Market crash: where would it hurt?</h2>
 <p style="margin:0;font-size:14px;line-height:1.5;color:#3A4266">Shares and super move with the market, cash and your home do not in this model. Set a fall below to see where it lands and what it does to your plan. Save it as a what-if to compare it with your other plans.</p>
 <sc-for list="{{crashSliders}}" as="sl" hint-placeholder-count="3">
@@ -3031,6 +3032,23 @@ class Component extends DCLogic {
     setTimeout(() => center(true), 200);
   }
   // Go to the Path tab and scroll to a section on it (the playbook and the property comparison now live there)
+  // chips at the top of a step that has several sections, so nothing is buried far down the page
+  navVals(s, OUT) {
+    const step = Number(OUT.stepAttr) || Math.min(11, Math.max(1, Number(s.step) || 1));
+    const L = {
+      2: [['Money you have', 'sec-own'], ['Things you own', 'sec-things']],
+      4: [['Boosts', 'sec-boost', null, OUT.bsOn], ['Growth', 'sec-grow', null, OUT.grOn], ['Property', 'sec-prop', 'prop']],
+      5: [['Inheritance', 'sec-inh', 'inh'], ['Aged care', 'sec-care'], ['Funeral wishes', 'sec-end'], ['Legacy', 'sec-leg'], ['Insurance', 'sec-ins'], ['Documents', 'sec-docs']],
+      6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Working years', 'sec-work', 'work']],
+      8: [['Market crash', 'sec-crash'], ['Compare plans', 'sec-lab', 'lab']],
+      10: [['The PDF', 'sec-pack'], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
+      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Ask your accountant', 'sec-pathask', null, OUT.pathAskOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
+    };
+    const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]); const cur = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || '');
+    const items = list.map((x) => ({ cur: x[1] === cur ? 'true' : 'false', bg: x[1] === cur ? '#FFC83D' : '#fff', label: x[0], onClick: () => { const so = s.secOpen || {}; const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
+    return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false };
+  }
+
   jump11(id, block) {
     this.goStep(11);
     setTimeout(() => { try { const e = document.getElementById(id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: block || 'start' }); } catch (x) {} }, 500);
@@ -3068,7 +3086,13 @@ class Component extends DCLogic {
       this._delB = b; b._t = setTimeout(() => dis(b), 3500);
     }, true);
   }
+  installNavSpy() {
+    let t = 0;
+    const tick = () => { t = 0; try { const ids = this._navIds || []; if (ids.length < 2) return; let best = ids[0]; ids.forEach((id) => { const el = document.getElementById(id); if (el && el.getClientRects().length && el.getBoundingClientRect().top <= 230) best = id; }); if (best !== this.state.navAct) this.setState({ navAct: best }); } catch (e) { /* ignore */ } };
+    window.addEventListener('scroll', () => { if (!t) t = requestAnimationFrame(tick); }, { passive: true });
+  }
   componentDidMount() {
+    try { this.installNavSpy(); } catch (e) { /* ignore */ }
     try { setTimeout(() => { try { this.fxRefresh(null, true, false); } catch (e) { /* ignore */ } }, 1800); } catch (e) { /* ignore */ }
     this.installShort(); this.installKeys(); this.loadUi(); this.installWizCenter(); this.installDelConfirm();
     const KEY = 'someday-plan-v1';
@@ -7278,6 +7302,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
+    try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false }); }
     try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }

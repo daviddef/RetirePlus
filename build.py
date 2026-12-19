@@ -101,7 +101,7 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 .wsteps button{{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:2px 12px 2px 4px;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer;font-family:'Nunito',sans-serif}}
 .wn{{width:30px;height:30px;border-radius:50%;border:2px solid #1B2340;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-size:15px;font-weight:700}}
 @media (max-width:700px){{.wsteps .wl{{display:none}}.wsteps button.wcur .wl{{display:inline}}}}.wsteps button{{flex:1 1 auto;justify-content:center}}.wsteps .wt{{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0}}.wsteps .wm{{font-size:11px;font-weight:700;color:#3A4266;white-space:nowrap}}.wsteps .wm:empty{{display:none}}.wsteps button.wcur .wm{{color:#1B2340}}@media (max-width:700px){{.wsteps .wm{{display:none}}.wsteps button.wcur .wm{{display:block}}}}
-[data-wiz="1"] [data-s]{{display:none!important}}
+[data-wiz="1"] [data-s]{{display:none!important}}[id^="sec-"]{{scroll-margin-top:190px}}
 [data-wiz="1"][data-step="1"] [data-s~="1"]{{display:flex!important}}
 [data-wiz="1"][data-step="2"] [data-s~="2"]{{display:flex!important}}
 [data-wiz="1"][data-step="3"] [data-s~="3"]{{display:flex!important}}

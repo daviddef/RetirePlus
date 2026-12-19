@@ -1576,6 +1576,23 @@ class Component extends DCLogic {
     setTimeout(() => center(true), 200);
   }
   // Go to the Path tab and scroll to a section on it (the playbook and the property comparison now live there)
+  // chips at the top of a step that has several sections, so nothing is buried far down the page
+  navVals(s, OUT) {
+    const step = Number(OUT.stepAttr) || Math.min(11, Math.max(1, Number(s.step) || 1));
+    const L = {
+      2: [['Money you have', 'sec-own'], ['Things you own', 'sec-things']],
+      4: [['Boosts', 'sec-boost', null, OUT.bsOn], ['Growth', 'sec-grow', null, OUT.grOn], ['Property', 'sec-prop', 'prop']],
+      5: [['Inheritance', 'sec-inh', 'inh'], ['Aged care', 'sec-care'], ['Funeral wishes', 'sec-end'], ['Legacy', 'sec-leg'], ['Insurance', 'sec-ins'], ['Documents', 'sec-docs']],
+      6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Working years', 'sec-work', 'work']],
+      8: [['Market crash', 'sec-crash'], ['Compare plans', 'sec-lab', 'lab']],
+      10: [['The PDF', 'sec-pack'], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
+      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Ask your accountant', 'sec-pathask', null, OUT.pathAskOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
+    };
+    const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]); const cur = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || '');
+    const items = list.map((x) => ({ cur: x[1] === cur ? 'true' : 'false', bg: x[1] === cur ? '#FFC83D' : '#fff', label: x[0], onClick: () => { const so = s.secOpen || {}; const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
+    return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false };
+  }
+
   jump11(id, block) {
     this.goStep(11);
     setTimeout(() => { try { const e = document.getElementById(id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: block || 'start' }); } catch (x) {} }, 500);
@@ -1613,7 +1630,13 @@ class Component extends DCLogic {
       this._delB = b; b._t = setTimeout(() => dis(b), 3500);
     }, true);
   }
+  installNavSpy() {
+    let t = 0;
+    const tick = () => { t = 0; try { const ids = this._navIds || []; if (ids.length < 2) return; let best = ids[0]; ids.forEach((id) => { const el = document.getElementById(id); if (el && el.getClientRects().length && el.getBoundingClientRect().top <= 230) best = id; }); if (best !== this.state.navAct) this.setState({ navAct: best }); } catch (e) { /* ignore */ } };
+    window.addEventListener('scroll', () => { if (!t) t = requestAnimationFrame(tick); }, { passive: true });
+  }
   componentDidMount() {
+    try { this.installNavSpy(); } catch (e) { /* ignore */ }
     try { setTimeout(() => { try { this.fxRefresh(null, true, false); } catch (e) { /* ignore */ } }, 1800); } catch (e) { /* ignore */ }
     this.installShort(); this.installKeys(); this.loadUi(); this.installWizCenter(); this.installDelConfirm();
     const KEY = 'someday-plan-v1';
@@ -5823,6 +5846,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
+    try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false }); }
     try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
