@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="54846c1aac">
+<meta name="build" content="920ce093f1">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -4176,18 +4176,25 @@ class Component extends DCLogic {
     // 7. property: each option is its own row (they draw on the same money, so they are either/or), each with a plain verdict
     let hasProp = false;
     try {
-      const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H), keep = R.opts[0];
+      const H = Object.assign({}, this.hoDefaults(sh), s.hopt || {}), R = this.hoRun(sh, act, H, true), keep = R.opts[0];
       const ass = 'Assumes a ' + short(H.price) + ' property, ' + H.dep + '% deposit, a ' + H.rate + '% loan and rent of about ' + money(H.rentWk) + ' a week. Change these in the Property showdown.';
       const DEF = {
         buyhome: 'This one is the home you will live in. You buy it now, rent it out until you move in at ' + (H.moveAge || 60) + ', then sell your current home and clear the new loan. ' + ass,
         invest: 'This one is a pure investment: you buy it, rent it out and never move in. You keep living in your own home. ' + ass,
-        down: 'Sell your home at ' + (H.moveAge || 60) + ', buy a smaller one, and the leftover cash goes into your pot.'
+        down: 'Sell your home at ' + (H.moveAge || 60) + ', buy a smaller one, and the leftover cash goes into your pot.',
+        investsell: 'Buy an investment property now and rent it out. At ' + (H.moveAge || 60) + ' sell it, sell your home too, and buy a smaller place with the cash. ' + ass + ' The smaller home is assumed to cost ' + short(H.down) + ' (today\'s dollars), which you can change in the Property showdown.'
       };
+      // Like-for-like check: end up in a home that costs the same as the retirement home, so the only difference is selling and re-buying
+      let isAlt = '';
+      try {
+        const R2 = this.hoRun(sh, act, Object.assign({}, H, { down: H.price }), true), lk = R2.opts.find((o) => o.key === 'investsell'), bh = R2.opts.find((o) => o.key === 'buyhome'), k2 = R2.opts[0];
+        if (lk && bh) { const d1 = (lk.gap || 0) - (k2.gap || 0), d2 = (bh.gap || 0) - (k2.gap || 0); isAlt = 'Like for like: if the home you end up in costs the same as the retirement home (' + short(H.price) + '), this finishes ' + (lk.earliest === null ? 'not by 75' : 'at stop age ' + lk.earliest) + ' and ' + short(Math.abs(d1)) + (d1 >= 0 ? ' better off' : ' worse off') + ', against ' + short(Math.abs(d2)) + (d2 >= 0 ? ' better off' : ' worse off') + ' for buying the retirement home and keeping it. Keeping it avoids selling costs, buying costs and tax on a sale. A cheaper end home changes the answer in the other direction.'; }
+      } catch (e) {}
       R.opts.slice(1).filter((o) => (o.mods || []).length).forEach((o) => {
         hasProp = true;
         const ef = eff(o.earliest === undefined ? null : o.earliest, (o.gap || 0) - (keep.gap || 0), keep.earliest === undefined ? null : keep.earliest);
         const verdict = ef.yrs > 0 && ef.dHave >= 0 ? 'Verdict: yes, worth testing. It gets you there sooner and leaves you better off.' : ef.yrs > 0 ? 'Verdict: a trade-off. It gets you there sooner, but leaves about ' + short(-ef.dHave) + ' less in the pot at ' + ra + '. Only worth it if the earlier date matters more than the money.' : ef.dHave >= 500 ? 'Verdict: a small plus. Same stop age, about ' + short(ef.dHave) + ' more in the pot.' : 'Verdict: not on these numbers. It does not get you there sooner' + (ef.dHave <= -500 ? ' and leaves about ' + short(-ef.dHave) + ' less in the pot.' : '.');
-        push({ id: 'prop-' + o.key, title: o.name, why: DEF[o.key] || (o.desc || ''), verdict, ef, btn: 'Try it as a what-if', onBtn: ask(o.name, o.mods), big: true, when: 'Big decision', eo: true });
+        push({ id: 'prop-' + o.key, title: o.name, why: DEF[o.key] || (o.desc || ''), verdict, ef, alts: o.key === 'investsell' ? isAlt : '', btn: 'Try it as a what-if', onBtn: ask(o.name, o.mods), big: true, when: 'Big decision', eo: true });
       });
     } catch (e) {}
     if (!cands.length) return off;
@@ -4594,7 +4601,7 @@ class Component extends DCLogic {
     const L = sh.legacy || {}, homeV = Number(L.homeV) || 0, price = Math.max(300000, Math.round((homeV * 0.5 || 1000000) / 50000) * 50000);
     return { price, dep: 20, rate: 6.2, rentWk: Math.round(price * 0.033 / 52 / 10) * 10, vac: 2, mgmt: 7, run: Math.round(price * 0.0075 / 100) * 100, sellPct: 2.5, moveCost: 5000, down: Math.round(homeV * 0.8 / 25000) * 25000 || price, moveAge: 0 };
   }
-  hoRun(sh, act, H) {
+  hoRun(sh, act, H, extra) {
     const L = sh.legacy || {}, homeV = Math.max(0, Number(L.homeV) || 0), hg = (Number(L.homeG) || 0) / 100, INF = (Number(sh.inf) || 2.5) / 100;
     const YR0 = new Date().getFullYear(), ra = Math.max(Number(act.retire) || sh.age, sh.age), ma = Math.max(sh.age + 1, Number(H.moveAge) > 0 ? Number(H.moveAge) : ra), tM = ma - sh.age, moveYr = YR0 + tM;
     const homeSale = homeV * Math.pow(1 + hg, tM), downBuy = Math.max(0, Number(H.down) || 0) * Math.pow(1 + hg, tM), Gnom = ((1 + hg) * (1 + INF) - 1) * 100;
@@ -4614,7 +4621,8 @@ class Component extends DCLogic {
       keep: { into: 0, upfront: 0, lines: [{ k: 'Your home today', t: 'v', v: homeV }, { k: 'Worth in ' + moveYr + ' (today\'s dollars)', t: 'v', v: homeSale }, { k: 'Sold, bought or moved', t: 'txt', s: 'Nothing' }, { k: 'Money released into your pot', t: 'tot', v: 0 }] },
       down: { into: sellNet - downBuy - moveC - owingR, upfront: 0, lines: [{ k: 'Your home sells in ' + moveYr + ' for about', t: 'plus', v: homeSale }, { k: 'Selling costs (' + H.sellPct + '%)', t: 'minus', v: homeSale - sellNet }].concat(owingR > 1 ? [{ k: 'Loan still owing then', t: 'minus', v: owingR }] : []).concat([{ k: 'Smaller home (we assume ' + (homeV > 0 ? Math.round(H.down / homeV * 100) : 0) + '% of yours)', t: 'minus', v: downBuy }, { k: 'Moving costs', t: 'minus', v: moveC }, { k: 'Cash that goes into your pot', t: 'tot', v: sellNet - downBuy - moveC - owingR }]) },
       buyhome: { into: sellNet - owingR - loanThenR - moveC, upfront, lines: [{ k: 'Needed now: deposit + buying costs', t: 'minus', v: upfront }, { k: 'New loan at the start', t: 'v', v: loan0 }, { k: 'At move-in (age ' + ma + '): sell your home', t: 'plus', v: sellNet }].concat(owingR > 1 ? [{ k: 'Clear the old loan', t: 'minus', v: owingR }] : []).concat([{ k: 'Clear the new loan', t: 'minus', v: loanThenR }, { k: 'Moving costs', t: 'minus', v: moveC }, { k: 'Cash left for your pot', t: 'tot', v: sellNet - owingR - loanThenR - moveC }, { k: 'And you own the new home, worth about', t: 'v', v: newHomeThen }]) },
-      invest: { into: 0, upfront, lines: [{ k: 'Needed now: deposit + buying costs', t: 'minus', v: upfront }, { k: 'Loan', t: 'v', v: loan0 }, { k: 'You still live in your own home', t: 'txt', s: 'Nothing sold' }] }
+      invest: { into: 0, upfront, lines: [{ k: 'Needed now: deposit + buying costs', t: 'minus', v: upfront }, { k: 'Loan', t: 'v', v: loan0 }, { k: 'You still live in your own home', t: 'txt', s: 'Nothing sold' }] },
+      investsell: { into: sellNet - downBuy - moveC - owingR, upfront, lines: [{ k: 'Needed now: deposit + buying costs', t: 'minus', v: upfront }, { k: 'Loan', t: 'v', v: loan0 }, { k: 'At ' + ma + ': sell the investment and your home', t: 'txt', s: 'Both sold' }, { k: 'Cash from your home after a smaller one', t: 'tot', v: sellNet - downBuy - moveC - owingR }] }
     };
     const opts = [
       { key: 'keep', name: 'Stay put', desc: 'Keep living in your home and keep it for good. Nothing sold, nothing bought. It stays your safety net and what you leave behind.', mods: [] },
@@ -4622,6 +4630,8 @@ class Component extends DCLogic {
       { key: 'buyhome', name: 'Buy your retirement home now', desc: 'Buy the home you want to retire in at today\'s price, rent it out until you move in at ' + ma + ', then sell your current home and clear the new loan.', mods: [{ id: 'hobh', type: 'deal', on: true, dealId: 'ho_bh', deal: deal('ho_bh', { name: 'Retirement home', moveIn: tM, payoffMove: true }) }].concat(sellOld('hobhm')) },
       { key: 'invest', name: 'Add an investment property', desc: 'Buy one now and rent it out. You keep living in your own home.', mods: [{ id: 'hoin', type: 'deal', on: true, dealId: 'ho_in', deal: deal('ho_in', { name: 'Investment property' }) }] }
     ];
+    // Only the Path tab asks for this one: buy an investment now, sell it at retirement, and sell your home too (buying a smaller one with the cash)
+    if (extra) opts.push({ key: 'investsell', name: 'Invest now, then sell both at ' + ma, desc: 'Buy an investment property now and rent it out. At retirement, sell it, sell your home too, and buy a smaller place with the cash.', pathOnly: true, mods: [{ id: 'hois', type: 'deal', on: true, dealId: 'ho_is', deal: deal('ho_is', { name: 'Investment property (sold at retirement)', exit: 'retire' }) }].concat(homeV > 0 ? [{ id: 'hoisd', type: 'move', on: true, y: moveYr, sale: homeSale, sellPct: H.sellPct, buy: downBuy + H.moveCost, delta: 0, payoff: loanId }] : []) });
     const base = (act.mods || []).filter((m) => !/^ho/.test(String(m.id || '')));
     return { opts: opts.map((o) => {
       const sc = Object.assign({}, act, { mods: base.concat(o.mods) }), r = this.calcC(sh, sc, false, true);
