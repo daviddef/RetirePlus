@@ -708,7 +708,7 @@ const HELP = {
     ['Three ways to get there sooner', 'The biggest levers for your plan.', 'Each is a quick try. Use the Sooner step to test them properly.']] },
   10: { t: 'Tax pack: for your accountant', i: 'A plain summary you can hand over. Nothing here changes your plan.', f: [
     ['Accountant pack', 'Your plan as a clean page or PDF.', 'Hand it over so the advice starts from your real numbers.'],
-    ['Ideas to take to your accountant', 'Tax, super and savings ideas worth a conversation.', 'Tick the ones you want to raise and add a note for each. They go in the PDF.'],
+    ['Tax ideas from your numbers', 'Tax, super and savings ideas worth a conversation.', 'Tick the ones you want to raise and add a note for each. They go in the accountant PDF.'],
     ['Ledger and accounts', 'The numbers behind the pack.', 'Check them before you share.']] }
 };
 const syncRepl = (costs, id, oldV, newV) => (costs || []).map((c) => (c.repl && c.veh === id && Math.abs((Number(c.amt) || 0) - oldV) < 0.5) ? Object.assign({}, c, { amt: newV, ret: c.stop ? 0 : Math.round(newV / Math.max(1, Number(c.every) || 10) / 12 * 100) / 100 }) : c);
@@ -825,7 +825,7 @@ class Component extends DCLogic {
       T('Life, TPD and income protection insurance', 'insurance life tpd total permanent disability trauma income protection cover policy premium insurer beneficiary super default cover', 5, [], ['insurance: life']),
       T('What you leave behind', 'legacy estate leave children kids beneficiaries death tax', 5, [], 'what you leave behind'),
       T('Your real costs', 'costs spending expenses budget bills living', 6, [], 'your real costs', { top: 1 }),
-      T('Ideas for your accountant: tax, super and savings', 'accountant tax agent super superannuation deductions deduct claim negative gearing capital gains medicare levy surcharge division 293 salary sacrifice offset power bills save pdf export settings ledger', 10, [], 'ideas to take to your accountant', { top: 1 }),
+      T('Tax ideas from your numbers: tax, super and savings', 'accountant tax agent super superannuation deductions deduct claim negative gearing capital gains medicare levy surcharge division 293 salary sacrifice offset power bills save pdf export settings ledger', 11, [], 'tax ideas from your numbers', { top: 1 }),
       T('Check against my bank statements', 'bank statement statements import csv pdf upload subscriptions forgotten fees compare real spending transactions ing commbank anz westpac nab', 6, [], ['bank statements'], { top: 1 }),
       T('Trim your costs', 'trim cut reduce nice-to-have must-have saving', 6, [], 'trim all your nice'),
       T('Bills and accounts', 'bills accounts direct debit due dates paid from', 6, ['bills'], 'bills and accounts'),
@@ -2078,7 +2078,7 @@ class Component extends DCLogic {
     const tg = (label, on, fn) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#fff', onClick: fn });
     const tryIt = (d, name) => () => { const dd = Object.assign({}, d, { buyIn: 1, id: 'sd' + Date.now() }); this.setState({ pbOpen: false }, () => this.askScen(name, [{ id: 'm' + Date.now(), type: 'deal', on: true, dealId: dd.id, deal: dd }])); };
     return {
-      pbOpen: false, openPb: () => this.setState({ srchOpen: false }, () => this.jump11('sec-ideaslib')), closePb: () => this.setState({ pbOpen: false }),
+      pbOpen: false, openTaxIdeas: () => this.jump11('sec-acct'), openPb: () => this.setState({ srchOpen: false }, () => this.jump11('sec-ideaslib')), closePb: () => this.setState({ pbOpen: false }),
       pbIdeasOn: (s.step || 1) === 11, pbShowOn: (s.step || 1) === 11,
       pbTabs: [['ideas', 'Ideas (' + all.length + ')'], ['showdown', 'Property showdown']].map((t) => ({ label: t[1], pressed: (s.pbTab || 'ideas') === t[0], bg: (s.pbTab || 'ideas') === t[0] ? '#FFC83D' : '#fff', onClick: () => this.setState({ pbTab: t[0] }) })),
       pbTags: [{ label: 'All ' + all.length, pressed: cur === 'all', bg: cur === 'all' ? '#FFC83D' : '#fff', onClick: () => this.setState({ pbTag: 'all' }) }].concat(tagsPresent.map((t) => ({ label: t + ' ' + all.filter((x) => x.tag === t).length, pressed: cur === t, bg: cur === t ? '#FFC83D' : (TAGS[t] || ['#fff'])[0], onClick: () => this.setState({ pbTag: t }) }))),
