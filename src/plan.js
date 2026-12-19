@@ -839,8 +839,8 @@ class Component extends DCLogic {
       T('Aged care', 'aged care nursing home room bond', 5, [], ['aged care']),
       T('Wills, policies and documents: store links', 'will wills power of attorney documents paperwork policy links contract store where kept life insurance tpd nomination', 5, [], ['wills and documents']),
       T('Scenarios and what-ifs', 'scenario scenarios what if compare baseline lab', 8, ['lab'], ['manage scenarios', 'scenario lab', 'what-ifs'], { top: 1 }),
-      T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
-      T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
+      T('Crash test', 'crash test market fall drop stress recession', 8, [], 'where would it hurt', { top: 1 }),
+      T('Ways to retire sooner', 'sooner earlier faster ways to get there', 6, [], ['sooner', 'earlier']),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
       T('More ideas on the Path tab', 'ideas playbook more ideas tips opportunities strategies moves what should i do save tax retire sooner', 0, [], '', { act: 'playbook', top: 1 }),
       T('Property showdown: investment or lifestyle', 'property showdown investment lifestyle rural holiday home compare buy negative gearing', 0, [], '', { act: 'showdown' }),
@@ -881,7 +881,7 @@ class Component extends DCLogic {
     const s = this.state, sh = s.sh || {};
     const modeNow = sh.mode || 'plan';
     const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 11, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 11, 10, 5];
-    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Later life', 'Costs', 'Sooner', 'What-ifs', 'Results', 'Tax pack', 'Path'];
+    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Later life', 'Costs', 'Sooner', 'What-ifs', 'Story', 'Tax pack', 'Path'];
     const CATN = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
     const fmt = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
     const tag = (st) => (st ? LAB[st - 1] : '');
@@ -2618,9 +2618,114 @@ class Component extends DCLogic {
       pcKey: 'Bars show how much better off than staying put. Red means worse.' };
   }
 
+  // The Story page: your chosen plan as one journey from today to the end, with the moments that matter pinned on it
+  storyVals(s, sh, r, act) {
+    const off = { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stHeadCol: '#1B2340', stGhostOn: false, stGhost: '', stPot: '', stArea: '', stCmp: '', stCmpOn: false, stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stRetX: '0', stAria: '', stGoPath: () => {}, stGoLab: () => {} };
+    if ((s.step || 1) !== 9) return off;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '') + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
+    const f1 = (n) => Number(n).toFixed(1);
+    const YR0 = new Date().getFullYear(), A0 = sh.age, couple = sh.who === 'couple', nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const c = this.calcC(sh, act, true, true); if (!c || !c.trace) return off;
+    const series = (cc) => { const a = [], v = []; cc.path().forEach((x, i) => { a.push(A0 + i); v.push(x); }); cc.trace.bal.forEach((x, i) => { a.push(cc.ra + i); v.push(x); }); return { a, v }; };
+    const S = series(c), A1 = S.a[S.a.length - 1] || 95, nA = Math.max(1, A1 - A0), ra = c.ra, tr = c.trace, ok = tr.ok, dep = tr.dep;
+    // the baseline as a ghost line behind a what-if
+    const scl = s.scenarios || [], base0 = scl[0];
+    let G = null;
+    if (base0 && act.id !== base0.id) { try { const vw = this.viewOf(s.bsh || sh, scl, base0.id), cb = this.calcC(vw.sh, Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, base0), true, true); if (cb && cb.trace) G = Object.assign({ c: cb }, series(cb)); } catch (e) { G = null; } }
+    const potAt = (a) => Math.max(0, S.v[a - A0] === undefined ? 0 : S.v[a - A0]);
+    const vmax0 = Math.max(1, ...S.v, ...(G ? G.v : [0])), stepsB = [100000, 250000, 500000, 1000000, 2000000, 5000000], bst = stepsB.find((x) => vmax0 * 1.08 / x <= 4) || 5000000, vmax = Math.ceil(vmax0 * 1.08 / bst) * bst;
+    const XL = 44, XR = 468, YT = 126, YB = 316, W = XR - XL;
+    const xA = (a) => XL + (a - A0) / nA * W, Y = (v) => YB - Math.max(0, v) / vmax * (YB - YT);
+    const line = (A, V) => A.map((a, i) => (i ? 'L' : 'M') + f1(xA(a)) + ',' + f1(Y(V[i]))).join(' ');
+    const lastOk = ok ? S.a.length - 1 : Math.max(0, S.a.findIndex((a) => dep !== null && a >= dep) - 1);
+    const areaIdx = S.a.slice(0, lastOk + 1);
+    const potLine = line(S.a, S.v), potArea = areaIdx.length > 1 ? line(areaIdx, S.v.slice(0, lastOk + 1)) + ' L' + f1(xA(areaIdx[areaIdx.length - 1])) + ',' + YB + ' L' + f1(xA(A0)) + ',' + YB + ' Z' : '';
+    const ghostLine = G ? line(G.a, G.v) : '';
+    const yrDate = (a) => YR0 + (a - A0);
+    // ---- the moments that matter
+    const pins = [];
+    const add = (age, label, kind, pri, sub) => { if (age === null || age === undefined || !isFinite(age)) return; age = Math.round(age); if (age < A0 || age > A1) return; pins.push({ age, label, kind, pri, sub: sub || '' }); };
+    add(ra, 'Stop work at ' + ra, 'work', 100, '');
+    if (!ok && dep !== null) add(dep, 'Money runs out at ' + dep, 'warn', 99, '');
+    add(A1, 'At ' + A1 + (ok ? ': ' + short(tr.bal[tr.bal.length - 1] || 0) + ' left' : ''), 'end', 90, '');
+    if (60 > ra && 60 > A0) add(60, 'Super opens at 60', 'money', 60, '');
+    const penFirst = (() => { const f = (c.rows || []).find((q) => q.age >= 60 && q.pen > 0); return f ? f.age : null; })();
+    if (penFirst !== null) add(penFirst, 'Age Pension starts', 'money', 70, '');
+    try {
+      const hl = (sh.homeLoans || []), hd = (sh.debts || []).filter((d) => hl.indexOf(d.id) >= 0 && Number(d.bal) > 0 && d.type !== 'io' && d.type !== 'gift' && d.type !== 'call');
+      if (hd.length) { const lp = this.loanPath(Object.assign({}, sh, { debts: hd }), 45, 0), k = lp.findIndex((x) => x.end < 1); if (k >= 0) add(A0 + k + 1, 'Home loan paid off', 'life', 65, ''); }
+    } catch (e) {}
+    (sh.inherit || []).forEach((i) => { const yr = Number(i.year); if (yr > 0) { const amt = (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * Math.min(100, Math.max(0, i.sure === undefined || i.sure === null || i.sure === '' ? 100 : Number(i.sure))) / 100; if (amt >= 50000) add(A0 + (yr - YR0), 'Inheritance ' + short(amt), 'money', 80, ''); } });
+    (act.mods || []).forEach((m) => {
+      if (m.on === false) return;
+      if (m.type === 'move' && Number(m.y) > 0) add(A0 + (Number(m.y) - YR0), 'Sell and move home', 'prop', 75, '');
+      if (m.type === 'deal' && m.deal) { const d = m.deal, b = Number(d.buyIn) || 0; add(A0 + b, 'Buy ' + (d.name || 'property'), 'prop', 74, ''); if (d.exit === 'retire') add(ra, 'Sell ' + (d.name || 'property'), 'prop', 73, ''); else if (d.exit === 'years') add(A0 + b + (Number(d.hold) || 10), 'Sell ' + (d.name || 'property'), 'prop', 72, ''); }
+    });
+    if (sh.care && sh.care !== 'none') add(Number(sh.careAge) || 85, (couple ? nameA + ': a' : 'A') + 'ged care starts', 'life', 62, '');
+    if (couple && sh.careB && sh.careB !== 'none') add((Number(sh.careAgeB) || 85) + (A0 - (Number(sh.age2) || A0)), nameB + ': aged care starts', 'life', 61, '');
+    (sh.costs || []).forEach((q) => { if (q.fam && Number(q.fam.end) > 0 && Number(q.fam.age) > 0) add(A0 + (Number(q.fam.end) - Number(q.fam.age)), (q.fam.who || 'Family') + "'s support ends", 'life', 50, ''); });
+    if (sh.crashOn) add(A0 + (Number(sh.crashYear) || 0), 'Market falls ' + (Number(sh.crashPct) || 0) + '%', 'warn', 55, '');
+    // one pin per age and label, best first, then lay them out in lanes so nothing overlaps
+    const seen = {}; const uniq = pins.sort((a, b) => b.pri - a.pri).filter((p) => { const k = p.age + p.label; if (seen[k]) return false; seen[k] = 1; return true; });
+    const COL = { work: ['#1B2340', '#FFF6E5'], warn: ['#E4452C', '#fff'], end: ['#2F7D5B', '#fff'], money: ['#CFF5E3', '#1B2340'], life: ['#E7DBFF', '#1B2340'], prop: ['#C7ECFF', '#1B2340'] };
+    const lanes = [[], [], [], []], laneY = [50, 72, 94, 116 - 2];
+    const placed = [];
+    uniq.forEach((p) => {
+      const lw = p.label.length * 6.1 + 16, cx = xA(p.age); let rx = Math.min(480 - lw - 2, Math.max(2, cx - lw / 2));
+      for (let L = 0; L < 3; L++) { if (lanes[L].every((q) => rx > q[1] + 4 || rx + lw < q[0] - 4)) { lanes[L].push([rx, rx + lw]); placed.push(Object.assign({}, p, { L, rx, lw, cx })); return; } }
+    });
+    const stPins = placed.sort((a, b) => a.age - b.age).map((p) => { const col = COL[p.kind] || COL.life, ly = laneY[p.L], cy = Y(potAt(p.age)); return { x: f1(p.cx), rx: f1(p.rx), rw: f1(p.lw), ry: f1(ly - 14), tx: f1(p.rx + p.lw / 2), ty: f1(ly), line: f1(ly + 5), cy: f1(cy), fill: col[0], ink: col[1], label: p.label, age: p.age, ring: p.kind === 'work' ? '#FFC83D' : col[0], aria: p.label + ', age ' + p.age + ', ' + yrDate(p.age) }; });
+    // phases along the top: working, living off your pot, pension tops up, aged care
+    const cuts = [A0, ra, penFirst !== null && penFirst > ra ? penFirst : null, sh.care && sh.care !== 'none' && (Number(sh.careAge) || 85) > ra ? Number(sh.careAge) || 85 : null, A1].filter((x) => x !== null).sort((a, b) => a - b).filter((x, i, arr) => arr.indexOf(x) === i);
+    const ph = (a) => (a < ra ? ['Working', '#CFF5E3'] : penFirst !== null && a >= penFirst && !(sh.care && sh.care !== 'none' && a >= (Number(sh.careAge) || 85)) ? ['Pension helps', '#E7DBFF'] : sh.care && sh.care !== 'none' && a >= (Number(sh.careAge) || 85) ? ['Later life', '#FFD2C7'] : ['On your savings', '#FFE08A']);
+    const phShort = { 'On your savings': 'Savings', 'Pension helps': 'Pension', 'Later life': 'Later' };
+    const stPhases = []; for (let i = 0; i < cuts.length - 1; i++) { const a = cuts[i], b = cuts[i + 1], p = ph(a), w = xA(b) - xA(a); stPhases.push({ x: f1(xA(a)), w: f1(Math.max(0, w - 2)), fill: p[1], label: w > p[0].length * 6.4 + 10 ? p[0] : (phShort[p[0]] && w > phShort[p[0]].length * 6.4 + 10 ? phShort[p[0]] : ''), tx: f1(xA(a) + w / 2) }); }
+    const gone = !ok && dep !== null ? { x: f1(xA(dep)), w: f1(Math.max(0, xA(A1) - xA(dep))), on: true, tx: f1((xA(dep) + xA(A1)) / 2) } : { x: '0', w: '0', on: false, tx: '0' };
+    const stGridY = []; for (let v = 0; v <= vmax + 1; v += bst) stGridY.push({ y: f1(Y(v)), label: v === 0 ? '$0' : short(v), ly: f1(Y(v) + 4), x1: XL, x2: XR });
+    const stAxis = []; for (let a = Math.ceil(A0 / 10) * 10; a <= A1; a += 10) if (xA(a) - xA(A0) > 40) stAxis.push({ x: f1(xA(a)), label: String(a), sub: String(yrDate(a)) }); stAxis.unshift({ x: f1(xA(A0)), label: 'Now ' + A0, sub: String(YR0), anchor: 'start' });
+    // pick an age to look at
+    const selAge = Math.min(A1, Math.max(A0, s.cfAge === undefined || s.cfAge === null ? ra : s.cfAge));
+    const rowAt = (a) => (a < ra ? (c.preRows || []).find((q) => q.age === a) : (c.rows || []).find((q) => q.age === a)) || null;
+    const q = rowAt(selAge), pre = selAge < ra, mo = (v) => money((Number(v) || 0) / 12);
+    const evAt = stPins.filter((p) => p.age === selAge).map((p) => p.label);
+    const readLines = [];
+    if (q) { if (pre) { readLines.push(['Your pay (after tax)', mo(q.pay)], ['Costs', mo(q.cost)]); if (q.rent > 0) readLines.push(['Rent', mo(q.rent)]); readLines.push(['Left over to save', mo(q.left)]); } else { readLines.push(['Costs', mo(q.spend)]); if (q.draw > 0) readLines.push(['From your savings and super', mo(q.draw)]); if (q.pen > 0) readLines.push(['Age Pension', mo(q.pen)]); if (q.rent > 0) readLines.push(['Rent', mo(q.rent)]); if (q.work > 0) readLines.push(['Part-time pay', mo(q.work)]); } }
+    else if (!ok && dep !== null && selAge >= dep) { const lr = (c.rows || [])[c.rows.length - 1]; if (lr) readLines.push(['Costs', mo(lr.spend)], ['Age Pension and rent', mo(lr.pen + lr.rent)], ['Not covered', mo(Math.max(0, lr.spend - lr.pen - lr.rent))]); }
+    const stRead = { age: String(selAge), year: String(yrDate(selAge)), pot: !ok && dep !== null && selAge >= dep ? '$0' : short(potAt(selAge)), potCol: !ok && dep !== null && selAge >= dep ? '#E4452C' : '#1B2340', lines: readLines.map((l) => ({ k: l[0], v: l[1], bad: l[0] === 'Not covered' })), ev: evAt.join(' · '), evOn: evAt.length > 0, phase: ph(selAge)[0], linesOn: readLines.length > 0 };
+    const stHov = []; for (let a = A0; a <= A1; a++) { const bw = W / nA; stHov.push({ x: f1(xA(a) - bw / 2), w: f1(bw), onClick: () => this.setState({ cfAge: a }), onEnter: () => this.setState({ cfAge: a }) }); }
+    const sel = { x: f1(xA(selAge)), cy: f1(Y(!ok && dep !== null && selAge >= dep ? 0 : potAt(selAge))) };
+    // ---- the story in words
+    const need = c.needA, have = c.have, earliest = c.earliest;
+    const yrsTo = ra - A0;
+    let head, sub, headCol;
+    if (ok) { head = 'You stop work at ' + ra + ', and the money lasts.'; sub = 'In ' + yrsTo + (yrsTo === 1 ? ' year' : ' years') + ' (' + yrDate(ra) + ') you stop work with about ' + short(have) + '. It covers your costs to ' + A1 + ' with about ' + short(tr.bal[tr.bal.length - 1] || 0) + ' to spare.' + (earliest !== null && earliest < ra ? ' You could stop as early as ' + earliest + '.' : ''); headCol = '#1E8F5A'; }
+    else { head = 'Stop at ' + ra + ' and the money runs out at ' + dep + '.'; sub = 'You would have about ' + short(have) + ' at ' + ra + ' and need about ' + short(need) + '.' + (earliest !== null ? ' Stopping at ' + earliest + ' would make it last to ' + A1 + '.' : ' Not by 75 on these numbers: see Path for the moves that close the gap.'); headCol = '#E4452C'; }
+    const tiles = [
+      { k: 'STOP WORK', v: 'Age ' + ra, d: yrsTo + (yrsTo === 1 ? ' year' : ' years') + ' from now, ' + yrDate(ra), col: '#1B2340' },
+      { k: 'POT WHEN YOU STOP', v: short(have), d: (have >= need ? 'Needs about ' + short(need) + ': ' + short(have - need) + ' to spare' : 'Needs about ' + short(need) + ': ' + short(need - have) + ' short'), col: have >= need ? '#1E8F5A' : '#E4452C' },
+      { k: 'MONEY LASTS TO', v: ok ? A1 + '+' : String(dep), d: ok ? 'with ' + short(tr.bal[tr.bal.length - 1] || 0) + ' left' : 'then only pension and rent', col: ok ? '#1E8F5A' : '#E4452C' }
+    ];
+    // chapters
+    const chap = [];
+    const pre0 = (c.preRows || [])[0], savedMo = pre0 ? pre0.left / 12 : 0;
+    if (ra > A0) chap.push({ t: 'Building', r: 'Now to ' + ra, big: short(potAt(ra)), cap: 'in your pot by ' + ra, txt: pre0 ? 'After costs you have about ' + money(savedMo) + ' a month left over. Your pot grows from ' + short(potAt(A0)) + ' to ' + short(potAt(ra)) + '.' : '', tone: '#CFF5E3' });
+    const r1 = (c.rows || [])[0];
+    const endLiving = penFirst !== null ? penFirst : (sh.care && sh.care !== 'none' ? Number(sh.careAge) || 85 : (!ok && dep !== null ? dep : A1));
+    if (r1) chap.push({ t: 'Living off your pot', r: ra + ' to ' + endLiving, big: mo(r1.spend), cap: 'a month in costs', txt: 'You live on your savings and super. Your pot goes from ' + short(potAt(ra)) + ' to ' + short(potAt(Math.min(A1, endLiving))) + ' over ' + (endLiving - ra) + ' years.', tone: '#FFE08A' });
+    if (penFirst !== null) { const rp = (c.rows || []).find((x) => x.age === penFirst); chap.push({ t: 'The pension helps', r: 'From ' + penFirst, big: rp ? mo(rp.pen) : '', cap: 'a month from the Age Pension', txt: 'Once your savings fall, the Age Pension steps in and pays part of your costs.', tone: '#E7DBFF' }); }
+    if (sh.care && sh.care !== 'none') chap.push({ t: 'Later life', r: 'From ' + (Number(sh.careAge) || 85), big: sh.care === 'home' ? 'Care at home' : 'Aged care', cap: 'for about ' + (Number(sh.careYears) || 3) + ' years', txt: 'Costs change in later life. The plan sets money aside for it.', tone: '#FFD2C7' });
+    if (!ok && dep !== null) { const lr = (c.rows || [])[c.rows.length - 1]; chap.push({ t: 'The gap', r: 'From ' + dep, big: lr ? mo(Math.max(0, lr.spend - lr.pen - lr.rent)) : '', cap: 'a month not covered', txt: 'After ' + dep + ' only the pension and rent are left, and they do not cover your costs. See Path for ways to close it.', tone: '#FFD3E0', bad: true }); }
+    else chap.push({ t: 'What you leave', r: 'At ' + A1, big: short(tr.bal[tr.bal.length - 1] || 0), cap: 'left in your pot', txt: 'This is before your home and anything else you own. Later life shows what the family would receive.', tone: '#CFF5E3' });
+    const stScen = scl.map((sc, i) => ({ name: i === 0 ? 'Baseline' : sc.name, on: sc.id === s.active, bg: sc.id === s.active ? '#FFC83D' : '#fff', onClick: () => this.set({ active: sc.id }), aria: 'Show ' + (i === 0 ? 'Baseline' : sc.name) + (sc.id === s.active ? ' (showing)' : '') }));
+    let cmp = '';
+    if (G) { const dRa = G.c.ra - ra, dEnd = (tr.bal[tr.bal.length - 1] || 0) - (G.c.trace.bal[G.c.trace.bal.length - 1] || 0); cmp = 'Compared with Baseline: ' + (dRa > 0 ? 'you stop ' + dRa + (dRa === 1 ? ' year' : ' years') + ' sooner' : dRa < 0 ? 'you stop ' + (-dRa) + ' later' : 'same stop age') + ', and ' + (Math.abs(dEnd) < 5000 ? 'about the same left at ' + A1 : short(Math.abs(dEnd)) + (dEnd > 0 ? ' more' : ' less') + ' left at ' + A1) + '.'; }
+    return Object.assign(off, { stOn: true, stScen, stPins, stPhases, stTiles: tiles, stChap: chap, stHov, stGridY, stAxis, stHead: head, stSub: sub, stHeadCol: headCol, stGhostOn: !!G, stGhost: ghostLine, stCmp: cmp, stCmpOn: !!G, stPot: potLine, stArea: potArea, stGone: gone, stSel: sel, stRead: stRead, stRetX: f1(xA(ra)), stGoPath: () => this.goStep(11), stGoLab: () => this.goStep(8), stAria: 'Your journey from age ' + A0 + ' to ' + A1 + '. ' + head + ' ' + sub });
+  }
+
   pathVals(s, sh, r, act, OUT) {
     const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, pathWhoOn: false, pathWho: [], pathTogOn: false, pathTog: '', pathAskOn: false, pathAsk: [], pathNone: false };
-    const stp = s.step || 1; if (stp !== 9 && stp !== 11) return off;
+    const stp = s.step || 1; if (stp !== 11) return off;
     const full = stp === 11, nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner', couple0 = sh.who === 'couple';
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
@@ -5313,7 +5418,7 @@ class Component extends DCLogic {
         const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 11, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 11, 10, 5];
         const wiz = s.wiz !== false, step0 = Math.min(11, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Ideas to try'], ['Later life', 'Later life and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack'], ['Path', 'Your path']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Ideas to try'], ['Later life', 'Later life and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Story', 'Your story'], ['Tax pack', 'Tax pack'], ['Path', 'Your path']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
@@ -5688,6 +5793,7 @@ class Component extends DCLogic {
     OUT.goBoost = OUT.jumpTo('sec-boost'); OUT.goGrow = OUT.jumpTo('sec-grow'); OUT.goProp = OUT.jumpTo('sec-prop');
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
+    try { Object.assign(OUT, this.storyVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stGoPath: () => {}, stGoLab: () => {} }); }
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }

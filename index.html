@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="a42b20e7af">
+<meta name="build" content="f95999281d">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -931,7 +931,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div>
 
 <!-- RIGHT: results -->
-<div class="rcol" data-s="1 2 3 4 5 6 7 9" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div class="rcol" data-s="1 2 3 4 5 6 7 8 9" style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:24px">
 <div class="rstick">
 <section class="pane" data-s="2 3 4 5 6" aria-label="{{paneKicker}}" style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px;display:flex;flex-direction:column;gap:12px">
 <span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{paneKicker}}</span>
@@ -952,7 +952,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </sc-for>
 <span style="font-size:14px;font-weight:800;background:#FFFFFF;border:2px solid #1B2340;border-radius:12px;padding:8px 12px;line-height:1.4">{{trimLive}}</span><div style="font-size:13px;line-height:1.4;font-weight:700;color:#3A4266">{{trimNote}}</div><sc-if value="{{trimAddOn}}"><button onClick="{{onTrimAdd}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 14px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;align-self:flex-start">Add these trims to a what-if</button></sc-if><div style="font-weight:800;font-size:12px;letter-spacing:1px;color:#5A6385">BIGGEST PLACES TO TRIM. DRAG TO TEST.</div><sc-for list="{{trimIdeas}}" as="ti" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:4px;background:#FFFFFF;border:2px solid #1B2340;border-radius:14px;padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for="{{ti.sid}}" style="font-weight:800;font-size:14px;min-width:0;overflow-wrap:anywhere">{{ti.name}} <span style="font-size:11px;font-weight:800;color:#5A6385">{{ti.kind}}</span></label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:17px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:1px 8px;white-space:nowrap">Cut {{ti.pctTxt}}</span></div><input id="{{ti.sid}}" type="range" min="0" max="100" step="5" value="{{ti.pct}}" onChange="{{ti.onCut}}"><span style="font-size:13px;line-height:1.4;font-weight:700;color:#3A4266">{{ti.eff}}</span><div style="display:flex;flex-wrap:wrap;gap:8px"><button onClick="{{ti.onApply}}" style="min-height:40px;border:2px solid #1B2340;border-radius:12px;padding:2px 14px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Apply to my costs</button><button onClick="{{ti.onTest}}" style="min-height:40px;border:2px solid #1B2340;border-radius:12px;padding:2px 14px;background:#FFF1C9;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Add to a what-if</button></div></div></sc-for><sc-if value="{{hasTrimMsg}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#D6F0E2;border:2px solid #1B2340;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:800">{{trimMsg}}<button onClick="{{onTrimUndo}}" style="min-height:36px;border:2px solid #1B2340;border-radius:10px;padding:0 12px;background:#FFFFFF;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">Undo</button></div></sc-if></div></sc-if><sc-for list="{{tipsStep}}" as="tp" hint-placeholder-count="2"><div style="display:flex;flex-direction:column;gap:2px;border-top:2px dashed #C9C2AD;padding-top:10px"><span style="font-weight:800;font-size:15px">{{tp.h}}</span><span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{tp.t}}</span><sc-if value="{{tp.hasSl}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:4px;background:#FFFFFF;border:2px solid #1B2340;border-radius:12px;padding:8px 10px;margin-top:4px"><div style="display:flex;justify-content:flex-end"><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:17px;background:#FFE08A;border:2px solid #1B2340;border-radius:10px;padding:1px 10px;white-space:nowrap">{{tp.sdisp}}</span></div><input id="{{tp.sid}}" aria-label="{{tp.h}}" type="range" min="{{tp.smin}}" max="{{tp.smax}}" step="{{tp.sstep}}" value="{{tp.sval}}" onChange="{{tp.onSl}}"><span style="font-size:13px;font-weight:700;line-height:1.4;color:#1B2340">{{tp.seff}}</span></div></sc-if><sc-if value="{{tp.btn}}" hint-placeholder-val="{{ false }}"><button onClick="{{tp.onBtn}}" style="align-self:flex-start;margin-top:4px;min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{tp.btn}}</button></sc-if><sc-if value="{{tp.btn2}}" hint-placeholder-val="{{ false }}"><button onClick="{{tp.onBtn2}}" style="align-self:flex-start;margin-top:4px;min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#FFFFFF;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{tp.btn2}}</button></sc-if></div></sc-for><span style="font-size:11px;font-weight:700;color:#5A6385">General information, not advice. Check the details for your situation.</span></section></sc-if>
 </div>
-<section class="m-cost" data-s="1 7 9" style="display:flex;flex-direction:column;gap:12px;background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px">
+<section class="m-cost" data-s="1 7" style="display:flex;flex-direction:column;gap:12px;background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:24px">
 <span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">YOUR MONTH AT A GLANCE</span>
 <div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Take-home pay</span><span>{{costsTake}}</span></div>
 <div style="display:flex;justify-content:space-between;gap:10px;font-size:17px;font-weight:700"><span>Your costs</span><span>{{costsSpend}}</span></div>
@@ -962,106 +962,43 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </section>
 
 
-<section data-s="1 7 9" style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:26px;display:flex;flex-direction:column;gap:14px">
+<section data-s="1 7" style="background:#1B2340;color:#FFF6E5;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:26px;display:flex;flex-direction:column;gap:14px">
 <span style="font-weight:800;font-size:14px;letter-spacing:1.5px;color:#C9CEE6">{{scLabel}}: {{heroKicker}}</span>
 <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:58px;line-height:1;color:#FFC83D">{{headline}}</div>
 <div style="font-size:19px;font-weight:700">{{dateLine}}</div>
 
-<div data-s="9" style="display:flex;flex-direction:column;gap:14px">
-<div role="group" aria-label="Choose a chart" style="display:flex;gap:6px"><button aria-pressed="{{viewFlows}}" onClick="{{tabFlows}}" style="min-height:40px;border:2px solid #FFF6E5;border-radius:999px;padding:2px 14px;background:{{tabFlowsBg}};color:{{tabFlowsFg}};font-weight:800;font-size:14px">Money in and out</button><button aria-pressed="{{viewPot}}" onClick="{{tabPot}}" style="min-height:40px;border:2px solid #FFF6E5;border-radius:999px;padding:2px 14px;background:{{tabPotBg}};color:{{tabPotFg}};font-weight:800;font-size:14px">Your pot</button></div>
-<sc-if value="{{viewFlows}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;flex-direction:column;gap:8px"><div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:22px;line-height:1.15;color:{{fc.verdictCol}}">{{fc.verdict}}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><sc-for list="{{fcChips}}" as="c" hint-placeholder-count="3"><div style="background:#2A3358;border-radius:12px;padding:8px 12px"><div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#C9CEE6;text-transform:uppercase">{{c.label}}</div><div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;color:#FFE08A">{{c.big}}</div><div style="font-size:12px;font-weight:700;color:#C9CEE6">{{c.sub}}</div></div></sc-for></div></div>
-<svg viewBox="0 0 480 488" role="img" aria-label="{{fc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block;touch-action:manipulation">
-<defs><pattern id="gaphatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#FFD3E0"/><rect width="2.5" height="6" fill="#C0558A"/></pattern></defs>
-<text x="46" y="31" font-size="11" font-weight="800" letter-spacing="1" fill="#3A4266" font-family="Nunito, sans-serif">{{fc.t1}}</text>
-<text x="46" y="191" font-size="11" font-weight="800" letter-spacing="1" fill="#3A4266" font-family="Nunito, sans-serif">{{fc.t2}}</text>
-<text x="46" y="349" font-size="11" font-weight="800" letter-spacing="1" fill="#3A4266" font-family="Nunito, sans-serif">{{fc.t3}}</text>
-<sc-for list="{{fcYT1}}" as="g" hint-placeholder-count="4"><line x1="46" y1="{{g.y}}" x2="{{g.x2}}" y2="{{g.y}}" stroke="#1B2340" stroke-opacity="0.12" stroke-width="1"/><text x="40" y="{{g.ly}}" text-anchor="end" font-size="10.5" font-weight="700" fill="#3A4266" font-family="Nunito, sans-serif">{{g.label}}</text></sc-for>
-<sc-for list="{{fcYT2}}" as="g" hint-placeholder-count="4"><line x1="46" y1="{{g.y}}" x2="{{g.x2}}" y2="{{g.y}}" stroke="#1B2340" stroke-opacity="0.12" stroke-width="1"/><text x="40" y="{{g.ly}}" text-anchor="end" font-size="10.5" font-weight="700" fill="#3A4266" font-family="Nunito, sans-serif">{{g.label}}</text></sc-for>
-<sc-for list="{{fcYT3}}" as="g" hint-placeholder-count="4"><line x1="46" y1="{{g.y}}" x2="{{g.x2}}" y2="{{g.y}}" stroke="#1B2340" stroke-opacity="0.12" stroke-width="1"/><text x="40" y="{{g.ly}}" text-anchor="end" font-size="10.5" font-weight="700" fill="#3A4266" font-family="Nunito, sans-serif">{{g.label}}</text></sc-for>
-<rect x="{{fc.sel.x}}" y="26" width="{{fc.sel.w}}" height="436" fill="#1B2340" opacity="0.14"/>
-<sc-for list="{{fcAreas}}" as="a" hint-placeholder-count="4"><path d="{{a.d}}" fill="{{a.fill}}" stroke="{{a.stroke}}" stroke-width="1.5" stroke-linejoin="round"/></sc-for>
-<sc-for list="{{fcAreasOut}}" as="a" hint-placeholder-count="5"><path d="{{a.d}}" fill="{{a.fill}}" stroke="{{a.stroke}}" stroke-width="1.5" stroke-linejoin="round"/></sc-for>
-<path d="{{fc.potArea}}" fill="#2F7D5B" fill-opacity="0.35" stroke="none"/>
-<polyline points="{{fc.potLine}}" fill="none" stroke="#2F7D5B" stroke-width="2.5" stroke-linejoin="round"/>
-<sc-if value="{{fc.loanHas}}" hint-placeholder-val="{{ true }}"><polyline points="{{fc.loanLine}}" fill="none" stroke="#C23A26" stroke-width="2.5" stroke-dasharray="5 3" stroke-linejoin="round"/></sc-if>
-<sc-for list="{{fcSpikes}}" as="p" hint-placeholder-count="1"><circle cx="{{p.x}}" cy="{{p.y}}" r="4" fill="#FFF6E5" stroke="#1B2340" stroke-width="2"/></sc-for>
-<sc-for list="{{fcLabels}}" as="l" hint-placeholder-count="4"><text x="{{l.x}}" y="{{l.y}}" text-anchor="middle" font-size="11" font-weight="800" fill="{{l.fill}}" font-family="Nunito, sans-serif" style="pointer-events:none">{{l.t}}</text></sc-for>
-<sc-for list="{{fcLabelsOut}}" as="l" hint-placeholder-count="4"><text x="{{l.x}}" y="{{l.y}}" text-anchor="middle" font-size="11" font-weight="800" fill="{{l.fill}}" font-family="Nunito, sans-serif" style="pointer-events:none">{{l.t}}</text></sc-for>
-<line x1="46" y1="148" x2="466" y2="148" stroke="#1B2340" stroke-width="2"/>
-<line x1="46" y1="306" x2="466" y2="306" stroke="#1B2340" stroke-width="2"/>
-<line x1="46" y1="454" x2="466" y2="454" stroke="#1B2340" stroke-width="2"/>
-<sc-for list="{{fcMarks}}" as="m" hint-placeholder-count="2"><line x1="{{m.x}}" y1="{{m.ty}}" x2="{{m.x}}" y2="454" stroke="#1B2340" stroke-width="1.5" stroke-dasharray="3 3" style="pointer-events:none"/><rect x="{{m.rx}}" y="{{m.ry}}" width="{{m.rw}}" height="16" rx="8" fill="#1B2340"/><text x="{{m.tx}}" y="{{m.ty}}" text-anchor="middle" font-size="11" font-weight="800" fill="#FFE08A" font-family="Nunito, sans-serif">{{m.label}}</text></sc-for>
-<sc-for list="{{fcXT}}" as="x" hint-placeholder-count="5"><text x="{{x.x}}" y="476" text-anchor="{{x.anchor}}" font-size="11" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{x.label}}</text></sc-for>
-<sc-for list="{{fcSelDots}}" as="d" hint-placeholder-count="3"><circle cx="{{d.x}}" cy="{{d.y}}" r="4.5" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/></sc-for>
-<sc-for list="{{fcDots}}" as="d" hint-placeholder-count="1"><path d="M{{d.x}} {{d.y}} l5 5 l-5 5 l-5 -5z" fill="#E58AA8" stroke="#1B2340" stroke-width="1.2"/></sc-for>
-<sc-for list="{{fcHov}}" as="h" hint-placeholder-count="20"><rect x="{{h.x}}" y="22" width="{{h.w}}" height="440" fill="#fff" fill-opacity="0" onClick="{{h.onClick}}" onMouseEnter="{{h.onEnter}}" style="cursor:pointer"/></sc-for>
-</svg>
-<div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:700;color:#E7E9F5"><sc-for list="{{fcLegIn}}" as="k" hint-placeholder-count="4"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{k.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:5px;vertical-align:-1px"></span>{{k.label}}</span></sc-for><sc-for list="{{fcLegOutX}}" as="k" hint-placeholder-count="4"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{k.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:5px;vertical-align:-1px"></span>{{k.label}}</span></sc-for><span><span style="display:inline-block;width:16px;height:0;border-top:3px solid #2F7D5B;margin-right:5px;vertical-align:3px"></span>Your pot</span><span><span style="display:inline-block;width:16px;height:0;border-top:3px dashed #C23A26;margin-right:5px;vertical-align:3px"></span>Loans you owe</span></div>
-<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:800">Look at age {{fc.selAge}}<input type="range" aria-label="Pick an age to look at" min="{{fc.selMin}}" max="{{fc.selMax}}" step="1" value="{{fc.selAge}}" onChange="{{fc.onSel}}" style="accent-color:#FFC83D"></label>
-<div style="background:#2A3358;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4">
-<div style="font-weight:800">{{fc.head}}</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px">
-<div style="display:flex;flex-direction:column;gap:4px"><div style="font-weight:800;color:#C9CEE6;font-size:12px;letter-spacing:1px">MONEY IN (A MONTH)</div><sc-for list="{{fcInRows}}" as="q" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{q.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:6px;vertical-align:-1px"></span>{{q.label}}</span><span style="font-weight:800">{{q.wk}}</span></div></sc-for></div>
-<div style="display:flex;flex-direction:column;gap:4px"><div style="font-weight:800;color:#C9CEE6;font-size:12px;letter-spacing:1px">MONEY OUT (A MONTH)</div><sc-for list="{{fcOutRows}}" as="q" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{q.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:6px;vertical-align:-1px"></span>{{q.label}}</span><span style="font-weight:800">{{q.wk}}</span></div></sc-for></div>
-<div style="display:flex;flex-direction:column;gap:4px"><div style="font-weight:800;color:#C9CEE6;font-size:12px;letter-spacing:1px">WHAT YOU HAVE AND OWE</div><sc-for list="{{fcBalRows}}" as="q" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px"><span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{q.fill}};border:1px solid #FFF6E5;box-sizing:border-box;margin-right:6px;vertical-align:-1px"></span>{{q.label}}</span><span style="font-weight:800">{{q.wk}}</span></div></sc-for></div>
-</div>
-<sc-if value="{{fc.hasInh}}" hint-placeholder-val="{{ false }}"><div style="font-weight:700;color:#FFD3E0">{{fc.inhNote}}</div></sc-if>
-</div>
-<p style="margin:0;font-size:13px;line-height:1.45;color:#C9CEE6">{{fc.caption}} Pink diamonds mark years an inheritance arrives. Dots on the line are one-off big costs.</p>
-</div></sc-if>
-<sc-if value="{{viewPot}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:14px">
-<svg viewBox="0 0 480 300" role="img" aria-label="{{lc.caption}}" style="width:100%;height:auto;border-radius:14px;background:#FFF6E5;border:2px solid #FFF6E5;display:block;touch-action:manipulation">
-<defs><pattern id="thinhatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#FFD3E0" fill-opacity="0.0"/><rect width="2" height="6" fill="#C0558A" fill-opacity="0.35"/></pattern></defs>
-<sc-for list="{{lcYT}}" as="g" hint-placeholder-count="4"><line x1="46" y1="{{g.y}}" x2="{{g.x2}}" y2="{{g.y}}" stroke="#1B2340" stroke-opacity="0.12" stroke-width="1"/><text x="40" y="{{g.ly}}" text-anchor="end" font-size="10.5" font-weight="700" fill="#3A4266" font-family="Nunito, sans-serif">{{g.label}}</text></sc-for>
-<rect x="{{lc.sel.x}}" y="30" width="{{lc.sel.w}}" height="220" fill="#1B2340" opacity="0.14"/>
-<path d="{{lc.areaPre}}" fill="#FFE29A"/>
-<path d="{{lc.areaPost}}" fill="#BFE9D6"/>
-<sc-if value="{{lc.showThin}}" hint-placeholder-val="{{ true }}"><line x1="46" y1="{{lc.thinY}}" x2="466" y2="{{lc.thinY}}" stroke="#C0558A" stroke-width="1.5" stroke-dasharray="5 4"/><text x="50" y="{{lc.thinY}}" dy="-4" text-anchor="start" font-size="10.5" font-weight="800" fill="#9C3A6B" stroke="#FFE29A" stroke-width="3" paint-order="stroke" font-family="Nunito, sans-serif">{{lc.thinLbl}}</text></sc-if>
-<sc-if value="{{lc.showZero}}" hint-placeholder-val="{{ false }}"><line x1="46" y1="{{lc.zeroY}}" x2="466" y2="{{lc.zeroY}}" stroke="#C23A26" stroke-width="1" stroke-dasharray="3 3"/></sc-if>
-<polyline points="{{lc.pre}}" fill="none" stroke="#D99A00" stroke-width="3" stroke-linejoin="round"/>
-<polyline points="{{lc.post}}" fill="none" stroke="#2E9E78" stroke-width="3" stroke-linejoin="round"/>
-<line x1="46" y1="250" x2="466" y2="250" stroke="#1B2340" stroke-width="2"/>
-<sc-for list="{{lcMarks}}" as="m" hint-placeholder-count="2"><line x1="{{m.x}}" y1="20" x2="{{m.x}}" y2="250" stroke="#1B2340" stroke-width="1.5" stroke-dasharray="3 3" style="pointer-events:none"/><rect x="{{m.rx}}" y="4" width="{{m.rw}}" height="16" rx="8" fill="#1B2340"/><text x="{{m.tx}}" y="15.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFE08A" font-family="Nunito, sans-serif">{{m.label}}</text></sc-for>
-<sc-for list="{{lcXT}}" as="x" hint-placeholder-count="5"><text x="{{x.x}}" y="268" text-anchor="{{x.anchor}}" font-size="11" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{x.label}}</text></sc-for>
-<text x="{{lc.peak.x}}" y="{{lc.peak.y}}" text-anchor="middle" font-size="11" font-weight="800" fill="#1B2340" stroke="#FFF6E5" stroke-width="3.5" paint-order="stroke" font-family="Nunito, sans-serif" style="pointer-events:none">{{lc.peak.text}}</text>
-<sc-if value="{{lc.hasDep}}" hint-placeholder-val="{{ false }}"><line x1="{{lc.depX}}" y1="40" x2="{{lc.depX}}" y2="250" stroke="#C23A26" stroke-width="2" stroke-dasharray="4 3"/><text x="{{lc.depX}}" y="288" text-anchor="middle" font-size="11" font-weight="800" fill="#C23A26" font-family="Nunito, sans-serif">{{lc.depLbl}}</text></sc-if>
-<circle cx="{{lc.sel.cx}}" cy="{{lc.sel.cy}}" r="5" fill="#FFC83D" stroke="#1B2340" stroke-width="2"/>
-<sc-for list="{{lcHov}}" as="h" hint-placeholder-count="20"><rect x="{{h.x}}" y="24" width="{{h.w}}" height="230" fill="#fff" fill-opacity="0" onClick="{{h.onClick}}" onMouseEnter="{{h.onEnter}}" style="cursor:pointer"/></sc-for>
-</svg>
-<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#E7E9F5"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#D99A00;margin-right:6px;vertical-align:-1px"></span>Building up while you work</span><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#2E9E78;margin-right:6px;vertical-align:-1px"></span>Spending it down</span><span><span style="display:inline-block;width:16px;height:0;border-top:2px dashed #E58AA8;margin-right:6px;vertical-align:3px"></span>Thin: under 5 years of costs</span></div>
-<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:800">Look at age {{lc.selAge}}<input type="range" aria-label="Pick an age to look at" min="{{lc.selMin}}" max="{{lc.selMax}}" step="1" value="{{lc.selAge}}" onChange="{{lc.onSel}}" style="accent-color:#FFC83D"></label>
-<div style="background:#2A3358;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;font-weight:800">{{lc.readout}}</div>
-<div style="font-size:13px;font-weight:700;color:#C9CEE6">Pot = savings + shares + super, minus loans. {{lc.axis}}.</div>
-<p style="margin:0;font-size:15px;line-height:1.45;color:#E7E9F5">{{lc.caption}}</p>
-</div></sc-if>
-</div>
-
-<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="background:#FFC83D;color:#1B2340;font-family:'Fredoka',sans-serif;font-weight:700;font-size:17px;border-radius:999px;padding:4px 14px">{{levelName}}</span><span style="font-weight:700;font-size:16px">{{pct}}% of the way to your goal at {{ra}}</span></div>
-
-<div style="position:relative;padding:0 0 0 0"><div style="display:flex;height:26px;background:#3A4266;border-radius:999px;overflow:hidden"><div style="width:{{barToday}};background:#FFC83D;flex:none"></div><div style="width:{{barBuild}};background:repeating-linear-gradient(45deg,#FFE9A6 0 6px,#F2B72E 6px 12px);flex:none"></div><div style="width:{{barShort}};background:repeating-linear-gradient(45deg,#FFD3E0 0 5px,#C0558A 5px 10px);flex:none"></div></div><div style="position:absolute;top:-5px;left:{{barNeedAt}};width:3px;height:36px;margin-left:-2px;background:#FFF6E5;border-radius:2px"></div></div>
-<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;font-weight:700"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#FFC83D;margin-right:6px;vertical-align:-1px"></span>Today {{barTodayS}}</span><sc-if value="{{barHasBuild}}" hint-placeholder-val="{{ true }}"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(45deg,#FFE9A6 0 3px,#F2B72E 3px 6px);margin-right:6px;vertical-align:-1px"></span>Still to build {{barBuildS}}</span></sc-if><sc-if value="{{barHasShort}}" hint-placeholder-val="{{ false }}"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(45deg,#FFD3E0 0 3px,#C0558A 3px 6px);margin-right:6px;vertical-align:-1px"></span>Short {{barShortS}}</span></sc-if><span style="color:#C9CEE6"><span style="display:inline-block;width:3px;height:12px;background:#FFF6E5;margin-right:6px;vertical-align:-2px"></span>You need {{needS}}</span></div>
-<span style="font-size:15px;font-weight:800;line-height:1.4">{{barLine}}</span>
-<p style="margin:0;font-size:16px;line-height:1.5;color:#E7E9F5">{{status}}</p>
-
-<div style="background:#FFF6E5;color:#1B2340;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px">
-<span style="font-weight:800;font-size:13px;letter-spacing:1.2px;color:#3A4266">YOUR SOMEDAY PAY</span>
-<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;line-height:1.1">{{weekly}} <span style="font-size:18px;font-weight:600">a week in today's dollars</span></span>
-<span style="font-size:14px;line-height:1.45;font-weight:800">{{futureLine}}</span>
-<span style="font-size:14px;line-height:1.45;color:#3A4266;font-weight:600">{{pensionLine}}</span>
-</div>
 </section>
-
-<sc-if value="{{pathOn}}" hint-placeholder-val="{{ false }}"><section class="m-path" data-s="9" aria-label="Your path" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
-<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 14px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">YOUR PATH</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;line-height:1.15;color:#1B2340">{{pathHead}}</span></div></div>
-<span style="font-size:14px;font-weight:700;color:#3A4266;line-height:1.4">{{pathSub}}</span>
-<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{pathRows}}" as="p" hint-placeholder-count="3"><sc-if value="{{p.show}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:6px"><sc-if value="{{p.hdOn}}" hint-placeholder-val="{{ false }}"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#3A4266;margin-top:4px">{{p.hd}}</span></sc-if><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:{{p.bg}};border:2px solid #1B2340;border-radius:16px;padding:10px 12px">
-<span style="width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:#1B2340;color:#FFE08A;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:16px">{{p.n}}</span>
-<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 220px"><span style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;line-height:1.2;color:#1B2340">{{p.title}}<span style="font-family:'Nunito',sans-serif;font-size:10px;font-weight:800;letter-spacing:1px;background:#fff;border:2px solid #1B2340;border-radius:999px;padding:0 8px;line-height:16px">{{p.tag}}</span></span><span style="font-size:13px;font-weight:600;color:#3A4266;line-height:1.35">{{p.why}}</span><span style="display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;font-weight:800"><span style="color:{{p.gainCol}}">{{p.stop}} · {{p.gain}}</span><span style="color:#3A4266">{{p.pot}}</span></span></div>
-<button onClick="{{p.onBtn}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 14px;background:#FFC83D;font-weight:800;font-size:13px;color:#1B2340;cursor:pointer">{{p.btn}}</button><sc-if value="{{p.altsOn}}" hint-placeholder-val="{{ false }}"><span style="flex:1 1 100%;font-size:12px;font-weight:700;color:#5A6385;line-height:1.4;padding-left:42px">{{p.alts}}</span></sc-if></div></div></sc-if></sc-for></div>
-<sc-if value="{{pathMoreOn}}" hint-placeholder-val="{{ false }}"><button onClick="{{onPathMore}}" style="align-self:flex-start;min-height:44px;border:2px dashed #1B2340;border-radius:12px;padding:4px 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">{{pathMoreTxt}}</button></sc-if>
-<sc-if value="{{pathHasProp}}" hint-placeholder-val="{{ false }}"><button onClick="{{onShowdown}}" style="align-self:flex-start;min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:4px 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Compare investment and lifestyle property</button></sc-if>
+<sc-if value="{{stOn}}" hint-placeholder-val="{{ true }}"><section data-s="9" id="sec-story" aria-label="Your story" style="display:flex;flex-direction:column;gap:14px">
+<div role="group" aria-label="Which plan to show" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:12px;letter-spacing:1.2px;color:#3A4266">SHOWING</span><sc-for list="{{stScen}}" as="p" hint-placeholder-count="3"><button aria-pressed="{{p.on}}" aria-label="{{p.aria}}" onClick="{{p.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 18px;background:{{p.bg}};font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px;color:#1B2340;cursor:pointer;box-shadow:2px 2px 0 #1B2340">{{p.name}}</button></sc-for></div>
+<div style="background:#1B2340;color:#FFF6E5;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#B9C1E6">YOUR STORY, FROM TODAY TO THE END</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;line-height:1.1;color:#FFF6E5">{{stHead}}</h2><span style="font-size:16px;line-height:1.45;font-weight:600;color:#E9ECFA">{{stSub}}</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><sc-for list="{{stTiles}}" as="t" hint-placeholder-count="3"><div style="border:2px solid #1B2340;border-radius:16px;background:#fff;box-shadow:3px 3px 0 #1B2340;padding:12px 14px;display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:11px;letter-spacing:1.2px;color:#3A4266">{{t.k}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;line-height:1.1;color:{{t.col}}">{{t.v}}</span><span style="font-size:13px;font-weight:700;color:#3A4266;line-height:1.35">{{t.d}}</span></div></sc-for></div>
+<div style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:14px 12px 10px;display:flex;flex-direction:column;gap:8px">
+<svg viewBox="0 0 480 356" role="img" aria-label="{{stAria}}" style="width:100%;height:auto;display:block;touch-action:manipulation">
+<defs><pattern id="stgone" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#FFD3E0"/><rect width="3" height="7" fill="#E88CB0"/></pattern></defs>
+<sc-for list="{{stPhases}}" as="p" hint-placeholder-count="3"><rect x="{{p.x}}" y="6" width="{{p.w}}" height="24" rx="7" fill="{{p.fill}}" stroke="#1B2340" stroke-width="1.5"/><text x="{{p.tx}}" y="22" text-anchor="middle" font-size="11" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{p.label}}</text></sc-for>
+<sc-for list="{{stGridY}}" as="g" hint-placeholder-count="4"><line x1="{{g.x1}}" y1="{{g.y}}" x2="{{g.x2}}" y2="{{g.y}}" stroke="#1B2340" stroke-opacity="0.12" stroke-width="1"/><text x="38" y="{{g.ly}}" text-anchor="end" font-size="10" font-weight="800" fill="#3A4266" font-family="Nunito, sans-serif">{{g.label}}</text></sc-for>
+<sc-if value="{{stGone.on}}" hint-placeholder-val="{{ false }}"><rect x="{{stGone.x}}" y="126" width="{{stGone.w}}" height="190" fill="url(#stgone)" opacity="0.9"/><text x="{{stGone.tx}}" y="226" text-anchor="middle" font-size="11" font-weight="800" fill="#7A2450" font-family="Nunito, sans-serif">Money gone</text></sc-if>
+<path d="{{stArea}}" fill="#7ED9B5" fill-opacity="0.6" stroke="none"/>
+<sc-if value="{{stGhostOn}}" hint-placeholder-val="{{ false }}"><path d="{{stGhost}}" fill="none" stroke="#6B7399" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round" stroke-linecap="round"/></sc-if>
+<path d="{{stPot}}" fill="none" stroke="#1F6B4A" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="{{stRetX}}" y1="30" x2="{{stRetX}}" y2="316" stroke="#1B2340" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.5"/>
+<line x1="{{stSel.x}}" y1="30" x2="{{stSel.x}}" y2="316" stroke="#1B2340" stroke-width="2" opacity="0.35"/>
+<sc-for list="{{stPins}}" as="p" hint-placeholder-count="6"><line x1="{{p.x}}" y1="{{p.line}}" x2="{{p.x}}" y2="{{p.cy}}" stroke="#1B2340" stroke-width="1.5" stroke-dasharray="2 3" opacity="0.55"/><circle cx="{{p.x}}" cy="{{p.cy}}" r="5" fill="{{p.fill}}" stroke="#1B2340" stroke-width="2"/><g role="img" aria-label="{{p.aria}}"><rect x="{{p.rx}}" y="{{p.ry}}" width="{{p.rw}}" height="20" rx="10" fill="{{p.fill}}" stroke="#1B2340" stroke-width="1.8"/><text x="{{p.tx}}" y="{{p.ty}}" text-anchor="middle" font-size="11" font-weight="800" fill="{{p.ink}}" font-family="Nunito, sans-serif">{{p.label}}</text></g></sc-for>
+<circle cx="{{stSel.x}}" cy="{{stSel.cy}}" r="7" fill="#FFC83D" stroke="#1B2340" stroke-width="2.5"/>
+<sc-for list="{{stAxis}}" as="a" hint-placeholder-count="5"><text x="{{a.x}}" y="334" text-anchor="middle" font-size="11" font-weight="800" fill="#1B2340" font-family="Nunito, sans-serif">{{a.label}}</text><text x="{{a.x}}" y="348" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6B7399" font-family="Nunito, sans-serif">{{a.sub}}</text></sc-for>
+<sc-for list="{{stHov}}" as="h" hint-placeholder-count="20"><rect x="{{h.x}}" y="30" width="{{h.w}}" height="290" fill="transparent" style="cursor:pointer" onClick="{{h.onClick}}" onMouseEnter="{{h.onEnter}}"/></sc-for>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;font-weight:800;color:#3A4266;padding:0 6px"><span style="display:flex;align-items:center;gap:6px"><span style="width:22px;height:5px;border-radius:3px;background:#1F6B4A;display:inline-block"></span>Your pot, year by year</span><sc-if value="{{stGhostOn}}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px"><span style="width:22px;height:0;border-top:3px dashed #6B7399;display:inline-block"></span>Baseline</span></sc-if><span>Tap or drag along the line to look at any age</span></div>
+<sc-if value="{{stCmpOn}}" hint-placeholder-val="{{ false }}"><span style="padding:0 6px;font-size:14px;font-weight:800;color:#1B2340;line-height:1.4">{{stCmp}}</span></sc-if>
+</div>
+<div style="background:#FFF6E5;border:2px solid #1B2340;border-radius:16px;box-shadow:3px 3px 0 #1B2340;padding:14px 16px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline"><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px">Age {{stRead.age}}</span><span style="font-size:14px;font-weight:800;color:#3A4266">{{stRead.year}} · {{stRead.phase}}</span><span style="margin-left:auto;font-size:14px;font-weight:800;color:#3A4266">Pot <b style="font-family:'Fredoka',sans-serif;font-size:22px;color:{{stRead.potCol}}">{{stRead.pot}}</b></span></div>
+<sc-if value="{{stRead.evOn}}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:800;color:#1B2340">{{stRead.ev}}</span></sc-if>
+<sc-if value="{{stRead.linesOn}}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 18px"><sc-for list="{{stRead.lines}}" as="l" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;border-bottom:1px dashed #C9C2AD;padding:3px 0"><span style="color:#3A4266">{{l.k}}</span><b>{{l.v}}</b></div></sc-for></div></sc-if><span style="font-size:12px;font-weight:700;color:#6B7399">A month, in today's dollars.</span></div>
+<div style="display:flex;flex-direction:column;gap:2px;margin-top:4px"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">THE CHAPTERS</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px"><sc-for list="{{stChap}}" as="c" hint-placeholder-count="4"><div style="border:2px solid #1B2340;border-radius:18px;background:{{c.tone}};box-shadow:4px 4px 0 #1B2340;padding:14px 16px;display:flex;flex-direction:column;gap:4px"><span style="font-weight:800;font-size:11px;letter-spacing:1.2px;color:#1B2340;opacity:.7">{{c.r}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:21px;line-height:1.15">{{c.t}}</span><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:28px;line-height:1.1">{{c.big}}</span><span style="font-size:12px;font-weight:800;color:#1B2340;opacity:.75">{{c.cap}}</span><span style="font-size:13px;font-weight:700;line-height:1.4;color:#1B2340">{{c.txt}}</span></div></sc-for></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button onClick="{{stGoPath}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:0 16px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer;box-shadow:3px 3px 0 #1B2340">See the moves that would change it &rarr;</button><button onClick="{{stGoLab}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:0 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Compare plans side by side</button></div>
 </section></sc-if>
+
 <section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:24px">What your nest egg looks like at {{ra}}</h2>
 <div style="display:flex;height:30px;border:2px solid #1B2340;border-radius:10px;overflow:hidden;background:#EEE8D8">
@@ -1075,17 +1012,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pieceNote}}</span>
 </section>
 
-<section class="m-lever" data-s="9" style="display:flex;flex-direction:column;gap:14px">
-<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:28px">Three ways to get there sooner</h2>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:stretch"><sc-for list="{{levers}}" as="l" hint-placeholder-count="3">
-<div style="background:{{l.bg}};border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:18px 20px;display:flex;flex-direction:column;gap:4px;min-width:0">
-<span style="font-weight:800;font-size:13px;letter-spacing:1.2px">{{l.kicker}}</span>
-<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;line-height:1.15">{{l.big}}</span>
-<span style="font-size:15px;line-height:1.45;font-weight:600">{{l.text}}</span>
-</div>
-</sc-for></div>
-</section>
-<section data-s="9" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<section data-s="8" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Market crash: where would it hurt?</h2>
 <p style="margin:0;font-size:14px;line-height:1.5;color:#3A4266">Shares and super move with the market, cash and your home do not in this model. Set a fall below to see where it lands and what it does to your plan. Save it as a what-if to compare it with your other plans.</p>
 <sc-for list="{{crashSliders}}" as="sl" hint-placeholder-count="3">
@@ -2364,8 +2291,8 @@ class Component extends DCLogic {
       T('Aged care', 'aged care nursing home room bond', 5, [], ['aged care']),
       T('Wills, policies and documents: store links', 'will wills power of attorney documents paperwork policy links contract store where kept life insurance tpd nomination', 5, [], ['wills and documents']),
       T('Scenarios and what-ifs', 'scenario scenarios what if compare baseline lab', 8, ['lab'], ['manage scenarios', 'scenario lab', 'what-ifs'], { top: 1 }),
-      T('Crash test', 'crash test market fall drop stress recession', 9, [], 'how far do markets fall', { top: 1 }),
-      T('Ways to retire sooner', 'sooner earlier faster ways to get there', 9, [], 'get there sooner'),
+      T('Crash test', 'crash test market fall drop stress recession', 8, [], 'where would it hurt', { top: 1 }),
+      T('Ways to retire sooner', 'sooner earlier faster ways to get there', 6, [], ['sooner', 'earlier']),
       T('Your results', 'results retire date result headline cushion pot nest egg', 9, [], ['nest egg', 'money in and out']),
       T('More ideas on the Path tab', 'ideas playbook more ideas tips opportunities strategies moves what should i do save tax retire sooner', 0, [], '', { act: 'playbook', top: 1 }),
       T('Property showdown: investment or lifestyle', 'property showdown investment lifestyle rural holiday home compare buy negative gearing', 0, [], '', { act: 'showdown' }),
@@ -2406,7 +2333,7 @@ class Component extends DCLogic {
     const s = this.state, sh = s.sh || {};
     const modeNow = sh.mode || 'plan';
     const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 11, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 11, 10, 5];
-    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Later life', 'Costs', 'Sooner', 'What-ifs', 'Results', 'Tax pack', 'Path'];
+    const LAB = ['Goals', 'Have', 'Owe', 'Ideas', 'Later life', 'Costs', 'Sooner', 'What-ifs', 'Story', 'Tax pack', 'Path'];
     const CATN = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids', cars: 'Cars', ess: 'Everyday essentials', indiv: 'Fun and personal', subs: 'Subscriptions' };
     const fmt = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
     const tag = (st) => (st ? LAB[st - 1] : '');
@@ -4143,9 +4070,114 @@ class Component extends DCLogic {
       pcKey: 'Bars show how much better off than staying put. Red means worse.' };
   }
 
+  // The Story page: your chosen plan as one journey from today to the end, with the moments that matter pinned on it
+  storyVals(s, sh, r, act) {
+    const off = { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stHeadCol: '#1B2340', stGhostOn: false, stGhost: '', stPot: '', stArea: '', stCmp: '', stCmpOn: false, stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stRetX: '0', stAria: '', stGoPath: () => {}, stGoLab: () => {} };
+    if ((s.step || 1) !== 9) return off;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '') + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
+    const f1 = (n) => Number(n).toFixed(1);
+    const YR0 = new Date().getFullYear(), A0 = sh.age, couple = sh.who === 'couple', nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const c = this.calcC(sh, act, true, true); if (!c || !c.trace) return off;
+    const series = (cc) => { const a = [], v = []; cc.path().forEach((x, i) => { a.push(A0 + i); v.push(x); }); cc.trace.bal.forEach((x, i) => { a.push(cc.ra + i); v.push(x); }); return { a, v }; };
+    const S = series(c), A1 = S.a[S.a.length - 1] || 95, nA = Math.max(1, A1 - A0), ra = c.ra, tr = c.trace, ok = tr.ok, dep = tr.dep;
+    // the baseline as a ghost line behind a what-if
+    const scl = s.scenarios || [], base0 = scl[0];
+    let G = null;
+    if (base0 && act.id !== base0.id) { try { const vw = this.viewOf(s.bsh || sh, scl, base0.id), cb = this.calcC(vw.sh, Object.assign({ trimNice: 0, trimMust: 0, payExtra: 0 }, base0), true, true); if (cb && cb.trace) G = Object.assign({ c: cb }, series(cb)); } catch (e) { G = null; } }
+    const potAt = (a) => Math.max(0, S.v[a - A0] === undefined ? 0 : S.v[a - A0]);
+    const vmax0 = Math.max(1, ...S.v, ...(G ? G.v : [0])), stepsB = [100000, 250000, 500000, 1000000, 2000000, 5000000], bst = stepsB.find((x) => vmax0 * 1.08 / x <= 4) || 5000000, vmax = Math.ceil(vmax0 * 1.08 / bst) * bst;
+    const XL = 44, XR = 468, YT = 126, YB = 316, W = XR - XL;
+    const xA = (a) => XL + (a - A0) / nA * W, Y = (v) => YB - Math.max(0, v) / vmax * (YB - YT);
+    const line = (A, V) => A.map((a, i) => (i ? 'L' : 'M') + f1(xA(a)) + ',' + f1(Y(V[i]))).join(' ');
+    const lastOk = ok ? S.a.length - 1 : Math.max(0, S.a.findIndex((a) => dep !== null && a >= dep) - 1);
+    const areaIdx = S.a.slice(0, lastOk + 1);
+    const potLine = line(S.a, S.v), potArea = areaIdx.length > 1 ? line(areaIdx, S.v.slice(0, lastOk + 1)) + ' L' + f1(xA(areaIdx[areaIdx.length - 1])) + ',' + YB + ' L' + f1(xA(A0)) + ',' + YB + ' Z' : '';
+    const ghostLine = G ? line(G.a, G.v) : '';
+    const yrDate = (a) => YR0 + (a - A0);
+    // ---- the moments that matter
+    const pins = [];
+    const add = (age, label, kind, pri, sub) => { if (age === null || age === undefined || !isFinite(age)) return; age = Math.round(age); if (age < A0 || age > A1) return; pins.push({ age, label, kind, pri, sub: sub || '' }); };
+    add(ra, 'Stop work at ' + ra, 'work', 100, '');
+    if (!ok && dep !== null) add(dep, 'Money runs out at ' + dep, 'warn', 99, '');
+    add(A1, 'At ' + A1 + (ok ? ': ' + short(tr.bal[tr.bal.length - 1] || 0) + ' left' : ''), 'end', 90, '');
+    if (60 > ra && 60 > A0) add(60, 'Super opens at 60', 'money', 60, '');
+    const penFirst = (() => { const f = (c.rows || []).find((q) => q.age >= 60 && q.pen > 0); return f ? f.age : null; })();
+    if (penFirst !== null) add(penFirst, 'Age Pension starts', 'money', 70, '');
+    try {
+      const hl = (sh.homeLoans || []), hd = (sh.debts || []).filter((d) => hl.indexOf(d.id) >= 0 && Number(d.bal) > 0 && d.type !== 'io' && d.type !== 'gift' && d.type !== 'call');
+      if (hd.length) { const lp = this.loanPath(Object.assign({}, sh, { debts: hd }), 45, 0), k = lp.findIndex((x) => x.end < 1); if (k >= 0) add(A0 + k + 1, 'Home loan paid off', 'life', 65, ''); }
+    } catch (e) {}
+    (sh.inherit || []).forEach((i) => { const yr = Number(i.year); if (yr > 0) { const amt = (Number(i.amount) || 0) / Math.max(1, Number(i.split) || 1) * Math.min(100, Math.max(0, i.sure === undefined || i.sure === null || i.sure === '' ? 100 : Number(i.sure))) / 100; if (amt >= 50000) add(A0 + (yr - YR0), 'Inheritance ' + short(amt), 'money', 80, ''); } });
+    (act.mods || []).forEach((m) => {
+      if (m.on === false) return;
+      if (m.type === 'move' && Number(m.y) > 0) add(A0 + (Number(m.y) - YR0), 'Sell and move home', 'prop', 75, '');
+      if (m.type === 'deal' && m.deal) { const d = m.deal, b = Number(d.buyIn) || 0; add(A0 + b, 'Buy ' + (d.name || 'property'), 'prop', 74, ''); if (d.exit === 'retire') add(ra, 'Sell ' + (d.name || 'property'), 'prop', 73, ''); else if (d.exit === 'years') add(A0 + b + (Number(d.hold) || 10), 'Sell ' + (d.name || 'property'), 'prop', 72, ''); }
+    });
+    if (sh.care && sh.care !== 'none') add(Number(sh.careAge) || 85, (couple ? nameA + ': a' : 'A') + 'ged care starts', 'life', 62, '');
+    if (couple && sh.careB && sh.careB !== 'none') add((Number(sh.careAgeB) || 85) + (A0 - (Number(sh.age2) || A0)), nameB + ': aged care starts', 'life', 61, '');
+    (sh.costs || []).forEach((q) => { if (q.fam && Number(q.fam.end) > 0 && Number(q.fam.age) > 0) add(A0 + (Number(q.fam.end) - Number(q.fam.age)), (q.fam.who || 'Family') + "'s support ends", 'life', 50, ''); });
+    if (sh.crashOn) add(A0 + (Number(sh.crashYear) || 0), 'Market falls ' + (Number(sh.crashPct) || 0) + '%', 'warn', 55, '');
+    // one pin per age and label, best first, then lay them out in lanes so nothing overlaps
+    const seen = {}; const uniq = pins.sort((a, b) => b.pri - a.pri).filter((p) => { const k = p.age + p.label; if (seen[k]) return false; seen[k] = 1; return true; });
+    const COL = { work: ['#1B2340', '#FFF6E5'], warn: ['#E4452C', '#fff'], end: ['#2F7D5B', '#fff'], money: ['#CFF5E3', '#1B2340'], life: ['#E7DBFF', '#1B2340'], prop: ['#C7ECFF', '#1B2340'] };
+    const lanes = [[], [], [], []], laneY = [50, 72, 94, 116 - 2];
+    const placed = [];
+    uniq.forEach((p) => {
+      const lw = p.label.length * 6.1 + 16, cx = xA(p.age); let rx = Math.min(480 - lw - 2, Math.max(2, cx - lw / 2));
+      for (let L = 0; L < 3; L++) { if (lanes[L].every((q) => rx > q[1] + 4 || rx + lw < q[0] - 4)) { lanes[L].push([rx, rx + lw]); placed.push(Object.assign({}, p, { L, rx, lw, cx })); return; } }
+    });
+    const stPins = placed.sort((a, b) => a.age - b.age).map((p) => { const col = COL[p.kind] || COL.life, ly = laneY[p.L], cy = Y(potAt(p.age)); return { x: f1(p.cx), rx: f1(p.rx), rw: f1(p.lw), ry: f1(ly - 14), tx: f1(p.rx + p.lw / 2), ty: f1(ly), line: f1(ly + 5), cy: f1(cy), fill: col[0], ink: col[1], label: p.label, age: p.age, ring: p.kind === 'work' ? '#FFC83D' : col[0], aria: p.label + ', age ' + p.age + ', ' + yrDate(p.age) }; });
+    // phases along the top: working, living off your pot, pension tops up, aged care
+    const cuts = [A0, ra, penFirst !== null && penFirst > ra ? penFirst : null, sh.care && sh.care !== 'none' && (Number(sh.careAge) || 85) > ra ? Number(sh.careAge) || 85 : null, A1].filter((x) => x !== null).sort((a, b) => a - b).filter((x, i, arr) => arr.indexOf(x) === i);
+    const ph = (a) => (a < ra ? ['Working', '#CFF5E3'] : penFirst !== null && a >= penFirst && !(sh.care && sh.care !== 'none' && a >= (Number(sh.careAge) || 85)) ? ['Pension helps', '#E7DBFF'] : sh.care && sh.care !== 'none' && a >= (Number(sh.careAge) || 85) ? ['Later life', '#FFD2C7'] : ['On your savings', '#FFE08A']);
+    const phShort = { 'On your savings': 'Savings', 'Pension helps': 'Pension', 'Later life': 'Later' };
+    const stPhases = []; for (let i = 0; i < cuts.length - 1; i++) { const a = cuts[i], b = cuts[i + 1], p = ph(a), w = xA(b) - xA(a); stPhases.push({ x: f1(xA(a)), w: f1(Math.max(0, w - 2)), fill: p[1], label: w > p[0].length * 6.4 + 10 ? p[0] : (phShort[p[0]] && w > phShort[p[0]].length * 6.4 + 10 ? phShort[p[0]] : ''), tx: f1(xA(a) + w / 2) }); }
+    const gone = !ok && dep !== null ? { x: f1(xA(dep)), w: f1(Math.max(0, xA(A1) - xA(dep))), on: true, tx: f1((xA(dep) + xA(A1)) / 2) } : { x: '0', w: '0', on: false, tx: '0' };
+    const stGridY = []; for (let v = 0; v <= vmax + 1; v += bst) stGridY.push({ y: f1(Y(v)), label: v === 0 ? '$0' : short(v), ly: f1(Y(v) + 4), x1: XL, x2: XR });
+    const stAxis = []; for (let a = Math.ceil(A0 / 10) * 10; a <= A1; a += 10) if (xA(a) - xA(A0) > 40) stAxis.push({ x: f1(xA(a)), label: String(a), sub: String(yrDate(a)) }); stAxis.unshift({ x: f1(xA(A0)), label: 'Now ' + A0, sub: String(YR0), anchor: 'start' });
+    // pick an age to look at
+    const selAge = Math.min(A1, Math.max(A0, s.cfAge === undefined || s.cfAge === null ? ra : s.cfAge));
+    const rowAt = (a) => (a < ra ? (c.preRows || []).find((q) => q.age === a) : (c.rows || []).find((q) => q.age === a)) || null;
+    const q = rowAt(selAge), pre = selAge < ra, mo = (v) => money((Number(v) || 0) / 12);
+    const evAt = stPins.filter((p) => p.age === selAge).map((p) => p.label);
+    const readLines = [];
+    if (q) { if (pre) { readLines.push(['Your pay (after tax)', mo(q.pay)], ['Costs', mo(q.cost)]); if (q.rent > 0) readLines.push(['Rent', mo(q.rent)]); readLines.push(['Left over to save', mo(q.left)]); } else { readLines.push(['Costs', mo(q.spend)]); if (q.draw > 0) readLines.push(['From your savings and super', mo(q.draw)]); if (q.pen > 0) readLines.push(['Age Pension', mo(q.pen)]); if (q.rent > 0) readLines.push(['Rent', mo(q.rent)]); if (q.work > 0) readLines.push(['Part-time pay', mo(q.work)]); } }
+    else if (!ok && dep !== null && selAge >= dep) { const lr = (c.rows || [])[c.rows.length - 1]; if (lr) readLines.push(['Costs', mo(lr.spend)], ['Age Pension and rent', mo(lr.pen + lr.rent)], ['Not covered', mo(Math.max(0, lr.spend - lr.pen - lr.rent))]); }
+    const stRead = { age: String(selAge), year: String(yrDate(selAge)), pot: !ok && dep !== null && selAge >= dep ? '$0' : short(potAt(selAge)), potCol: !ok && dep !== null && selAge >= dep ? '#E4452C' : '#1B2340', lines: readLines.map((l) => ({ k: l[0], v: l[1], bad: l[0] === 'Not covered' })), ev: evAt.join(' · '), evOn: evAt.length > 0, phase: ph(selAge)[0], linesOn: readLines.length > 0 };
+    const stHov = []; for (let a = A0; a <= A1; a++) { const bw = W / nA; stHov.push({ x: f1(xA(a) - bw / 2), w: f1(bw), onClick: () => this.setState({ cfAge: a }), onEnter: () => this.setState({ cfAge: a }) }); }
+    const sel = { x: f1(xA(selAge)), cy: f1(Y(!ok && dep !== null && selAge >= dep ? 0 : potAt(selAge))) };
+    // ---- the story in words
+    const need = c.needA, have = c.have, earliest = c.earliest;
+    const yrsTo = ra - A0;
+    let head, sub, headCol;
+    if (ok) { head = 'You stop work at ' + ra + ', and the money lasts.'; sub = 'In ' + yrsTo + (yrsTo === 1 ? ' year' : ' years') + ' (' + yrDate(ra) + ') you stop work with about ' + short(have) + '. It covers your costs to ' + A1 + ' with about ' + short(tr.bal[tr.bal.length - 1] || 0) + ' to spare.' + (earliest !== null && earliest < ra ? ' You could stop as early as ' + earliest + '.' : ''); headCol = '#1E8F5A'; }
+    else { head = 'Stop at ' + ra + ' and the money runs out at ' + dep + '.'; sub = 'You would have about ' + short(have) + ' at ' + ra + ' and need about ' + short(need) + '.' + (earliest !== null ? ' Stopping at ' + earliest + ' would make it last to ' + A1 + '.' : ' Not by 75 on these numbers: see Path for the moves that close the gap.'); headCol = '#E4452C'; }
+    const tiles = [
+      { k: 'STOP WORK', v: 'Age ' + ra, d: yrsTo + (yrsTo === 1 ? ' year' : ' years') + ' from now, ' + yrDate(ra), col: '#1B2340' },
+      { k: 'POT WHEN YOU STOP', v: short(have), d: (have >= need ? 'Needs about ' + short(need) + ': ' + short(have - need) + ' to spare' : 'Needs about ' + short(need) + ': ' + short(need - have) + ' short'), col: have >= need ? '#1E8F5A' : '#E4452C' },
+      { k: 'MONEY LASTS TO', v: ok ? A1 + '+' : String(dep), d: ok ? 'with ' + short(tr.bal[tr.bal.length - 1] || 0) + ' left' : 'then only pension and rent', col: ok ? '#1E8F5A' : '#E4452C' }
+    ];
+    // chapters
+    const chap = [];
+    const pre0 = (c.preRows || [])[0], savedMo = pre0 ? pre0.left / 12 : 0;
+    if (ra > A0) chap.push({ t: 'Building', r: 'Now to ' + ra, big: short(potAt(ra)), cap: 'in your pot by ' + ra, txt: pre0 ? 'After costs you have about ' + money(savedMo) + ' a month left over. Your pot grows from ' + short(potAt(A0)) + ' to ' + short(potAt(ra)) + '.' : '', tone: '#CFF5E3' });
+    const r1 = (c.rows || [])[0];
+    const endLiving = penFirst !== null ? penFirst : (sh.care && sh.care !== 'none' ? Number(sh.careAge) || 85 : (!ok && dep !== null ? dep : A1));
+    if (r1) chap.push({ t: 'Living off your pot', r: ra + ' to ' + endLiving, big: mo(r1.spend), cap: 'a month in costs', txt: 'You live on your savings and super. Your pot goes from ' + short(potAt(ra)) + ' to ' + short(potAt(Math.min(A1, endLiving))) + ' over ' + (endLiving - ra) + ' years.', tone: '#FFE08A' });
+    if (penFirst !== null) { const rp = (c.rows || []).find((x) => x.age === penFirst); chap.push({ t: 'The pension helps', r: 'From ' + penFirst, big: rp ? mo(rp.pen) : '', cap: 'a month from the Age Pension', txt: 'Once your savings fall, the Age Pension steps in and pays part of your costs.', tone: '#E7DBFF' }); }
+    if (sh.care && sh.care !== 'none') chap.push({ t: 'Later life', r: 'From ' + (Number(sh.careAge) || 85), big: sh.care === 'home' ? 'Care at home' : 'Aged care', cap: 'for about ' + (Number(sh.careYears) || 3) + ' years', txt: 'Costs change in later life. The plan sets money aside for it.', tone: '#FFD2C7' });
+    if (!ok && dep !== null) { const lr = (c.rows || [])[c.rows.length - 1]; chap.push({ t: 'The gap', r: 'From ' + dep, big: lr ? mo(Math.max(0, lr.spend - lr.pen - lr.rent)) : '', cap: 'a month not covered', txt: 'After ' + dep + ' only the pension and rent are left, and they do not cover your costs. See Path for ways to close it.', tone: '#FFD3E0', bad: true }); }
+    else chap.push({ t: 'What you leave', r: 'At ' + A1, big: short(tr.bal[tr.bal.length - 1] || 0), cap: 'left in your pot', txt: 'This is before your home and anything else you own. Later life shows what the family would receive.', tone: '#CFF5E3' });
+    const stScen = scl.map((sc, i) => ({ name: i === 0 ? 'Baseline' : sc.name, on: sc.id === s.active, bg: sc.id === s.active ? '#FFC83D' : '#fff', onClick: () => this.set({ active: sc.id }), aria: 'Show ' + (i === 0 ? 'Baseline' : sc.name) + (sc.id === s.active ? ' (showing)' : '') }));
+    let cmp = '';
+    if (G) { const dRa = G.c.ra - ra, dEnd = (tr.bal[tr.bal.length - 1] || 0) - (G.c.trace.bal[G.c.trace.bal.length - 1] || 0); cmp = 'Compared with Baseline: ' + (dRa > 0 ? 'you stop ' + dRa + (dRa === 1 ? ' year' : ' years') + ' sooner' : dRa < 0 ? 'you stop ' + (-dRa) + ' later' : 'same stop age') + ', and ' + (Math.abs(dEnd) < 5000 ? 'about the same left at ' + A1 : short(Math.abs(dEnd)) + (dEnd > 0 ? ' more' : ' less') + ' left at ' + A1) + '.'; }
+    return Object.assign(off, { stOn: true, stScen, stPins, stPhases, stTiles: tiles, stChap: chap, stHov, stGridY, stAxis, stHead: head, stSub: sub, stHeadCol: headCol, stGhostOn: !!G, stGhost: ghostLine, stCmp: cmp, stCmpOn: !!G, stPot: potLine, stArea: potArea, stGone: gone, stSel: sel, stRead: stRead, stRetX: f1(xA(ra)), stGoPath: () => this.goStep(11), stGoLab: () => this.goStep(8), stAria: 'Your journey from age ' + A0 + ' to ' + A1 + '. ' + head + ' ' + sub });
+  }
+
   pathVals(s, sh, r, act, OUT) {
     const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, pathWhoOn: false, pathWho: [], pathTogOn: false, pathTog: '', pathAskOn: false, pathAsk: [], pathNone: false };
-    const stp = s.step || 1; if (stp !== 9 && stp !== 11) return off;
+    const stp = s.step || 1; if (stp !== 11) return off;
     const full = stp === 11, nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner', couple0 = sh.who === 'couple';
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
@@ -6838,7 +6870,7 @@ class Component extends DCLogic {
         const VIS = modeNow === 'costs' ? [1, 2, 6, 9] : modeNow === 'retired' ? [1, 2, 3, 4, 6, 8, 9, 11, 10, 5] : [1, 2, 3, 4, 6, 7, 8, 9, 11, 10, 5];
         const wiz = s.wiz !== false, step0 = Math.min(11, Math.max(1, Number(s.step) || 1));
         const step = VIS.indexOf(step0) >= 0 ? step0 : (VIS.filter((v) => v >= step0)[0] || VIS[VIS.length - 1]);
-        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Ideas to try'], ['Later life', 'Later life and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Results', 'Your results'], ['Tax pack', 'Tax pack'], ['Path', 'Your path']];
+        const WS = [['Goals', 'What do you want?'], ['Have', 'What have you got?'], ['Owe', 'What do you owe?'], ['Ideas', 'Ideas to try'], ['Later life', 'Later life and legacy'], ['Costs', 'Your real costs'], ['Sooner', 'Get there sooner'], ['What-ifs', 'What-ifs'], ['Story', 'Your story'], ['Tax pack', 'Tax pack'], ['Path', 'Your path']];
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
@@ -7213,6 +7245,7 @@ class Component extends DCLogic {
     OUT.goBoost = OUT.jumpTo('sec-boost'); OUT.goGrow = OUT.jumpTo('sec-grow'); OUT.goProp = OUT.jumpTo('sec-prop');
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
+    try { Object.assign(OUT, this.storyVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stGoPath: () => {}, stGoLab: () => {} }); }
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
