@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="cabf622122">
+<meta name="build" content="1adb789068">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -477,12 +477,9 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div>
 </section>
 
-<section data-s="4" aria-label="Ideas toolbar" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:#FFF1C9;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:12px 16px">
-<span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;margin-right:auto">Jump to</span>
-<button onClick="{{goBoost}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Boost it</button>
-<button onClick="{{goGrow}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#fff;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Shares or property</button>
-<button onClick="{{openShowdown}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#C9B6FF;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Property showdown</button>
+<section data-s="4" aria-label="Ideas actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px">
 <button onClick="{{addIdeaTop}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#FFC83D;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">+ New purchase idea</button>
+<button onClick="{{openShowdown}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#C9B6FF;font-weight:800;font-size:14px;color:#1B2340;cursor:pointer">Property showdown</button>
 </section>
 <sc-if value="{{bsOn}}" hint-placeholder-val="{{ false }}"><section data-s="4" id="sec-boost" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px">Boost it</span><span style="font-size:14px;font-weight:700;color:#3A4266">Safe ways to put more into your pot. Drag, see what changes, and add it to a what-if.</span></div>
@@ -2249,6 +2246,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
+  { d: '2026-12-20', t: 'Less repeating on Ideas', b: 'The Jump to buttons on the Ideas step are gone, because the Boosts, Growth and Property menu under the step already does that. New purchase idea and Property showdown stay.' },
   { d: '2026-12-20', t: 'See your whole journey', b: 'The top of every step now shows all 11 steps as one connected path, with a colour for each stage (Basics, Money, Explore, Answer, Share). Steps you have passed fill in, where you are is highlighted with its headline number, and the parts inside a step drop down from it. Tap any step to jump.' },
   { d: '2026-12-20', t: 'Names are optional in setup', b: 'You can skip names. We will call you "You" and your partner "Spouse" until you say otherwise.' },
   { d: '2026-12-20', t: 'Foreign-currency costs keep their size', b: 'Changing how often a cost in another currency is paid no longer makes it jump when the live exchange rate refreshes.' },
