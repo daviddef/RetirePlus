@@ -4301,7 +4301,7 @@ class Component extends DCLogic {
     const lens = s.costLens === 'when';
     const whenOf = (c) => { const nw = Number(c.now) || 0, rt = Number(c.ret) || 0; return rt <= 0 && nw > 0 ? 'end' : nw <= 0 && rt > 0 ? 'start' : 'both'; };
     const CATS = lens ? [['w:end', 'Ends before I retire'], ['w:both', 'Carries on after I retire'], ['w:start', 'Starts when I retire']] : this.catsOf(sh).map((c) => [c.id, c.name]);
-    const lensTop = [['topic', 'By topic', !lens], ['when', 'By when', lens]].map((x) => ({ lbl: x[1], on: x[2], bg: x[2] ? '#FFC83D' : '#fff', go: () => this.setState({ costLens: x[0] }) }));
+    const lensTop = [['topic', 'Group by topic', !lens], ['when', 'Group by when costs end or start', lens]].map((x) => ({ aria: x[1], isTopic: x[0] === 'topic', isWhen: x[0] === 'when', on: x[2], bg: x[2] ? '#FFC83D' : '#fff', go: () => this.setState({ costLens: x[0] }) }));
     const setCosts = (fn) => this.updSh({ costs: fn((sh.costs || []).slice()) });
     const updCost = (id, patch) => setCosts((cs) => cs.map((c) => c.id === id ? Object.assign({}, c, patch) : c));
     const num = (e) => Math.max(0, Number(e.target.value) || 0);
