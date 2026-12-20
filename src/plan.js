@@ -676,6 +676,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'Arrow sits on the sub-menu', b: 'Help and Ideas now sit to the left of the sub-menu, and the little arrow always points at the sub-menu bar itself, snug against its top edge.' },
   { d: '2026-12-21', t: 'Ideas panel scrolls into view', b: 'Tapping the Ideas bulb now scrolls the panel into view below the header, so you no longer have to scroll up to find it.' },
   { d: '2026-12-21', t: 'Sub-menu no longer shrinks', b: 'Fixed the Later life sub-menu collapsing to one item with a wobbly animation. It now keeps its full width and stays still.' },
   { d: '2026-12-21', t: 'Help and Ideas beside the sub-menu', b: 'The Help (i) and Ideas (bulb) buttons now sit next to the sub-menu and step buttons instead of the top bar. The Ideas button shows how many ideas there are, and the old Ideas to try card at the bottom of each step is folded into that one panel.' },
@@ -1729,7 +1730,9 @@ class Component extends DCLogic {
       const kids = Array.prototype.slice.call(bar.children).filter((k) => k.offsetWidth > 0);
       const bw = kids.reduce((w, k) => w + (k.scrollWidth > k.clientWidth + 1 ? k.scrollWidth + (k.offsetWidth - k.clientWidth) : k.offsetWidth), 0) + Math.max(0, kids.length - 1) * 8;
       const cx = cr.left + cr.width / 2 - tr.left, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
-      const ml = Math.round(left * 10) / 10 + 'px', cl = Math.round((cx - 7) * 10) / 10 + 'px', to = Math.round((cx - left) * 10) / 10 + 'px 0';
+      const subs = document.getElementById('csubs'), cOff = subs ? subs.getBoundingClientRect().left - bar.getBoundingClientRect().left : 0, cW = subs ? subs.offsetWidth : 0;
+      const cxc = subs ? Math.max(left + cOff + 24, Math.min(left + cOff + cW - 24, cx)) : cx; /* keep the arrow over the sub-menu bar, never over the round icons */
+      const ml = Math.round(left * 10) / 10 + 'px', cl = Math.round((cxc - 7) * 10) / 10 + 'px', to = Math.round((cx - left) * 10) / 10 + 'px 0';
       const curL = parseFloat(bar.style.marginLeft);
       if (isNaN(curL) || Math.abs(curL - left) > 3) bar.style.marginLeft = ml; /* ignore sub-pixel jitter so the observer settles */
       if (car.style.left !== cl) car.style.left = cl;
