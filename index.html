@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="183f2adf47">
+<meta name="build" content="775258a439">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -1981,8 +1981,9 @@ const isCard = (d) => !!d && d.type === 'card';
 const isNov = (d) => !!d && d.type === 'nov';
 const margRate = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + (x > 26000 ? 0.02 : 0);
 // A novated lease: some comes out of pay before tax (saves tax at your top rate), some after tax
-// What comes out of pay before tax: the figure on the payslip if you typed it, else the lease payment plus the running costs it covers
-const novPreOf = (d) => Number(d.novPre) > 0 ? Number(d.novPre) : Math.max(0, Number(d.novPay) || 0) + Math.max(0, Number(d.novRun) || 0);
+// What comes out of pay before tax: the figure on the payslip if you typed it, else the lease payment plus the running costs it covers, less the GST the lessor claims back (about 9% of the total on a real quote, as rego and some cover carry no GST)
+const NOV_GST = 0.09;
+const novPreOf = (d) => Number(d.novPre) > 0 ? Number(d.novPre) : (Math.max(0, Number(d.novPay) || 0) + Math.max(0, Number(d.novRun) || 0)) * (1 - NOV_GST);
 const novNet = (sh, d) => { const sal = d.novWho === 'B' ? (Number(sh.salary2) || 0) : (Number(sh.salary) || 0), pre = novPreOf(d), post = Math.max(0, Number(d.novPost) || 0), mr = margRate(sal); return { pre, post, mr, save: pre * mr, net: pre * (1 - mr) + post }; };
 const cardFeeMo = (d) => isCard(d) ? Math.max(0, Number(d.feeMo) || 0) + Math.max(0, Number(d.feePay) || 0) + Math.max(0, Number(d.feeYr) || 0) / 12 : 0;
 // A card with an interest-free part is turned into the plain loan rate that costs the same interest, so every screen that reads the rate agrees
@@ -2136,6 +2137,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Electric car leases, before tax', b: 'A novated lease on an electric car now comes out of pay before tax with the GST taken out, which matches a real lease quote: the take-home hit is roughly half the lease cost.' },
   { d: '2026-12-20', t: 'Lease panel tidy-up', b: 'The lease-ends month box now lines up with the other fields on iPad and iPhone.' },
   { d: '2026-12-20', t: 'Bank check on the loans step', b: 'The statement buttons now sit on the "What do you owe?" step as well as Costs, so a credit card statement can update your card right where the card lives.' },
   { d: '2026-12-20', t: 'Vehicle details in Paperwork', b: 'Each car now has a card in Paperwork: plate, make and model, VIN, when rego and insurance run out, the policy number, the amount it is insured for and links to the insurance certificate and registration certificate. It flags a renewal due within 60 days.' },
@@ -6696,7 +6698,7 @@ class Component extends DCLogic {
           const on = isNov(d), nn = novNet(sh, d), MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], m3 = String(d.novEnd || '').match(/(\d{4})-(\d{2})/), endT = m3 ? MON3[+m3[2] - 1] + ' ' + m3[1] : '';
           const entered = (Number(sh.takeMe) > 0 || Number(sh.takeB) > 0 || Number(sh.takeHome) > 0), aft = d.novAfter || 'pay', run = Number(d.novRun) || 0, left = Number(d.novLeft) || 0, lp = Number(d.novPay) || 0, res = Number(d.novRes) || 0;
           const bits = [];
-          if (nn.pre + nn.post > 0) bits.push('Out of your pay: ' + money(nn.pre) + ' before tax' + (nn.post > 0 ? ' and ' + money(nn.post) + ' after tax' : '') + ' a month. The tax saving is about ' + money(nn.save) + ' a month, so your take-home is about ' + money(nn.net) + ' a month lower.'); else bits.push('Enter the lease payment, or what comes out of your pay each month.');
+          if (nn.pre + nn.post > 0) bits.push('Out of your pay: ' + money(nn.pre) + ' before tax' + (nn.post > 0 ? ' and ' + money(nn.post) + ' after tax' : '') + ' a month. The tax saving is about ' + money(nn.save) + ' a month, so your take-home is about ' + money(nn.net) + ' a month lower.' + (Number(d.novPre) > 0 ? '' : ' An electric car has no fringe benefits tax, so all of it comes out before tax, and the GST is claimed back so it is left out.')); else bits.push('Enter the lease payment, or what comes out of your pay each month.');
           bits.push(entered ? 'You typed your take-home, so it already has the lease taken out and the planner does not count it as a cost.' : 'Your take-home is estimated from your pay, so the planner takes the lease off it for you.');
           if (run > 0) bits.push('It also covers about ' + money(run) + ' a month of running costs, so leave this car\'s fuel, rego, insurance and servicing out of your Costs or they are counted twice.');
           if (lp > 0 && left > 0) bits.push('Still to pay: ' + left + ' payments of ' + money(lp) + (res > 0 ? ' plus the final payment' : '') + ', ' + money(left * lp + res) + ' in all, counted as what you owe.');
