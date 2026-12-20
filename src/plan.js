@@ -674,6 +674,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
+  { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Why one property option beats another', b: 'Each property option now says why in plain words, with a Show the maths button that splits its result into the old home released, price growth, loan interest, rent and buying or selling costs. The header also explains why the top option is ahead of the next one.' },
   { d: '2026-12-21', t: 'Sub-menu stays under its step', b: 'Fixed the sub-menu sometimes jumping to the left edge instead of sitting under the step you are on. It now re-checks its position whenever the screen settles, so it corrects itself.' },
   { d: '2026-12-20', t: 'Actions sit beside the sub-menu', b: 'Each step\'s main buttons are now small icons next to its sub-menu, instead of a whole row or panel of their own: a new purchase idea and the property showdown on Ideas, uploading and reviewing bank statements on Costs, and uploading statements or adding a loan on Owe. Hover or long-press an icon to see its name.' },
@@ -1720,6 +1721,7 @@ class Component extends DCLogic {
       const tr = trk.getBoundingClientRect(), cr = cur.getBoundingClientRect();
       // layout not ready yet (hidden, or fonts still loading): ignore and try again shortly
       if (tr.width < 120 || cr.width < 8 || bar.offsetWidth < 8) { clearTimeout(this._jRetry); this._jRetry = setTimeout(placeDrop, 120); return; }
+      if (bar.style.marginLeft && bar.style.marginLeft !== '0px') bar.style.marginLeft = '0px'; /* measure its natural width, not one squeezed by the old margin */
       const cx = cr.left + cr.width / 2 - tr.left, bw = bar.offsetWidth, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
       const ml = Math.round(left * 10) / 10 + 'px', cl = Math.round((cx - 7) * 10) / 10 + 'px', to = Math.round((cx - left) * 10) / 10 + 'px 0';
       if (bar.style.marginLeft !== ml) bar.style.marginLeft = ml;
@@ -1777,14 +1779,14 @@ class Component extends DCLogic {
     const step = Number(OUT.stepAttr) || Math.min(11, Math.max(1, Number(s.step) || 1));
     const L = {
       1: [['About you', 'sec-goal']],
-      2: [['Money you have', 'sec-have'], ['Your property', 'sec-own'], ['Things you own', 'sec-things']],
+      2: [['Money', 'sec-have'], ['Property', 'sec-own'], ['Things', 'sec-things']],
       4: [['Boosts', 'sec-boost', null, OUT.bsOn], ['Growth', 'sec-grow', null, OUT.grOn], ['Property', 'sec-prop', 'prop']],
-      5: [['Inheritance', 'sec-inh', 'inh'], ['Aged care', 'sec-care'], ['Funeral wishes', 'sec-end'], ['Legacy', 'sec-leg'], ['Insurance', 'sec-ins'], ['Documents', 'sec-docs']],
-      6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Working years', 'sec-work', 'work']],
-      7: [['Retire sooner', 'sec-sooner'], ['Prices and spending', 'sec-prices']],
-      8: [['Market crash', 'sec-crash'], ['Compare plans', 'sec-lab', 'lab']],
-      10: [['The PDF', 'sec-pack'], ['Suggested questions', 'sec-pathask', null, OUT.pathAskOn], ['Flagged for accountant', 'sec-asks', null, OUT.actAskOn], ['Every setting', 'sec-ledger', 'led']],
-      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Action list', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property options', 'sec-propcmp'], ['More ideas', 'sec-ideaslib']]
+      5: [['Inheritance', 'sec-inh', 'inh'], ['Aged care', 'sec-care'], ['Funeral', 'sec-end'], ['Legacy', 'sec-leg'], ['Insurance', 'sec-ins'], ['Documents', 'sec-docs']],
+      6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Work', 'sec-work', 'work']],
+      7: [['Sooner', 'sec-sooner'], ['Prices', 'sec-prices']],
+      8: [['Crash', 'sec-crash'], ['Compare', 'sec-lab', 'lab']],
+      10: [['PDF', 'sec-pack'], ['Questions', 'sec-pathask', null, OUT.pathAskOn], ['Flags', 'sec-asks', null, OUT.actAskOn], ['Parameters', 'sec-ledger', 'led']],
+      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Actions', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property', 'sec-propcmp'], ['Ideas', 'sec-ideaslib']]
     };
     const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
     const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
