@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Friendlier cost groups', b: 'Each cost group now has its own icon and colour, and a small bar showing how much of your spending it takes up, so the big ones jump out at a glance.' },
   { d: '2026-12-20', t: 'Costs step: one set of totals', b: 'The two big Today and In retirement boxes at the top of the Costs step are gone. The same numbers already sit in the dark panel on the right, so the cost groups now start higher up the page.' },
   { d: '2026-12-20', t: 'A proper welcome for new users', b: 'First time in, you now get a short welcome: what Someday is, how it works in four steps, and exactly what happens with your information (it stays on your device). Replay it any time with Welcome tour next to your details on the first step.' },
   { d: '2026-12-20', t: 'See costs by when they stop or start', b: 'On the Costs step, switch between By topic and By when. By when groups your costs into those that end before you retire, those that carry on, and those that only start once you stop work.' },
@@ -4377,7 +4378,10 @@ class Component extends DCLogic {
     const kidsL = (((sh.legacy || {}).kids) || []).filter((k) => k && k.id);
     const kidOf = (c) => { if (!c || c.cat !== 'kids' || c.kid === 'none') return ''; if (c.kid && kidsL.some((k) => k.id === c.kid)) return c.kid; const nm = String(c.name || '').toLowerCase(); const hit = kidsL.filter((k) => { const n = String(k.name || '').trim().toLowerCase(); return n.length >= 3 && !/^child \d+$/.test(n) && nm.indexOf(n) >= 0; }); return hit.length === 1 ? hit[0].id : ''; };
     const vehsL = (sh.assets || []).filter((a) => a && a.veh), vehIds = {}; vehsL.forEach((a) => { vehIds[a.id] = 1; });
-    const costGroups = CATS.map((cat) => {
+    const GLOOK = { home: ['🏠', '#F7C873'], loans: ['💳', '#F2A08F'], kids: ['🧒', '#9ED8C9'], cars: ['🚗', '#9DC4F2'], ess: ['🛒', '#C9B8F2'], indiv: ['🎉', '#F5B8D6'], subs: ['📺', '#B9E0A5'], family: ['👨‍👩‍👧', '#F7C873'], health: ['🩺', '#9ED8C9'], edu: ['🎓', '#9DC4F2'], pets: ['🐾', '#F2A08F'], 'w:end': ['⏳', '#F2A08F'], 'w:both': ['🔁', '#9DC4F2'], 'w:start': ['🌅', '#B9E0A5'] };
+    const GFALL = [['📁', '#C9B8F2'], ['📂', '#9ED8C9'], ['🗂️', '#F7C873'], ['📌', '#F5B8D6']];
+    const nowAll = Math.max(1, costs.reduce((a, c) => a + (Number(c.now) || 0), 0));
+    const costGroups = CATS.map((cat, gi) => {
       const rows0 = lens ? costs.filter((c) => 'w:' + whenOf(c) === cat[0]) : costs.filter((c) => c.cat === cat[0]);
       const sortBy = (s.catSort || {})[cat[0]] || 'az';
       const tmapC = {}; timedLines(sh).forEach((L) => { tmapC[L.c.id] = L; });
@@ -4388,6 +4392,7 @@ class Component extends DCLogic {
       const fzOff = () => setTimeout(() => { const ae = document.activeElement; if (ae && ae.closest && ae.closest('.crow')) return; if (this._fz && this._fz[cat[0]]) { delete this._fz[cat[0]]; this.setState({ fzTick: Date.now() }); } }, 150);
       const dids = rows.map((c) => c.id);
       return {
+        gIco: (GLOOK[cat[0]] || GFALL[gi % GFALL.length])[0], gAccent: (GLOOK[cat[0]] || GFALL[gi % GFALL.length])[1], gShare: (Math.round(100 * rows0.reduce((a, c) => a + (Number(c.now) || 0), 0) / nowAll)) + '%', gShareTxt: (Math.round(100 * rows0.reduce((a, c) => a + (Number(c.now) || 0), 0) / nowAll)) + '% of spend',
         catId: cat[0], isLoans: cat[0] === 'loans', showHdr: rows.some((c) => !c.ro), notLoans: cat[0] !== 'loans', onLoansGo: () => this.goStep(3), hasDup: cat[0] === 'loans' && loanDupes(sh).length > 0, dupTxt: loanDupes(sh).length + (loanDupes(sh).length === 1 ? ' old repayment line is' : ' old repayment lines are') + ' hidden because your loans now come from What you owe.', onDupClean: () => { const ids = {}; loanDupes(sh).forEach((c) => { ids[c.id] = 1; }); this.updSh({ costs: (sh.costs || []).filter((c) => !ids[c.id]) }); }, found: [], hasFound: false, foundTxt: '', showFlag: false, flagTxt: '',
         cycMine: sortBy === 'mine', cycAz: sortBy === 'az', cycBig: sortBy === 'big', cycAria: 'Sorted ' + ({ mine: 'my order', az: 'A to Z', big: 'biggest first' }[sortBy] || 'A to Z') + '. Tap to change', onCycle: () => { const nx = { mine: 'az', az: 'big', big: 'mine' }[sortBy] || 'az'; this.setState({ catSort: Object.assign({}, s.catSort, { [cat[0]]: nx }) }, () => this.saveUi()); }, sortOpts: [['mine', 'My order', 'My order: use the move buttons in each cost'], ['az', 'A to Z', 'A to Z'], ['big', 'Biggest first', 'Biggest first']].map((o) => ({ isMine: o[0] === 'mine', isAz: o[0] === 'az', isBig: o[0] === 'big', label: o[1], title: o[2], pressed: sortBy === o[0], bg: sortBy === o[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.setState({ catSort: Object.assign({}, s.catSort, { [cat[0]]: o[0] }) }, () => this.saveUi()) })),
         title: cat[1], mustS: money(rows.filter((c) => c.kind !== 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)), niceS: money(rows.filter((c) => c.kind === 'nice').reduce((a, c) => a + (Number(c.now) || 0), 0)),
