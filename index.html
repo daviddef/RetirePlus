@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="a0822a05dd">
+<meta name="build" content="93d232de3b">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2184,6 +2184,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
@@ -2740,7 +2741,7 @@ class Component extends DCLogic {
     H1('Scenarios compared');
     const cmp = v.compare || [], labs = v.labCards || [];
     table([C('Scenario', 112), C('Retire at', 42, 'r'), C('Earliest age', 62, 'r'), C('Weekly spend', 62, 'r'), C('Left at 95', 70, 'r'), C('What differs', CW - 348)],
-      cmp.filter((c) => c.name === base.name || sel.some((x) => x.name === c.name)).map((c) => { const lb = labs.find((x) => x.name === c.name) || {}; return [c.name, String(c.retire), c.earliest, c.weekly, (lb.l2 || '').replace(/ left at 95/, ''), lb.mods || '']; }));
+      cmp.filter((c) => c.name === base.name || sel.some((x) => x.name === c.name)).map((c) => { const lb = labs.find((x) => x.name === c.name) || {}; const xs = sel.find((x) => x.name === c.name), ovd = xs && Object.keys(xs.ov || {}).some((k) => JSON.stringify(sh[k]) !== JSON.stringify(xs.ov[k])); return [c.name, String(c.retire), c.earliest, c.weekly, (lb.l2 || '').replace(/ left at 95/, ''), ovd && (!lb.mods || lb.mods === 'Same as baseline' || lb.mods === 'No changes') ? 'Settings differ: see section 16' : (lb.mods || '')]; }));
 
     H1('People and income');
     const entered = (x) => x !== null && x !== undefined && x !== '' && Number(x) > 0;
@@ -2815,11 +2816,21 @@ class Component extends DCLogic {
         else if (t === 'io') how = 'Balance stays the same. Cleared from savings at retirement.';
         else if (run.n === null) how = bal > 0 ? 'Repayments do not cover the interest, so the balance grows.' : '';
         else how = 'Clears in about ' + (run.n >= 12 ? (Math.round(run.n / 12 * 10) / 10) + ' years' : run.n + ' months') + '. Interest over the life of the loan about ' + money(run.interest) + '.';
-        return [d.name + (hl2.indexOf(d.id) >= 0 ? ' (home)' : ''), lt.name, money2(bal), pc(rt), money2(pm), money2(bal * rt / 100), how];
+        const isG = t === 'gift', shownBal = isG ? (Number(d.bal) || 0) : bal;
+        let tname = lt.name;
+        if (isNov(d)) {
+          const nPay = Number(d.novPay) || 0, nRun = Number(d.novRun) || 0, nRes = Number(d.novRes) || 0, nTot = Number(d.novTot) || 0, nPr = Number(d.novPrice) || 0, totPaid = nTot * nPay + nRes;
+          tname = 'Novated lease (before tax)';
+          how = 'Paid from pay before tax: lease ' + money2(nPay) + ' a month' + (nRun > 0 ? ' plus ' + money2(nRun) + ' running costs' : '') + '. Not in spending, because take-home pay is already lower.' + (nRes > 0 ? ' Final payment (residual) ' + money2(nRes) + (d.novEnd ? ' due ' + d.novEnd : '') + '.' : '') + (nPr > 0 && totPaid > nPr ? ' Total payments about ' + money(totPaid) + ' against a ' + money(nPr) + ' drive-away price: about ' + money(totPaid - nPr) + ' of finance cost.' : '') + ' If the car qualifies as an eligible electric car it may be exempt from fringe benefits tax; confirm that, and how it counts in income tests, with your tax agent.';
+        } else if (isCard(d)) {
+          tname = 'Credit card';
+          how = (cardFeeMo(d) > 0 ? 'Fees of about ' + money2(cardFeeMo(d)) + ' a month (monthly, payment and annual fees) are added to spending. ' : '') + how;
+        } else if (isG) how = 'Family loan: interest of ' + money2(shownBal * rt / 100) + ' a year is paid to the lender and the capital is treated as a gift, so it is not counted as owing and is not deducted from savings at retirement.';
+        return [d.name + (hl2.indexOf(d.id) >= 0 ? ' (home)' : ''), tname, money2(shownBal), isNov(d) ? '-' : pc(rt), money2(pm), isNov(d) ? '-' : money2(shownBal * rt / 100), how];
       });
-      lrows.push({ c: ['Total', '', money2(sumN(debts, dOwe)), '', money2(sumN(debts, (d) => d.pay)), money2(sumN(debts, (d) => dOwe(d) * (Number(d.rate) || 0) / 100)), ''], b: true, rule: true });
+      lrows.push({ c: ['Total owing', '', money2(sumN(debts, dOwe)), '', money2(sumN(debts, (d) => d.pay)), money2(sumN(debts, (d) => dOwe(d) * (Number(d.rate) || 0) / 100)), ''], b: true, rule: true });
       table([C('Loan', 92), C('Type', 74), C('Balance', 58, 'r'), C('Rate', 30, 'r'), C('Repay a month', 52, 'r'), C('Interest a year', 52, 'r'), C('How the plan treats it', CW - 358)], lrows);
-      para('Interest a year is the balance times the rate, a guide to the interest cost today. Interest on loans is only tax deductible where the money was borrowed to earn income, so check with your tax agent.');
+      para('Total owing leaves out gifted family capital. Balances are rolled forward from the date each was last entered, using the repayment and rate, so they may differ slightly from your lender\'s statement. Interest a year is the balance times the rate, a guide to the interest cost today. Interest on loans is only tax deductible where the money was borrowed to earn income, so check with your tax agent.');
       const famLs = debts.filter((d) => isFamLoan(d) && (Number(d.bal) || 0) > 0);
       if (famLs.length) { para('Loans from family:', 8.5, 0); famLs.forEach((d) => { const bal = Number(d.bal) || 0, rt = Number(d.rate) || 0, br = Number(d.bankRate) > 0 ? Number(d.bankRate) : 6.5, lt = d.lendTax === undefined || d.lendTax === null || d.lendTax === '' ? 30 : Number(d.lendTax) || 0, fy = bal * rt / 100, by = bal * br / 100; para('- ' + d.name + ': ' + (fy > 1 ? 'interest of about ' + money(fy) + ' a year goes to the lender' : 'no interest is charged') + ', against about ' + money(by) + ' a year at a bank rate of ' + br + '%, a saving of about ' + money(Math.max(0, by - fy)) + ' a year. Taxable to the lender at about ' + lt + '% on any interest. Written agreement steps done: ' + famDoneN(d) + ' of ' + FAM_STEPS.length + '.', 8, 0.25); }); }
     }
@@ -2846,7 +2857,7 @@ class Component extends DCLogic {
       prow.push({ c: ['Total pot at age ' + pjAge, money(ptot)], b: true, rule: true });
       if (Number(pj.debt) > 1000) { prow.push(['Less loans cleared from savings at retirement', '-' + money(pj.debt)]); prow.push({ c: ['Pot after loans', money(ptot - pj.debt)], b: true }); }
       table([C('Item', 300), C('Projected, in today\'s dollars', CW - 300, 'r')], prow);
-      para('Projection from the balances above to age ' + pjAge + ', using the "' + (act.risk || 'balanced') + '" setting of ' + rrp + '% a year above inflation. Employer super is 12% of pay (up to the maximum contribution base), taxed at 15%. Pay is held flat in today\'s dollars. Figures are not a forecast or a guarantee.');
+      para('Projection from the balances above to age ' + pjAge + ', using the "' + (act.risk || 'balanced') + '" setting of ' + rrp + '% a year above inflation. Employer super is 12% of pay (up to the maximum contribution base), taxed at 15%. Pay rises ' + ((sh.payRise === undefined || sh.payRise === null || sh.payRise === '') ? 3 : Number(sh.payRise) || 0) + '% a year until each person stops work, as in the pay section. Spending in the years before super opens at 60 is paid from shares and savings first, so those can be low or nil at retirement. Figures are not a forecast or a guarantee.');
     }
 
     H1('Spending (a month, in today\'s dollars)');
@@ -2896,7 +2907,7 @@ class Component extends DCLogic {
 
     H1('Investment property and purchase ideas');
     const deals = sh.deals || [];
-    if (!propRows.length && !deals.length) para('None entered.');
+    if (!props.length && !deals.length) para('No investment property or purchase ideas entered in the baseline.');
     if (deals.length) {
       table([C('Idea', 100), C('Price', 60, 'r'), C('Deposit', 40, 'r'), C('Rate', 34, 'r'), C('Term', 32, 'r'), C('Rent a week', 52, 'r'), C('Holding costs a year', 66, 'r'), C('Growth', 36, 'r'), C('In baseline', CW - 420)],
         deals.map((d) => [d.name, money(d.price), pc(d.dep), pc(d.rate), String(d.term) + ' yrs', money(d.rent), money((Number(d.cRates) || 0) + (Number(d.cIns) || 0) + (Number(d.cRep) || 0) + (Number(d.cStrata) || 0) + (Number(d.cLand) || 0) + (Number(d.cOther) || 0)), pc(d.growth), d.on ? 'Yes' : 'No']));
@@ -2970,10 +2981,11 @@ class Component extends DCLogic {
       const KNP = { inherit: 'Inheritance', costs: 'Cost', debts: 'Loan', holdings: 'Account', assets: 'Thing you own', deals: 'Property idea', props: 'Investment property', hasProp: 'Own an investment property', salary: 'Salary', salary2: 'Partner salary', sup: 'Super', supB: 'Partner super', shares: 'Shares', cash: 'Cash', bank: 'Interest on cash', inf: 'Inflation', drift: 'Spending drift', homeLoans: 'Loans on the home', legacy: 'Home and estate', care: 'Aged care', takeMe: 'Take-home pay', takeB: 'Partner take-home pay', takeHome: 'Take-home pay' };
       const PCTK = { rate: 1, sure: 1, pct: 1, dep: 1, growth: 1, vac: 1, mgmt: 1, tax: 1, buyCostPct: 1, sellPct: 1, rentG: 1, rise: 1, bank: 1, inf: 1, drift: 1, homeG: 1, superPct: 1, taxPct: 1 };
       const NUMK = { year: 1, age: 1, fromAge: 1, term: 1, hold: 1, buyIn: 1, every: 1, split: 1, care: 1, careAge: 1, careYears: 1, careAgeB: 1, careYearsB: 1 };
-      const fmtV = (f, t) => t === null || t === undefined || t === '' ? '-' : f === 'acct' ? ((accts.find((a) => a.id === t) || {}).name || String(t)) : f === 'famt' ? Math.round(Number(t) || 0).toLocaleString('en-AU') : typeof t === 'boolean' ? (t ? 'Yes' : 'No') : typeof t === 'number' ? (PCTK[f] ? pc(t) : NUMK[f] ? String(t) : (Math.round(t) === t ? money(t) : money2(t))) : (typeof t === 'object' ? 'Edited' : String(t));
+      const FQN = { w: 'Weekly', f: 'Fortnightly', m: 'Monthly', q: 'Quarterly', a: 'Yearly', once: 'Once-off', e: 'Every N years' };
+      const fmtV = (f, t) => t === null || t === undefined || t === '' ? '-' : f === 'freq' ? (FQN[t] || String(t)) : f === 'acct' ? ((accts.find((a) => a.id === t) || {}).name || 'Not assigned') : f === 'famt' ? Math.round(Number(t) || 0).toLocaleString('en-AU') : typeof t === 'boolean' ? (t ? 'Yes' : 'No') : typeof t === 'number' ? (PCTK[f] ? pc(t) : NUMK[f] ? String(t) : (Math.round(t) === t ? money(t) : money2(t))) : (typeof t === 'object' ? 'Edited' : String(t));
       const nameOf = (it) => it && typeof it === 'object' ? (it.name || String(it.id || 'item')) : String(it);
       const amtOf = (it) => { if (!it || typeof it !== 'object') return ''; const f = ['now', 'bal', 'val', 'amount', 'price', 'amt', 'pay'].find((k) => it[k] !== undefined && it[k] !== null && it[k] !== ''); return f ? FLN[f] + ' ' + fmtV(f, it[f]) + (it.cur && it.cur !== 'AUD' && Number(it.famt) > 0 ? ' (' + it.cur + ' ' + Math.round(Number(it.famt)).toLocaleString('en-AU') + ')' : '') : ''; };
-      const fieldDiff = (label, a, b, out) => { a = a || {}; b = b || {}; Object.keys(Object.assign({}, a, b)).forEach((f) => { if (f === 'id' || f === 'name' && label.indexOf(':') < 0 && false) return; if (JSON.stringify(a[f]) !== JSON.stringify(b[f])) out.push([label + ' - ' + (FLN[f] || f), fmtV(f, a[f]), fmtV(f, b[f])]); }); };
+      const fieldDiff = (label, a, b, out) => { a = a || {}; b = b || {}; Object.keys(Object.assign({}, a, b)).forEach((f) => { if (f === 'id' || f === 'name' && label.indexOf(':') < 0 && false) return; const va = f === 'freq' && a[f] === undefined ? 'm' : a[f], vb = f === 'freq' && b[f] === undefined ? 'm' : b[f]; if ((f === 'amt' || f === 'famt' || f === 'cur') && (va === undefined || vb === undefined || va === null || vb === null)) return; if (JSON.stringify(va) !== JSON.stringify(vb)) out.push([label + ' - ' + (FLN[f] || f), fmtV(f, va), fmtV(f, vb)]); }); };
       const diffKey = (k, a, b) => {
         const out = [], nm = KNP[k] || k;
         if (Array.isArray(a) || Array.isArray(b)) {
