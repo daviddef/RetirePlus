@@ -674,7 +674,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
-  { d: '2026-12-20', t: 'Less repeating on Ideas', b: 'The Jump to buttons on the Ideas step are gone, because the Boosts, Growth and Property menu under the step already does that. New purchase idea and Property showdown stay.' },
+  { d: '2026-12-20', t: 'Actions sit beside the sub-menu', b: 'Each step\'s main buttons are now small icons next to its sub-menu, instead of a whole row or panel of their own: a new purchase idea and the property showdown on Ideas, uploading and reviewing bank statements on Costs, and uploading statements or adding a loan on Owe. Hover or long-press an icon to see its name.' },
   { d: '2026-12-20', t: 'See your whole journey', b: 'The top of every step now shows all 11 steps as one connected path, with a colour for each stage (Basics, Money, Explore, Answer, Share). Steps you have passed fill in, where you are is highlighted with its headline number, and the parts inside a step drop down from it. Tap any step to jump.' },
   { d: '2026-12-20', t: 'Names are optional in setup', b: 'You can skip names. We will call you "You" and your partner "Spouse" until you say otherwise.' },
   { d: '2026-12-20', t: 'Foreign-currency costs keep their size', b: 'Changing how often a cost in another currency is paid no longer makes it jump when the live exchange rate refreshes.' },
@@ -1712,7 +1712,7 @@ class Component extends DCLogic {
     const paint = (l) => { l.style.transform = 'translateX(' + x + 'px)'; l.style.width = w + 'px'; };
     const loop = () => { raf = 0; const l = document.getElementById('csl'), t = target(); if (!l || !t) return; x += (t[0] - x) * 0.22; w += (t[1] - w) * 0.22; paint(l); if (Math.abs(t[0] - x) > 0.3 || Math.abs(t[1] - w) > 0.3 || performance.now() < until) raf = requestAnimationFrame(loop); else { x = t[0]; w = t[1]; paint(l); } };
     const placeDrop = () => {
-      const cur = document.querySelector('.jst[aria-current="step"]'), drop = document.getElementById('jdrop'), bar = document.getElementById('csubs'), car = document.getElementById('jcar'), trk = document.querySelector('.jtrack');
+      const cur = document.querySelector('.jst[aria-current="step"]'), drop = document.getElementById('jdrop'), bar = document.getElementById('jgrp'), car = document.getElementById('jcar'), trk = document.querySelector('.jtrack');
       if (!cur || !drop || !bar || !car || !trk) { this._jKey = null; return; }
       const tr = trk.getBoundingClientRect(), cr = cur.getBoundingClientRect(), cx = cr.left + cr.width / 2 - tr.left, bw = bar.offsetWidth, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
       bar.style.marginLeft = left + 'px'; car.style.left = (cx - 7) + 'px'; bar.style.transformOrigin = (cx - left) + 'px 0';
@@ -5886,7 +5886,7 @@ class Component extends DCLogic {
             tools.push(T('sbs', 'Open income and spending side by side', () => openPop('sbs'), !!so.sbs));
             tools.push(T('work', 'Open your working years check', () => openPop('work'), !!so.work));
           }
-          o.paneTools = tools; o.paneToolsOn = tools.length > 0;
+          o.paneTools = tools; o.paneToolsOn = false;
         }
         o.bankTop = wiz && (step === 6 || step === 3);  o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : (i < vi ? 'wdn' : ''), bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10, k11: n === 11 }));
@@ -6269,6 +6269,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false, stepTone: '#FFC83D' }); }
+    OUT.jDropOn = !!OUT.stepNavOn || !!OUT.actsOn;
     try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '', docLoans: [], docLoanOn: false, docLoanSum: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
@@ -6302,12 +6303,19 @@ class Component extends DCLogic {
         mapOpen: mOpen, mapOpenAttr: mOpen ? 'true' : 'false', toggleMap: () => this.setState({ mapOpen: !s.mapOpen }), closeMap: () => this.setState({ mapOpen: false }),
         cStepsOn: !!curHub && curHub.ws.length > 1, cSteps: curHub ? curHub.ws.map((w, k) => ({ i: String(k), label: w.label, ico: SIC[w.sn], c: TN[w.sn - 1], aria: w === curW ? 'true' : 'false', tip: w.tip, onClick: w.go })) : [],
         dockOn: false,
+        ...(() => { const sn = curW ? curW.sn : 0, stmN = !!(s.stm && s.stm.txns && s.stm.txns.length), A = [];
+          const stm = () => { const el = document.getElementById('stm-file'); if (el) el.click(); };
+          if (sn === 3) { A.push({ ico: 'upload', aria: 'Upload bank statements', go: stm }); A.push({ ico: 'loanplus', aria: 'Add a loan', go: () => OUT.addDebt && OUT.addDebt() }); }
+          if (sn === 4) { A.push({ ico: 'plus', aria: 'New purchase idea', cls: 'pri', go: () => OUT.addIdeaTop && OUT.addIdeaTop() }); A.push({ ico: 'scale', aria: 'Property showdown', cls: 'alt', go: () => OUT.openShowdown && OUT.openShowdown() }); }
+          if (sn === 6) { A.push({ ico: 'upload', aria: 'Upload bank statements', go: stm }); if (stmN) A.push({ ico: 'filesearch', aria: 'Review what we found in your statements', cls: s.bankOpen ? 'pri' : '', go: () => this.setState({ bankOpen: true }) }); }
+          return { stepActs: A.map((x) => Object.assign({ cls: '' }, x)), actsOn: A.length > 0 }; })(),
         jCols: String(Math.max(1, hubs.reduce((a, h) => a + h.ws.length, 0))), jChap: hubs.map((h) => ({ name: h.n, span: String(h.ws.length), c: h.c })),
         jTrack: (() => { const flat = [], hc = new Map(); hubs.forEach((h) => h.ws.forEach((w) => { flat.push(w); hc.set(w, h); })); const fp = flat.indexOf(curW); return flat.map((w, k) => { const met = w.met && w.met !== '\u2013' ? w.met : ''; return { label: w.label, met: k === fp ? met : '', ico: SIC[w.sn], c: hc.get(w).c, aria: k === fp ? 'step' : 'false', cls: (k === fp ? 'cur ' : '') + (k < fp ? 'done ' : '') + (k === 0 ? 'first ' : '') + (k === flat.length - 1 ? 'last' : ''), tip: 'Step ' + (WSt.indexOf(w) + 1) + ': ' + w.label + (met ? ' \u00B7 ' + met : '') + ' (' + hc.get(w).n + ')', onClick: w.go }; }); })(), cBlob: 'left:calc(' + ((hi + 0.5) * 100 / Math.max(1, hubs.length)) + '% - 18px)',
         cHubs: hubs.map((h, k) => ({ n: h.n, ico: h.ico, c: h.c, sel: k === hi ? 'true' : 'false', tip: h.n + ': ' + h.ws.map((w) => w.label).join(', '), go: () => { if (k !== hi) h.ws[0].go(); } })),
         cMap: (() => { let n = 0; const out = []; hubs.forEach((h) => { out.push({ isHead: true, isRow: false, label: h.n, ico: h.ico, c: h.c }); h.ws.forEach((w) => { out.push({ isHead: false, isRow: true, i: String(n++), label: (WSt.indexOf(w) + 1) + '. ' + w.label, tip: 'Step ' + (WSt.indexOf(w) + 1) + ': ' + w.label, sub: (w.met && w.met !== '\u2013' ? w.met : '') || w.tip, ico: SIC[w.sn], c: TN[w.sn - 1], cls: (w === curW ? 'cur ' : '') + (w.done ? 'done' : ''), go: () => { this.setState({ mapOpen: false }); w.go(); } }); }); }); return out; })()
       });
     } catch (e) { /* header is optional */ }
+    OUT.jDropOn = !!OUT.stepNavOn || !!OUT.actsOn;
     try {
       const hp8 = sh.holdings || [], sk8 = (k) => hp8.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
       const today = Math.max(0, hp8.length ? sk8('super') + sk8('shares') + sk8('cash') : (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0));
