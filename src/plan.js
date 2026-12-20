@@ -673,6 +673,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
+  { d: '2026-12-20', t: 'Tools in the side panel', b: 'On the Costs step, bank statements, Bills, Partners and Working years are now buttons in the dark panel on the right. Bills, Partners and Working years open as pop-ups instead of long sections at the bottom. Tap outside or press Escape to close.' },
   { d: '2026-12-20', t: 'Friendlier cost groups', b: 'Each cost group now has its own icon and colour, and a small bar showing how much of your spending it takes up, so the big ones jump out at a glance.' },
   { d: '2026-12-20', t: 'Costs step: one set of totals', b: 'The two big Today and In retirement boxes at the top of the Costs step are gone. The same numbers already sit in the dark panel on the right, so the cost groups now start higher up the page.' },
   { d: '2026-12-20', t: 'A proper welcome for new users', b: 'First time in, you now get a short welcome: what Someday is, how it works in four steps, and exactly what happens with your information (it stays on your device). Replay it any time with Welcome tour next to your details on the first step.' },
@@ -1641,6 +1642,7 @@ class Component extends DCLogic {
       if (st.srchOpen && !e.isComposing) {
         if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); return; }
       }
+      { const so0 = st.secOpen || {}; if (st.wiz !== false && Number(st.step) === 6 && (so0.bills || so0.sbs || so0.work) && !st.bankOpen && !st.settingsOpen && !st.pick && e.key === 'Escape') { e.preventDefault(); this.setState({ secOpen: Object.assign({}, so0, { bills: false, sbs: false, work: false }) }); return; } }
       if (st.workOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ workOpen: null }); return; }
       if (st.pick && e.key === 'Escape') { e.preventDefault(); this.closePick(); return; }
       if (st.pbOpen && !st.settingsOpen && !st.pick && !st.bankOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ pbOpen: false }); return; }
@@ -1692,6 +1694,7 @@ class Component extends DCLogic {
   stepOpens(n) {
     const so = Object.assign({}, this.state.secOpen || {});
     (({ 4: ['prop'], 5: ['inh'], 8: ['lab'] })[n] || []).forEach((k) => { so[k] = true; });
+    if (n === 6) ['bills', 'sbs', 'work'].forEach((k) => { so[k] = false; });
     return so;
   }
 
@@ -5827,6 +5830,27 @@ class Component extends DCLogic {
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
+        { const inCosts = wiz && step === 6, POPK = ['bills', 'sbs', 'work'];
+          const BASE = 'background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:26px;display:flex;flex-direction:column;gap:14px';
+          const OVL = ';position:fixed;z-index:260;top:4vh;left:0;right:0;margin:0 auto;box-sizing:border-box;width:min(780px,94vw);max-height:92vh;overflow:auto;box-shadow:8px 8px 0 #1B2340';
+          const closePop = () => this.setState({ secOpen: Object.assign({}, so, { bills: false, sbs: false, work: false }) });
+          POPK.forEach((k) => { o['popSty_' + k] = BASE + (inCosts && so[k] ? OVL : ''); o['popCls_' + k] = inCosts && !so[k] ? 'popx' : ''; if (inCosts) o['chev_' + k] = so[k] ? '\u2715 Close' : '\u25B8'; });
+          o.costPopOn = inCosts && POPK.some((k) => so[k]); o.closeCostPop = closePop;
+          const openPop = (k) => this.setState({ secOpen: Object.assign({}, so, { bills: false, sbs: false, work: false, [k]: true }) });
+          const stmN = !!(s.stm && s.stm.txns && s.stm.txns.length);
+          const T = (ico, label, aria, go, on) => ({ ico, label, aria, go, pressed: on ? 'true' : 'false', bg: on ? '#FFC83D' : '#2A3358', fg: on ? '#1B2340' : '#FFF6E5' });
+          const tools = [];
+          if (wiz && (step === 6 || step === 3)) {
+            tools.push(T('\uD83E\uDDFE', 'Add statements', 'Upload bank statements', () => { const el = document.getElementById('stm-file'); if (el) el.click(); }, false));
+            if (stmN) tools.push(T('\uD83D\uDD0E', 'Review statements', 'Review what we found in your statements', () => this.setState({ bankOpen: true }), !!s.bankOpen));
+          }
+          if (inCosts) {
+            tools.push(T('\uD83D\uDDD3\uFE0F', 'Bills', 'Open bills and accounts', () => openPop('bills'), !!so.bills));
+            tools.push(T('\uD83E\uDD1D', 'Partners', 'Open income and spending side by side', () => openPop('sbs'), !!so.sbs));
+            tools.push(T('\uD83D\uDCC8', 'Working years', 'Open your working years check', () => openPop('work'), !!so.work));
+          }
+          o.paneTools = tools; o.paneToolsOn = tools.length > 0;
+        }
         o.bankTop = wiz && (step === 6 || step === 3);  o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : (i < vi ? 'wdn' : ''), bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10, k11: n === 11 }));
         const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'Inheritance, aged care, funeral wishes and what you leave behind.', 'What you spend now and in retirement, line by line.', 'Retire age, how much you save, how brave your money is, and prices.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.', 'Every move ranked by how much sooner it gets you there, and who it is for.'];
