@@ -676,6 +676,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'Help and Ideas beside the sub-menu', b: 'The Help (i) and Ideas (bulb) buttons now sit next to the sub-menu and step buttons instead of the top bar. The Ideas button shows how many ideas there are, and the old Ideas to try card at the bottom of each step is folded into that one panel.' },
   { d: '2026-12-21', t: 'Why one property option beats another', b: 'Each property option now says why in plain words, with a Show the maths button that splits its result into the old home released, price growth, loan interest, rent and buying or selling costs. The header also explains why the top option is ahead of the next one.' },
   { d: '2026-12-21', t: 'Sub-menu stays under its step', b: 'Fixed the sub-menu sometimes jumping to the left edge instead of sitting under the step you are on. It now re-checks its position whenever the screen settles, so it corrects itself.' },
   { d: '2026-12-20', t: 'Actions sit beside the sub-menu', b: 'Each step\'s main buttons are now small icons next to its sub-menu, instead of a whole row or panel of their own: a new purchase idea and the property showdown on Ideas, uploading and reviewing bank statements on Costs, and uploading statements or adding a loan on Owe. Hover or long-press an icon to see its name.' },
@@ -6211,14 +6212,14 @@ class Component extends DCLogic {
       add(7, levers[0].kicker.charAt(0) + levers[0].kicker.slice(1).toLowerCase() + ': ' + levers[0].big, levers[0].text);
       if (levers[2]) add(7, 'Spend a little smarter: ' + levers[2].big, levers[2].text);
       const STEPN = { 2: 'What have you got', 3: 'What you owe', 4: 'Property ideas', 6: 'Costs', 7: 'Sooner' };
-      OUT.tipsStep = (tips[s.step] || []).filter((t) => !t.hide).slice(0, s.step === 6 ? 6 : 3); OUT.showTrim = s.step === 6 || !s.wiz; OUT.hasTips = OUT.tipsStep.length > 0 || OUT.showTrim;
+      OUT.tipsStep = (tips[s.step] || []).filter((t) => !t.hide).slice(0, s.step === 6 ? 6 : 3); OUT.showTrim = s.step === 6 || !s.wiz; OUT.hasTips = OUT.showTrim;
       OUT.trimIdeas = trimItems; OUT.trimLive = trimLive;
       OUT.trimAddOn = (act.trimNice || 0) > 0 || (act.trimMust || 0) > 0;
       OUT.trimNote = act.id === s.scenarios[0].id ? 'These sliders change your baseline plan. To try a trim without changing the baseline, add it to a what-if.' : 'These sliders change the what-if "' + act.name + '".';
       OUT.onTrimAdd = () => { const tn = Number(act.trimNice) || 0, tmv = Number(act.trimMust) || 0; this.askScen('Trim ' + [tn ? 'nice-to-haves ' + tn + '%' : '', tmv ? 'must-haves ' + tmv + '%' : ''].filter(Boolean).join(' and '), [{ id: 'm' + Date.now() + 'tr', type: 'trim', on: true, nice: tn, must: tmv }], act.id); }; OUT.trimMsg = s.trimMsg || ''; OUT.hasTrimMsg = !!s.trimMsg;
       OUT.onTrimUndo = () => { const u = s.trimUndo; if (u) updCost(u.id, { ret: u.ret }); this.setState({ trimMsg: '', trimUndo: null }); };
       // Bright ideas: a few real, specific ideas for the step you are on, using your own numbers where we can.
-      OUT.bulbN = 0; OUT.bulbOn = false; OUT.bulbRows = []; OUT.bulbDisp = 'none'; OUT.bulbBtnDisp = 'none'; OUT.bulbOpen = false; OUT.bulbTitle = ''; OUT.onBulb = () => {}; OUT.bulbBg = '#fff'; OUT.bulbAria = 'Bright ideas for this step';
+      OUT.bulbN = 0; OUT.bulbOn = false; OUT.bulbRows = []; OUT.bulbDisp = 'none'; OUT.bulbBtnDisp = 'none'; OUT.bulbOpen = false; OUT.bulbTitle = ''; OUT.onBulb = () => {}; OUT.bulbBg = '#fff'; OUT.bulbCls = ''; OUT.bulbAria = 'Bright ideas for this step';
       try {
         const bs = s.step, ideas = [], dl = sh.debts || [], bankR = Number(sh.bank) > 0 ? Number(sh.bank) : 3.75;
         const bi = (id, h, t) => ideas.push({ id, h, t });
@@ -6302,9 +6303,10 @@ class Component extends DCLogic {
           bi('tax-june', 'Ask about 30 June', 'Super contributions must land in the fund by 30 June to count for that year. Ask about the concessional cap, income protection premiums and any deductible costs.');
           bi('tax-loans', 'Bring the loan agreements', 'If family lends you money or you lend to family, take the signed agreement, the interest paid and who declares it. That keeps the tax side clean.');
         }
+        (OUT.tipsStep || []).forEach((tp, k) => { if (/^Pay .* down first/.test(tp.h)) return; ideas.push({ id: 'tip' + bs + '-' + k, h: tp.h, t: tp.t, hasSl: tp.hasSl, sid: tp.sid, smin: tp.smin, smax: tp.smax, sstep: tp.sstep, sval: tp.sval, sdisp: tp.sdisp, seff: tp.seff, onSl: tp.onSl, hasBtn: !!tp.btn, btn: tp.btn, onBtn: tp.onBtn, hasBtn2: !!tp.btn2, btn2: tp.btn2, onBtn2: tp.onBtn2 }); });
         OUT.bulbN = ideas.length; OUT.bulbOn = ideas.length > 0; OUT.bulbBtnDisp = ideas.length > 0 ? 'inline-flex' : 'none';
         const opn = OUT.bulbOn && s.bulbStep === s.step;
-        OUT.bulbOpen = opn; OUT.bulbDisp = opn ? 'flex' : 'none'; OUT.bulbBg = opn ? '#FFE08A' : '#fff'; OUT.bulbAria = (opn ? 'Hide the bright ideas for this step' : 'Show ' + ideas.length + ' bright ideas for this step');
+        OUT.bulbOpen = opn; OUT.bulbDisp = opn ? 'flex' : 'none'; OUT.bulbBg = opn ? '#FFE08A' : '#fff'; OUT.bulbCls = opn ? 'pri' : ''; OUT.bulbAria = (opn ? 'Hide the bright ideas for this step' : 'Show ' + ideas.length + ' bright ideas for this step');
         OUT.bulbTitle = ideas.length + (ideas.length === 1 ? ' bright idea' : ' bright ideas') + ' for this step';
         OUT.onBulb = () => this.setState({ bulbStep: s.bulbStep === s.step ? 0 : s.step });
         OUT.bulbRows = ideas.map((x) => ({ h: x.h, t: x.t, hasSl: !!x.hasSl, sid: x.sid || '', smin: x.smin || 0, smax: x.smax || 0, sstep: x.sstep || 1, sval: x.sval || 0, sdisp: x.sdisp || '', seff: x.seff || '', onSl: x.onSl || (() => {}), hasBtn: !!x.hasBtn, btn: x.btn || '', onBtn: x.onBtn || (() => {}), tDisp: x.hasPills ? 'none' : 'block', pDisp: x.hasPills ? 'block' : 'none', segs: x.segs || [], pSlDisp: x.pSl ? 'flex' : 'none', pId: x.pId || '', pLabel: x.pLabel || '', pMin: x.pMin || 0, pMax: x.pMax || 1, pStep: x.pStep || 1, pVal: x.pVal || 0, pValDisp: x.pDisp || '', onPSl: x.onPSl || (() => {}), onPReset: x.onPReset || (() => {}), note: x.note || '', noteDisp: x.note ? 'block' : 'none', btn2Disp: x.hasBtn2 ? 'inline-flex' : 'none', btn2: x.btn2 || '', onBtn2: x.onBtn2 || (() => {}), flags: this.flagBtns({ key: 'bi:' + x.id, src: 'idea', title: x.h, why: x.t.length > 150 ? x.t.slice(0, 147) + '...' : x.t, perMonth: 0 }, ['do', 'ask', 'decide']) }));
@@ -6329,7 +6331,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false, stepTone: '#FFC83D' }); }
-    OUT.jDropOn = !!OUT.stepNavOn || !!OUT.actsOn; OUT.actsCls = OUT.stepNavOn ? '' : 'lbl';
+    OUT.jDropOn = true; OUT.actsCls = OUT.stepNavOn ? '' : 'lbl';
     try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '', docLoans: [], docLoanOn: false, docLoanSum: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
@@ -6375,7 +6377,7 @@ class Component extends DCLogic {
         cMap: (() => { let n = 0; const out = []; hubs.forEach((h) => { out.push({ isHead: true, isRow: false, label: h.n, ico: h.ico, c: h.c }); h.ws.forEach((w) => { out.push({ isHead: false, isRow: true, i: String(n++), label: (WSt.indexOf(w) + 1) + '. ' + w.label, tip: 'Step ' + (WSt.indexOf(w) + 1) + ': ' + w.label, sub: (w.met && w.met !== '\u2013' ? w.met : '') || w.tip, ico: SIC[w.sn], c: TN[w.sn - 1], cls: (w === curW ? 'cur ' : '') + (w.done ? 'done' : ''), go: () => { this.setState({ mapOpen: false }); w.go(); } }); }); }); return out; })()
       });
     } catch (e) { /* header is optional */ }
-    OUT.jDropOn = !!OUT.stepNavOn || !!OUT.actsOn; OUT.actsCls = OUT.stepNavOn ? '' : 'lbl';
+    OUT.jDropOn = true; OUT.actsCls = OUT.stepNavOn ? '' : 'lbl';
     try {
       const hp8 = sh.holdings || [], sk8 = (k) => hp8.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
       const today = Math.max(0, hp8.length ? sk8('super') + sk8('shares') + sk8('cash') : (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0));
