@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="6bd4049540">
+<meta name="build" content="f7d3ba3a90">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2243,6 +2243,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'Sub-menu no longer shrinks', b: 'Fixed the Later life sub-menu collapsing to one item with a wobbly animation. It now keeps its full width and stays still.' },
   { d: '2026-12-21', t: 'Help and Ideas beside the sub-menu', b: 'The Help (i) and Ideas (bulb) buttons now sit next to the sub-menu and step buttons instead of the top bar. The Ideas button shows how many ideas there are, and the old Ideas to try card at the bottom of each step is folded into that one panel.' },
   { d: '2026-12-21', t: 'Why one property option beats another', b: 'Each property option now says why in plain words, with a Show the maths button that splits its result into the old home released, price growth, loan interest, rent and buying or selling costs. The header also explains why the top option is ahead of the next one.' },
   { d: '2026-12-21', t: 'Sub-menu stays under its step', b: 'Fixed the sub-menu sometimes jumping to the left edge instead of sitting under the step you are on. It now re-checks its position whenever the screen settles, so it corrects itself.' },
@@ -3290,10 +3291,13 @@ class Component extends DCLogic {
       const tr = trk.getBoundingClientRect(), cr = cur.getBoundingClientRect();
       // layout not ready yet (hidden, or fonts still loading): ignore and try again shortly
       if (tr.width < 120 || cr.width < 8 || bar.offsetWidth < 8) { clearTimeout(this._jRetry); this._jRetry = setTimeout(placeDrop, 120); return; }
-      if (bar.style.marginLeft && bar.style.marginLeft !== '0px') bar.style.marginLeft = '0px'; /* measure its natural width, not one squeezed by the old margin */
-      const cx = cr.left + cr.width / 2 - tr.left, bw = bar.offsetWidth, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
+      // natural width from the children (never touch the layout here: the observer below would loop)
+      const kids = Array.prototype.slice.call(bar.children).filter((k) => k.offsetWidth > 0);
+      const bw = kids.reduce((w, k) => w + (k.scrollWidth > k.clientWidth + 1 ? k.scrollWidth + (k.offsetWidth - k.clientWidth) : k.offsetWidth), 0) + Math.max(0, kids.length - 1) * 8;
+      const cx = cr.left + cr.width / 2 - tr.left, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
       const ml = Math.round(left * 10) / 10 + 'px', cl = Math.round((cx - 7) * 10) / 10 + 'px', to = Math.round((cx - left) * 10) / 10 + 'px 0';
-      if (bar.style.marginLeft !== ml) bar.style.marginLeft = ml;
+      const curL = parseFloat(bar.style.marginLeft);
+      if (isNaN(curL) || Math.abs(curL - left) > 3) bar.style.marginLeft = ml; /* ignore sub-pixel jitter so the observer settles */
       if (car.style.left !== cl) car.style.left = cl;
       if (bar.style.transformOrigin !== to) bar.style.transformOrigin = to;
       const key = cur.getAttribute('title') || '';
