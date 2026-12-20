@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="a971429a1a">
+<meta name="build" content="bf0107b4e7">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2245,6 +2245,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'Arrow always lands on a bar', b: 'Fixed the little arrow sometimes landing in the gap between the Help/Tips bar and the sub-menu after switching steps.' },
   { d: '2026-12-21', t: 'Cleaner sub-menu', b: 'Removed the dark outline around the selected sub-menu item, and the little arrow no longer cuts into it.' },
   { d: '2026-12-21', t: 'Tips, not Ideas', b: 'The lightbulb button beside the sub-menu is now called Tips, so it no longer clashes with the Ideas step.' },
   { d: '2026-12-21', t: 'Matching button bars', b: 'Help, Ideas and the sub-menu now share one look on every step: the same height, font, icon size and colours.' },
@@ -3302,7 +3303,7 @@ class Component extends DCLogic {
       const kids = Array.prototype.slice.call(bar.children).filter((k) => k.offsetWidth > 0);
       const bw = kids.reduce((w, k) => w + (k.scrollWidth > k.clientWidth + 1 ? k.scrollWidth + (k.offsetWidth - k.clientWidth) : k.offsetWidth), 0) + Math.max(0, kids.length - 1) * 8;
       const cx = cr.left + cr.width / 2 - tr.left, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
-      const subs = document.getElementById('csubs'), cOff = subs ? subs.getBoundingClientRect().left - bar.getBoundingClientRect().left : 0, cW = subs ? subs.offsetWidth : 0;
+      const subs = document.getElementById('csubs'), cOff = subs ? (subs.offsetParent === bar ? subs.offsetLeft : subs.offsetLeft - bar.offsetLeft) : 0 /* offsets ignore the pop-in scale animation that skews bounding rects */, cW = subs ? subs.offsetWidth : 0;
       const cxc = subs ? Math.max(left + cOff + 24, Math.min(left + cOff + cW - 24, cx)) : cx; /* keep the arrow over the sub-menu bar, never over the round icons */
       const ml = Math.round(left * 10) / 10 + 'px', cl = Math.round((cxc - 7) * 10) / 10 + 'px', to = Math.round((cx - left) * 10) / 10 + 'px 0';
       const curL = parseFloat(bar.style.marginLeft);
@@ -3324,7 +3325,7 @@ class Component extends DCLogic {
     // self-heal: if anything ever resets the position, put it back
     setInterval(() => { const g = document.getElementById('jgrp'), c = document.getElementById('jcar'); if (g && c && (!g.style.marginLeft || !c.style.left)) placeDrop(); }, 500);
     const kick = () => {
-      placeDrop(); setTimeout(placeDrop, 140);
+      placeDrop(); setTimeout(placeDrop, 140); setTimeout(placeDrop, 600);
       const l = document.getElementById('csl'), t = target(); if (!l || !t) return;
       if (l.dataset.init !== '1') { x = t[0]; w = t[1]; l.dataset.init = '1'; paint(l); l.parentElement.classList.add('has-sl'); }
       until = performance.now() + 650; if (!raf) raf = requestAnimationFrame(loop);
