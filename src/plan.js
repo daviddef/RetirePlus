@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Date boxes no longer overlap', b: 'The date and month boxes (rego, insurance, lease end and more) now stay inside their column on iPad and iPhone instead of running into the box next to them.' },
   { d: '2026-12-20', t: 'Duplicate a cost', b: 'Open a cost\'s settings (the three dots) and tap Duplicate to copy it with the same amounts, group and account, ready to rename.' },
   { d: '2026-12-20', t: 'Search finds costs properly', b: 'The search icon at the top now finds a cost by its account, group, who it is with, Must or Nice, a flag or its amount, and lists up to 30 matches. Try derrick, nice trim or 1055.' },
   { d: '2026-12-20', t: 'Lease: from car price to what is left', b: 'Add the car\'s drive-away price and the total number of lease payments, and the lease working shows every step: price, what the lender charges on top, payments already made, and what is still to pay.' },

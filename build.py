@@ -84,6 +84,7 @@ input[type=range]{{accent-color:#1B2340;width:100%;height:28px;margin:0}}
 .lhead{{font-size:11px;font-weight:800;color:#3A4266;padding:0 2px}}
 .lrow{{border-top:1px solid #D9D3C3;padding-top:8px}}
 .lc{{display:flex;flex-direction:column;gap:2px;min-width:0}}
+input[type=date],input[type=month]{{min-width:0;max-width:100%;min-inline-size:0;width:100%;box-sizing:border-box;display:block;text-align:left;-webkit-appearance:none;appearance:none;background:#fff;min-height:44px}}label:has(>input[type=date]),label:has(>input[type=month]){{min-width:0;overflow:hidden}}input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{{text-align:left;min-width:0}}
 .lcap{{display:none;font-size:11px;font-weight:800}}
 @media (max-width:1140px){{.lhead{{display:none}}.lrow{{grid-template-columns:repeat(6,minmax(0,1fr))}}.lrow>.lname{{grid-column:1/4;grid-row:1}}.lrow>.ltyp{{grid-column:4;grid-row:1;justify-self:end;width:44px}}.lrow>.lcic{{grid-column:5;grid-row:1;justify-self:end;width:44px}}.lrow>.ldel{{grid-column:6;grid-row:1;justify-self:end;width:44px}}.lrow>.lc{{grid-column:span 2}}.lcap{{display:block}}}}
 .lcalc{{padding:0 0 6px}}
