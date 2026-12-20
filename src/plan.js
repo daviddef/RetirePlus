@@ -252,7 +252,8 @@ const STMT = (() => {
   const RULES = [
     [/ROUND ?UP/, 'Round-ups', 'save'],
     [/^(TRANSFER (FROM|TO)|INTERNAL TRANSFER|FUNDS TRANSFER|TFR |OSKO|PAYMENT (TO|FROM) (SAVINGS|ACCOUNT)|TRANSFER$)|\bFUNDS TFER\b/, 'Moved between accounts', 'xfer'],
-    [/\b(MONTHLY ACCOUNT FEE|ACCOUNT KEEPING|ACCOUNT FEE|SERVICE FEE|OVERDRAWN|OVERDRAW|DISHONOUR|FOREIGN (CURRENCY |TRANSACTION|CONV)|INTERNATIONAL (TRANSACTION|PURCHASE|FEE)|ATM FEE|UNPAID (PAYMENT )?FEE|PAYMENT FEE|EXCEEDING AVAILABLE|O\/S FEE|OVERSEAS (TRANSACTION|ATM|FEE)|LATE (PAYMENT )?FEE|CARD FEE|ANNUAL FEE|INTEREST CHARGE|ADMIN FEE|CASH ADVANCE FEE|EXCESS INTEREST)\b/, 'Bank fees and interest', 'fee'],
+    [/PAYMENT REVERSAL|PAYMENT REVERSED|DISHONOURED PAYMENT|REVERSAL OF PAYMENT/, 'Payment reversed (not spending)', 'xfer'],
+    [/\b(MONTHLY ACCOUNT FEE|ACCOUNT KEEPING|ACCOUNT FEE|SERVICE FEE|OVERDRAWN|OVERDRAW|DISHONOUR|FOREIGN (CURRENCY |TRANSACTION|CONV)|INTERNATIONAL (TRANSACTION|PURCHASE|FEE)|ATM FEE|UNPAID (PAYMENT )?FEE|PAYMENT FEE|EXCEEDING AVAILABLE|O\/S FEE|OVERSEAS (TRANSACTION|ATM|FEE)|LATE (PAYMENT )?FEE|CARD FEE|ANNUAL FEE|INTEREST CHARGE|ADMIN FEE|CASH ADVANCE FEE|EXCESS INTEREST|CREDIT (CARD )?FEE|PAYMENT HANDLING FEE|HANDLING FEE|INTEREST CHARGED|INTEREST CHARGES)\b/, 'Bank fees and interest', 'fee'],
     [/\bATO\b|AUSTRALIAN TAXATION|TAX OFFICE/, 'Tax Office', 'tax'],
     [/\b(WOOLWORTHS|WW|WW METRO|COLES|ALDI|IGA|HARRIS FARM|COSTCO|FOODWORKS|FRUIT|BUTCHER|SEAFOOD|DELI)\b/, 'Groceries', 'ess'],
     [/\b(DAN MURPHY|BWS|LIQUORLAND|FIRST CHOICE LIQUOR|VINTAGE CELLARS|WINE)\b/, 'Bottle shop', 'ess'],
@@ -465,7 +466,22 @@ const STMT = (() => {
     return { level, headline, msgs, smallN: small.length, smallTotal, smallShare, habits, habitTotal, feeTotal, overN, negDays, minBal, accts, unsortedShare, unsortedTotal, series, avgFull, trend, worst };
   };
 
-  return { acctLabel, health, parsePaypal, ppDedupe, parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
+  // A credit card statement carries more than transactions: what you owe, the rates, the fees and each interest-free plan with its end date
+  const cardInfo = (text, txns) => {
+    const s = String(text || '').replace(/\s+/g, ' ');
+    const mo = (re) => { const m = s.match(re); return m ? parseMoney(m[1]) : null; };
+    const dt = (str) => { const m = String(str || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+    const close = mo(/Closing balance:? \$?(-?[\d,]+\.\d{2})/i), rate = s.match(/Purchase Rate of ([\d.]+)%/i), acc = s.match(/Account number:? (\d{4} \d{4} \d{4} \d{4})/i);
+    if (close == null || !rate) return null;
+    const exp = s.match(/Expired Plan Rate of ([\d.]+)%/i), sd = s.match(/Statement date (\d{2}\/\d{2}\/\d{4})/i), brand = s.match(/\b(Latitude|ANZ|Westpac|NAB|Commonwealth|CommBank|St\.? ?George|Bankwest|HSBC|American Express|Amex|Citi|Bendigo|Macquarie|Qantas|Virgin|Coles|Woolworths|Myer|Kogan|Humm|Zip)\b/i);
+    const plans = []; const re = /(\d{2}\/\d{2}\/\d{4}) (.{3,60}?) -?\$([\d,]+\.\d{2}) -?\$([\d,]+\.\d{2}) (\d{2}\/\d{2}\/\d{4})(?=(.{0,140}))/g; let m;
+    while ((m = re.exec(s))) { const tail = String(m[6] || '').split(/\d{2}\/\d{2}\/\d{4}/)[0], ins = tail.match(/instalment required of \$([\d,]+\.\d{2})/i), kind = tail.match(/(\d+) Mths? (Equal|Min)/i); if (parseMoney(m[4]) > 0) plans.push({ n: m[2].trim(), bal: parseMoney(m[4]), exp: dt(m[5]), inst: ins ? parseMoney(ins[1]) : 0, kind: kind ? kind[2].toLowerCase() : '' }); }
+    const own = (txns || []).filter((t) => t.amt < 0);
+    const sum = (re2) => Math.round(own.filter((t) => re2.test(t.desc)).reduce((x, t) => x + Math.abs(t.amt), 0) * 100) / 100;
+    const last4 = acc ? acc[1].replace(/\s/g, '').slice(-4) : '';
+    return { acct: last4, lender: brand ? brand[1].replace(/^(\w)(\w*)$/, (x, a, b) => a.toUpperCase() + b) : '', date: sd ? dt(sd[1]) : '', bal: close, limit: mo(/Credit limit[^$]{0,40}\$([\d,]+\.\d{2})/i), rate: Number(rate[1]), rateExp: exp ? Number(exp[1]) : null, minPay: mo(/Minimum monthly payment:? \$([\d,]+\.\d{2})/i), paid: mo(/Payments and other credits:? -?\$([\d,]+\.\d{2})/i), plans, feeCard: sum(/CREDIT (CARD )?FEE|CARD FEE|ACCOUNT FEE|ANNUAL FEE|SERVICE FEE/i), feePay: sum(/HANDLING FEE|PAYMENT FEE/i), interest: sum(/INTEREST CHARGED?/i) };
+  };
+  return { cardInfo, acctLabel, health, parsePaypal, ppDedupe, parse, pdfLines, parseText, parseCsv, parseDate, parseMoney, merge, clean, classify, analyse, inPlan, matchPlan, fmtDate, CAT_NAMES, PLAN_CATS, FREQS };
 })();
 
 // Loan repayments come from "What you owe". The costs list shows them (read-only) and old hand-typed repayment lines are ignored.
@@ -481,7 +497,32 @@ const LOAN_TYPES = [
 const isCard = (d) => !!d && d.type === 'card';
 const cardFeeMo = (d) => isCard(d) ? Math.max(0, Number(d.feeMo) || 0) + Math.max(0, Number(d.feePay) || 0) + Math.max(0, Number(d.feeYr) || 0) / 12 : 0;
 // A card with an interest-free part is turned into the plain loan rate that costs the same interest, so every screen that reads the rate agrees
+// Months from now until a date (rounded up), for a plan's expiry
+const monthsTo = (iso) => { const t = Date.parse(iso); return isFinite(t) ? Math.max(0, Math.ceil((t - Date.now()) / (30.4375 * 864e5))) : 0; };
+const cardPlans = (d) => { const bal = Math.max(0, Number(d.bal) || 0); let ps = (Array.isArray(d.plans) ? d.plans : []).map((x) => ({ n: x.n || 'Plan', bal: Math.max(0, Number(x.bal) || 0), m: monthsTo(x.exp) })).filter((x) => x.bal > 0).sort((x, y) => x.m - y.m); const tot = ps.reduce((s, x) => s + x.bal, 0); if (tot > bal && tot > 0) ps = ps.map((x) => ({ ...x, bal: x.bal * bal / tot })); return ps; };
+// Pay the card month by month: the plain balance first, then the interest-free plans that end soonest. Anything left on a plan when it ends is charged at the after-plan rate.
+const cardSim = (d) => {
+  const bal = Math.max(0, Number(d.bal) || 0), rs = Number(d.rateStd !== undefined ? d.rateStd : d.rate) || 0, re = d.rateExp !== undefined && d.rateExp !== '' ? Number(d.rateExp) || 0 : rs, pay = Number(d.pay) || 0, ps = cardPlans(d);
+  let std = Math.max(0, bal - ps.reduce((s, x) => s + x.bal, 0)), I = 0, n = 0, exposed = 0; const hit = [];
+  if (!(bal > 0 && pay > 0)) return { ok: false, I: 0, n: 0, exposed: 0, hit };
+  for (; n < 1200; n++) {
+    let it = std * rs / 1200; ps.forEach((x) => { if (x.bal > 0.005 && n >= x.m) { it += x.bal * re / 1200; if (n === x.m) { exposed += x.bal; hit.push({ n: x.n, bal: x.bal }); } } });
+    const owe = std + ps.reduce((s, x) => s + x.bal, 0);
+    if (owe <= 0.005) break;
+    if (pay <= it && n > 600) return { ok: false, I, n, exposed, hit };
+    I += it; std += it; let q = pay; const t = Math.min(q, std); std -= t; q -= t; ps.forEach((x) => { const u = Math.min(q, x.bal); x.bal -= u; q -= u; });
+  }
+  return { ok: n < 1200, I, n, exposed, hit };
+};
 const cardEq = (d) => {
+  if (Array.isArray(d.plans) && d.plans.length) {
+    const rs0 = Number(d.rateStd !== undefined ? d.rateStd : d.rate) || 0, bal0 = Math.max(0, Number(d.bal) || 0), pay0 = Number(d.pay) || 0, sm = cardSim(d);
+    if (!sm.ok || !(bal0 > 0)) return rs0;
+    const plain0 = (r) => { const j = r / 1200; let bb = bal0, ii = 0, k = 0; for (; k < 1200 && bb > 0.005; k++) { const it = bb * j; ii += it; bb = bb + it - Math.min(pay0, bb + it); if (pay0 <= it && k > 600) return Infinity; } return ii; };
+    let lo0 = 0, hi0 = Math.max(rs0, 1); while (plain0(hi0) < sm.I && hi0 < 80) hi0 *= 1.5;
+    for (let k = 0; k < 40; k++) { const mid = (lo0 + hi0) / 2; if (plain0(mid) < sm.I) lo0 = mid; else hi0 = mid; }
+    return Math.round((lo0 + hi0) / 2 * 100) / 100;
+  }
   const bal = Math.max(0, Number(d.bal) || 0), rs = Number(d.rateStd !== undefined ? d.rateStd : d.rate) || 0, pay = Number(d.pay) || 0, pb = Math.min(bal, Math.max(0, Number(d.promoBal) || 0)), pm = Math.max(0, Math.round(Number(d.promoMonths) || 0));
   if (!(pb > 0 && pm > 0 && bal > 0 && pay > 0)) return rs;
   const i = rs / 1200; let b = bal, I = 0, n = 0;
@@ -606,6 +647,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Credit card statements', b: 'Add a credit card statement in Bank check and it now spots the card: what you owe, the rates, the fees and every interest-free plan with its end date. One tap fills your card loan, and it shows what happens if you only pay the minimum. Fees, interest and reversed payments are sorted properly too.' },
   { d: '2026-12-20', t: 'Credit cards as a loan type', b: 'Pick Credit card on any loan. Add the standard rate, an interest-free amount and how many months it lasts, plus monthly account, per-payment and annual fees. The planner blends the interest-free period into one rate and adds the fees to your Costs step.' },
   { d: '2026-12-20', t: 'What is a loan for?', b: 'Each loan now says what it is for: your home, one of your investment properties, a thing you own, or nothing in particular. A loan on an investment property counts toward that property\'s equity using its real balance. Open a loan, then the Type tab.' },
   { d: '2026-12-20', t: 'Loan contracts in Documents', b: 'The Documents section now lists every loan with a link to its contract or family loan agreement, and says how many are still missing one. It is the same link you set on What you owe, so adding it in either place updates both.' },
@@ -1724,7 +1766,28 @@ class Component extends DCLogic {
     const added = merged.length - cur.txns.length, dup = r.txns.length - added;
     const msg = 'Read ' + (r.paypal ? 'PayPal activity' : (name || 'pasted text')) + ': ' + added + ' new ' + (r.paypal ? 'payment' : 'transaction') + (added === 1 ? '' : 's') + (dup > 0 ? ' (' + dup + ' already loaded from another statement)' : '') + (r.skipped ? ', ' + r.skipped + ' lines skipped' : '') + (dd.removed ? '. ' + dd.removed + ' vague PayPal line' + (dd.removed === 1 ? '' : 's') + ' from your bank now show the real merchant' : '') + '. Nothing was uploaded or saved.';
     const place = this.state.bankMode === 'place', wasOpen = !!this.state.bankOpen;
-    return new Promise((res) => this.setState({ stm: Object.assign({}, cur, { txns, names: cur.names.concat([name || 'pasted text']) }), stmBusy: false, stmMsg: msg, bankOpen: place ? wasOpen : true, bkSkip: [], toast: place && !wasOpen ? { title: 'Statement read', text: 'What we found is flagged on your cost groups. Look for the pink and yellow notes.', acts: [] } : this.state.toast }, () => { if (place && !wasOpen) this.goStep(6); res(); }));
+    return new Promise((res) => this.setState({ stm: Object.assign({}, cur, { txns, names: cur.names.concat([name || 'pasted text']), cards: (() => { const ci = STMT.cardInfo(text, r.txns); const old = (cur.cards || []).filter((c) => !(ci && c.acct === ci.acct && c.date === ci.date)); return ci ? old.concat([ci]) : old; })() }), stmBusy: false, stmMsg: msg, bankOpen: place ? wasOpen : true, bkSkip: [], toast: place && !wasOpen ? { title: 'Statement read', text: 'What we found is flagged on your cost groups. Look for the pink and yellow notes.', acts: [] } : this.state.toast }, () => { if (place && !wasOpen) this.goStep(6); res(); }));
+  }
+  // Credit cards found in the statements: the newest statement per card, with fees averaged over all of them
+  stmCards() {
+    const all = (this.state.stm && this.state.stm.cards) || [], by = {};
+    all.forEach((c) => { (by[c.acct || c.lender || 'card'] = by[c.acct || c.lender || 'card'] || []).push(c); });
+    return Object.keys(by).map((k) => {
+      const g = by[k].slice().sort((a, b) => (a.date < b.date ? 1 : -1)), c = g[0], n = g.length, avg = (f) => Math.round(g.reduce((x, y) => x + (y[f] || 0), 0) / n * 100) / 100;
+      return { ...c, n, feeCardAvg: avg('feeCard'), feePayAvg: avg('feePay'), paidAvg: avg('paid') };
+    });
+  }
+  useCard(c) {
+    const sh = this.state.sh, ds = (sh.debts || []).slice();
+    let i = ds.findIndex((d) => c.acct && d.cardAcct === c.acct);
+    if (i < 0 && c.lender) i = ds.findIndex((d) => new RegExp('\\b' + c.lender + '\\b', 'i').test(d.name || ''));
+    const plans = (c.plans || []).map((x) => ({ n: x.n, bal: x.bal, exp: x.exp, inst: x.inst }));
+    const patch = { type: 'card', bal: c.bal, rateStd: c.rate, rateExp: c.rateExp != null ? c.rateExp : c.rate, plans, promoBal: undefined, promoMonths: undefined, feeMo: c.feeCardAvg || 0, feePay: c.feePayAvg || 0, cardAcct: c.acct || undefined, pay: c.paidAvg > 0 ? Math.round(c.paidAvg) : (i >= 0 ? ds[i].pay : Math.round(c.minPay || 0)) };
+    const m = Object.assign(i >= 0 ? {} : { id: 'n' + Date.now(), name: (c.lender ? c.lender + ' card' : 'Credit card') }, i >= 0 ? ds[i] : {}, patch);
+    m.rate = cardEq(m);
+    if (i >= 0) ds[i] = m; else ds.push(m);
+    this.updSh({ debts: ds });
+    this.setState({ toast: { title: i >= 0 ? 'Card updated' : 'Card added', text: (m.name || 'Your card') + ' now matches the statement: ' + '$' + fmtN(c.bal) + ' owing' + (plans.length ? ', ' + plans.length + ' interest-free plan' + (plans.length === 1 ? '' : 's') : '') + '.' } });
   }
   async stmFiles(files) { for (const f of files) { await this.stmFile(f); } }
   stmFile(file) {
@@ -2187,7 +2250,7 @@ class Component extends DCLogic {
       onStmFile: (e) => { const fs = Array.prototype.slice.call((e.target && e.target.files) || []); try { e.target.value = ''; } catch (x) {} if (fs.length) { this.setState({ stmBusy: true, stmMsg: 'Reading ' + fs.length + (fs.length === 1 ? ' file' : ' files') + '...', bankOpen: true }, () => this.stmFiles(fs)); } },
       bankOpen: !!s.bankOpen, openBank: () => this.setState({ bankOpen: true }), closeBank: () => this.setState({ bankOpen: false }),
       bkSrchDisp: 'none', bkSrchLbl: 'Search', bkSrchAria: 'Search your transactions', bkSrchOpen: false, onBkSrch: () => {}, onBkQ: () => {}, bkSrchInfo: '', bkSrchRows: [], bkSrchHas: false, onBkSrchClr: () => {},
-      placeBarOn: false, placeBarTxt: '', onPlaceAdd: () => {}, onPlaceReport: () => {}, bkTabsOn: false, bkSrcOn: true, bkSrcsOn: false, bkSrcs: [], ppNudgeOn: false, ppNudgeTxt: '', ppHint: '', ppDoneOn: false, ppDoneTxt: '', ckOn: false, ckSteps: [], ckNavOn: false, ckBackOn: false, ckNextOn: false, ckNextTxt: '', onCkBack: () => {}, onCkNext: () => {}, ckTilesOn: false, ckTiles: [], bkModes: [], cardsOn: false, cardsHas: false, cardsDone: false, bkCardL: [], cardsLeftTxt: '', cardsSkipOn: false, cardsSkipTxt: '', onCardsRestore: () => {}, cardsAllClear: false, cancelRows: [], cancelOn: false, cancelNote: '', placeOn: false, placeTxt: '', onPlaceGo: () => {}, bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
+      ccOn: false, ccL: [], placeBarOn: false, placeBarTxt: '', onPlaceAdd: () => {}, onPlaceReport: () => {}, bkTabsOn: false, bkSrcOn: true, bkSrcsOn: false, bkSrcs: [], ppNudgeOn: false, ppNudgeTxt: '', ppHint: '', ppDoneOn: false, ppDoneTxt: '', ckOn: false, ckSteps: [], ckNavOn: false, ckBackOn: false, ckNextOn: false, ckNextTxt: '', onCkBack: () => {}, onCkNext: () => {}, ckTilesOn: false, ckTiles: [], bkModes: [], cardsOn: false, cardsHas: false, cardsDone: false, bkCardL: [], cardsLeftTxt: '', cardsSkipOn: false, cardsSkipTxt: '', onCardsRestore: () => {}, cardsAllClear: false, cancelRows: [], cancelOn: false, cancelNote: '', placeOn: false, placeTxt: '', onPlaceGo: () => {}, bkBar: 'Upload one or more bank statements. We show what repeats, what is missing from your plan and what is too low. Read in this browser only.', bkFiles: '', bkFileNames: '', impTiles: [], impHasTiles: false, impNoteOn: false, bkTabs: [], bkNew: [], bkLow: [], bkIgnN: 0, bkIgnTxt: '', bkNewNote: '', bkMatchedNote: '', bkIsNew: false, bkIsLow: false, bkIsFees: false, bkIsSort: false, bkIsCmp: false, bkNoNew: false, bkNoLow: false, bkNoSort: false, bkRawNew: [], bkRawLow: [],
       onStmRead: () => { const el = document.getElementById('stm-paste'); const v = el ? el.value : ''; if (!v.trim()) { this.setState({ stmMsg: 'Paste some statement text into the box first.' }); return; } this.stmIngest(v, 'pasted text'); if (el) el.value = ''; },
       onStmClear: () => this.setState({ stm: null, stmMsg: 'Cleared. Nothing was saved.' }),
       lkDisp: 'none', lkTitle: '', lkInfo: '', lkRows: [], lkHasCur: false, onLkClose: () => {}, onLkQ: () => {}, onLkClear: () => {}, keyOn: false, keyL: [], grpFilters: [], grpRows: [], grpEmpty: false, grpEmptyTxt: '', grpMoreOn: false, grpMoreTxt: '', onGrpMore: () => {},
@@ -2303,6 +2366,22 @@ class Component extends DCLogic {
     const newRows = rows.filter((x) => !x.inP && !x.added && !x.ign);
     const ignN = rows.filter((x) => x.ign && !x.inP).length; O.bkIgnN = ignN; O.bkIgnTxt = ignN + (ignN === 1 ? ' charge is' : ' charges are') + ' hidden as not a cost.'; O.onIgnClear = () => this.updSh({ merchIgnore: {} });
     O.bkRawNew = newRows; O.bkRawLow = lowRaw; O.bkNew = newRows; O.bkLow = lowRaw;
+    { const cs = this.stmCards(), dbts = s.sh.debts || [];
+      O.ccOn = cs.length > 0;
+      O.ccL = cs.map((c) => {
+        const i = dbts.findIndex((d) => (c.acct && d.cardAcct === c.acct) || (c.lender && new RegExp('\\b' + c.lender + '\\b', 'i').test(d.name || ''))), pt = (c.plans || []).reduce((x, y) => x + y.bal, 0), nxt = (c.plans || []).slice().sort((a, b) => (a.exp < b.exp ? -1 : 1))[0];
+        const MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], spanTxt = (n) => { const y = Math.floor(n / 12), m = n % 12; return (y ? y + (y === 1 ? ' year' : ' years') : '') + (y && m ? ' ' : '') + (m ? m + (m === 1 ? ' month' : ' months') : '') || '0 months'; };
+        const ex = (iso) => { const m = String(iso).match(/(\d{4})-(\d{2})/); return m ? MON3[+m[2] - 1] + ' ' + m[1] : ''; };
+        const sim = cardSim({ bal: c.bal, rateStd: c.rate, rateExp: c.rateExp != null ? c.rateExp : c.rate, pay: c.paidAvg > 0 ? c.paidAvg : c.minPay, plans: c.plans });
+        return { title: (c.lender ? c.lender + ' ' : '') + 'credit card' + (c.acct ? ' ending ' + c.acct : '') + (c.n > 1 ? ' (' + c.n + ' statements)' : ''),
+          facts: 'Owes ' + money(c.bal) + (c.limit ? ' of a ' + money(c.limit) + ' limit' : '') + '. Purchases cost ' + c.rate + '% a year' + (c.rateExp != null ? ', and anything left on a plan when it ends costs ' + c.rateExp + '%' : '') + '. You pay about ' + money(c.paidAvg || c.minPay || 0) + ' a month.',
+          plansTxt: (c.plans || []).length ? (c.plans.length + ' interest-free plan' + (c.plans.length === 1 ? '' : 's') + ' hold ' + money(pt) + '. The first ends ' + ex(nxt.exp) + ' (' + nxt.n + ', ' + money(nxt.bal) + ').') : 'No interest-free plans on this statement.',
+          feeTxt: 'Fees: ' + money(c.feeCardAvg) + ' a month card fee' + (c.feePayAvg > 0 ? ', about ' + money(c.feePayAvg) + ' a month in payment fees' : '') + '.',
+          pathTxt: sim.ok ? ('At that payment you clear it in ' + spanTxt(sim.n + 1) + (sim.exposed > 0 ? ', but ' + money(sim.exposed) + ' would still be on a plan when it ends and cost ' + (c.rateExp != null ? c.rateExp : c.rate) + '%.' : ', before any plan ends, so the interest is ' + (sim.I < 5 ? 'next to nothing' : 'only about ' + money(sim.I) + ' in total') + '.')) : 'At that payment the card never clears.',
+          minTxt: (() => { const mp = Number(c.minPay) || 0; if (!(mp > 0) || mp >= (c.paidAvg || 0) || !(c.plans || []).length) return ''; const s2 = cardSim({ bal: c.bal, rateStd: c.rate, rateExp: c.rateExp != null ? c.rateExp : c.rate, pay: mp, plans: c.plans }); return s2.ok && s2.exposed > 0 ? 'Paying only the minimum (' + money(mp) + ') leaves ' + money(s2.exposed) + ' on plans when they end, charged at ' + (c.rateExp != null ? c.rateExp : c.rate) + '%.' : ''; })(),
+          btn: i >= 0 ? 'Update "' + dbts[i].name + '"' : 'Add as a loan', onUse: () => this.useCard(c) };
+      });
+    }
     const nm = st.names || [];
     { const open = !!s.bkSrchOn, q = String(s.bkQ || '').trim(), toks = q.toLowerCase().split(/\s+/).filter(Boolean), num = (x) => { const v = parseFloat(String(x).replace(/[$,]/g, '')); return isFinite(v) ? v : null; };
       const test = (t, tk) => { const A = Math.abs(Number(t.amt) || 0), D = String(t.desc || '').toLowerCase() + ' ' + String(t.src || '').toLowerCase(); let m;
@@ -5103,8 +5182,10 @@ class Component extends DCLogic {
         onLBank: () => updDebt(d.id, { lender: undefined }), onLFam: () => updDebt(d.id, { lender: 'family' }),
         ...(() => {
           const on = isCard(d), rs = Number(d.rateStd !== undefined ? d.rateStd : d.rate) || 0, fee = cardFeeMo(d), pb = Math.min(Math.max(0, Number(d.bal) || 0), Math.max(0, Number(d.promoBal) || 0)), pm = Math.max(0, Math.round(Number(d.promoMonths) || 0));
-          const line = !on ? '' : [fee > 0 ? 'Fees add about ' + money(fee) + ' a month (' + money(fee * 12) + ' a year) to your costs.' : 'No fees entered.', pb > 0 && pm > 0 ? money(pb) + ' is interest free for ' + pm + ' more months, then everything is charged at ' + rs + '%. Interest works out like a plain loan at about ' + (Number(d.rate) || 0).toFixed(1) + '%.' : 'All of it is charged at ' + rs + '%.'].join(' ');
-          return { cardDisp: on ? 'flex' : 'none', cardLine: line, cRate: rs || '', cPromoBal: Number(d.promoBal) || '', cPromoM: Number(d.promoMonths) || '', cFeeMo: Number(d.feeMo) || '', cFeePay: Number(d.feePay) || '', cFeeYr: Number(d.feeYr) || '',
+          const pl = on ? cardPlans(d) : [], sm = pl.length ? cardSim(d) : null, MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], exd = (iso) => { const m = String(iso).match(/(\d{4})-(\d{2})/); return m ? MON3[+m[2] - 1] + ' ' + m[1] : ''; };
+          const plLine = !pl.length ? '' : money(pl.reduce((x, y) => x + y.bal, 0)) + ' sits on ' + pl.length + ' interest-free plan' + (pl.length === 1 ? '' : 's') + '. ' + (sm && sm.ok ? 'At ' + money(Number(d.pay) || 0) + ' a month it clears in ' + spanTxt(sm.n + 1) + (sm.exposed > 0 ? ', but ' + money(sm.exposed) + ' would still be on a plan when it ends and cost ' + (d.rateExp !== undefined && d.rateExp !== '' ? d.rateExp : rs) + '%.' : ', before any plan ends. Interest works out like a plain loan at about ' + (Number(d.rate) || 0).toFixed(1) + '%.') : 'At that payment it never clears.');
+          const line = !on ? '' : [fee > 0 ? 'Fees add about ' + money(fee) + ' a month (' + money(fee * 12) + ' a year) to your costs.' : 'No fees entered.', pl.length ? plLine : pb > 0 && pm > 0 ? money(pb) + ' is interest free for ' + pm + ' more months, then everything is charged at ' + rs + '%. Interest works out like a plain loan at about ' + (Number(d.rate) || 0).toFixed(1) + '%.' : 'All of it is charged at ' + rs + '%.'].join(' ');
+          return { cPromoDisp: pl.length ? 'none' : 'flex', cPlanOn: pl.length > 0, cPlanRows: (Array.isArray(d.plans) ? d.plans : []).filter((x) => Number(x.bal) > 0).map((x) => ({ n: x.n || 'Plan', v: money(Number(x.bal) || 0) + (x.exp ? ' until ' + exd(x.exp) : '') })), cRateExp: d.rateExp !== undefined && d.rateExp !== '' ? d.rateExp : '', onCRateExp: (e) => updDebt(d.id, { rateExp: num(e) }), onCPlansClr: () => updDebt(d.id, { plans: undefined, promoBal: undefined, promoMonths: undefined }), cardDisp: on ? 'flex' : 'none', cardLine: line, cRate: rs || '', cPromoBal: Number(d.promoBal) || '', cPromoM: Number(d.promoMonths) || '', cFeeMo: Number(d.feeMo) || '', cFeePay: Number(d.feePay) || '', cFeeYr: Number(d.feeYr) || '',
             onCRate: (e) => updDebt(d.id, { rateStd: num(e) }), onCPromoBal: (e) => updDebt(d.id, { promoBal: num(e) }), onCPromoM: (e) => updDebt(d.id, { promoMonths: Math.max(0, Math.round(num(e))) }), onCFeeMo: (e) => updDebt(d.id, { feeMo: num(e) }), onCFeePay: (e) => updDebt(d.id, { feePay: num(e) }), onCFeeYr: (e) => updDebt(d.id, { feeYr: num(e) }),
             docKind: on ? 'STATEMENT (OPTIONAL)' : 'CONTRACT', docPh: on ? 'Link to a statement, if you want one' : 'Link to the signed contract' };
         })(),
