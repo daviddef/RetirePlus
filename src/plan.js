@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Clearer lease numbers', b: 'The lease now says plainly that what you owe is what is left to pay on it, not the price of the car, and its "How we got" table shows the lease payments and the final payment instead of folding in the running costs.' },
   { d: '2026-12-20', t: 'Balances that keep themselves up to date', b: 'Give a loan or card balance the date it was true on, and each month we add the interest and take off your repayment, so what you owe stays current. Typing a new balance sets the date to today.' },
   { d: '2026-12-20', t: 'Electric car leases, before tax', b: 'A novated lease on an electric car now comes out of pay before tax with the GST taken out, which matches a real lease quote: the take-home hit is roughly half the lease cost.' },
   { d: '2026-12-20', t: 'Lease panel tidy-up', b: 'The lease-ends month box now lines up with the other fields on iPad and iPhone.' },
@@ -3900,6 +3901,15 @@ class Component extends DCLogic {
       const d = (sh.debts || []).find((x) => String(x.id) === String(s.workOpen).slice(5)); if (!d || !(Number(d.bal) > 0)) return O;
       const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
       const INFw = (Number(sh.inf) || 0) / 100, ret = Math.round(Number(act.retire) || 60), nR = Math.max(1, ret - (Number(sh.age) || 40)), YR0 = new Date().getFullYear();
+      if (isNov(d) && Number(d.novLeft) > 0 && Number(d.novPay) > 0) {
+        const lp = Number(d.novPay), L = Math.round(Number(d.novLeft)), res = Math.max(0, Number(d.novRes) || 0), run = Number(d.novRun) || 0; let owe = L * lp + res;
+        const yrs = Math.ceil(L / 12); let left = L;
+        for (let i = 0; i < yrs; i++) { const n = Math.min(12, left), pd = n * lp, fin = i === yrs - 1 ? res : 0, end = Math.max(0, owe - pd - fin); O.workRows.push({ bg: i % 2 ? '#FFFBF1' : '#fff', c1: 'Age ' + (sh.age + i + 1), c2: money(owe), c3: money(fin), c4: money(pd + fin), c5: money(end), c6: money(end / Math.pow(1 + INFw, i + 1)) }); owe = end; left -= n; }
+        O.workTitle = 'How we got ' + (d.name || 'this lease'); O.workH1 = 'Year'; O.workH2 = 'Still to pay'; O.workH3 = 'Final payment'; O.workH4 = 'Paid'; O.workH5 = 'Still to pay at end'; O.workH6 = 'End, today\'s dollars';
+        O.workIntro = money(d.bal) + ' is not the price of the car. It is only what is left to pay on the lease: ' + L + ' payments of ' + money(lp) + ' (' + money(L * lp) + ')' + (res > 0 ? ' plus the ' + money(res) + ' final payment' : '') + '. Interest is already inside those payments, so none is added on top.';
+        O.workNotes = [{ t: 'The lease payments are ' + money(lp) + ' a month. ' + (run > 0 ? 'Your pay deduction is higher because it also covers about ' + money(run) + ' a month of running costs (fuel, rego, insurance, servicing). Running costs are not owing, so they are not in this table.' : 'Anything else taken from your pay with the lease is not in this table.') }, { t: 'The final payment is the balloon at the end of the lease, due when it ends' + (d.novEnd ? ' (' + d.novEnd + ')' : '') + '. It is counted as a one-off cost that year if you pay it out and keep the car.' }, { t: 'Loans are shown in future dollars. The last column adjusts for ' + (Math.round(INFw * 1000) / 10) + '% inflation.' }];
+        O.workOn = true; return O;
+      }
       const io = d.type === 'io' || d.type === 'gift' || d.type === 'call', rt = Number(d.rate) || 0, pm = Number(d.pay) || 0;
       const full = this.loanPath(Object.assign({}, sh, { debts: [d] }), 45, 0), clr = full.findIndex((x) => x.end < 1), clears = !io && clr >= 0;
       const rowsL = full.slice(0, clears ? clr + 1 : nR);
@@ -5821,6 +5831,7 @@ class Component extends DCLogic {
           const loanWhat = (x) => { const d = x.d, t = d.type, rt = Number(d.rate) || 0, pm = Number(d.pay) || 0;
             if (t === 'gift') return 'Family loan, rest is a gift. You pay ' + money(pm) + ' a month, all interest. Never repaid, so it is not counted as owing and is not taken off your savings at ' + act.retire + '.';
             if (t === 'call') return 'Free, but it can be called in. No interest, no repayments. It counts as owing, so it comes off your savings at ' + act.retire + '.';
+            if (t === 'nov') return 'Left to pay on the lease, not the price of the car: ' + (Number(d.novLeft) || 0) + ' payments of ' + money(Number(d.novPay) || 0) + (Number(d.novRes) > 0 ? ' plus a ' + money(Number(d.novRes)) + ' final payment' : '') + (d.novEnd ? ', ending ' + d.novEnd.slice(5, 7) + '/' + d.novEnd.slice(0, 4) : '') + '. It comes out of pay before tax.';
             if (t === 'io') return 'Interest only, ' + money(pm) + ' a month. The balance stays and is cleared from your savings at ' + act.retire + '.';
             if (x.f.n === null) return (rt > 0 ? rt + '% interest, and ' + money(pm) + ' a month does not keep up, so it keeps growing.' : 'Interest free, but nothing is being repaid.');
             return (t === 'free' ? 'Interest free' : rt + '% interest') + ', ' + money(pm) + ' a month. Clears in ' + spanTxt(x.f.n) + ' (' + monthYear(x.f.n) + ')' + (t === 'free' ? '.' : ', interest ' + short(x.f.interest) + '.'); };
