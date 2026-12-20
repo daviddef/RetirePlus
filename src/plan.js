@@ -675,6 +675,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
+  { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
   { d: '2026-12-21', t: 'Why one property option beats another', b: 'Each property option now says why in plain words, with a Show the maths button that splits its result into the old home released, price growth, loan interest, rent and buying or selling costs. The header also explains why the top option is ahead of the next one.' },
   { d: '2026-12-21', t: 'Sub-menu stays under its step', b: 'Fixed the sub-menu sometimes jumping to the left edge instead of sitting under the step you are on. It now re-checks its position whenever the screen settles, so it corrects itself.' },
   { d: '2026-12-20', t: 'Actions sit beside the sub-menu', b: 'Each step\'s main buttons are now small icons next to its sub-menu, instead of a whole row or panel of their own: a new purchase idea and the property showdown on Ideas, uploading and reviewing bank statements on Costs, and uploading statements or adding a loan on Owe. Hover or long-press an icon to see its name.' },
@@ -6328,7 +6329,7 @@ class Component extends DCLogic {
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
     try { Object.assign(OUT, this.navVals(s, OUT)); } catch (e) { Object.assign(OUT, { stepNav: [], stepNavOn: false, stepTone: '#FFC83D' }); }
-    OUT.jDropOn = !!OUT.stepNavOn || !!OUT.actsOn;
+    OUT.jDropOn = !!OUT.stepNavOn || !!OUT.actsOn; OUT.actsCls = OUT.stepNavOn ? '' : 'lbl';
     try { Object.assign(OUT, this.docsVals(s, sh)); } catch (e) { Object.assign(OUT, { docRows: [], docHas: false, docEmpty: true, docAdd: [], docMissOn: false, docMiss: '', docLoans: [], docLoanOn: false, docLoanSum: '' }); }
     try { Object.assign(OUT, this.insVals(s, sh)); } catch (e) { Object.assign(OUT, { insRows: [], insHas: false, insEmpty: true, insCards: [], insPrem: '', insPremOn: false, insAdd: [] }); }
     try { Object.assign(OUT, this.homeVals(s, sh, r, act, shB, OUT)); } catch (e) { Object.assign(OUT, { homeTabs: [], homeA: true, homeB: false, hmWho: '', hmWhoOn: false, roadName: '', roadLegend: [], roadLegOn: false, roadLanes: [], roadHas: false, roadPlans: [], roadPlansOn: false, hmChipsHave: [], hmChipsMonth: [], hmChipsOwe: [], hmChipsLeave: [], hmNext: [], hmNextOn: false, hmNextSum: '', hmNextChips: [], rmEvents: [], rmEventsOn: false, rmStrip: [], rmBars: [], rmChips: [], rmHas: false }); }
@@ -6364,9 +6365,9 @@ class Component extends DCLogic {
         dockOn: false,
         ...(() => { const sn = curW ? curW.sn : 0, stmN = !!(s.stm && s.stm.txns && s.stm.txns.length), A = [];
           const stm = () => { const el = document.getElementById('stm-file'); if (el) el.click(); };
-          if (sn === 3) { A.push({ ico: 'upload', aria: 'Upload bank statements', go: stm }); A.push({ ico: 'loanplus', aria: 'Add a loan', go: () => OUT.addDebt && OUT.addDebt() }); }
-          if (sn === 4) { A.push({ ico: 'plus', aria: 'New purchase idea', cls: 'pri', go: () => OUT.addIdeaTop && OUT.addIdeaTop() }); A.push({ ico: 'scale', aria: 'Property showdown', cls: 'alt', go: () => OUT.openShowdown && OUT.openShowdown() }); }
-          if (sn === 6) { A.push({ ico: 'upload', aria: 'Upload bank statements', go: stm }); if (stmN) A.push({ ico: 'filesearch', aria: 'Review what we found in your statements', cls: s.bankOpen ? 'pri' : '', go: () => this.setState({ bankOpen: true }) }); }
+          if (sn === 3) { A.push({ ico: 'upload', lbl: 'Statements', aria: 'Upload bank statements', go: stm }); A.push({ ico: 'plus', lbl: 'Add loan', aria: 'Add a loan', go: () => OUT.addDebt && OUT.addDebt() }); }
+          if (sn === 4) { A.push({ ico: 'plus', lbl: 'New idea', aria: 'New purchase idea', cls: 'pri', go: () => OUT.addIdeaTop && OUT.addIdeaTop() }); A.push({ ico: 'scale', lbl: 'Showdown', aria: 'Property showdown', cls: 'alt', go: () => OUT.openShowdown && OUT.openShowdown() }); }
+          if (sn === 6) { A.push({ ico: 'upload', lbl: 'Statements', aria: 'Upload bank statements', go: stm }); if (stmN) A.push({ ico: 'filesearch', lbl: 'Review', aria: 'Review what we found in your statements', cls: s.bankOpen ? 'pri' : '', go: () => this.setState({ bankOpen: true }) }); }
           return { stepActs: A.map((x) => Object.assign({ cls: '' }, x)), actsOn: A.length > 0 }; })(),
         jCols: String(Math.max(1, hubs.reduce((a, h) => a + h.ws.length, 0))), jChap: hubs.map((h) => ({ name: h.n, span: String(h.ws.length), c: h.c })),
         jTrack: (() => { const flat = [], hc = new Map(); hubs.forEach((h) => h.ws.forEach((w) => { flat.push(w); hc.set(w, h); })); const fp = flat.indexOf(curW); return flat.map((w, k) => { const met = w.met && w.met !== '\u2013' ? w.met : ''; return { label: w.label, met: k === fp ? met : '', ico: SIC[w.sn], c: hc.get(w).c, aria: k === fp ? 'step' : 'false', cls: (k === fp ? 'cur ' : '') + (k < fp ? 'done ' : '') + (k === 0 ? 'first ' : '') + (k === flat.length - 1 ? 'last' : ''), tip: 'Step ' + (WSt.indexOf(w) + 1) + ': ' + w.label + (met ? ' \u00B7 ' + met : '') + ' (' + hc.get(w).n + ')', onClick: w.go }; }); })(), cBlob: 'left:calc(' + ((hi + 0.5) * 100 / Math.max(1, hubs.length)) + '% - 18px)',
@@ -6374,7 +6375,7 @@ class Component extends DCLogic {
         cMap: (() => { let n = 0; const out = []; hubs.forEach((h) => { out.push({ isHead: true, isRow: false, label: h.n, ico: h.ico, c: h.c }); h.ws.forEach((w) => { out.push({ isHead: false, isRow: true, i: String(n++), label: (WSt.indexOf(w) + 1) + '. ' + w.label, tip: 'Step ' + (WSt.indexOf(w) + 1) + ': ' + w.label, sub: (w.met && w.met !== '\u2013' ? w.met : '') || w.tip, ico: SIC[w.sn], c: TN[w.sn - 1], cls: (w === curW ? 'cur ' : '') + (w.done ? 'done' : ''), go: () => { this.setState({ mapOpen: false }); w.go(); } }); }); }); return out; })()
       });
     } catch (e) { /* header is optional */ }
-    OUT.jDropOn = !!OUT.stepNavOn || !!OUT.actsOn;
+    OUT.jDropOn = !!OUT.stepNavOn || !!OUT.actsOn; OUT.actsCls = OUT.stepNavOn ? '' : 'lbl';
     try {
       const hp8 = sh.holdings || [], sk8 = (k) => hp8.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
       const today = Math.max(0, hp8.length ? sk8('super') + sk8('shares') + sk8('cash') : (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0));
