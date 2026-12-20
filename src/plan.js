@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Friendlier cost groups', b: 'Each cost group now has its own icon and colour, and a small bar showing how much of your spending it takes up, so the big ones jump out at a glance.' },
   { d: '2026-12-20', t: 'Costs step: one set of totals', b: 'The two big Today and In retirement boxes at the top of the Costs step are gone. The same numbers already sit in the dark panel on the right, so the cost groups now start higher up the page.' },
@@ -1610,8 +1611,8 @@ class Component extends DCLogic {
     try { window.localStorage.setItem('someday-setup-v1', '1'); } catch (e) {}
     this.setState({ setup: { open: false, page: 1 } }, () => { if (done) this.goStep(1); });
   }
-  setupPage(n) { this.setState({ setup: { open: true, page: Math.max(1, Math.min(5, n)) } }); }
-  setupStep(dir) { const pg = (this.state.setup && this.state.setup.page) || 1, mo = (this.state.sh || {}).mode || 'plan'; let n = pg + dir; if (n === 3 && mo === 'costs') n += dir; this.setupPage(n); }
+  setupPage(n) { this.setState({ setup: { open: true, page: Math.max(1, Math.min(7, n)) } }); }
+  setupStep(dir) { const pg = (this.state.setup && this.state.setup.page) || 1, mo = (this.state.sh || {}).mode || 'plan'; let n = pg + dir; while (mo === 'costs' && (n === 3 || n === 4)) n += dir; this.setupPage(n); }
   setupSetBase(patch) { const id0 = this.state.scenarios[0].id; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id0 ? Object.assign({}, x, patch) : x) }); }
 
   installKeys() {
@@ -4323,6 +4324,18 @@ class Component extends DCLogic {
     const setFam = (c, patch) => { const n = Object.assign({}, c.fam, patch); if ((patch.age !== undefined || patch.sex !== undefined) && !n.custom) n.end = Math.round(this.lifeEnd(n.age, n.sex)); if (patch.end !== undefined) n.custom = true; if (n.end < n.age) n.end = n.age; updCost(c.id, { fam: n, ret: famRet(c, n) }); };
     const famNoteOf = (c) => { const fe = famEnd(c); if (!fe) return ''; const who = c.fam.who || 'they'; return 'Counted until ' + fe + ', when ' + who + (c.fam.who ? ' reaches ' : ' reach ') + c.fam.end + '. ' + (fe <= retYrC ? 'That is before you retire, so it is $0 in retirement.' : 'You would still pay it for ' + (fe - retYrC) + (fe - retYrC === 1 ? ' year' : ' years') + ' after you retire.') + ' Life expectancy for a ' + (c.fam.sex === 'f' ? 'woman' : 'man') + ' of ' + c.fam.age + ' is about ' + Math.round(this.lifeEnd(c.fam.age, c.fam.sex)) + '.'; };
     const accts = sh.accounts || [];
+    const Lg0 = sh.legacy || this.defaultLegacy(), kidsS = (Lg0.kids || []).filter((k) => k && k.id);
+    const setKidsN = (n0) => {
+      const n = Math.max(0, Math.min(6, n0)); let ks = kidsS.slice(0, n);
+      for (let i = ks.length; i < n; i++) ks.push({ id: 'k' + Date.now() + i, name: 'Child ' + (i + 1), pct: 0, dep: false });
+      const each = n ? Math.floor(100 / n) : 0; ks = ks.map((k, i) => Object.assign({}, k, { pct: i === 0 ? 100 - each * (n - 1) : each }));
+      const gone = kidsS.slice(n).map((k) => 'kc' + k.id);
+      let cs = (sh.costs || []).filter((c) => !gone.includes(c.id));
+      ks.forEach((k) => { if (!cs.some((c) => c.id === 'kc' + k.id)) cs = cs.concat([{ id: 'kc' + k.id, cat: 'kids', name: k.name + ': school, clothes, activities', now: 400, ret: 0, kind: 'must' }]); });
+      const cats = this.catsOf(sh), patch = { legacy: Object.assign({}, Lg0, { kids: ks }), costs: cs };
+      if (n && !cats.some((c) => c.id === 'kids')) patch.cats = cats.concat([{ id: 'kids', name: 'Kids and activities' }]);
+      this.updSh(patch);
+    };
     const acctName = (id) => (accts.find((a) => a.id === id) || {}).name || '';
     const setNow = (c, v) => updCost(c.id, c.freq === 'e' ? eFix(c, { amt: r2(v * 12 * Math.max(1, Number(c.every) || 10)) }) : c.freq === 'once' ? { amt: v } : { now: v, amt: fr(c)[2] ? r2(v / fr(c)[2]) : v });
     const setAmt = (c, v) => updCost(c.id, c.freq === 'e' ? eFix(c, { amt: v }) : c.freq === 'once' ? { amt: v } : { amt: v, now: r2(v * fr(c)[2]) });
@@ -5702,22 +5715,34 @@ class Component extends DCLogic {
       wDots: [1, 2, 3, 4].map((n) => ({ bg: (s.welcome && s.welcome.page) === n ? '#1B2340' : '#C9CCE0', w: (s.welcome && s.welcome.page) === n ? '26px' : '10px', go: () => this.welcomePage(n), aria: 'Go to screen ' + n })),
       wFlow: [['1', 'Say what you want', 'What a good week looks like, and when you would love to stop work.', '#FFC83D'], ['2', 'Add what you have and owe', 'Super, shares, savings, the house, loans. Round numbers are fine.', '#9ED8C9'], ['3', 'See where the money goes', 'Add your real costs, or let Someday read a bank statement. Spot the fees, repeats and what you could trim.', '#F7A99B'], ['4', 'See when, and what to do next', 'A date, a plan, and a short ranked list of things worth doing.', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
       wPriv: [['Stays on this device', 'Your numbers are saved in this browser only. There is no account, no login and no server holding your plan.'], ['Nothing is uploaded', 'Bank statements are read right here on your device. The file never leaves it.'], ['No ads, no selling, no cookies', 'The site counts visits anonymously (a number, not a person) and sets no cookies.'], ['Only two things go online', 'Live exchange rates, if you add a cost in another currency, and the page itself loading. Neither sends anything about you.'], ['You hold the keys', 'Save a backup file any time from the cloud button. Clearing your browser data erases the plan, so save one now and then.']].map((x) => ({ t: x[0], d: x[1] })),
-      setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3), setupP4: !!(s.setup && s.setup.page === 4), setupP5: !!(s.setup && s.setup.page === 5),
-      setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 5', setupBackOn: !!(s.setup && s.setup.page > 1),
+      setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3), setupP4: !!(s.setup && s.setup.page === 4), setupP5: !!(s.setup && s.setup.page === 5), setupP6: !!(s.setup && s.setup.page === 6), setupP7: !!(s.setup && s.setup.page === 7),
+      setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 7', setupBackOn: !!(s.setup && s.setup.page > 1),
       setupBack: () => this.setupStep(-1), setupNext: () => this.setupStep(1),
-      setupNotLast: !!(s.setup && s.setup.page < 5),
+      setupNotLast: !!(s.setup && s.setup.page < 7),
       setupRetireOn: modeNow === 'plan', setupGoalOn: modeNow !== 'costs', setupRetire: String(baseSc0.retire || ''), onSetupRetire: (e) => { const v = Math.max(50, Math.min(72, Math.round(Number(e.target.value) || 0))); if (v) this.setupSetBase({ retire: v }); },
       setupTierOpts: [['cosy', 'Cosy', 'Bills paid, a few treats, no big holidays'], ['comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car'], ['fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling']].concat(tiers.mine > 0 ? [['mine', 'My numbers', 'From your costs list']] : []).map((t) => ({ label: t[1], sub: t[2], price: money(tiers[t[0]] / 52) + ' a week', pressed: (baseSc0.tier || 'comfy') === t[0], bg: (baseSc0.tier || 'comfy') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.setupSetBase({ tier: t[0] }) })),
       aboutLine: (modeNow === 'retired' ? 'Already retired' : modeNow === 'costs' ? 'Managing costs' : 'Planning my retirement') + ' \u00b7 ' + (coupleOn ? (sh.nameA || 'You') + (Number(sh.age) ? ' ' + sh.age : '') + ' + ' + (sh.nameB || 'partner') + (Number(sh.age2) ? ' ' + sh.age2 : '') : (sh.nameA ? sh.nameA + ' ' : 'Just me ') + (Number(sh.age) ? sh.age : '').toString().trim()) + ' \u00b7 ' + (sh.home === false ? 'Renting' : 'Own home'),
       onEditAbout: () => this.openSetup(),
       setupSkip: () => this.closeSetup(false), setupDone: () => this.closeSetup(true), openSetup: () => this.openSetup(),
       setupSingleBg: coupleOn ? '#fff' : '#FFC83D', setupCoupleBg: coupleOn ? '#FFC83D' : '#fff',
-      onSetupSingle: () => this.updSh({ who: 'single' }), onSetupCouple: () => this.updSh({ who: 'couple' }),
+      onSetupSingle: () => this.updSh({ who: 'single' }), onSetupCouple: () => { const hasJ = accts.some((a) => /joint/i.test(String(a.name || ''))); this.updSh(hasJ ? { who: 'couple' } : { who: 'couple', accounts: accts.concat([{ id: 'ac' + Date.now(), name: 'Joint account', pot: false }]) }); },
       setupNameA: sh.nameA || '', setupNameB: sh.nameB || '',
       onSetupNameA: (e) => this.updSh({ nameA: String(e.target.value || '').slice(0, 24) }), onSetupNameB: (e) => this.updSh({ nameB: String(e.target.value || '').slice(0, 24) }),
       setupAgeA: String(sh.age || ''), setupAgeB: String(sh.age2 || ''),
       onSetupAgeA: (e) => this.updSh({ age: Math.max(18, Math.min(90, Math.round(Number(e.target.value) || 0))) }), onSetupAgeB: (e) => this.updSh({ age2: Math.max(18, Math.min(90, Math.round(Number(e.target.value) || 0))) }),
       setupLblA: sh.nameA || 'You', setupLblB: sh.nameB || 'Partner',
+      setupKidsN: String(kidsS.length), setupKidsNote: kidsS.length ? 'Left to them evenly, ' + Math.round(100 / kidsS.length) + '% each, and a kids costs line is added for each. Change both any time.' : 'No kids: kids costs and the inheritance split stay off.',
+      onKidsUp: () => setKidsN(kidsS.length + 1), onKidsDown: () => setKidsN(kidsS.length - 1),
+      setupKidRows: kidsS.map((k, i) => ({ aria: 'Name of kid ' + (i + 1), name: k.name || '', pct: (Number(k.pct) || 0) + '%', onName: (e) => { const nm = String(e.target.value || '').slice(0, 24) || ('Child ' + (i + 1)); this.updSh({ legacy: Object.assign({}, Lg0, { kids: kidsS.map((x) => x.id === k.id ? Object.assign({}, x, { name: nm }) : x) }), costs: (sh.costs || []).map((c) => c.id === 'kc' + k.id ? Object.assign({}, c, { name: nm + ': school, clothes, activities' }) : c) }); } })),
+      setupNumRows: [['Your salary a year', 'salary', 'Before tax'], ['Partner salary a year', 'salary2', 'Before tax', true], ['Super balance', 'sup', 'Check your latest statement or the ATO in myGov'], ['Shares and investments', 'shares', 'Outside super'], ['Savings and cash', 'cash', 'Everyday, savings and offset']].filter((r) => !r[3] || coupleOn).map((r) => ({ lbl: r[0], hint: r[2], v: String(Number(sh[r[1]]) || ''), id: 'su-n-' + r[1], onChange: (e) => this.updSh({ [r[1]]: Math.max(0, Math.round(Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)) }) })),
+      setupGroupChips: [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids and activities'], ['edu', 'School and learning'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['health', 'Health'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions'], ['pets', 'Pets and giving'], ['family', 'Family support']].map((g) => {
+        const have = this.catsOf(sh).some((c) => c.id === g[0]), n = (sh.costs || []).filter((c) => c.cat === g[0]).length;
+        return { label: (have ? '✓ ' : '+ ') + g[1] + (have && n ? ' (' + n + ')' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + g[1],
+          onClick: () => { const cur = this.catsOf(sh); if (have) { if (n) return; this.updSh({ cats: cur.filter((c) => c.id !== g[0]) }); } else this.updSh({ cats: cur.concat([{ id: g[0], name: g[1] }]) }); } };
+      }),
+      onGroupsSuggest: () => { const want = ['home'].concat((sh.debts || []).length ? ['loans'] : []).concat(kidsS.length ? ['kids', 'edu'] : []).concat(['cars', 'ess', 'health', 'indiv', 'subs']); const cur = this.catsOf(sh), keep = cur.filter((c) => want.includes(c.id) || (sh.costs || []).some((x) => x.cat === c.id)); const NM = { home: 'Home', loans: 'Loans and repayments', kids: 'Kids and activities', edu: 'School and learning', cars: 'Cars', ess: 'Everyday essentials', health: 'Health', indiv: 'Fun and personal', subs: 'Subscriptions' }; want.forEach((id) => { if (!keep.some((c) => c.id === id)) keep.push({ id, name: NM[id] }); }); this.updSh({ cats: keep }); },
+      onCostsKeep: () => {}, onCostsEmpty: () => this.updSh({ costs: (sh.costs || []).filter((c) => c.id !== undefined && String(c.id).indexOf('kc') === 0) }), setupCostsN: (sh.costs || []).length + ((sh.costs || []).length === 1 ? ' example cost line' : ' example cost lines'),
+      onAcctsTypical: () => { const have = (n) => accts.some((a) => String(a.name || '').toLowerCase() === n.toLowerCase()); const want = [['Everyday account', false], ['Bills account', false], ['Savings account', false], ['Annual bills jar', true]].concat(coupleOn ? [['Joint account', false]] : []); const add = want.filter((w) => !have(w[0])).map((w, i) => ({ id: 'ac' + Date.now() + i, name: w[0], pot: !!w[1] && !accts.some((a) => a.pot) })); if (add.length) this.updSh({ accounts: accts.concat(add) }); },
       setupChips: [['Everyday account', false], ['Bills account', false], ['Savings account', false], ['Annual bills jar', true], ['Holiday account', false], ['Credit card', false], ['Offset account', false], ['Joint account', false]].map((c) => {
         const have = accts.find((a) => String(a.name || '').toLowerCase() === c[0].toLowerCase());
         return { label: (have ? '✓ ' : '+ ') + c[0] + (c[1] ? ' (saving pot)' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + c[0],
