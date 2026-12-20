@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Friendlier cost groups', b: 'Each cost group now has its own icon and colour, and a small bar showing how much of your spending it takes up, so the big ones jump out at a glance.' },
