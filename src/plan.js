@@ -673,6 +673,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
+  { d: '2026-12-20', t: 'A new way to move around', b: 'Steps now sit in five chapters on a dock at the bottom: Basics, Money, Explore, Answer and Share. Tap the ring and title at the top for a map of every step, and use the labelled icon pills for the parts inside each step.' },
   { d: '2026-12-20', t: 'Names are optional in setup', b: 'You can skip names. We will call you "You" and your partner "Spouse" until you say otherwise.' },
   { d: '2026-12-20', t: 'Foreign-currency costs keep their size', b: 'Changing how often a cost in another currency is paid no longer makes it jump when the live exchange rate refreshes.' },
   { d: '2026-12-20', t: 'Tools in the side panel', b: 'On the Costs step, bank statements, Bills, Partners and Working years are now small icon buttons at the top right of the dark panel. Bills, Partners and Working years open as pop-ups instead of long sections at the bottom. Tap outside or press Escape to close.' },
@@ -853,7 +854,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: '', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, popRow: null, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
+      showBackup: false, mapOpen: false, popRow: null, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
   }
 
@@ -1645,6 +1646,7 @@ class Component extends DCLogic {
         if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); return; }
       }
       { const so0 = st.secOpen || {}; if (st.wiz !== false && Number(st.step) === 6 && (so0.bills || so0.sbs || so0.work) && !st.bankOpen && !st.settingsOpen && !st.pick && e.key === 'Escape') { e.preventDefault(); this.setState({ secOpen: Object.assign({}, so0, { bills: false, sbs: false, work: false }) }); return; } }
+      if (st.mapOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ mapOpen: false }); return; }
       if (st.workOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ workOpen: null }); return; }
       if (st.pick && e.key === 'Escape') { e.preventDefault(); this.closePick(); return; }
       if (st.pbOpen && !st.settingsOpen && !st.pick && !st.bankOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ pbOpen: false }); return; }
@@ -1700,6 +1702,25 @@ class Component extends DCLogic {
     return so;
   }
 
+  // The highlight under the parts of the current step glides between them
+  installCHead() {
+    if (this._chObs || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    let x = 0, w = 0, raf = 0, until = 0, q = 0;
+    const target = () => { const b = document.querySelector('#csubs [aria-current="true"]'); return b ? [b.offsetLeft, b.offsetWidth, b] : null; };
+    const paint = (l) => { l.style.transform = 'translateX(' + x + 'px)'; l.style.width = w + 'px'; };
+    const loop = () => { raf = 0; const l = document.getElementById('csl'), t = target(); if (!l || !t) return; x += (t[0] - x) * 0.22; w += (t[1] - w) * 0.22; paint(l); if (Math.abs(t[0] - x) > 0.3 || Math.abs(t[1] - w) > 0.3 || performance.now() < until) raf = requestAnimationFrame(loop); else { x = t[0]; w = t[1]; paint(l); } };
+    const kick = () => {
+      const l = document.getElementById('csl'), t = target(); if (!l || !t) return;
+      if (l.dataset.init !== '1') { x = t[0]; w = t[1]; l.dataset.init = '1'; paint(l); l.parentElement.classList.add('has-sl'); }
+      until = performance.now() + 650; if (!raf) raf = requestAnimationFrame(loop);
+      const c = t[2].parentElement; if (c && c.scrollWidth > c.clientWidth + 2) c.scrollTo({ left: t[0] - c.clientWidth / 2 + t[1] / 2, behavior: 'smooth' });
+    };
+    this._chObs = new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; kick(); }); });
+    this._chObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+    window.addEventListener('resize', () => { const l = document.getElementById('csl'), t = target(); if (l && t) { x = t[0]; w = t[1]; paint(l); } });
+    setTimeout(kick, 200);
+  }
+
   installWizCenter() {
     if (this._wizObs || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
     let raf = 0;
@@ -1737,7 +1758,8 @@ class Component extends DCLogic {
     const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
     const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
     const curId = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || ''), ci = this._navIds.indexOf(curId);
-    const items = list.map((x, k) => ({ i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; this._navLock = true; clearTimeout(this._navLockT); this._navLockT = setTimeout(() => { this._navLock = false; }, 900); if (s.navAct !== x[1]) this.setState({ navAct: x[1] }); const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('secflash'); void el.offsetWidth; el.classList.add('secflash'); setTimeout(() => el.classList.remove('secflash'), 1400); } }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
+    const SUBIC = { 'sec-goal': 'person', 'sec-have': 'coins', 'sec-own': 'home', 'sec-things': 'box', 'sec-boost': 'bolt', 'sec-grow': 'chart', 'sec-prop': 'home', 'sec-inh': 'users', 'sec-care': 'cross', 'sec-end': 'star', 'sec-leg': 'scroll', 'sec-ins': 'shield', 'sec-docs': 'file', 'sec-costs': 'list', 'sec-bills': 'calendar', 'sec-sbs': 'venn', 'sec-work': 'trend', 'sec-sooner': 'bolt', 'sec-prices': 'tag', 'sec-crash': 'down', 'sec-lab': 'layers', 'sec-pack': 'file', 'sec-pathask': 'help', 'sec-asks': 'flag', 'sec-ledger': 'list', 'sec-path': 'podium', 'sec-actions': 'checks', 'sec-acct': 'bulb', 'sec-propcmp': 'columns', 'sec-ideaslib': 'bulb' };
+    const items = list.map((x, k) => ({ ico: SUBIC[x[1]] || 'dot', i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; this._navLock = true; clearTimeout(this._navLockT); this._navLockT = setTimeout(() => { this._navLock = false; }, 900); if (s.navAct !== x[1]) this.setState({ navAct: x[1] }); const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('secflash'); void el.offsetWidth; el.classList.add('secflash'); setTimeout(() => el.classList.remove('secflash'), 1400); } }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
     return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false, stepTone: TONE[step - 1] || '#FFC83D' };
   }
 
@@ -1804,7 +1826,7 @@ class Component extends DCLogic {
   componentDidMount() {
     try { this.installNavSpy(); } catch (e) { /* ignore */ }
     try { setTimeout(() => { try { this.fxRefresh(null, true, false); } catch (e) { /* ignore */ } }, 1800); } catch (e) { /* ignore */ }
-    this.installShort(); this.installKeys(); this.loadUi(); this.installWizCenter(); this.installDelConfirm();
+    this.installShort(); this.installKeys(); this.loadUi(); this.installWizCenter(); this.installCHead(); this.installDelConfirm();
     const KEY = 'someday-plan-v1';
     try {
       const raw = window.localStorage.getItem(KEY);
@@ -6254,6 +6276,25 @@ class Component extends DCLogic {
       M9[7] = (() => { const dn = sh9.ideasDone || {}, n = Object.keys(dn).filter((k) => dn[k]).length; return n > 0 ? n + ' done' : 'To do'; })();
       (OUT.wizSteps || []).forEach((w) => { w.met = costsMode ? (w.sn === 1 ? 'Age ' + sh9.age : w.sn === 6 ? (M9[6] || '\u2013') : '\u2013') : (M9[w.sn] || '\u2013'); });
     } catch (e) { /* metrics are optional */ }
+    // Chapters, the ring header and the map of every step
+    try {
+      const WSt = OUT.wizSteps || [], curW = WSt.find((w) => w.cur === 'step') || WSt[0];
+      const HUBDEF = [{ n: 'Basics', ico: 'flag', c: '#FFC83D', steps: [1, 2, 3] }, { n: 'Money', ico: 'wallet', c: '#F7C873', steps: [4, 6] }, { n: 'Explore', ico: 'bolt', c: '#C9B8F2', steps: [7, 8] }, { n: 'Answer', ico: 'trophy', c: '#B9E0A5', steps: [9, 11] }, { n: 'Share', ico: 'brief', c: '#D9D3C0', steps: [10, 5] }];
+      const SIC = { 1: 'flag', 2: 'db', 3: 'card', 4: 'home', 5: 'heart', 6: 'receipt', 7: 'bolt', 8: 'sliders', 9: 'trophy', 10: 'brief', 11: 'compass' };
+      const TN = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
+      const hubs = HUBDEF.map((h) => Object.assign({}, h, { ws: WSt.filter((w) => h.steps.indexOf(w.sn) >= 0) })).filter((h) => h.ws.length);
+      const hi = Math.max(0, hubs.findIndex((h) => h.ws.indexOf(curW) >= 0)), curHub = hubs[hi] || hubs[0], pos = WSt.indexOf(curW), CIRC = 2 * Math.PI * 19;
+      const mOpen = !!s.mapOpen && !!curW;
+      Object.assign(OUT, {
+        cRingCirc: String(Math.round(CIRC * 100) / 100), cRingOff: String(Math.round(CIRC * (1 - (pos + 1) / Math.max(1, WSt.length)) * 100) / 100), cRingTxt: (pos + 1) + '/' + WSt.length,
+        cTitle: curW ? curW.label : '', cMet: curW ? ((curW.met && curW.met !== '\u2013' ? curW.met + ' \u00B7 ' : '') + curHub.n) : '', cMapAria: curW ? 'Open the map of all steps. You are on step ' + (pos + 1) + ' of ' + WSt.length + ', ' + curW.label + '.' : 'Open the map',
+        mapOpen: mOpen, mapOpenAttr: mOpen ? 'true' : 'false', toggleMap: () => this.setState({ mapOpen: !s.mapOpen }), closeMap: () => this.setState({ mapOpen: false }),
+        cStepsOn: !!curHub && curHub.ws.length > 1, cSteps: curHub ? curHub.ws.map((w, k) => ({ i: String(k), label: w.label, ico: SIC[w.sn], c: TN[w.sn - 1], aria: w === curW ? 'true' : 'false', tip: w.tip, onClick: w.go })) : [],
+        dockOn: OUT.wizOn !== false && !s.home && hubs.length > 0, cBlob: 'left:calc(' + ((hi + 0.5) * 100 / Math.max(1, hubs.length)) + '% - 18px)',
+        cHubs: hubs.map((h, k) => ({ n: h.n, ico: h.ico, c: h.c, sel: k === hi ? 'true' : 'false', tip: h.n + ': ' + h.ws.map((w) => w.label).join(', '), go: () => { if (k !== hi) h.ws[0].go(); } })),
+        cMap: (() => { let n = 0; const out = []; hubs.forEach((h) => { out.push({ isHead: true, isRow: false, label: h.n, ico: h.ico, c: h.c }); h.ws.forEach((w) => { out.push({ isHead: false, isRow: true, i: String(n++), label: (WSt.indexOf(w) + 1) + '. ' + w.label, tip: 'Step ' + (WSt.indexOf(w) + 1) + ': ' + w.label, sub: (w.met && w.met !== '\u2013' ? w.met : '') || w.tip, ico: SIC[w.sn], c: TN[w.sn - 1], cls: (w === curW ? 'cur ' : '') + (w.done ? 'done' : ''), go: () => { this.setState({ mapOpen: false }); w.go(); } }); }); }); return out; })()
+      });
+    } catch (e) { /* header is optional */ }
     try {
       const hp8 = sh.holdings || [], sk8 = (k) => hp8.filter((h) => h.kind === k).reduce((t, h) => t + (Number(h.bal) || 0), 0);
       const today = Math.max(0, hp8.length ? sk8('super') + sk8('shares') + sk8('cash') : (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0));
