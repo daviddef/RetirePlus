@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="12fea7da24">
+<meta name="build" content="cabf622122">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -73,7 +73,7 @@ input[type=date],input[type=month]{min-width:0;max-width:100%;min-inline-size:0;
 .srh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .wsteps button:not(.wcur) .wh{filter:grayscale(.9) opacity(.55);transition:filter .2s}.wsteps button:not(.wcur) .wl,.wsteps button:not(.wcur) .wm{opacity:.6;transition:opacity .2s}.wsteps button:not(.wcur):hover .wh,.wsteps button:not(.wcur):focus-visible .wh{filter:none}.wsteps button:not(.wcur):hover .wl,.wsteps button:not(.wcur):hover .wm,.wsteps button:not(.wcur):focus-visible .wl,.wsteps button:not(.wcur):focus-visible .wm{opacity:1}.wsteps button.wcur .wh{filter:none}
 .chead{position:relative;--cease:cubic-bezier(.22,1,.36,1)}
-.chrow{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:2px 2px 0}
+.chrow{display:block;padding:0 2px}
 .cwho{position:relative;z-index:2;display:flex;align-items:center;gap:10px;border:2px solid transparent;border-radius:16px;background:none;padding:3px 10px 3px 3px;text-align:left;cursor:pointer;font-family:inherit;color:#1B2340;flex:none;transition:background .3s,border-color .3s,transform .3s var(--cease)}
 .cwho:hover,.cwho:focus-visible,.cwho[aria-expanded=true]{background:#fff;border-color:#1B2340}.cwho:active{transform:scale(.97)}
 .cring{position:relative;width:46px;height:46px;flex:none}.cring svg{transform:rotate(-90deg);width:46px;height:46px}.cring circle{fill:none;stroke-width:5}.cring .bg{stroke:#E3DCC8}.cring .fg{stroke:#2E9E68;stroke-linecap:round;transition:stroke-dashoffset .8s var(--cease)}
@@ -86,7 +86,8 @@ input[type=date],input[type=month]{min-width:0;max-width:100%;min-inline-size:0;
 .cci{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}.csc[aria-current=true] .cci{background:#fff!important}
 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .clb{max-width:110px;overflow:hidden;white-space:nowrap;padding:0 8px 0 4px;transition:max-width .5s var(--cease),opacity .35s,padding .45s var(--cease)}
-.csubs{position:relative;display:flex;gap:2px;margin-left:auto;background:#fff;border:2px solid #1B2340;border-radius:99px;padding:3px;overflow-x:auto;scrollbar-width:none;max-width:100%}.csubs::-webkit-scrollbar{display:none}
+.jdrop{position:relative;margin-top:16px;display:flex}.jcar{position:absolute;top:-9px;left:0;width:14px;height:14px;background:#fff;border-top:2px solid #1B2340;border-left:2px solid #1B2340;border-radius:3px 0 0 0;transform:rotate(45deg);z-index:2;pointer-events:none;transition:left .45s var(--cease,cubic-bezier(.22,1,.36,1))}.jdrop.jgo .jcar{animation:jcarin .4s var(--cease,cubic-bezier(.22,1,.36,1)) both}.jdrop.jgo .csubs{animation:jdrop .5s var(--cease,cubic-bezier(.22,1,.36,1)) both}@keyframes jdrop{from{opacity:0;transform:scale(.45,.2)}to{opacity:1;transform:none}}@keyframes jcarin{from{opacity:0;transform:rotate(45deg) scale(.2)}to{opacity:1;transform:rotate(45deg)}}
+.csubs{position:relative;z-index:1;display:flex;gap:2px;margin-left:0;background:#fff;border:2px solid #1B2340;border-radius:99px;padding:3px;overflow-x:auto;scrollbar-width:none;max-width:100%}.csubs::-webkit-scrollbar{display:none}
 .csl{position:absolute;left:0;top:3px;bottom:3px;width:0;border-radius:99px;border:2px solid #1B2340;background:var(--tone,#FFE08A);pointer-events:none;z-index:0}
 .csubs button{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;border:0;background:none;border-radius:99px;padding:5px 6px;font-family:inherit;font-weight:800;font-size:13px;color:#5A6285;cursor:pointer;transition:color .35s}
 .csubs button[aria-current=true]{color:#1B2340}.csubs:not(.has-sl) button[aria-current=true]{background:var(--tone,#FFE08A)}.csubs button:hover{color:#1B2340}
@@ -104,7 +105,7 @@ input[type=date],input[type=month]{min-width:0;max-width:100%;min-inline-size:0;
 .cdock button[aria-selected=true]{color:#1B2340}.cdic{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:transform .5s var(--cease),background .45s,opacity .45s,filter .45s}.cdic .ic{width:19px;height:19px;color:#1B2340}
 .cdock button[aria-selected=true] .cdic{transform:translateY(-6px) scale(1.12)}.cdock button:not([aria-selected=true]) .cdic{background:transparent!important;filter:grayscale(.9);opacity:.7}
 .cblob{position:absolute;top:2px;width:36px;height:4px;border-radius:4px;background:#1B2340;transition:left .55s cubic-bezier(.22,1,.36,1)}.cdocksp{height:96px}
-@media (max-width:640px){.csteps{margin-left:auto}.csubs{flex:1 1 100%;margin-left:0;justify-content:space-between}.csc[aria-current=false] .clb{max-width:0;opacity:0;padding:0}.csc[aria-current=false]{padding:0 4px}.csubs button[aria-current=false] .clb{max-width:0;opacity:0;padding:0}.csubs button[aria-current=false]{padding:5px 7px}.cmap{width:100%}}
+@media (max-width:640px){.csteps{margin-left:auto}.csubs{justify-content:space-between}.csc[aria-current=false] .clb{max-width:0;opacity:0;padding:0}.csc[aria-current=false]{padding:0 4px}.csubs button[aria-current=false] .clb{max-width:0;opacity:0;padding:0}.csubs button[aria-current=false]{padding:5px 7px}.cmap{width:100%}}
 @media (prefers-reduced-motion:reduce){.chead *,.cdock *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .jrn{margin:0 0 2px;--cease:cubic-bezier(.22,1,.36,1)}
 .jchap{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 5px;margin-bottom:6px}
@@ -242,7 +243,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div>
 <sc-if value="{{wizOn}}" hint-placeholder-val="{{ true }}"><div class="chead" id="chead"><div class="jrn" role="navigation" aria-label="Your plan, step by step" style="--n:{{jCols}}"><div class="jtrack"><sc-for list="{{jTrack}}" as="t" hint-placeholder-count="11"><button class="jst {{t.cls}}" style="--c:{{t.c}}" aria-current="{{t.aria}}" title="{{t.tip}}" onClick="{{t.onClick}}"><span class="jd"><svg class="ic" aria-hidden="true"><use href="#i-{{t.ico}}"/></svg></span><span class="jl">{{t.label}}<small>{{t.met}}</small></span></button></sc-for></div></div>
 <div class="chrow">
-<sc-if value="{{stepNavOn}}" hint-placeholder-val="{{ false }}"><div class="csubs" id="csubs" role="group" aria-label="Parts of this step" style="--tone:{{stepTone}}"><span class="csl" id="csl" aria-hidden="true"></span><sc-for list="{{stepNav}}" as="n" hint-placeholder-count="4"><button aria-current="{{n.cur}}" onClick="{{n.onClick}}" title="{{n.label}}"><span class="cci2"><svg class="ic" aria-hidden="true"><use href="#i-{{n.ico}}"/></svg></span><span class="clb">{{n.label}}</span></button></sc-for></div></sc-if>
+<sc-if value="{{stepNavOn}}" hint-placeholder-val="{{ false }}"><div class="jdrop" id="jdrop"><span class="jcar" id="jcar" aria-hidden="true"></span><div class="csubs" id="csubs" role="group" aria-label="Parts of this step" style="--tone:{{stepTone}}"><span class="csl" id="csl" aria-hidden="true"></span><sc-for list="{{stepNav}}" as="n" hint-placeholder-count="4"><button aria-current="{{n.cur}}" onClick="{{n.onClick}}" title="{{n.label}}"><span class="cci2"><svg class="ic" aria-hidden="true"><use href="#i-{{n.ico}}"/></svg></span><span class="clb">{{n.label}}</span></button></sc-for></div></div></sc-if>
 </div>
 
 </div></sc-if>
@@ -2248,7 +2249,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
-  { d: '2026-12-20', t: 'See your whole journey', b: 'The top of every step now shows all 11 steps as one connected path, with a colour for each stage (Basics, Money, Explore, Answer, Share). Steps you have passed fill in, where you are is highlighted with its headline number, and the parts inside a step sit just below. Tap any step to jump.' },
+  { d: '2026-12-20', t: 'See your whole journey', b: 'The top of every step now shows all 11 steps as one connected path, with a colour for each stage (Basics, Money, Explore, Answer, Share). Steps you have passed fill in, where you are is highlighted with its headline number, and the parts inside a step drop down from it. Tap any step to jump.' },
   { d: '2026-12-20', t: 'Names are optional in setup', b: 'You can skip names. We will call you "You" and your partner "Spouse" until you say otherwise.' },
   { d: '2026-12-20', t: 'Foreign-currency costs keep their size', b: 'Changing how often a cost in another currency is paid no longer makes it jump when the live exchange rate refreshes.' },
   { d: '2026-12-20', t: 'Tools in the side panel', b: 'On the Costs step, bank statements, Bills, Partners and Working years are now small icon buttons at the top right of the dark panel. Bills, Partners and Working years open as pop-ups instead of long sections at the bottom. Tap outside or press Escape to close.' },
@@ -3284,7 +3285,16 @@ class Component extends DCLogic {
     const target = () => { const b = document.querySelector('#csubs [aria-current="true"]'); return b ? [b.offsetLeft, b.offsetWidth, b] : null; };
     const paint = (l) => { l.style.transform = 'translateX(' + x + 'px)'; l.style.width = w + 'px'; };
     const loop = () => { raf = 0; const l = document.getElementById('csl'), t = target(); if (!l || !t) return; x += (t[0] - x) * 0.22; w += (t[1] - w) * 0.22; paint(l); if (Math.abs(t[0] - x) > 0.3 || Math.abs(t[1] - w) > 0.3 || performance.now() < until) raf = requestAnimationFrame(loop); else { x = t[0]; w = t[1]; paint(l); } };
+    const placeDrop = () => {
+      const cur = document.querySelector('.jst[aria-current="step"]'), drop = document.getElementById('jdrop'), bar = document.getElementById('csubs'), car = document.getElementById('jcar'), trk = document.querySelector('.jtrack');
+      if (!cur || !drop || !bar || !car || !trk) { this._jKey = null; return; }
+      const tr = trk.getBoundingClientRect(), cr = cur.getBoundingClientRect(), cx = cr.left + cr.width / 2 - tr.left, bw = bar.offsetWidth, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
+      bar.style.marginLeft = left + 'px'; car.style.left = (cx - 7) + 'px'; bar.style.transformOrigin = (cx - left) + 'px 0';
+      const key = cur.getAttribute('title') || '';
+      if (key !== this._jKey) { this._jKey = key; drop.classList.remove('jgo'); void drop.offsetWidth; drop.classList.add('jgo'); }
+    };
     const kick = () => {
+      placeDrop(); setTimeout(placeDrop, 140);
       const l = document.getElementById('csl'), t = target(); if (!l || !t) return;
       if (l.dataset.init !== '1') { x = t[0]; w = t[1]; l.dataset.init = '1'; paint(l); l.parentElement.classList.add('has-sl'); }
       until = performance.now() + 650; if (!raf) raf = requestAnimationFrame(loop);
@@ -3292,7 +3302,7 @@ class Component extends DCLogic {
     };
     this._chObs = new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; kick(); }); });
     this._chObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] });
-    window.addEventListener('resize', () => { const l = document.getElementById('csl'), t = target(); if (l && t) { x = t[0]; w = t[1]; paint(l); } });
+    window.addEventListener('resize', () => { placeDrop(); const l = document.getElementById('csl'), t = target(); if (l && t) { x = t[0]; w = t[1]; paint(l); } });
     setTimeout(kick, 200);
   }
 

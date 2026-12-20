@@ -674,7 +674,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
-  { d: '2026-12-20', t: 'See your whole journey', b: 'The top of every step now shows all 11 steps as one connected path, with a colour for each stage (Basics, Money, Explore, Answer, Share). Steps you have passed fill in, where you are is highlighted with its headline number, and the parts inside a step sit just below. Tap any step to jump.' },
+  { d: '2026-12-20', t: 'See your whole journey', b: 'The top of every step now shows all 11 steps as one connected path, with a colour for each stage (Basics, Money, Explore, Answer, Share). Steps you have passed fill in, where you are is highlighted with its headline number, and the parts inside a step drop down from it. Tap any step to jump.' },
   { d: '2026-12-20', t: 'Names are optional in setup', b: 'You can skip names. We will call you "You" and your partner "Spouse" until you say otherwise.' },
   { d: '2026-12-20', t: 'Foreign-currency costs keep their size', b: 'Changing how often a cost in another currency is paid no longer makes it jump when the live exchange rate refreshes.' },
   { d: '2026-12-20', t: 'Tools in the side panel', b: 'On the Costs step, bank statements, Bills, Partners and Working years are now small icon buttons at the top right of the dark panel. Bills, Partners and Working years open as pop-ups instead of long sections at the bottom. Tap outside or press Escape to close.' },
@@ -1710,7 +1710,16 @@ class Component extends DCLogic {
     const target = () => { const b = document.querySelector('#csubs [aria-current="true"]'); return b ? [b.offsetLeft, b.offsetWidth, b] : null; };
     const paint = (l) => { l.style.transform = 'translateX(' + x + 'px)'; l.style.width = w + 'px'; };
     const loop = () => { raf = 0; const l = document.getElementById('csl'), t = target(); if (!l || !t) return; x += (t[0] - x) * 0.22; w += (t[1] - w) * 0.22; paint(l); if (Math.abs(t[0] - x) > 0.3 || Math.abs(t[1] - w) > 0.3 || performance.now() < until) raf = requestAnimationFrame(loop); else { x = t[0]; w = t[1]; paint(l); } };
+    const placeDrop = () => {
+      const cur = document.querySelector('.jst[aria-current="step"]'), drop = document.getElementById('jdrop'), bar = document.getElementById('csubs'), car = document.getElementById('jcar'), trk = document.querySelector('.jtrack');
+      if (!cur || !drop || !bar || !car || !trk) { this._jKey = null; return; }
+      const tr = trk.getBoundingClientRect(), cr = cur.getBoundingClientRect(), cx = cr.left + cr.width / 2 - tr.left, bw = bar.offsetWidth, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
+      bar.style.marginLeft = left + 'px'; car.style.left = (cx - 7) + 'px'; bar.style.transformOrigin = (cx - left) + 'px 0';
+      const key = cur.getAttribute('title') || '';
+      if (key !== this._jKey) { this._jKey = key; drop.classList.remove('jgo'); void drop.offsetWidth; drop.classList.add('jgo'); }
+    };
     const kick = () => {
+      placeDrop(); setTimeout(placeDrop, 140);
       const l = document.getElementById('csl'), t = target(); if (!l || !t) return;
       if (l.dataset.init !== '1') { x = t[0]; w = t[1]; l.dataset.init = '1'; paint(l); l.parentElement.classList.add('has-sl'); }
       until = performance.now() + 650; if (!raf) raf = requestAnimationFrame(loop);
@@ -1718,7 +1727,7 @@ class Component extends DCLogic {
     };
     this._chObs = new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; kick(); }); });
     this._chObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] });
-    window.addEventListener('resize', () => { const l = document.getElementById('csl'), t = target(); if (l && t) { x = t[0]; w = t[1]; paint(l); } });
+    window.addEventListener('resize', () => { placeDrop(); const l = document.getElementById('csl'), t = target(); if (l && t) { x = t[0]; w = t[1]; paint(l); } });
     setTimeout(kick, 200);
   }
 
