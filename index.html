@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="d5555067de">
+<meta name="build" content="3a6de66fd4">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2242,6 +2242,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
+  { d: '2026-12-21', t: 'Sub-menu stays under its step', b: 'Fixed the sub-menu sometimes jumping to the left edge instead of sitting under the step you are on. It now re-checks its position whenever the screen settles, so it corrects itself.' },
   { d: '2026-12-20', t: 'Actions sit beside the sub-menu', b: 'Each step\'s main buttons are now small icons next to its sub-menu, instead of a whole row or panel of their own: a new purchase idea and the property showdown on Ideas, uploading and reviewing bank statements on Costs, and uploading statements or adding a loan on Owe. Hover or long-press an icon to see its name.' },
   { d: '2026-12-20', t: 'See your whole journey', b: 'The top of every step now shows all 11 steps as one connected path, with a colour for each stage (Basics, Money, Explore, Answer, Share). Steps you have passed fill in, where you are is highlighted with its headline number, and the parts inside a step drop down from it. Tap any step to jump.' },
   { d: '2026-12-20', t: 'Names are optional in setup', b: 'You can skip names. We will call you "You" and your partner "Spouse" until you say otherwise.' },
@@ -3282,11 +3283,29 @@ class Component extends DCLogic {
     const placeDrop = () => {
       const cur = document.querySelector('.jst[aria-current="step"]'), drop = document.getElementById('jdrop'), bar = document.getElementById('jgrp'), car = document.getElementById('jcar'), trk = document.querySelector('.jtrack');
       if (!cur || !drop || !bar || !car || !trk) { this._jKey = null; return; }
-      const tr = trk.getBoundingClientRect(), cr = cur.getBoundingClientRect(), cx = cr.left + cr.width / 2 - tr.left, bw = bar.offsetWidth, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
-      bar.style.marginLeft = left + 'px'; car.style.left = (cx - 7) + 'px'; bar.style.transformOrigin = (cx - left) + 'px 0';
+      watch(trk, bar);
+      const tr = trk.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+      // layout not ready yet (hidden, or fonts still loading): ignore and try again shortly
+      if (tr.width < 120 || cr.width < 8 || bar.offsetWidth < 8) { clearTimeout(this._jRetry); this._jRetry = setTimeout(placeDrop, 120); return; }
+      const cx = cr.left + cr.width / 2 - tr.left, bw = bar.offsetWidth, left = Math.max(0, Math.min(tr.width - bw, cx - bw / 2));
+      const ml = Math.round(left * 10) / 10 + 'px', cl = Math.round((cx - 7) * 10) / 10 + 'px', to = Math.round((cx - left) * 10) / 10 + 'px 0';
+      if (bar.style.marginLeft !== ml) bar.style.marginLeft = ml;
+      if (car.style.left !== cl) car.style.left = cl;
+      if (bar.style.transformOrigin !== to) bar.style.transformOrigin = to;
       const key = cur.getAttribute('title') || '';
       if (key !== this._jKey) { this._jKey = key; drop.classList.remove('jgo'); void drop.offsetWidth; drop.classList.add('jgo'); }
     };
+    const watch = (trk, bar) => {
+      if (typeof ResizeObserver === 'undefined') return;
+      if (!this._jRO) this._jRO = new ResizeObserver(() => placeDrop());
+      if (trk !== this._jT) { if (this._jT) this._jRO.unobserve(this._jT); this._jRO.observe(trk); this._jT = trk; }
+      if (bar !== this._jG) { if (this._jG) this._jRO.unobserve(this._jG); this._jRO.observe(bar); this._jG = bar; }
+    };
+    ['pageshow', 'orientationchange', 'focus', 'load'].forEach((ev) => window.addEventListener(ev, () => { placeDrop(); setTimeout(placeDrop, 250); }));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { placeDrop(); setTimeout(placeDrop, 250); } });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeDrop());
+    // self-heal: if anything ever resets the position, put it back
+    setInterval(() => { const g = document.getElementById('jgrp'), c = document.getElementById('jcar'); if (g && c && (!g.style.marginLeft || !c.style.left)) placeDrop(); }, 500);
     const kick = () => {
       placeDrop(); setTimeout(placeDrop, 140);
       const l = document.getElementById('csl'), t = target(); if (!l || !t) return;
