@@ -675,7 +675,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
   { d: '2026-12-20', t: 'Names are optional in setup', b: 'You can skip names. We will call you "You" and your partner "Spouse" until you say otherwise.' },
   { d: '2026-12-20', t: 'Foreign-currency costs keep their size', b: 'Changing how often a cost in another currency is paid no longer makes it jump when the live exchange rate refreshes.' },
-  { d: '2026-12-20', t: 'Tools in the side panel', b: 'On the Costs step, bank statements, Bills, Partners and Working years are now buttons in the dark panel on the right. Bills, Partners and Working years open as pop-ups instead of long sections at the bottom. Tap outside or press Escape to close.' },
+  { d: '2026-12-20', t: 'Tools in the side panel', b: 'On the Costs step, bank statements, Bills, Partners and Working years are now small icon buttons at the top right of the dark panel. Bills, Partners and Working years open as pop-ups instead of long sections at the bottom. Tap outside or press Escape to close.' },
   { d: '2026-12-20', t: 'Friendlier cost groups', b: 'Each cost group now has its own icon and colour, and a small bar showing how much of your spending it takes up, so the big ones jump out at a glance.' },
   { d: '2026-12-20', t: 'Costs step: one set of totals', b: 'The two big Today and In retirement boxes at the top of the Costs step are gone. The same numbers already sit in the dark panel on the right, so the cost groups now start higher up the page.' },
   { d: '2026-12-20', t: 'A proper welcome for new users', b: 'First time in, you now get a short welcome: what Someday is, how it works in four steps, and exactly what happens with your information (it stays on your device). Replay it any time with Welcome tour next to your details on the first step.' },
@@ -5842,16 +5842,16 @@ class Component extends DCLogic {
           o.costPopOn = inCosts && POPK.some((k) => so[k]); o.closeCostPop = closePop;
           const openPop = (k) => this.setState({ secOpen: Object.assign({}, so, { bills: false, sbs: false, work: false, [k]: true }) });
           const stmN = !!(s.stm && s.stm.txns && s.stm.txns.length);
-          const T = (ico, label, aria, go, on) => ({ ico, label, aria, go, pressed: on ? 'true' : 'false', bg: on ? '#FFC83D' : '#2A3358', fg: on ? '#1B2340' : '#FFF6E5' });
+          const T = (k, aria, go, on) => ({ k, isStm: k === 'stm', isRev: k === 'rev', isBills: k === 'bills', isSbs: k === 'sbs', isWork: k === 'work', aria, go, pressed: on ? 'true' : 'false', bg: on ? '#FFC83D' : '#2A3358', fg: on ? '#1B2340' : '#FFF6E5', bd: on ? '#FFC83D' : '#4A5380' });
           const tools = [];
           if (wiz && (step === 6 || step === 3)) {
-            tools.push(T('\uD83E\uDDFE', 'Add statements', 'Upload bank statements', () => { const el = document.getElementById('stm-file'); if (el) el.click(); }, false));
-            if (stmN) tools.push(T('\uD83D\uDD0E', 'Review statements', 'Review what we found in your statements', () => this.setState({ bankOpen: true }), !!s.bankOpen));
+            tools.push(T('stm', 'Upload bank statements', () => { const el = document.getElementById('stm-file'); if (el) el.click(); }, false));
+            if (stmN) tools.push(T('rev', 'Review what we found in your statements', () => this.setState({ bankOpen: true }), !!s.bankOpen));
           }
           if (inCosts) {
-            tools.push(T('\uD83D\uDDD3\uFE0F', 'Bills', 'Open bills and accounts', () => openPop('bills'), !!so.bills));
-            tools.push(T('\uD83E\uDD1D', 'Partners', 'Open income and spending side by side', () => openPop('sbs'), !!so.sbs));
-            tools.push(T('\uD83D\uDCC8', 'Working years', 'Open your working years check', () => openPop('work'), !!so.work));
+            tools.push(T('bills', 'Open bills and accounts', () => openPop('bills'), !!so.bills));
+            tools.push(T('sbs', 'Open income and spending side by side', () => openPop('sbs'), !!so.sbs));
+            tools.push(T('work', 'Open your working years check', () => openPop('work'), !!so.work));
           }
           o.paneTools = tools; o.paneToolsOn = tools.length > 0;
         }
