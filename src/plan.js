@@ -676,6 +676,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'Cleaner sub-menu', b: 'Removed the dark outline around the selected sub-menu item, and the little arrow no longer cuts into it.' },
   { d: '2026-12-21', t: 'Tips, not Ideas', b: 'The lightbulb button beside the sub-menu is now called Tips, so it no longer clashes with the Ideas step.' },
   { d: '2026-12-21', t: 'Matching button bars', b: 'Help, Ideas and the sub-menu now share one look on every step: the same height, font, icon size and colours.' },
   { d: '2026-12-21', t: 'Arrow sits on the sub-menu', b: 'Help and Ideas now sit to the left of the sub-menu, and the little arrow always points at the sub-menu bar itself, snug against its top edge.' },
