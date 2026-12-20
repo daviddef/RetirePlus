@@ -154,7 +154,7 @@ input[type=date],input[type=month]{{min-width:0;max-width:100%;min-inline-size:0
 .jchap{{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 5px;margin-bottom:6px}}
 .jchap span{{font-family:'Nunito',sans-serif;font-weight:800;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#5A6385;border-bottom:4px solid var(--c);border-radius:3px;padding:0 2px 3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .jtrack{{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}}
-.jst{{position:relative;min-width:0;border:0;background:none;padding:0 0 46px;display:flex;flex-direction:column;align-items:center;font-family:'Nunito',sans-serif;color:#5A6385;cursor:pointer;-webkit-tap-highlight-color:transparent}}
+.jst{{position:relative;min-width:0;border:0;background:none;padding:0 0 38px;display:flex;flex-direction:column;align-items:center;font-family:'Nunito',sans-serif;color:#5A6385;cursor:pointer;-webkit-tap-highlight-color:transparent}}
 .jst::before,.jst::after{{content:"";position:absolute;top:17px;height:4px;width:50%;background:#E3DCC8;transition:background .3s var(--cease)}}
 .jst::before{{left:0}}.jst::after{{right:0}}
 .jst.first::before,.jst.last::after{{display:none}}
