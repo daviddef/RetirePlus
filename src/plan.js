@@ -503,6 +503,20 @@ const margRate = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30
 const NOV_GST = 0.09;
 const novPreOf = (d) => Number(d.novPre) > 0 ? Number(d.novPre) : (Math.max(0, Number(d.novPay) || 0) + Math.max(0, Number(d.novRun) || 0)) * (1 - NOV_GST);
 const novNet = (sh, d) => { const sal = d.novWho === 'B' ? (Number(sh.salary2) || 0) : (Number(sh.salary) || 0), pre = novPreOf(d), post = Math.max(0, Number(d.novPost) || 0), mr = margRate(sal); return { pre, post, mr, save: pre * mr, net: pre * (1 - mr) + post }; };
+// Keeping a balance up to date: a balance with the date it was true on. Each whole month since then adds the interest and takes off the repayment.
+const isoDay = (t) => { const x = t || new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const rollOk = (d) => !!d && !d.noRoll && loanType(d) === 'pi' && !isNov(d) && /^\d{4}-\d{2}-\d{2}$/.test(d.balAt || '') && Number(d.pay) > 0 && Number(d.bal) > 0;
+const rollDebt = (d, now) => {
+  if (!rollOk(d)) return d;
+  const a = d.balAt, y1 = +a.slice(0, 4), m1 = +a.slice(5, 7) - 1, d1 = +a.slice(8, 10), t = now || new Date();
+  const mo = (t.getFullYear() - y1) * 12 + (t.getMonth() - m1) - (t.getDate() < d1 ? 1 : 0);
+  if (mo < 1 || mo > 600) return d;
+  let b = Number(d.bal), r = Number(d.rate) || 0, pay = Number(d.pay) || 0, fee = isCard(d) ? cardFeeMo(d) : 0;
+  for (let k = 0; k < mo && b > 0; k++) b = Math.max(0, b + b * r / 1200 + fee - pay);
+  const nm = m1 + mo, ny = y1 + Math.floor(nm / 12), nmo = ((nm % 12) + 12) % 12, dim = new Date(ny, nmo + 1, 0).getDate();
+  return Object.assign({}, d, { bal: Math.round(b * 100) / 100, balAt: ny + '-' + String(nmo + 1).padStart(2, '0') + '-' + String(Math.min(d1, dim)).padStart(2, '0') });
+};
+const rollDebts = (sh) => { if (!sh || !Array.isArray(sh.debts) || !sh.debts.some(rollOk)) return sh; const nd = sh.debts.map((d) => rollDebt(d)); return nd.some((d, i) => d !== sh.debts[i]) ? Object.assign({}, sh, { debts: nd }) : sh; };
 const cardFeeMo = (d) => isCard(d) ? Math.max(0, Number(d.feeMo) || 0) + Math.max(0, Number(d.feePay) || 0) + Math.max(0, Number(d.feeYr) || 0) / 12 : 0;
 // A card with an interest-free part is turned into the plain loan rate that costs the same interest, so every screen that reads the rate agrees
 // Months from now until a date (rounded up), for a plan's expiry
@@ -655,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Balances that keep themselves up to date', b: 'Give a loan or card balance the date it was true on, and each month we add the interest and take off your repayment, so what you owe stays current. Typing a new balance sets the date to today.' },
   { d: '2026-12-20', t: 'Electric car leases, before tax', b: 'A novated lease on an electric car now comes out of pay before tax with the GST taken out, which matches a real lease quote: the take-home hit is roughly half the lease cost.' },
   { d: '2026-12-20', t: 'Lease panel tidy-up', b: 'The lease-ends month box now lines up with the other fields on iPad and iPhone.' },
   { d: '2026-12-20', t: 'Bank check on the loans step', b: 'The statement buttons now sit on the "What do you owe?" step as well as Costs, so a credit card statement can update your card right where the card lives.' },
@@ -2600,7 +2615,7 @@ class Component extends DCLogic {
   // What you see (state.sh) is the baseline plus the open what-if's own changes (its "ov").
   // The real baseline is kept safe in state.bsh while a what-if is open, so editing a what-if can never change it.
   viewOf(truth, scen, active) {
-    truth = migrateVeh(truth);
+    truth = rollDebts(migrateVeh(truth));
     const a = scen.find((x) => x.id === active) || scen[0];
     return a.id === scen[0].id ? { sh: truth, bsh: null } : { sh: Object.assign({}, truth, a.ov || {}), bsh: truth };
   }
@@ -5053,7 +5068,7 @@ class Component extends DCLogic {
 
     const debts = sh.debts || [];
     const setDebts = (fn) => this.updSh({ debts: fn(debts) });
-    const updDebt = (id, patch) => setDebts((ds) => ds.map((d) => { if (d.id !== id) return d; const m = Object.assign({}, d, patch), t = loanType(m); if (isCard(m)) { if (m.rateStd === undefined) m.rateStd = Number(m.rate) || 0; m.rate = cardEq(m); } else if (isNov(m)) { m.pay = novPreOf(m) + (Number(m.novPost) || 0); if (Number(m.novPay) > 0 && Number(m.novLeft) > 0) m.bal = Math.round((Number(m.novLeft) * Number(m.novPay) + (Number(m.novRes) || 0)) * 100) / 100; } else if (t === 'free') m.rate = 0; else if (t === 'call') { m.rate = 0; m.pay = 0; } else if (t === 'io' || t === 'gift') { const b = Number(m.bal) || 0; m.rate = b > 0 ? Math.round((Number(m.pay) || 0) * 12 / b * 10000) / 100 : 0; } return m; }));
+    const updDebt = (id, patch) => setDebts((ds) => ds.map((d) => { if (d.id !== id) return d; if (patch.bal !== undefined && patch.balAt === undefined && (d.balAt || patch.bal !== d.bal)) patch = Object.assign({}, patch, { balAt: isoDay() }); const m = Object.assign({}, d, patch), t = loanType(m); if (isCard(m)) { if (m.rateStd === undefined) m.rateStd = Number(m.rate) || 0; m.rate = cardEq(m); } else if (isNov(m)) { m.pay = novPreOf(m) + (Number(m.novPost) || 0); if (Number(m.novPay) > 0 && Number(m.novLeft) > 0) m.bal = Math.round((Number(m.novLeft) * Number(m.novPay) + (Number(m.novRes) || 0)) * 100) / 100; } else if (t === 'free') m.rate = 0; else if (t === 'call') { m.rate = 0; m.pay = 0; } else if (t === 'io' || t === 'gift') { const b = Number(m.bal) || 0; m.rate = b > 0 ? Math.round((Number(m.pay) || 0) * 12 / b * 10000) / 100 : 0; } return m; }));
     const setDebtType = (d, t) => { const wasCard = isCard(d), patch = { type: t === 'pi' ? undefined : t }; if (wasCard && t !== 'card') { patch.rate = d.rateStd !== undefined ? d.rateStd : d.rate; patch.rateStd = undefined; } if (!wasCard && t === 'card') patch.rateStd = d.rate; if (!isNov(d) && t === 'nov') { patch.novWho = d.novWho || 'A'; } if (isNov(d) && t !== 'nov') { patch.pay = novPreOf(d) + Number(d.novPost || 0) || d.pay; } if (!wasCard && loanType(d) === 'pi' && t !== 'pi') patch.rate0 = d.rate; if (!wasCard && t === 'pi' && d.rate0 !== undefined) { patch.rate = d.rate0; patch.rate0 = undefined; } if (t === 'call' && loanType(d) !== 'call') patch.pay0 = d.pay; if (loanType(d) === 'call' && t !== 'call' && d.pay0 !== undefined) { patch.pay = d.pay0; patch.pay0 = undefined; } updDebt(d.id, patch); };
     const debtRows = debts.map((d) => ({ name: d.name, bal: d.bal, rate: isCard(d) && d.rateStd !== undefined ? d.rateStd : d.rate, pay: d.pay, nameAria: 'Name of this loan', balAria: 'Amount still owing: ' + d.name, rateAria: 'Interest rate percent: ' + d.name, payAria: 'Repayment dollars a month: ' + d.name, delAria: 'Delete ' + d.name,
       onName: (e) => updDebt(d.id, { name: e.target.value.slice(0, 60) }), onBal: (e) => updDebt(d.id, { bal: num(e) }), onRate: (e) => updDebt(d.id, isCard(d) ? { rateStd: num(e) } : { rate: num(e) }), onPay: (e) => updDebt(d.id, { pay: num(e) }), onDelete: () => setDebts((ds) => ds.filter((x) => x.id !== d.id)), rateEd: loanType(d) === 'pi', rateRO: loanType(d) !== 'pi', payEd: loanType(d) !== 'call' && !isNov(d), payRO: loanType(d) === 'call' || isNov(d), rateTip: (loanType(d) === 'free' || loanType(d) === 'call') ? 'Interest free, so the rate is 0' : 'Worked out from what you pay each month, because you pay interest only' }));
@@ -5151,7 +5166,7 @@ class Component extends DCLogic {
         const head = cu.n !== null && cu.n <= mRet && mRet > 0 ? 'On track: gone ' + monthYear(cu.n) + ', before you retire.' : cu.n === null ? 'At this repayment it never clears.' : mRet > 0 && cu.balRet > 1 ? 'You would still owe ' + money(cu.balRet) + ' when you retire at ' + act.retire + '.' : 'Gone ' + monthYear(cu.n) + '.';
         out.pl = {
           head, rateAdv: ra, tip: 'Tax tip: interest on a loan for an investment property is usually tax deductible, interest on your own home is not. So clear the home loan first, then investment loans.',
-          startV: st, termV: trm || '', onStart: (e) => updDebt(d.id, { start: String(e.target.value || '').slice(0, 7) }), onTerm: (e) => updDebt(d.id, { term: Math.max(0, Math.min(40, Math.round(num(e)))) }),
+          atV: d.balAt || '', rollOn: !d.noRoll, rollTxt: d.noRoll ? 'Off' : 'On', rollOk: loanType(d) === 'pi' && !isNov(d), onAt: (e) => updDebt(d.id, { balAt: /^\d{4}-\d{2}-\d{2}$/.test(e.target.value || '') ? e.target.value : undefined }), onRollTog: () => updDebt(d.id, { noRoll: d.noRoll ? undefined : true }), rollNote: !(loanType(d) === 'pi' && !isNov(d)) ? '' : d.noRoll ? 'Off: this balance stays as you typed it until you change it.' : /^\d{4}-\d{2}-\d{2}$/.test(d.balAt || '') ? 'Each month we add the interest and take off your repayment, so the balance stays up to date. Last brought up to date to ' + d.balAt.split('-').reverse().join('/') + '. If your rate or repayment changed along the way, type the new balance from your statement.' : 'Add the date this balance was true and we will keep it up to date for you, month by month. Typing a new balance sets the date to today.', startV: st, termV: trm || '', onStart: (e) => updDebt(d.id, { start: String(e.target.value || '').slice(0, 7) }), onTerm: (e) => updDebt(d.id, { term: Math.max(0, Math.min(40, Math.round(num(e)))) }),
           endNote: endM > 0 ? 'The bank has it ending ' + monthYear(endM) + '. The minimum is ' + money(minPay) + ' a month' + (pay > minPay + 1 ? ', so you pay ' + money(pay - minPay) + ' a month more than you have to.' : pay < minPay - 1 ? ', and you pay ' + money(minPay - pay) + ' a month less, so it runs past that date.' : '.') : (st && trm > 0 ? 'That loan term has ended.' : 'Add when the loan started and its term to see the bank minimum and how far ahead you are.'),
           offV: off || '', onOff: (e) => setLc({ off: num(e) }), offAria: 'Money in an offset account: ' + d.name,
           chCur: path(cu.pts), chNew: nw ? path(nw.pts) : '', chSch: sch ? path(sch.pts) : '', hasNew: !!nw, hasSch: !!sch, ticks, retX: X(rY), retOn: rY > 0 && rY <= yMax, retLabel: 'Retire ' + act.retire,
