@@ -669,8 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-  { d: '2026-12-20', t: 'Find a cost sits with the toolbar', b: 'On Costs the search box now shares one line with the statement buttons instead of sitting in its own row.' },
-  { d: '2026-12-20', t: 'Find a cost', b: 'A search box at the top of Costs filters every cost by name, group, account, who it is with, Must or Nice, a flag, or an amount, and opens the groups that match.' },
+  { d: '2026-12-20', t: 'Search finds costs properly', b: 'The search icon at the top now finds a cost by its account, group, who it is with, Must or Nice, a flag or its amount, and lists up to 30 matches. Try derrick, nice trim or 1055.' },
   { d: '2026-12-20', t: 'Lease: from car price to what is left', b: 'Add the car\'s drive-away price and the total number of lease payments, and the lease working shows every step: price, what the lender charges on top, payments already made, and what is still to pay.' },
   { d: '2026-12-20', t: 'Lease running costs shown separately', b: 'The lease working table now has its own running-costs column, kept apart from what is still left to pay.' },
   { d: '2026-12-20', t: 'Clearer lease numbers', b: 'The lease now says plainly that what you owe is what is left to pay on it, not the price of the car, and its "How we got" table shows the lease payments and the final payment instead of folding in the running costs.' },
@@ -841,7 +840,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, popRow: null, openCost: null, openTime: null, openRow: null, openCats: {}, costQ: '', cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
+      showBackup: false, popRow: null, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
   }
 
@@ -998,7 +997,10 @@ class Component extends DCLogic {
     const items = [];
     this.srchStatic().forEach((it) => { if (it.step === 0 || VIS.indexOf(it.step) >= 0) items.push(Object.assign({}, it, { tag: tag(it.step) || 'Action' })); });
     const dyn = (o) => { if (!o.step || VIS.indexOf(o.step) >= 0) items.push(Object.assign({ dyn: 1, open: [], k: '' }, o, { tag: tag(o.step) })); };
-    (sh.costs || []).forEach((c) => dyn({ t: c.name, k: (CATN[c.cat] || '') + ' cost bill', sub: (CATN[c.cat] || 'Cost') + ' · ' + fmt(c.now) + ' a month', step: 6, cat: c.cat, find: { val: c.name } }));
+    const acctN = (id) => ((sh.accounts || []).find((a) => a.id === id) || {}).name || '';
+    const flagOf = {}; (sh.actions || []).forEach((q) => { if (q.costId && !q.applied) flagOf[q.costId] = q.kind; });
+    const FQ = { m: 'monthly month', a: 'annual yearly year', q: 'quarterly quarter', w: 'weekly week', f: 'fortnightly fortnight', e: 'every years replace', once: 'once one off' };
+    (sh.costs || []).forEach((c) => dyn({ t: c.name, k: [CATN[c.cat] || '', 'cost bill', c.cat === 'family' ? 'family support' : '', acctN(c.acct), c.with, c.via, c.kind === 'nice' ? 'nice to have' : 'must have', flagOf[c.id], c.fam && c.fam.who, c.cur, ((sh.assets || []).find((a) => a.id === c.veh) || {}).name, (((sh.legacy || {}).kids || []).find((k) => k.id === c.kid) || {}).name, FQ[c.freq || 'm'], String(Number(c.now) || 0), String(Number(c.amt) || '')].filter(Boolean).join(' '), sub: (CATN[c.cat] || (c.cat === 'family' ? 'Family support' : 'Cost')) + ' · ' + fmt(c.now) + ' a month' + (acctN(c.acct) ? ' · ' + acctN(c.acct) : '') + (flagOf[c.id] ? ' · flagged ' + flagOf[c.id] : ''), step: 6, cat: c.cat, find: { val: c.name } }));
     (sh.debts || []).forEach((d) => dyn({ t: d.name || 'Loan', k: 'loan debt owing ' + Math.round(d.bal || 0), sub: 'Loan · ' + fmt(d.bal) + ' owing at ' + (Number(d.rate) || 0) + '%', step: 3, find: { val: d.name } }));
     (sh.holdings || []).forEach((h) => dyn({ t: h.name || 'Account', k: h.kind + ' ' + (h.kind === 'super' ? 'superannuation' : h.kind === 'cash' ? 'savings bank' : 'shares investments') + ' ' + Math.round(h.bal || 0), sub: (h.kind === 'super' ? 'Super' : h.kind === 'cash' ? 'Savings' : 'Shares') + ' · ' + fmt(h.bal), step: 2, hold: h.kind, find: { val: h.name } }));
     (sh.inherit || []).forEach((i) => dyn({ t: i.name || 'Inheritance', k: 'inheritance inherit expected', sub: 'Inheritance · ' + fmt(i.amount) + ' in ' + (i.year || ''), step: 5, open: ['inh'], find: { val: i.name } }));
@@ -1046,7 +1048,7 @@ class Component extends DCLogic {
     const s = this.state;
     if (!s.srchOpen) return [];
     const idx = s.srchI || 0;
-    return this.srchResults(s.srchQ).slice(0, 8).map((it, i) => ({ title: it.t, sub: it.sub || (it.dyn ? '' : 'Jump to this'), tag: it.tag, go: () => this.searchGo(it), bg: i === idx ? '#FFF1C2' : '#fff', sel: i === idx ? 'true' : 'false' }));
+    return this.srchResults(s.srchQ).slice(0, 30).map((it, i) => ({ title: it.t, sub: it.sub || (it.dyn ? '' : 'Jump to this'), tag: it.tag, go: () => this.searchGo(it), bg: i === idx ? '#FFF1C2' : '#fff', sel: i === idx ? 'true' : 'false' }));
   }
 
   openSearch() {
@@ -1622,7 +1624,7 @@ class Component extends DCLogic {
       if (st.bankOpen && !st.settingsOpen && e.key === 'Escape') { e.preventDefault(); this.setState({ bankOpen: false }); return; }
       if (st.srchOpen && !e.isComposing) {
         if (e.key === 'Tab') { e.preventDefault(); return; }
-        const list = this.srchResults(st.srchQ).slice(0, 8);
+        const list = this.srchResults(st.srchQ).slice(0, 30);
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = list.length; if (n) this.setState({ srchI: (((st.srchI || 0) + (e.key === 'ArrowDown' ? 1 : -1)) % n + n) % n }); return; }
         if (e.key === 'Enter' && list.length) { e.preventDefault(); this.searchGo(list[Math.min(st.srchI || 0, list.length - 1)]); return; }
       }
@@ -4479,18 +4481,6 @@ class Component extends DCLogic {
     const baseSp = retYrTrim;
     const needBase = baseSp > 0 ? r.needFor(baseSp) : 0;
     { const mx = Math.max(1, ...costGroups.map((g) => Math.max(g.nowN, g.retN))), w = (v) => v > 0 ? Math.max(3, Math.round(100 * v / mx)) + '%' : '0%'; costGroups.forEach((g) => { g.dMustW = w(g.mustN); g.dNiceW = w(g.nowN - g.mustN) ; g.dRetW = w(g.retN); g.dTip = 'Now ' + money(g.nowN) + ' a month (must ' + money(g.mustN) + ', nice ' + money(g.nowN - g.mustN) + ') · In retirement ' + money(g.retN) + ' a month'; }); }
-    // Find a cost: every word typed must appear in its name, group, account, who it is with, the car or child it belongs to, whether it is a must or nice, its flag or its amount
-    const cq = String(s.costQ || '').trim().toLowerCase(), cqW = cq ? cq.split(/\s+/).filter(Boolean) : [];
-    let cqHit = 0, cqAll = 0;
-    if (cqW.length) {
-      const catName = {}; CATS.forEach((x) => { catName[x[0]] = x[1]; });
-      const flagOf = {}; (sh.actions || []).forEach((q) => { if (q.costId && !q.applied) flagOf[q.costId] = q.kind; });
-      const assetName = (id) => ((sh.assets || []).find((a) => a.id === id) || {}).name || '';
-      const kidName = (id) => (((sh.legacy || {}).kids || []).find((k) => k.id === id) || {}).name || '';
-      const FREQ = { m: 'monthly month', a: 'annual yearly year', q: 'quarterly quarter', w: 'weekly week', f: 'fortnightly fortnight', e: 'every years replace', once: 'once one-off one off' };
-      const hay = {}; costs.forEach((c) => { hay[c.id] = [c.name, c.with, c.via, catName[c.cat], acctName(c.acct), c.kind === 'nice' ? 'nice to have nice' : 'must have must', flagOf[c.id], c.fam && c.fam.who, c.cur, assetName(c.veh), kidName(c.kid), FREQ[c.freq || 'm'], String(Math.round(Number(c.now) || 0)), String(Number(c.amt) || '')].filter(Boolean).join(' ').toLowerCase(); });
-      costGroups.forEach((g) => { cqAll += g.rows.length; g.rows = g.rows.filter((r) => { const h = hay[r.cid] || ''; return cqW.every((w) => h.indexOf(w) >= 0); }); cqHit += g.rows.length; g.isOpen = true; g.chev = '▾'; g.count = g.rows.length + ' of ' + (g.nCnt || g.rows.length) + ' match'; });
-    }
     costGroups.forEach((g) => { let done = false; g.rows.forEach((r) => { r.hdrBefore = false; if (!done && !r.isVeh && g.showHdr) { r.hdrBefore = true; done = true; } }); });
     const cutOf = (id) => { const v = (s.ideaCut || {})[id]; return v === undefined || v === null ? 50 : Number(v); };
     const trimItems = costs.filter((c) => c.ret > 0).map((c) => ({ c, yr: c.ret * 12 * (1 - (c.kind === 'nice' ? act.trimNice : act.trimMust) / 100) })).filter((x) => x.yr > 0).sort((a, b) => b.yr - a.yr).slice(0, 6).map((x) => {
@@ -5772,7 +5762,7 @@ class Component extends DCLogic {
         const LBL = modeNow === 'costs' ? { 1: 'About you', 2: 'Income', 6: 'Costs', 9: 'Summary' } : modeNow === 'retired' ? { 1: 'About you' } : {};
         const lab = (n) => LBL[n] || WS[n - 1][0], vi = VIS.indexOf(step);
         if (wiz) ['prop', 'inh', 'lab'].forEach((k) => { o['open_' + k] = true; o['shut_' + k] = false; });
-        o.bankTop = wiz && (step === 6 || step === 3); o.costFindTop = wiz && step === 6; o.costFindSec = !wiz; o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
+        o.bankTop = wiz && (step === 6 || step === 3);  o.wizOn = wiz; o.wizOff = !wiz; o.wizAttr = wiz ? '1' : '0'; o.stepAttr = String(step); o.showJump = !wiz;
         o.wizSteps = VIS.map((n, i) => ({ n: String(i + 1), sn: n, met: '', label: lab(n), go: () => this.goStep(n), cur: n === step ? 'step' : 'false', cls: n === step ? 'wcur' : (i < vi ? 'wdn' : ''), bg: n === step ? '#FFC83D' : (i < vi ? '#E4F6EC' : '#fff'), nbg: n === step ? '#fff' : (i < vi ? '#7ED9B5' : '#FFF6E5'), done: i < vi, tip: 'Step ' + (i + 1) + ': ' + WS[n - 1][1], ibg: ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'][n - 1], k1: n === 1, k2: n === 2, k3: n === 3, k4: n === 4, k5: n === 5, k6: n === 6, k7: n === 7, k8: n === 8, k9: n === 9, k10: n === 10, k11: n === 11 }));
         const WSUB = ['When you want to stop, and how you want to live.', 'Super, savings, shares, your home and what you own.', 'Your loans, how fast they clear, and the interest.', 'Your equity, and whether another property stacks up.', 'Inheritance, aged care, funeral wishes and what you leave behind.', 'What you spend now and in retirement, line by line.', 'Retire age, how much you save, how brave your money is, and prices.', 'Try changes and compare plans side by side.', 'Where you land, and what is left over.', 'Tax ideas, every setting and the PDF for your accountant.', 'Every move ranked by how much sooner it gets you there, and who it is for.'];
         o.wizTitle = modeNow === 'costs' && step === 9 ? 'Your month at a glance' : WS[step - 1][1]; o.wizSub = modeNow === 'costs' && step === 9 ? 'Where your money goes each month.' : WSUB[step - 1]; o.wizPos = (vi + 1) + ' of ' + VIS.length; { const H = HELP[step] || HELP[1]; o.helpTitle = H.t; o.helpIntro = H.i; o.helpItems = H.f.map((x) => ({ f: x[0], what: x[1], why: x[2] })); }
@@ -5787,7 +5777,7 @@ class Component extends DCLogic {
       cfPlace: money(cf.takeEstYr / 12), cfTakeVal: sh.takeHome > 0 ? sh.takeHome : '', onTake: (e) => this.updSh({ takeHome: Number(e.target.value) > 0 ? Number(e.target.value) : null }),
       cfAria: 'Chart of your costs each year until you retire against your take-home pay. ' + cfVerdict,
       cfInf: sh.inf.toFixed(1).replace(/\.0$/, ''), closePop: () => this.setState({ popRow: null }),
-      onInvGo: () => this.goStep(4), withOpts: Object.keys(costs.reduce((m, c) => { if (c && c.with) m[c.with] = 1; return m; }, {})).sort((a, b) => a.localeCompare(b)).map((v) => ({ v })), costGroups: cqW.length ? costGroups.filter((g) => g.rows.length) : costGroups, costQ: s.costQ || '', hasCostQ: cqW.length > 0, costQTxt: cqW.length ? (cqHit ? cqHit + ' of ' + cqAll + ' costs match' : 'Nothing matches. Try a shorter word, an account, or a group name.') : '', onCostQ: (e) => this.setState({ costQ: e.target.value }), onCostQClear: () => this.setState({ costQ: '' }), invRows: invRows.map((r) => Object.assign({}, r, { cols: r.cols.map((c) => Object.assign({}, c, { vCol: c.bad ? '#C23A26' : '#1B2340' })) })), invHas: false, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
+      onInvGo: () => this.goStep(4), withOpts: Object.keys(costs.reduce((m, c) => { if (c && c.with) m[c.with] = 1; return m; }, {})).sort((a, b) => a.localeCompare(b)).map((v) => ({ v })), costGroups, invRows: invRows.map((r) => Object.assign({}, r, { cols: r.cols.map((c) => Object.assign({}, c, { vCol: c.bad ? '#C23A26' : '#1B2340' })) })), invHas: false, haveCosts: costs.length > 0, nowS: money(nowMo), nowYrS: money(nowMo * 12), retMoS: money(retYrTrim / 12), retYrS: money(retYrTrim), retWkS: money(retYrTrim / 52), trimSaveS: money(retYrRaw - retYrTrim), usingMine: act.tier === 'mine', notUsingMine: act.tier !== 'mine', useMine, sliders6, trimItems, hasTrims: trimItems.length > 0, onAddNothing: () => {},
       headline: heroHeadline, dateLine: heroDate, fc: flowChart, fcAreas: flowChart.areas, fcLabels: flowChart.labels, fcAreasOut: flowChart.areasOut, fcLabelsOut: flowChart.labelsOut, fcYT1: flowChart.yT1, fcYT2: flowChart.yT2, fcYT3: flowChart.yT3, fcXT: flowChart.xTicks, fcHov: flowChart.hov, fcChips: flowChart.chips, fcSpikes: flowChart.spikeMarks, fcDots: flowChart.dotsInh, fcSelDots: flowChart.dots, fcMarks: flowChart.marks, fcBalRows: flowChart.balRows, fcLegOutX: flowChart.legendOut, fcInRows: flowChart.inRows, fcOutRows: flowChart.outRows, fcLegIn: flowChart.legendIn, fcLegOut: flowChart.legendOut, viewFlows: s.chartView !== 'pot', viewPot: s.chartView === 'pot', tabFlows: () => this.setState({ chartView: 'flows' }), tabPot: () => this.setState({ chartView: 'pot' }), tabFlowsBg: s.chartView !== 'pot' ? '#FFC83D' : 'transparent', tabPotBg: s.chartView === 'pot' ? '#FFC83D' : 'transparent', tabFlowsFg: s.chartView !== 'pot' ? '#1B2340' : '#FFF6E5', tabPotFg: s.chartView === 'pot' ? '#1B2340' : '#FFF6E5', lc: lifeChart, lcMarks: lifeChart.marks, lcYT: lifeChart.yT, lcXT: lifeChart.xT, lcHov: lifeChart.hov, sunY: Math.round(150 - pct * 0.9), levelName, pct, ra, haveS: short(have), needS: short(needA), status,
       weekly: money(spend / 52), futureLine, pensionLine, levers, pieces, pieceNote, compare, quests,
       doneCount: quests.filter((q) => q.done).length, questTotal: quests.length
