@@ -654,6 +654,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Lease panel tidy-up', b: 'The lease-ends month box now lines up with the other fields on iPad and iPhone.' },
   { d: '2026-12-20', t: 'Bank check on the loans step', b: 'The statement buttons now sit on the "What do you owe?" step as well as Costs, so a credit card statement can update your card right where the card lives.' },
   { d: '2026-12-20', t: 'Vehicle details in Paperwork', b: 'Each car now has a card in Paperwork: plate, make and model, VIN, when rego and insurance run out, the policy number, the amount it is insured for and links to the insurance certificate and registration certificate. It flags a renewal due within 60 days.' },
   { d: '2026-12-20', t: 'More detail on novated leases', b: 'Enter the lease payment, the running costs it covers, payments left, the final payment and who the lender is. The planner works out what comes out of pay, what you still owe, and lets you choose what happens at the end: pay it out, hand it back or start a new lease.' },
