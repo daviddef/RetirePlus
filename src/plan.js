@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Costs step: one set of totals', b: 'The two big Today and In retirement boxes at the top of the Costs step are gone. The same numbers already sit in the dark panel on the right, so the cost groups now start higher up the page.' },
   { d: '2026-12-20', t: 'A proper welcome for new users', b: 'First time in, you now get a short welcome: what Someday is, how it works in four steps, and exactly what happens with your information (it stays on your device). Replay it any time with Welcome tour next to your details on the first step.' },
   { d: '2026-12-20', t: 'See costs by when they stop or start', b: 'On the Costs step, switch between By topic and By when. By when groups your costs into those that end before you retire, those that carry on, and those that only start once you stop work.' },
   { d: '2026-12-20', t: 'Date boxes no longer overlap', b: 'The date and month boxes (rego, insurance, lease end and more) now stay inside their column on iPad and iPhone instead of running into the box next to them.' },
