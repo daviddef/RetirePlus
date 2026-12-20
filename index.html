@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="e937536423">
+<meta name="build" content="bd6869adc4">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -1335,8 +1335,8 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">About you</h2>
 <p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Who is this plan for?</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px"><button aria-label="Just me" onClick="{{onSetupSingle}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:12px;background:{{setupSingleBg}};font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Just me</button><button aria-label="Me and my partner" onClick="{{onSetupCouple}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:12px;background:{{setupCoupleBg}};font-weight:800;font-size:16px;color:#1B2340;cursor:pointer">Me + partner</button></div>
-<div style="display:flex;flex-wrap:wrap;gap:10px"><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:4px"><label for="su-na" style="font-weight:800;font-size:14px">Your name</label><input id="su-na" enterkeyhint="next" type="text" value="{{setupNameA}}" onChange="{{onSetupNameA}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div><div style="flex:0 1 110px;display:flex;flex-direction:column;gap:4px"><label for="su-aa" style="font-weight:800;font-size:14px">Age</label><input id="su-aa" enterkeyhint="next" type="number" inputmode="numeric" value="{{setupAgeA}}" onChange="{{onSetupAgeA}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></div>
-<sc-if value="{{coupleOn}}"><div style="display:flex;flex-wrap:wrap;gap:10px"><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:4px"><label for="su-nb" style="font-weight:800;font-size:14px">Partner's name</label><input id="su-nb" enterkeyhint="next" type="text" value="{{setupNameB}}" onChange="{{onSetupNameB}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div><div style="flex:0 1 110px;display:flex;flex-direction:column;gap:4px"><label for="su-ab" style="font-weight:800;font-size:14px">Age</label><input id="su-ab" enterkeyhint="next" type="number" inputmode="numeric" value="{{setupAgeB}}" onChange="{{onSetupAgeB}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></div></sc-if>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:4px"><label for="su-na" style="font-weight:800;font-size:14px">Your name <span style="font-weight:700;color:#3A4266">(optional)</span></label><input id="su-na" enterkeyhint="next" type="text" placeholder="You" value="{{setupNameA}}" onChange="{{onSetupNameA}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div><div style="flex:0 1 110px;display:flex;flex-direction:column;gap:4px"><label for="su-aa" style="font-weight:800;font-size:14px">Age</label><input id="su-aa" enterkeyhint="next" type="number" inputmode="numeric" value="{{setupAgeA}}" onChange="{{onSetupAgeA}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></div>
+<sc-if value="{{coupleOn}}"><div style="display:flex;flex-wrap:wrap;gap:10px"><div style="flex:1 1 220px;display:flex;flex-direction:column;gap:4px"><label for="su-nb" style="font-weight:800;font-size:14px">Partner's name <span style="font-weight:700;color:#3A4266">(optional)</span></label><input id="su-nb" enterkeyhint="next" type="text" placeholder="Spouse" value="{{setupNameB}}" onChange="{{onSetupNameB}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div><div style="flex:0 1 110px;display:flex;flex-direction:column;gap:4px"><label for="su-ab" style="font-weight:800;font-size:14px">Age</label><input id="su-ab" enterkeyhint="next" type="number" inputmode="numeric" value="{{setupAgeB}}" onChange="{{onSetupAgeB}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></div></sc-if>
 <div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:800;font-size:15px">Your home</span><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{homeOpts}}" as="o" hint-placeholder-count="2"><button aria-pressed="{{o.pressed}}" onClick="{{o.onClick}}" style="flex:1 1 150px;min-height:48px;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;text-align:left;background:{{o.bg}};color:#1B2340;cursor:pointer;display:flex;flex-direction:column;gap:4px"><span style="font-family:'Fredoka',sans-serif;font-size:18px;font-weight:600">{{o.label}}</span><span style="font-size:13px;font-weight:600;line-height:1.35;color:#3A4266">{{o.sub}}</span></button></sc-for></div></div>
 <div style="display:flex;flex-direction:column;gap:8px"><span style="font-weight:800;font-size:15px">Kids</span><div style="display:flex;align-items:center;gap:10px"><button aria-label="Fewer kids" onClick="{{onKidsDown}}" style="min-width:44px;min-height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:20px;color:#1B2340;cursor:pointer">&minus;</button><span aria-live="polite" style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:28px;min-width:30px;text-align:center">{{setupKidsN}}</span><button aria-label="More kids" onClick="{{onKidsUp}}" style="min-width:44px;min-height:44px;border:2px solid #1B2340;border-radius:10px;background:#fff;font-weight:800;font-size:20px;color:#1B2340;cursor:pointer">+</button></div><span style="font-size:13px;font-weight:600;color:#3A4266;line-height:1.4">{{setupKidsNote}}</span>
 <sc-for list="{{setupKidRows}}" as="k" hint-placeholder-count="2"><div style="display:flex;gap:8px;align-items:center"><input enterkeyhint="next" type="text" aria-label="{{k.aria}}" value="{{k.name}}" onChange="{{k.onName}}" style="flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"><span style="font-weight:800;font-size:14px;color:#3A4266;min-width:44px;text-align:right">{{k.pct}}</span></div></sc-for></div>
@@ -2188,6 +2188,8 @@ const NEWS = [
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
   { d: '2026-12-20', t: 'Welcome says it is about costs too', b: 'The welcome tour now says up front that Someday is as much about seeing where your money goes and trimming costs as it is about when you can stop work.' },
+  { d: '2026-12-20', t: 'Names are optional in setup', b: 'You can skip names. We will call you "You" and your partner "Spouse" until you say otherwise.' },
+  { d: '2026-12-20', t: 'Foreign-currency costs keep their size', b: 'Changing how often a cost in another currency is paid no longer makes it jump when the live exchange rate refreshes.' },
   { d: '2026-12-20', t: 'Tools in the side panel', b: 'On the Costs step, bank statements, Bills, Partners and Working years are now buttons in the dark panel on the right. Bills, Partners and Working years open as pop-ups instead of long sections at the bottom. Tap outside or press Escape to close.' },
   { d: '2026-12-20', t: 'Friendlier cost groups', b: 'Each cost group now has its own icon and colour, and a small bar showing how much of your spending it takes up, so the big ones jump out at a glance.' },
   { d: '2026-12-20', t: 'Costs step: one set of totals', b: 'The two big Today and In retirement boxes at the top of the Costs step are gone. The same numbers already sit in the dark panel on the right, so the cost groups now start higher up the page.' },
@@ -2363,7 +2365,7 @@ class Component extends DCLogic {
   freshState() {
     const mk = (id, name, o) => Object.assign({ id, name, retire: 65, tier: 'comfy', extra: 30, risk: 'balanced', sell: false, trimNice: 0, trimMust: 0 }, o || {});
     return {
-      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: 'Partner', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
+      sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: '', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
       showBackup: false, popRow: null, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
@@ -2659,7 +2661,7 @@ class Component extends DCLogic {
     const s = this.state, sh = s.sh || {}, v = this.renderVals();
     const couple = sh.who === 'couple';
     const scs = s.scenarios || [], act = scs.find((x) => x.id === s.active) || scs[0] || {}, base = scs[0] || {};
-    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Spouse';
     const selIds = Array.isArray(s.packSel) ? s.packSel : null, sel = scs.slice(1).filter((x) => selIds === null || selIds.indexOf(x.id) >= 0);
     const W = 595.28, H = 841.89, M = 42, CW = W - 2 * M;
     const cv = document.createElement('canvas').getContext('2d');
@@ -3440,7 +3442,7 @@ class Component extends DCLogic {
     // 2026-27 settings as published at time of writing. Always check ato.gov.au for the current year.
     const K = { concCap: 32500, sg: 0.12, maxBase: 270830, div293: 250000, mlsSingle: [105000, 123000, 164000], mlsFamily: [210000, 246000, 328000] };
     const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
-    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Spouse';
     const holds = sh.holdings || [];
     const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
     const ppl = [{ n: nameA, sal: Number(sh.salary) || 0, sup: supOf('a'), age: Number(sh.age) || 0 }].concat(couple ? [{ n: nameB, sal: Number(sh.salary2) || 0, sup: supOf('b'), age: Number(sh.age2) || 0 }] : []);
@@ -3522,7 +3524,7 @@ class Component extends DCLogic {
     const money = (n) => '$' + fmtN(n);
     const sf = (n) => { n = Math.round(n); const a = Math.abs(n); return (n < 0 ? '-' : '') + '$' + (a >= 1e6 ? (a / 1e6).toFixed(2).replace(/0$/, '') + 'm' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : a); };
     const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
-    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Spouse';
     const holds = sh.holdings || [];
     const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
     const ppl = [{ n: nameA, sal: Number(sh.salary) || 0, sup: supOf('a'), age: Number(sh.age) || 0 }].concat(couple ? [{ n: nameB, sal: Number(sh.salary2) || 0, sup: supOf('b'), age: Number(sh.age2) || 0 }] : []);
@@ -4275,7 +4277,7 @@ class Component extends DCLogic {
     const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
     const couple = sh.who === 'couple', holds = sh.holdings || [];
     const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
-    const ppl = [{ k: 'a', n: sh.nameA || 'You', sal: Number(sh.salary) || 0, sup: supOf('a'), age: Number(sh.age) || 0 }].concat(couple ? [{ k: 'b', n: sh.nameB || 'Partner', sal: Number(sh.salary2) || 0, sup: supOf('b'), age: Number(sh.age2) || 0 }] : []);
+    const ppl = [{ k: 'a', n: sh.nameA || 'You', sal: Number(sh.salary) || 0, sup: supOf('a'), age: Number(sh.age) || 0 }].concat(couple ? [{ k: 'b', n: sh.nameB || 'Spouse', sal: Number(sh.salary2) || 0, sup: supOf('b'), age: Number(sh.age2) || 0 }] : []);
     const tv = (key, d, lo, hi) => { const v = (s.tipVal || {})[key]; return Math.min(hi, Math.max(lo, v === undefined || v === null ? d : Number(v))); };
     const base = this.calc(sh, act, false, true);
     const withMod = (mod) => this.calc(sh, Object.assign({}, act, { mods: (act.mods || []).concat([mod]) }), false, true);
@@ -4364,7 +4366,7 @@ class Component extends DCLogic {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '') + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
     const f1 = (n) => Number(n).toFixed(1);
-    const YR0 = new Date().getFullYear(), A0 = sh.age, couple = sh.who === 'couple', nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner';
+    const YR0 = new Date().getFullYear(), A0 = sh.age, couple = sh.who === 'couple', nameA = sh.nameA || 'You', nameB = sh.nameB || 'Spouse';
     const c = this.calcC(sh, act, true, true); if (!c || !c.trace) return off;
     const series = (cc) => { const a = [], v = []; cc.path().forEach((x, i) => { a.push(A0 + i); v.push(x); }); cc.trace.bal.forEach((x, i) => { a.push(cc.ra + i); v.push(x); }); return { a, v }; };
     const S = series(c), A1 = S.a[S.a.length - 1] || 95, nA = Math.max(1, A1 - A0), ra = c.ra, tr = c.trace, ok = tr.ok, dep = tr.dep;
@@ -4515,7 +4517,7 @@ class Component extends DCLogic {
   pathVals(s, sh, r, act, OUT) {
     const off = { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, pathWhoOn: false, pathWho: [], pathTogOn: false, pathTog: '', pathAskOn: false, pathAsk: [], pathNone: false };
     const stp = s.step || 1; if (stp !== 11 && stp !== 10) return off;
-    const full = stp === 11, nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner', couple0 = sh.who === 'couple';
+    const full = stp === 11, nameA = sh.nameA || 'You', nameB = sh.nameB || 'Spouse', couple0 = sh.who === 'couple';
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
     const base = this.calcC(sh, act, false, true); if (!base) return off;
@@ -4578,7 +4580,7 @@ class Component extends DCLogic {
     try {
       const K = { concCap: 32500, sg: 0.12, maxBase: 270830, div293: 250000 }, couple = sh.who === 'couple';
       const marg = (x) => (x <= 18200 ? 0 : x <= 45000 ? 0.15 : x <= 135000 ? 0.30 : x <= 190000 ? 0.37 : 0.45) + 0.02;
-      const ppl = [{ n: sh.nameA || 'You', sal: Number(sh.salary) || 0 }].concat(couple ? [{ n: sh.nameB || 'Partner', sal: Number(sh.salary2) || 0 }] : []);
+      const ppl = [{ n: sh.nameA || 'You', sal: Number(sh.salary) || 0 }].concat(couple ? [{ n: sh.nameB || 'Spouse', sal: Number(sh.salary2) || 0 }] : []);
       ppl.forEach((q, qi) => {
         if (q.sal <= 0) return;
         const sg = Math.min(q.sal, K.maxBase) * K.sg, room = Math.max(0, K.concCap - sg), m = marg(q.sal);
@@ -4692,7 +4694,7 @@ class Component extends DCLogic {
   }
   insVals(s, sh) {
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); }, short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
-    const list = Array.isArray(sh.insur) ? sh.insur : [], couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
+    const list = Array.isArray(sh.insur) ? sh.insur : [], couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse';
     const set = (fn) => this.updSh({ insur: fn(list.slice()) }), upd = (id, p) => set((l) => l.map((x) => x.id === id ? Object.assign({}, x, p) : x));
     const KINDS = [['life', 'Life', 'Paid to your family if you die.'], ['tpd', 'TPD', 'A lump sum if you can never work again.'], ['trauma', 'Trauma', 'A lump sum for a serious illness.'], ['ip', 'Income protection', 'Monthly pay if illness or injury stops you working.']];
     const kn = (k) => KINDS.find((x) => x[0] === k) || KINDS[0], who = (w) => w === 'b' ? nB : nA, num = (e) => Math.max(0, Number(e.target.value) || 0);
@@ -4718,7 +4720,7 @@ class Component extends DCLogic {
   }
   // Wills and other paperwork: where each one is kept, plus a link, so it can be found in a hurry
   docsVals(s, sh) {
-    const list = Array.isArray(sh.docs) ? sh.docs : [], couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner', YRn = new Date().getFullYear();
+    const list = Array.isArray(sh.docs) ? sh.docs : [], couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse', YRn = new Date().getFullYear();
     const KINDS = [['will', 'Will', 'Who gets what, and who carries it out.'], ['poa', 'Power of attorney', 'Who can manage money for you if you cannot.'], ['acd', 'Medical wishes', 'Your health care choices, and who speaks for you.'], ['bdn', 'Super nomination', 'Who your super fund pays if you die.'], ['fun', 'Funeral plan', 'What you want, and anything prepaid.'], ['other', 'Other', 'Anything else worth finding in a hurry.']];
     const kn = (k) => KINDS.find((x) => x[0] === k) || KINDS[5], set = (fn) => this.updSh({ docs: fn(list.slice()) }), upd = (id, p) => set((l) => l.map((x) => x.id === id ? Object.assign({}, x, p) : x));
     const pill = (on, label, onClick) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#FFFFFF', onClick });
@@ -4754,7 +4756,7 @@ class Component extends DCLogic {
     const money = (n) => '$' + fmtN(n);
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const fmtD = (d) => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
-    const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
+    const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse';
     const now = new Date(), YR = now.getFullYear(), a1n = Number(sh.age) || 40, a2n = Number(sh.age2) || a1n, endYr = YR + Math.max(1, 95 - a1n);
     const X = (yr) => Math.max(0, Math.min(100, (yr - YR) / Math.max(1, endYr - YR) * 100));
     const COL = { a: '#FFC83D', b: '#8FA8FF' }, res = this._cmpRes || {};
@@ -4855,7 +4857,7 @@ class Component extends DCLogic {
     const money = (n) => '$' + fmtN(n);
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(n / 1000).toLocaleString('en-AU') + 'k';
     const fmtD = (iso) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
-    const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner';
+    const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse';
     const list = (sh.actions || []).slice(), qdef = this._qdef || [], costsNow = sh.costs || [];
     const cuts = list.filter((a) => a.kind === 'cut' || a.kind === 'trim');
     const yrsW = Math.max(0, (Number(r.ra) || 67) - sh.age), yrsL = Math.max(0, 95 - sh.age);
@@ -5482,7 +5484,7 @@ class Component extends DCLogic {
     const r = this.calc(sh, act), w = r && r.wk; if (!w || !w.rows.length) return O;
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const dash = (n) => Math.abs(n) < 1 ? '-' : money(n), kind = s.workOpen, rows = w.rows, ra = Math.round(r.ra), couple = sh.who === 'couple';
-    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Partner', pc = (n) => (Math.round(n * 100) / 100) + '%';
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Spouse', pc = (n) => (Math.round(n * 100) / 100) + '%';
     const out = []; let g = 0, ad = 0, ot = 0, start = 0, end = 0, prevTot = (Number(sh.sup) || 0) + (Number(sh.shares) || 0) + (Number(sh.cash) || 0);
     const addAssets = (sh.assets || []).filter((a) => a && a.count).reduce((t, a) => t + Math.max(0, Number(a.val) || 0), 0);
     const KW = String(kind);
@@ -5825,7 +5827,7 @@ class Component extends DCLogic {
     const num = (e) => Math.max(0, Number(e.target.value) || 0);
     const YR0 = r.cf.YR0;
     const coupleOn = sh.who === 'couple';
-    const nameA = (sh.nameA || 'You').slice(0, 20), nameB = (sh.nameB || 'Partner').slice(0, 20);
+    const nameA = (sh.nameA || 'You').slice(0, 20), nameB = (sh.nameB || 'Spouse').slice(0, 20);
     const byLabel = (c) => c.by === 'a' ? nameA : c.by === 'b' ? nameB : 'Both';
     // what one cost line adds up to: a year, until you retire, until 95 (today's dollars)
     const lifeStrip = (c) => {
@@ -5883,6 +5885,8 @@ class Component extends DCLogic {
       else if (key === 'once') p = { freq: key, amt: r2(c.freq === 'once' ? c.amt || 0 : c.now), now: 0 };
       else if (c.freq === 'once') p = { freq: key, now: r2((c.amt || 0) * f[2]) };
       else p = { freq: key, amt: r2(was / f[2]) };
+      // A foreign-currency line keeps its own amount in the same how-often as the row, so it has to follow the change or the next live-rate refresh would rescale the cost
+      if (c.cur && c.cur !== 'AUD' && Number(c.famt) > 0 && key !== 'e' && c.freq !== 'e') { const rt = fxRate(sh, c.cur); if (rt > 0) { if (key === 'once') p.famt = r2(c.freq === 'once' ? c.famt : (c.now || 0) / rt); else if (c.freq !== 'once' && was > 0) p.famt = r2(was / f[2] / rt); } }
       if ((key === 'q' || key === 'a' || key === 'once' || key === 'e') && !c.acct && potAcct) p.acct = potAcct.id;
       updCost(c.id, p);
     };
@@ -6828,7 +6832,7 @@ class Component extends DCLogic {
             onNFin: (e) => updDebt(d.id, { novFin: String(e.target.value || '').slice(0, 80) || undefined }), onNPay: (e) => updDebt(d.id, { novPay: num(e) }), onNRun: (e) => updDebt(d.id, { novRun: num(e) }), onNLeft: (e) => updDebt(d.id, { novLeft: Math.max(0, Math.round(num(e))) }),
             onNPre: (e) => updDebt(d.id, { novPre: num(e) }), nPrice: Number(d.novPrice) || '', nTot: Number(d.novTot) || '', onNPrice: (e) => updDebt(d.id, { novPrice: Math.max(0, num(e)) || undefined }), onNTot: (e) => updDebt(d.id, { novTot: Math.max(0, Math.round(num(e))) || undefined }), onNPost: (e) => updDebt(d.id, { novPost: num(e) }), onNEnd: (e) => updDebt(d.id, { novEnd: String(e.target.value || '').slice(0, 7) || undefined }), onNRes: (e) => updDebt(d.id, { novRes: num(e) }),
             nAfter: [['pay', 'Pay it out and keep the car'], ['back', 'Hand it back or sell it'], ['new', 'Start a new lease']].map((t) => ({ label: t[1], pressed: aft === t[0], bg: aft === t[0] ? '#FFE08A' : '#fff', onClick: () => updDebt(d.id, { novAfter: t[0] }) })),
-            nWhoOn: on && sh.who === 'couple', nWho: [['A', sh.nameA || 'You'], ['B', sh.nameB || 'Partner']].map((t) => ({ label: t[1], pressed: (d.novWho || 'A') === t[0], bg: (d.novWho || 'A') === t[0] ? '#FFE08A' : '#fff', onClick: () => updDebt(d.id, { novWho: t[0] }) })) };
+            nWhoOn: on && sh.who === 'couple', nWho: [['A', sh.nameA || 'You'], ['B', sh.nameB || 'Spouse']].map((t) => ({ label: t[1], pressed: (d.novWho || 'A') === t[0], bg: (d.novWho || 'A') === t[0] ? '#FFE08A' : '#fff', onClick: () => updDebt(d.id, { novWho: t[0] }) })) };
         })(),
         ...(() => {
           const on = isCard(d), rs = Number(d.rateStd !== undefined ? d.rateStd : d.rate) || 0, fee = cardFeeMo(d), pb = Math.min(Math.max(0, Number(d.bal) || 0), Math.max(0, Number(d.promoBal) || 0)), pm = Math.max(0, Math.round(Number(d.promoMonths) || 0));
@@ -7105,7 +7109,7 @@ class Component extends DCLogic {
         optSc('tier', 'fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling', { price: money(tiers.fancy / 52) + ' a week' })
       ].concat(tiers.mine > 0 ? [optSc('tier', 'mine', 'My numbers', 'From your costs list', { price: money(tiers.mine / 52) + ' a week' })] : []),
       sliders1: modeNow !== 'plan' ? [] : (() => {
-        const cpl = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner', nAl = nA === 'You' ? 'you' : nA, a2 = Number(sh.age2) || 0, yr0 = new Date().getFullYear();
+        const cpl = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse', nAl = nA === 'You' ? 'you' : nA, a2 = Number(sh.age2) || 0, yr0 = new Date().getFullYear();
         const s1 = Object.assign(mkSl('retire', 'retire', cpl ? nA + (nA === 'You' ? ' retire at' : ' retires at') : 'I want to retire at', 50, 72, 1, retAge, 'Before 60 your super is locked, so you live off savings and shares outside super. From 60 your super opens up.', act), { hasTog: false, togLabel: '', onTog: () => {} });
         if (!cpl) return [s1];
         const effB = (sc) => Number(sc.retireB) > 0 ? Number(sc.retireB) : Math.round(a2 + Math.max(sc.retire, sh.age) - sh.age);
@@ -7159,7 +7163,7 @@ class Component extends DCLogic {
       agedOpts: [optSh('care', 'none', 'No care budget', 'Stay healthy and at home'), optSh('care', 'home', 'Care at home', 'Help at home from your chosen age (Support at Home fees)'), optSh('care', 'facility', 'An aged care home', 'A stay in a home: daily fees plus your room')],
       sliders5: (sh.care === 'none' ? [] : [mkSl('careAge', 'careAge', 'From what age might you need care?', 75, 92, 1, retAge, 'Most people who use residential care start in their 80s.', sh)]).concat(sh.care === 'facility' ? [mkSl('careYears', 'careYears', 'How long would you stay?', 1, 10, 1, (n) => n + (n === 1 ? ' year' : ' years'), 'The average stay for people who have left permanent care is around 2.5 years. The middle (median) is about 1.5 years.', sh), mkSl('room', 'room', 'Price of the room', 200000, 900000, 25000, money, 'Rooms vary a lot. You can pay a refundable deposit or pay daily. We use the daily way: price x 8.43% a year.', sh)] : []),
       careCards: (() => {
-        const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Partner', YRc = new Date().getFullYear(), age1 = Number(sh.age) || 0, age2 = Number(sh.age2) || age1, END = 95;
+        const couple = sh.who === 'couple', nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse', YRc = new Date().getFullYear(), age1 = Number(sh.age) || 0, age2 = Number(sh.age2) || age1, END = 95;
         const mode = (c, id, lab, sub, setter) => { const cur = c || 'none'; return { label: lab, sub, pressed: cur === id, bg: cur === id ? YEL : WHITE, onClick: setter }; };
         const subs = { none: ['No care budget', 'Stay healthy and at home'], home: ['Care at home', 'Help at home from your chosen age (Support at Home fees)'], facility: ['An aged care home', 'A stay in a home: daily fees plus your room'] };
         const cardA = (() => {
@@ -7261,7 +7265,7 @@ class Component extends DCLogic {
       onSetupNameA: (e) => this.updSh({ nameA: String(e.target.value || '').slice(0, 24) }), onSetupNameB: (e) => this.updSh({ nameB: String(e.target.value || '').slice(0, 24) }),
       setupAgeA: String(sh.age || ''), setupAgeB: String(sh.age2 || ''),
       onSetupAgeA: (e) => this.updSh({ age: Math.max(18, Math.min(90, Math.round(Number(e.target.value) || 0))) }), onSetupAgeB: (e) => this.updSh({ age2: Math.max(18, Math.min(90, Math.round(Number(e.target.value) || 0))) }),
-      setupLblA: sh.nameA || 'You', setupLblB: sh.nameB || 'Partner',
+      setupLblA: sh.nameA || 'You', setupLblB: sh.nameB || 'Spouse',
       setupKidsN: String(kidsS.length), setupKidsNote: kidsS.length ? 'Left to them evenly, ' + Math.round(100 / kidsS.length) + '% each, and a kids costs line is added for each. Change both any time.' : 'No kids: kids costs and the inheritance split stay off.',
       onKidsUp: () => setKidsN(kidsS.length + 1), onKidsDown: () => setKidsN(kidsS.length - 1),
       setupKidRows: kidsS.map((k, i) => ({ aria: 'Name of kid ' + (i + 1), name: k.name || '', pct: (Number(k.pct) || 0) + '%', onName: (e) => { const nm = String(e.target.value || '').slice(0, 24) || ('Child ' + (i + 1)); this.updSh({ legacy: Object.assign({}, Lg0, { kids: kidsS.map((x) => x.id === k.id ? Object.assign({}, x, { name: nm }) : x) }), costs: (sh.costs || []).map((c) => c.id === 'kc' + k.id ? Object.assign({}, c, { name: nm + ': school, clothes, activities' }) : c) }); } })),
@@ -7430,7 +7434,7 @@ class Component extends DCLogic {
         { const lp = this.loanPath(sh, Math.max(1, tY), propL), le = lp.length ? lp[lp.length - 1].end : 0; P.rows.push(row('Everything you owe', owed > 0 ? '-' + short(owed) : '$0', { sub: 'Loans from step 3' + (propL > 0 ? ' and your property loan' : '') + (owed > 0 && pj ? '. About ' + short(le) + ' by ' + pjAge : ''), hasWork: owed > 0 && !!pj, onWork: () => this.setState({ workOpen: 'owe' }) })); }
         { const cp2 = sh.who === 'couple', pl = Array.isArray(sh.pay) ? sh.pay : [], supPay = (o) => pl.some((l) => (cp2 ? (l.owner || 'a') : 'a') === o) ? pl.filter((l) => (cp2 ? (l.owner || 'a') : 'a') === o && l.kind !== 'nosuper').reduce((t, l) => t + (Number(l.amt) || 0), 0) : Number(o === 'a' ? sh.salary : sh.salary2) || 0;
           const emp = Math.min(supPay('a'), 270830) * 0.12 * 0.85 + (cp2 ? Math.min(supPay('b'), 270830) * 0.12 * 0.85 : 0);
-          if (emp > 0) P.rows.push(row('Employer super each year', short(emp), Object.assign({ sub: '12% of pay, less 15% tax, paid into super while you work', vStyle: 'font-weight:800;color:#FFC83D;text-align:right' }, cw('emp', 'How we got your employer super', 'Your employer pays 12% of your pay into super. The fund takes 15% contributions tax off that, so the rest is what lands in your super each year.', (function () { const L2 = []; [['a', sh.nameA || 'You'], ['b', sh.nameB || 'Partner']].slice(0, cp2 ? 2 : 1).forEach((q) => { const pay = supPay(q[0]), base = Math.min(pay, 270830); L2.push({ l: q[1] + ': pay that gets super', a: mm(pay), h: pay > 270830 ? 'Capped at $270,830 for super' : 'From your pay lines' }, { l: '12% from the employer', a: mm(base * 0.12), h: mm(base) + ' x 12%' }, { l: 'Less 15% contributions tax', a: '-' + mm(base * 0.12 * 0.15), h: 'Taken by the fund' }, { l: q[1] + ': lands in super', a: mm(base * 0.12 * 0.85), h: 'A year', b: true }); }); L2.push({ l: 'Both together a year', a: mm(emp), h: 'What the pot grows from while you work', b: true }); return cp2 ? L2 : L2.slice(0, 4); })(), ['Pay lines marked as not getting super are left out. Extra you put in yourself is on the Sooner step.']))));
+          if (emp > 0) P.rows.push(row('Employer super each year', short(emp), Object.assign({ sub: '12% of pay, less 15% tax, paid into super while you work', vStyle: 'font-weight:800;color:#FFC83D;text-align:right' }, cw('emp', 'How we got your employer super', 'Your employer pays 12% of your pay into super. The fund takes 15% contributions tax off that, so the rest is what lands in your super each year.', (function () { const L2 = []; [['a', sh.nameA || 'You'], ['b', sh.nameB || 'Spouse']].slice(0, cp2 ? 2 : 1).forEach((q) => { const pay = supPay(q[0]), base = Math.min(pay, 270830); L2.push({ l: q[1] + ': pay that gets super', a: mm(pay), h: pay > 270830 ? 'Capped at $270,830 for super' : 'From your pay lines' }, { l: '12% from the employer', a: mm(base * 0.12), h: mm(base) + ' x 12%' }, { l: 'Less 15% contributions tax', a: '-' + mm(base * 0.12 * 0.15), h: 'Taken by the fund' }, { l: q[1] + ': lands in super', a: mm(base * 0.12 * 0.85), h: 'A year', b: true }); }); L2.push({ l: 'Both together a year', a: mm(emp), h: 'What the pot grows from while you work', b: true }); return cp2 ? L2 : L2.slice(0, 4); })(), ['Pay lines marked as not getting super are left out. Extra you put in yourself is on the Sooner step.']))));
           if (r && isFinite(r.have) && r.needA < 8.9e6) { const gap = r.have - r.needA; P.rows.push(row(gap >= 0 ? 'Ahead of what you need' : 'Short of what you need', short(Math.abs(gap)), Object.assign({ sub: 'Pot of about ' + short(r.have) + ' at ' + pjAge + ', against ' + short(r.needA) + ' needed', vStyle: 'font-weight:800;color:' + (gap >= 0 ? '#7ED9B5' : '#FF7A66') + ';text-align:right' }, cw('gap', gap >= 0 ? 'How we got what you are ahead by' : 'How we got what you are short by', 'We compare the pot you are on track to have at ' + pjAge + ' with the pot your costs need from then to 95.', (pj && pj.debt > 1000 ? [{ l: 'Your pot at ' + pjAge, a: mm(pj.sup + pj.shares + pj.cash + (pj.add || 0)), h: 'Super, shares and savings grown to ' + pjAge + ', in today\'s dollars' }, { l: 'Less loans still owing', a: '-' + mm(pj.debt), h: 'What is left of your loans the day you retire comes off your savings' }, { l: 'Pot after loans', a: mm(r.have), h: 'This is the pot we measure', b: true }] : [{ l: 'Your pot at ' + pjAge, a: mm(r.have), h: 'Super, shares and savings grown to ' + pjAge + ', in today\'s dollars' }]).concat([{ l: 'The pot you need', a: mm(r.needA), h: 'Pays your costs from ' + pjAge + ' to 95, after any Age Pension' }, { l: gap >= 0 ? 'Ahead' : 'Short', a: mm(Math.abs(gap)), h: gap >= 0 ? 'Pot less pot needed' : 'Pot needed less pot', b: true }]), ['Tap Show the working on Your pot to see each year of growth, and on Pot needed (Costs step) for what drives the need.', 'Everything is in today\'s dollars, so inflation is already taken out.'])))); } }
         P.note = 'The pot icon marks what pays for your retirement: super, shares, savings and anything you tick "In my pot". Your home and other things are your safety net.' + (pj ? ' The "by ' + pjAge + '" figures are estimates in today\'s dollars: your employer pays 12% of your pay into super (less 15% tax), your pay rises ' + ((sh.payRise === undefined || sh.payRise === null || sh.payRise === '') ? 3 : Number(sh.payRise) || 0) + '% a year (inflation is ' + pc(sh.inf) + '), and your money grows ' + pjRR + '% a year above inflation. Change the risk on the Sooner step.' : '');
       } else if (stp === 3) {
@@ -7562,7 +7566,7 @@ class Component extends DCLogic {
       OUT.hmComing = comingUp.slice(0, 3); OUT.hmHasComing = comingUp.length > 0;
     } catch (e) { OUT.hmNet = ''; OUT.hmNwBars = []; OUT.hmNwRows = []; OUT.hmCostBar = []; OUT.hmAccts = []; OUT.hmComing = []; OUT.hmHasAccts = false; OUT.hmHasComing = false; }
     try {
-      const pp = this.propPos(sh), couple = sh.who === 'couple', nm = [sh.nameA || 'You', sh.nameB || 'Partner'];
+      const pp = this.propPos(sh), couple = sh.who === 'couple', nm = [sh.nameA || 'You', sh.nameB || 'Spouse'];
       OUT.ppTiles = [
         { l: 'Your home equity', v: pp.homeV > 0 ? short(pp.homeEq) : '$0', sub: pp.homeV > 0 ? short(pp.homeV) + ' worth, ' + short(pp.homeOwe) + ' owed' : 'Add it in What have you got' },
         { l: 'Investment equity', v: pp.propEq > 0 ? short(pp.propEq) : '$0', sub: pp.props.length ? pp.props.length + (pp.props.length === 1 ? ' property' : ' properties') + ', ' + short(pp.propL) + ' owed' : 'None owned yet' },
@@ -7808,7 +7812,7 @@ class Component extends DCLogic {
       const GA = this.state.bsh || this.state.sh, cpl = GA.who === 'couple', lg = GA.legacy || {}, CARE = { home: 'Care at home', facility: 'Aged care home', none: 'No aged care' };
       head('SETTINGS SHARED BY EVERY PLAN', 'Changing these changes your baseline');
       row('Planning mode', GA.mode === 'costs' ? 'Just managing costs' : GA.mode === 'retired' ? 'Already retired' : 'Planning retirement', '', 'set');
-      row('People', cpl ? (GA.nameA || 'You') + ' (' + GA.age + ') and ' + (GA.nameB || 'Partner') + ' (' + GA.age2 + ')' : (GA.nameA || 'You') + ' (' + GA.age + ')', '', 'set');
+      row('People', cpl ? (GA.nameA || 'You') + ' (' + GA.age + ') and ' + (GA.nameB || 'Spouse') + ' (' + GA.age2 + ')' : (GA.nameA || 'You') + ' (' + GA.age + ')', '', 'set');
       row('Interest on cash', (Number(GA.bank) || 0) + '% a year', '', (Number(GA.bank) || 0) > 0 ? 'set' : 'off');
       row('Inflation', (Number(GA.inf) || 0) + '% a year', '', 'set');
       row('Spending drift in retirement', (Number(GA.drift) || 0) + '% a year', '', (Number(GA.drift) || 0) !== 0 ? 'set' : 'off');
