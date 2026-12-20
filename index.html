@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="5c9713dded">
+<meta name="build" content="549e24911d">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2151,6 +2151,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-20', t: 'Lease running costs shown separately', b: 'The lease working table now has its own running-costs column, kept apart from what is still left to pay.' },
   { d: '2026-12-20', t: 'Clearer lease numbers', b: 'The lease now says plainly that what you owe is what is left to pay on it, not the price of the car, and its "How we got" table shows the lease payments and the final payment instead of folding in the running costs.' },
   { d: '2026-12-20', t: 'Balances that keep themselves up to date', b: 'Give a loan or card balance the date it was true on, and each month we add the interest and take off your repayment, so what you owe stays current. Typing a new balance sets the date to today.' },
   { d: '2026-12-20', t: 'Electric car leases, before tax', b: 'A novated lease on an electric car now comes out of pay before tax with the GST taken out, which matches a real lease quote: the take-home hit is roughly half the lease cost.' },
@@ -5386,10 +5387,10 @@ class Component extends DCLogic {
       if (isNov(d) && Number(d.novLeft) > 0 && Number(d.novPay) > 0) {
         const lp = Number(d.novPay), L = Math.round(Number(d.novLeft)), res = Math.max(0, Number(d.novRes) || 0), run = Number(d.novRun) || 0; let owe = L * lp + res;
         const yrs = Math.ceil(L / 12); let left = L;
-        for (let i = 0; i < yrs; i++) { const n = Math.min(12, left), pd = n * lp, fin = i === yrs - 1 ? res : 0, end = Math.max(0, owe - pd - fin); O.workRows.push({ bg: i % 2 ? '#FFFBF1' : '#fff', c1: 'Age ' + (sh.age + i + 1), c2: money(owe), c3: money(fin), c4: money(pd + fin), c5: money(end), c6: money(end / Math.pow(1 + INFw, i + 1)) }); owe = end; left -= n; }
-        O.workTitle = 'How we got ' + (d.name || 'this lease'); O.workH1 = 'Year'; O.workH2 = 'Still to pay'; O.workH3 = 'Final payment'; O.workH4 = 'Paid'; O.workH5 = 'Still to pay at end'; O.workH6 = 'End, today\'s dollars';
+        for (let i = 0; i < yrs; i++) { const n = Math.min(12, left), pd = n * lp, fin = i === yrs - 1 ? res : 0, end = Math.max(0, owe - pd - fin); O.workRows.push({ bg: i % 2 ? '#FFFBF1' : '#fff', c1: 'Age ' + (sh.age + i + 1), c2: money(owe), c3: money(pd), c4: money(fin), c5: money(end), c6: money(n * run) }); owe = end; left -= n; }
+        O.workTitle = 'How we got ' + (d.name || 'this lease'); O.workH1 = 'Year'; O.workH2 = 'Still to pay'; O.workH3 = 'Lease payments'; O.workH4 = 'Final payment'; O.workH5 = 'Still to pay at end'; O.workH6 = 'Running costs';
         O.workIntro = money(d.bal) + ' is not the price of the car. It is only what is left to pay on the lease: ' + L + ' payments of ' + money(lp) + ' (' + money(L * lp) + ')' + (res > 0 ? ' plus the ' + money(res) + ' final payment' : '') + '. Interest is already inside those payments, so none is added on top.';
-        O.workNotes = [{ t: 'The lease payments are ' + money(lp) + ' a month. ' + (run > 0 ? 'Your pay deduction is higher because it also covers about ' + money(run) + ' a month of running costs (fuel, rego, insurance, servicing). Running costs are not owing, so they are not in this table.' : 'Anything else taken from your pay with the lease is not in this table.') }, { t: 'The final payment is the balloon at the end of the lease, due when it ends' + (d.novEnd ? ' (' + d.novEnd + ')' : '') + '. It is counted as a one-off cost that year if you pay it out and keep the car.' }, { t: 'Loans are shown in future dollars. The last column adjusts for ' + (Math.round(INFw * 1000) / 10) + '% inflation.' }];
+        O.workNotes = [{ t: 'The lease payments are ' + money(lp) + ' a month. ' + (run > 0 ? 'The last column is the running costs the lease also covers, about ' + money(run) + ' a month (' + money(run * 12) + ' a year): fuel, rego, insurance, servicing. They come out of the same pay deduction, so together the lease takes about ' + money((lp + run) * 12) + ' a year with GST (less once the GST is claimed back), but running costs are not owing, so they are kept out of the "still to pay" columns.' : 'Anything else taken from your pay with the lease is not in this table.') }, { t: 'The final payment is the balloon at the end of the lease, due when it ends' + (d.novEnd ? ' (' + d.novEnd + ')' : '') + '. It is counted as a one-off cost that year if you pay it out and keep the car.' }];
         O.workOn = true; return O;
       }
       const io = d.type === 'io' || d.type === 'gift' || d.type === 'call', rt = Number(d.rate) || 0, pm = Number(d.pay) || 0;
