@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="acd05604f2">
+<meta name="build" content="9f5fa1ca0b">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -1086,6 +1086,18 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <div style="font-size:19px;font-weight:700">{{dateLine}}</div>
 
 </section>
+<sc-if value="{{gbOn}}" hint-placeholder-val="{{ true }}"><section data-s="1" id="sec-gb" aria-label="What your week is made of" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px">
+<span style="font-weight:800;font-size:13px;letter-spacing:1.5px;color:#3A4266">{{gbKicker}}</span>
+<div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;line-height:1.05;color:#1B2340">{{gbBig}}</div>
+<div style="font-size:14px;font-weight:700;color:#3A4266;line-height:1.4">{{gbSub}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{gbFacts}}" as="f" hint-placeholder-count="3"><span style="border:2px solid #1B2340;border-radius:999px;background:#FFF1C9;padding:3px 10px;font-weight:800;font-size:12px;color:#1B2340">{{f.t}}</span></sc-for></div>
+<sc-if value="{{gbHasRows}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:12px;border-top:2px solid #EFE4C8;padding-top:12px">
+<div role="img" aria-label="Your weekly spend split by cost group" style="display:flex;gap:2px;height:22px;border-radius:999px;overflow:hidden;border:2px solid #1B2340;background:#fff"><sc-for list="{{gbSegs}}" as="s" hint-placeholder-count="5"><div title="{{s.title}}" style="{{s.style}}"></div></sc-for></div>
+<div style="display:flex;flex-direction:column;gap:2px"><sc-for list="{{gbRows}}" as="r" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:14px minmax(0,1fr) auto 42px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #F1E8D2"><span style="width:14px;height:14px;border-radius:5px;border:2px solid #1B2340;box-sizing:border-box;{{r.dot}}"></span><span style="font-weight:800;font-size:15px;color:#1B2340;min-width:0">{{r.name}}<span style="display:block;font-weight:700;font-size:12px;color:#6B7399">{{r.niceTxt}}</span></span><span style="font-weight:800;font-size:15px;color:#1B2340;white-space:nowrap">{{r.wk}}</span><span style="font-weight:800;font-size:13px;color:#6B7399;text-align:right">{{r.pct}}</span></div></sc-for></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:800;font-size:12px;letter-spacing:1.2px;color:#3A4266">MUST-HAVE OR NICE-TO-HAVE</span><div role="img" aria-label="Must-have against nice-to-have" style="display:flex;gap:2px;height:16px;border-radius:999px;overflow:hidden;border:2px solid #1B2340"><div style="{{gbMustStyle}};background:#1B2340"></div><div style="{{gbNiceStyle}};background:#FFC83D"></div></div><div style="display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:13px;color:#1B2340"><span>{{gbMustWk}} · {{gbMustPct}}</span><span>{{gbNiceWk}} · {{gbNicePct}}</span></div></div>
+<span style="font-size:13px;font-weight:700;color:#6B7399;line-height:1.4">{{gbNote}}</span>
+</div></sc-if>
+</section></sc-if>
 <sc-if value="{{stOn}}" hint-placeholder-val="{{ true }}"><section data-s="9" id="sec-story" aria-label="Your story" style="display:flex;flex-direction:column;gap:14px">
 <div role="group" aria-label="Which plan to show" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:800;font-size:12px;letter-spacing:1.2px;color:#3A4266">SHOWING</span><sc-for list="{{stScen}}" as="p" hint-placeholder-count="3"><button aria-pressed="{{p.on}}" aria-label="{{p.aria}}" onClick="{{p.onClick}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 18px;background:{{p.bg}};font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px;color:#1B2340;cursor:pointer;box-shadow:2px 2px 0 #1B2340">{{p.name}}</button></sc-for></div>
 <div style="background:#1B2340;color:#FFF6E5;border-radius:20px;box-shadow:5px 5px 0 #FF7A66;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#B9C1E6">YOUR STORY, FROM TODAY TO THE END</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;line-height:1.1;color:#FFF6E5">{{stHead}}</h2><span style="font-size:16px;line-height:1.45;font-weight:600;color:#E9ECFA">{{stSub}}</span></div>
@@ -2245,6 +2257,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'What your week is made of', b: 'The Goals step now shows what your chosen weekly spend is made of: a bar and a list by cost group, with must-have against nice-to-have.' },
   { d: '2026-12-21', t: 'Round tool buttons', b: 'On steps with a sub-menu, Statements, Help and Tips are separate round icon buttons beside the sub-menu again, instead of a second pill.' },
   { d: '2026-12-21', t: 'Arrow always lands on a bar', b: 'Fixed the little arrow sometimes landing in the gap between the Help/Tips bar and the sub-menu after switching steps.' },
   { d: '2026-12-21', t: 'Cleaner sub-menu', b: 'Removed the dark outline around the selected sub-menu item, and the little arrow no longer cuts into it.' },
@@ -5418,7 +5431,8 @@ class Component extends DCLogic {
     let mineYr = 0; const tN = (sc.trimNice || 0) / 100, tM = (sc.trimMust || 0) / 100;
     // A cost that ends when someone passes: $0 in retirement if it ends first, otherwise it comes off retirement spending from that age.
     const retY0 = YR0 + Math.max(sc.retire, sh.age) - sh.age, retFam = (c) => { const fe = famEnd(c); return fe && fe <= retY0 ? 0 : (fe && !(Number(c.ret) > 0) ? (Number(c.now) || 0) : (c.ret || 0)); };
-    allCosts(sh).forEach((c) => { mineYr += retFam(c) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
+    const mineBy = {};
+    allCosts(sh).forEach((c) => { const v = retFam(c) * 12 * (1 - (c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); mineYr += v; if (v > 0) { const k = c.cat || 'ess', o = mineBy[k] || (mineBy[k] = { yr: 0, must: 0, nice: 0 }); o.yr += v; if (c.kind === 'nice') o.nice += v; else o.must += v; } });
     tiers.mine = Math.round(mineYr);
     let tSmooth = 0; tLines.forEach((L) => { tSmooth += (L.c.ret || 0) * 12 * (1 - (L.c.kind === 'nice' ? tN : tM)) * Math.pow(1 + lineGr(L.c), Math.max(0, Math.max(sc.retire, sh.age) - sh.age)); });
     const lumpA = {}; tEv.forEach((e) => { if (e.stop) return; const ag = sh.age + e.t; lumpA[ag] = (lumpA[ag] || 0) + e.amt; });
@@ -5588,7 +5602,7 @@ class Component extends DCLogic {
     const equity = Math.max(0, st.pv - st.loan);
     const penAtRet = pen(have + equity);
     const inhTot = (sh.inherit || []).reduce((t, x) => t + (x.amount || 0) / Math.max(1, x.split || 1) * Math.min(100, Math.max(0, x.sure === undefined || x.sure === null || x.sure === '' ? 100 : x.sure)) / 100, 0), payTot = (sh.debts || []).reduce((t, d) => t + (Number(d.pay) || 0), 0) + (Number(sc.payExtra) || 0);
-    return { preRows, rows: postRows, earlyPlans, path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true, postRows) : null, needFor: (sp) => need(ra, sp, st), wk: { rows: wkRows, R, rc, empMe, empB }, ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, inhTot, payTot, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
+    return { preRows, rows: postRows, earlyPlans, path: () => { const o = []; for (let a = sh.age; a < ra; a++) o.push(at(a, sc.extra).liq); return o; }, trace: withTrace ? run(have, ra, spend, st, sh.crashOn, true, postRows) : null, needFor: (sp) => need(ra, sp, st), wk: { rows: wkRows, R, rc, empMe, empB }, ff: Math.pow(1 + INF, ra - sh.age), spend, tiers, mineBy, ra, st, have, needA, pct, earliest, extraTotal, extraNull, maxSp, tierName, equity, penAtRet, emp, loanNeed, loanBest, inhTot, payTot, cf: { takeYr, takeEstYr, spendAt, YR0, tMe, tB, estMe, estB, spendSplit, lineVal, costLines } };
   }
 
   // The working behind a projected balance: each year of the climb to retirement, so the figure can be checked
@@ -7143,6 +7157,31 @@ class Component extends DCLogic {
 
     const heroTr = labAct.tr.trace, heroEnd = heroTr.ok ? endOf(labAct) : 0;
     const heroKicker = modeNow === 'retired' ? 'HOW LONG YOUR MONEY LASTS' : 'YOUR EARLIEST SOMEDAY';
+    // Goals pane: what the chosen week is made of
+    const GB = {};
+    try {
+      const TNm = { cosy: 'Cosy', comfy: 'Comfy', fancy: 'Fancy', mine: 'My numbers' }, GPAL = ['#FFC83D', '#7ED9B5', '#B7A6FF', '#FF8E7A', '#8EC5FF', '#F4A6C8'];
+      const couple = sh.who === 'couple', cats = this.catsOf(sh), tk = TNm[act.tier] ? act.tier : (tiers.mine > 0 ? 'mine' : 'comfy');
+      const mb = r.mineBy || {}, tot = Object.keys(mb).reduce((t, k) => t + mb[k].yr, 0);
+      const wkOf = (y) => money(y / 52);
+      GB.gbOn = true; GB.gbKicker = 'THE WEEK YOU CHOSE';
+      GB.gbBig = money(spend / 52) + ' a week';
+      GB.gbSub = TNm[tk] + (tk === 'mine' ? ', built from your costs list' : ', a preset for ' + (couple ? 'a couple' : 'one person')) + ' · ' + short(spend) + ' a year · today\'s dollars';
+      const nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse', rA = Number(act.retire) || 0, rB = Number(act.retireB) || 0;
+      GB.gbFacts = [TNm[tk] + ' week', rA ? (couple ? nA + ' retires at ' + rA : 'Retire at ' + rA) : '', couple && rB ? nB + ' at ' + rB : '', 'Earliest ' + (earliest === null ? 'not by 75' : 'at ' + earliest)].filter(Boolean).map((t) => ({ t }));
+      const rowsAll = Object.keys(mb).map((k) => { const ci = cats.findIndex((c) => c.id === k); return { k, name: ci >= 0 ? cats[ci].name : 'Other', yr: mb[k].yr, nice: mb[k].nice, must: mb[k].must, ci: ci < 0 ? 99 : ci }; }).sort((x, y) => y.yr - x.yr);
+      const top = rowsAll.slice(0, 6), rest = rowsAll.slice(6);
+      if (rest.length) top.push({ k: 'rest', name: 'Everything else', yr: rest.reduce((t, x) => t + x.yr, 0), nice: rest.reduce((t, x) => t + x.nice, 0), must: 0, ci: 98 });
+      const colOf = (x, i) => x.k === 'rest' ? '#C9CEE6' : GPAL[i % GPAL.length];
+      GB.gbRows = top.map((x, i) => ({ name: x.name, wk: wkOf(x.yr) + ' a week', pct: Math.round(x.yr / Math.max(1, tot) * 100) + '%', dot: 'background:' + colOf(x, i), niceTxt: x.yr > 0 && x.nice / x.yr >= 0.5 ? 'mostly nice-to-have' : 'mostly must-have' }));
+      GB.gbSegs = top.map((x, i) => ({ style: 'flex:' + Math.max(0.5, x.yr / Math.max(1, tot) * 100).toFixed(2) + ' 1 0;background:' + colOf(x, i) + ';min-width:3px', title: x.name + ' ' + wkOf(x.yr) + ' a week' }));
+      const must = rowsAll.reduce((t, x) => t + x.must, 0), nice = rowsAll.reduce((t, x) => t + x.nice, 0);
+      GB.gbMustPct = Math.round(must / Math.max(1, must + nice) * 100) + '%'; GB.gbNicePct = Math.round(nice / Math.max(1, must + nice) * 100) + '%';
+      GB.gbMustStyle = 'flex:' + Math.max(1, must).toFixed(0) + ' 1 0'; GB.gbNiceStyle = 'flex:' + Math.max(1, nice).toFixed(0) + ' 1 0';
+      GB.gbMustWk = wkOf(must) + ' must-have'; GB.gbNiceWk = wkOf(nice) + ' nice-to-have';
+      GB.gbHasRows = top.length > 0 && tot > 0;
+      GB.gbNote = tk === 'mine' ? 'Everything on your Costs step, as it will look when you stop work. Costs that end before then are left out.' : 'This week is a preset. Your own costs list adds up to ' + wkOf(tiers.mine) + ' a week, split as shown below.';
+    } catch (e) { GB.gbOn = false; GB.gbHasRows = false; GB.gbRows = []; GB.gbSegs = []; GB.gbFacts = []; }
     const heroHeadline = modeNow === 'retired' ? (heroTr.ok ? 'Lasts to 95' : 'Runs out at ' + heroTr.dep) : headline;
     const heroDate = modeNow === 'retired' ? (heroTr.ok ? 'You would still have about ' + short(heroEnd) + ' at 95 while spending about ' + money(spend / 52) + ' a week (today\'s dollars).' : (heroTr.dep - sh.age >= 1 ? 'That is about ' + (heroTr.dep - sh.age) + (heroTr.dep - sh.age === 1 ? ' year' : ' years') + ' from now, spending about ' + money(spend / 52) + ' a week. Trim costs or try a what-if.' : 'At about ' + money(spend / 52) + ' a week, what you hold today would not cover your spending. Check your balances, trim costs, or try a what-if.')) : dateLine;
     const costsTakeMo = cf.takeYr / 12, costsLeft = costsTakeMo - nowMo - act.extra * 52 / 12;
@@ -7211,6 +7250,7 @@ class Component extends DCLogic {
       };
     })();
     const OUT = {
+      ...GB,
       ...legVals,
       toastOn: !!s.toast, toastTitle: s.toast ? s.toast.title : '', toastText: s.toast ? s.toast.text : '', toastActs: s.toast ? (s.toast.acts || []).map((a) => ({ label: a.label, bg: a.primary ? '#FFC83D' : '#FFFFFF', onClick: a.onClick })) : [], onToastClose: () => this.setState({ toast: null }),
       modeAttr: modeNow, modeOpts: MODES.map((m) => ({ label: m[1], sub: m[2], pressed: modeNow === m[0], bg: modeNow === m[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.updSh({ mode: m[0] }) })), whoLabel: modeNow === 'retired' ? 'Who is retired?' : modeNow === 'costs' ? 'Who is in the household?' : 'Who\'s retiring?', showGoal: modeNow !== 'costs',
