@@ -669,7 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-  { d: '2026-12-21', t: 'Try an example before you start', b: 'A friendlier first visit: see what Someday does, then tap Try the example to explore a made-up couple with no typing. Switch to your own numbers whenever you like.' },
+  { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Switch to your own numbers any time.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
   { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
@@ -5691,7 +5691,8 @@ class Component extends DCLogic {
         legPts: ser2.map((v, i) => lgR(lgX(aMin + i)) + ',' + lgR(lgY(v))).join(' '), legMX: lgR(lgX(dieAge)), legMY: lgR(lgY(cur.net)), legMaxS: short(mx), legAgeMinS: String(aMin), legAgeMaxS: String(aMax), legMarkLbl: short(cur.net), legMarkAnchor: dieAge > aMin + (aMax - aMin) * 0.6 ? 'end' : 'start', legMarkDX: dieAge > aMin + (aMax - aMin) * 0.6 ? -8 : 8
       };
     })();
-    const exCard = (() => { if (!(s.welcome && s.welcome.open)) return { age: null, wk: 0 }; if (!this._exCard) { try { const fs = this.freshState(), c = this.calcC(this.exampleSh(fs), fs.scenarios[0], false, true); this._exCard = { age: c && c.earliest !== null && c.earliest !== undefined ? c.earliest : null, wk: c ? Math.round(c.spend / 52).toLocaleString('en-AU') : 0 }; } catch (e) { this._exCard = { age: null, wk: 0 }; } } return this._exCard; })();
+    const exT = (() => { if (!(s.welcome && s.welcome.open)) return null; if (!this._exT) { try { const fs = this.freshState(), sh0 = this.exampleSh(fs); this._exT = ['cosy', 'comfy', 'fancy'].map((k) => { const c = this.calcC(sh0, Object.assign({}, fs.scenarios[0], { tier: k }), false, true); return { k, age: c && c.earliest !== null && c.earliest !== undefined ? c.earliest : null, wk: c ? Math.round(c.spend / 52) : 0 }; }); } catch (e) { this._exT = null; } } return this._exT; })();
+    const trSel = (s.welcome && s.welcome.tier) || 'comfy', trCur = (exT && exT.find((x) => x.k === trSel)) || { age: null, wk: 0 }, trPct = trCur.age === null ? 90 : Math.max(26, Math.min(88, 26 + (trCur.age - 56) / 20 * 62));
     const OUT = {
       ...GB,
       ...legVals,
@@ -5893,7 +5894,9 @@ class Component extends DCLogic {
       wSkip: () => this.closeWelcome(true), wStart: () => this.closeWelcome(true), onReplayWelcome: () => this.openWelcome(),
       wDots: [1, 2, 3].map((n) => ({ bg: (s.welcome && s.welcome.page) === n ? '#1B2340' : '#C9CCE0', w: (s.welcome && s.welcome.page) === n ? '26px' : '10px', go: () => this.welcomePage(n), aria: 'Go to screen ' + n })),
       wCanDemo: (() => { try { return !window.localStorage.getItem('someday-setup-v1'); } catch (e) { return true; } })(), wExample: () => this.tryExample(),
-      exAge: exCard.age, exWk: exCard.wk, exOk: exCard.age !== null, demoOn: !!(s.sh && s.sh.demo), onLeaveDemo: () => this.leaveExample(),
+      trAge: trCur.age === null ? '75+' : trCur.age, trFlagL: trPct, trEggL: Math.max(6, trPct - 11), trPop: ((s.welcome && s.welcome.tick) || 0) % 2 ? 'tr-popA' : 'tr-popB', trSparkCls: ((s.welcome && s.welcome.tick) || 0) % 2 ? 'trsA' : 'trsB',
+      trTiers: (exT || []).map((t) => ({ label: t.k === 'cosy' ? 'Cosy' : t.k === 'comfy' ? 'Comfy' : 'Fancy', wk: '$' + t.wk.toLocaleString('en-AU'), sel: t.k === trSel, bg: t.k === 'cosy' ? '#9ED8C9' : t.k === 'comfy' ? '#FFC83D' : '#F7A99B', tf: t.k === trSel ? 'translateY(-8px) scale(1.08)' : 'none', sh: t.k === trSel ? '0 6px 0 #1B2340' : '0 3px 0 #1B2340', go: () => this.setState({ welcome: Object.assign({}, s.welcome, { tier: t.k, tick: ((s.welcome && s.welcome.tick) || 0) + 1 }) }) })),
+      demoOn: !!(s.sh && s.sh.demo), onLeaveDemo: () => this.leaveExample(),
       wDo: [['1', 'See your date', 'The age you could stop working, and what you would live on.', '#FFC83D'], ['2', 'Find your gap', 'How far you are from it today, in plain dollars.', '#9ED8C9'], ['3', 'Try what-ifs', 'A market fall, a move, a bigger home, a pay cut. Watch the date move.', '#F7A99B'], ['4', 'Get your next steps', 'A short ranked list of what to do, and a pack for your accountant.', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
       wFlow: [['1', 'Think about what you want', '', '#FFC83D'], ['2', 'Pull together what you have and owe', '', '#9ED8C9'], ['3', 'Manage your costs', '', '#F7A99B'], ['4', 'Gather ideas to trim, improve and invest', '', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
       wPriv: [['Stays on your device', 'Saved in this browser only. No account, no login.', 'device', '#9ED8C9'], ['Nothing is uploaded', 'Bank statements are read on your device. The file never leaves it.', 'nocloud', '#C9B8F2'], ['No ads, no selling', 'Just an anonymous visit count. No cookies.', 'shield', '#FFC83D'], ['Almost nothing goes online', 'Only live exchange rates, and only if you use another currency.', 'globe', '#8EC5FF'], ['You hold the keys', 'Save a backup now and then (cloud button). Clearing your browser erases the plan.', 'key', '#F7A99B']].map((x) => ({ t: x[0], d: x[1], ico: x[2], c: x[3] })),
