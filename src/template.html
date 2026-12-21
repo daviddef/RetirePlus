@@ -942,17 +942,17 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{pieceNote}}</span>
 </section>
 
-<section data-s="8" id="sec-crash" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<section data-s="8" id="sec-crash" style="background:#fff;border:2px solid #1B2340;border-radius:18px;box-shadow:4px 4px 0 #1B2340;padding:16px 20px;display:flex;flex-direction:column;gap:10px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:26px">Market crash: where would it hurt?</h2>
-<p style="margin:0;font-size:14px;line-height:1.5;color:#3A4266">Shares and super move with the market, cash and your home do not in this model. Set a fall below to see where it lands and what it does to your plan. Save it as a what-if to compare it with your other plans.</p>
-<sc-for list="{{crashSliders}}" as="sl" hint-placeholder-count="3">
+<p style="margin:0;font-size:14px;line-height:1.45;color:#3A4266">Shares and super move with the market; cash and your home do not. Set a fall to see what it does to your plan, then save it as a what-if to compare.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 26px;align-items:start"><sc-for list="{{crashSliders}}" as="sl" hint-placeholder-count="3">
 <div class="{{sl.chgCls}}" style="display:flex;flex-direction:column;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><label for="{{sl.key}}" style="font-weight:800;font-size:15px">{{sl.label}}</label><span style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;background:#FFB3A8;border:2px solid #1B2340;border-radius:10px;padding:2px 10px">{{sl.display}}</span></div>
 <div class="dvw"><div class="tr"></div><sc-if value="{{sl.devOn}}"><div class="db" style="{{sl.devStyle}}"></div></sc-if><sc-if value="{{sl.dv}}"><div class="bt" style="{{sl.bStyle}}"></div></sc-if><input id="{{sl.key}}" type="range" min="{{sl.min}}" max="{{sl.max}}" step="{{sl.step}}" value="{{sl.value}}" onChange="{{sl.onChange}}"></div><sc-if value="{{sl.devOn}}"><div class="dvn"><span>Baseline: <b>{{sl.baseTxt}}</b></span><button onClick="{{sl.onReset}}">Back to baseline</button></div></sc-if>
 <span style="font-size:13px;color:#3A4266;font-weight:600;line-height:1.4">{{sl.hint}}</span>
 </div>
-</sc-for>
-<svg viewBox="0 0 360 170" role="img" aria-label="{{crashAria}}" style="width:100%;height:auto;background:#FFF6E5;border:2px solid #1B2340;border-radius:12px">
+</sc-for></div>
+<svg viewBox="0 0 360 170" role="img" aria-label="{{crashAria}}" style="width:100%;height:auto;max-height:250px;background:#FFF6E5;border:2px solid #1B2340;border-radius:12px">
 <line x1="22" y1="140" x2="352" y2="140" stroke="#1B2340" stroke-width="2"/>
 <line x1="22" y1="20" x2="22" y2="140" stroke="#1B2340" stroke-width="2"/>
 <polyline points="{{crashPoints1}}" fill="none" stroke="#1B2340" stroke-width="3.5" stroke-linejoin="round"/>

@@ -676,6 +676,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'Tighter header and crash screen', b: 'The step bar and tool row take less height, and the Market crash sliders sit side by side with a shorter chart, so more of the page shows at once.' },
   { d: '2026-12-21', t: 'More room on Goals', b: 'The "Planning my retirement" box is gone. About you and Welcome tour now sit in the button bar under the steps.' },
   { d: '2026-12-21', t: 'Better setup numbers', b: 'Setup now asks for each person\'s salary and super together, then shares and cash, with plainer hints.' },
   { d: '2026-12-21', t: 'Clearer privacy screen', b: 'Each privacy point now has its own icon and shorter wording, and there is a short note on why we built Someday.' },

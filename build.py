@@ -170,6 +170,10 @@ input[type=date],input[type=month]{{min-width:0;max-width:100%;min-inline-size:0
 .jst:focus-visible{{outline:3px solid #1B2340;outline-offset:2px;border-radius:12px}}
 .jl{{position:absolute;top:47px;left:50%;transform:translateX(-50%);font-weight:800;font-size:12px;white-space:nowrap;text-align:center;line-height:1.15}}
 .jl small{{display:block;font-size:11px;font-weight:700;color:#5A6385}}
+/* compact header: less vertical room for the step bar and its tool row */
+#topbar{{gap:4px;padding:4px 0 6px}}.lcol,.rcol{{gap:16px!important}}.rstick{{gap:16px}}#topbar + #wizbar{{margin-top:-18px}}.jdrop{{margin-top:12px}}
+.jact{{width:36px;height:36px}}.jacts.lbl .jact{{height:32px}}.csubs button{{min-height:32px}}.jbadge{{top:-8px}}
+@media (min-width:900px){{.jst{{padding-bottom:28px}}.jl{{top:44px}}.jst.cur .jl{{top:48px}}.jst.cur .jl small{{display:inline;margin-left:6px}}}}
 .jst.cur .jl{{color:#1B2340;font-size:13px;top:53px}}
 @media (max-width:900px){{.jst:not(.cur) .jl{{display:none}}.jst.first .jl{{left:0;transform:none;text-align:left}}.jst.last .jl{{left:auto;right:0;transform:none;text-align:right}}}}
 @media (max-width:640px){{.jst{{padding-bottom:44px}}.jd{{width:24px;height:24px}}.jd .ic{{width:14px;height:14px}}.jst.cur .jd{{transform:scale(1.25)}}.jst::before,.jst::after{{top:10px}}.jl{{top:34px}}.jst.cur .jl{{top:40px}}.jchap{{gap:0 3px}}.jchap span{{font-size:10px;letter-spacing:.03em}}}}
