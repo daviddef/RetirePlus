@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-21', t: 'Try an example before you start', b: 'A friendlier first visit: see what Someday does, then tap Try the example to explore a made-up couple with no typing. Switch to your own numbers whenever you like.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
   { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
@@ -1605,7 +1606,21 @@ class Component extends DCLogic {
     try { window.localStorage.setItem('someday-welcome-v1', '1'); } catch (e) {}
     this.setState({ welcome: { open: false, page: 1 } }, () => { if (toSetup && !window.localStorage.getItem('someday-setup-v1')) this.setState({ setup: { open: true, page: 1 } }); });
   }
-  welcomePage(n) { this.setState({ welcome: { open: true, page: Math.max(1, Math.min(2, n)) } }); }
+  welcomePage(n) { this.setState({ welcome: { open: true, page: Math.max(1, Math.min(3, n)) } }); }
+  // A made-up couple so a newcomer can see Someday working before typing a single number
+  exampleSh(fs) {
+    return Object.assign({}, fs.sh, { who: 'couple', age: 46, age2: 44, nameA: 'Sam', nameB: 'Alex', salary: 120000, salary2: 80000, sup: 260000, shares: 45000, cash: 30000, debts: [{ id: 'd1', name: 'Home loan', bal: 380000, rate: 6.2, pay: 2900 }] });
+  }
+  tryExample() {
+    const fs = this.freshState(), sh = Object.assign(this.exampleSh(fs), { demo: true });
+    try { window.localStorage.setItem('someday-welcome-v1', '1'); window.localStorage.setItem('someday-setup-v1', '1'); } catch (e) {}
+    this.setState({ sh, bsh: null, scenarios: fs.scenarios, active: fs.scenarios[0].id, nextId: fs.nextId, done: {}, welcome: { open: false, page: 1 }, setup: { open: false, page: 1 }, step: 1, wiz: true }, () => { this.persist(); this.goStep(1); this.say('This is a made-up example. Change anything and watch the date move.'); });
+  }
+  leaveExample() {
+    const fs = this.freshState();
+    try { window.localStorage.removeItem('someday-setup-v1'); } catch (e) {}
+    this.setState(Object.assign({}, fs, { bsh: null, setup: { open: true, page: 1 }, welcome: { open: false, page: 1 } }), () => this.persist());
+  }
   // Put the two trim sliders back to 0 on one scenario (so a trim moved into a what-if is not counted twice)
   resetTrims(list, id) {
     if (id === null || id === undefined) return list;
@@ -5676,6 +5691,7 @@ class Component extends DCLogic {
         legPts: ser2.map((v, i) => lgR(lgX(aMin + i)) + ',' + lgR(lgY(v))).join(' '), legMX: lgR(lgX(dieAge)), legMY: lgR(lgY(cur.net)), legMaxS: short(mx), legAgeMinS: String(aMin), legAgeMaxS: String(aMax), legMarkLbl: short(cur.net), legMarkAnchor: dieAge > aMin + (aMax - aMin) * 0.6 ? 'end' : 'start', legMarkDX: dieAge > aMin + (aMax - aMin) * 0.6 ? -8 : 8
       };
     })();
+    const exCard = (() => { if (!(s.welcome && s.welcome.open)) return { age: null, wk: 0 }; if (!this._exCard) { try { const fs = this.freshState(), c = this.calcC(this.exampleSh(fs), fs.scenarios[0], false, true); this._exCard = { age: c && c.earliest !== null && c.earliest !== undefined ? c.earliest : null, wk: c ? Math.round(c.spend / 52).toLocaleString('en-AU') : 0 }; } catch (e) { this._exCard = { age: null, wk: 0 }; } } return this._exCard; })();
     const OUT = {
       ...GB,
       ...legVals,
@@ -5871,11 +5887,14 @@ class Component extends DCLogic {
       })(),
       acctSummary: (sh.accounts || []).map((a) => a.name).filter(Boolean).join(', ') || 'None yet',
       onSettingsSetup: () => { this.setState({ settingsOpen: false }, () => this.openSetup()); }, onSettingsBackup: () => { this.setState({ settingsOpen: false, showBackup: true, home: false, msg: '' }, () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }); },
-      welcomeOpen: !!(s.welcome && s.welcome.open), wP1: !!(s.welcome && s.welcome.page === 1), wP3: !!(s.welcome && s.welcome.page === 2),
-      wBackOn: !!(s.welcome && s.welcome.page > 1), wNotLast: !!(s.welcome && s.welcome.page < 2), wLast: !!(s.welcome && s.welcome.page === 2),
+      welcomeOpen: !!(s.welcome && s.welcome.open), wP1: !!(s.welcome && s.welcome.page === 1), wP2: !!(s.welcome && s.welcome.page === 2), wP3: !!(s.welcome && s.welcome.page === 3),
+      wBackOn: !!(s.welcome && s.welcome.page > 1), wNotLast: !!(s.welcome && s.welcome.page < 3), wLast: !!(s.welcome && s.welcome.page === 3),
       wBack: () => this.welcomePage(((s.welcome && s.welcome.page) || 1) - 1), wNext: () => this.welcomePage(((s.welcome && s.welcome.page) || 1) + 1),
       wSkip: () => this.closeWelcome(true), wStart: () => this.closeWelcome(true), onReplayWelcome: () => this.openWelcome(),
-      wDots: [1, 2].map((n) => ({ bg: (s.welcome && s.welcome.page) === n ? '#1B2340' : '#C9CCE0', w: (s.welcome && s.welcome.page) === n ? '26px' : '10px', go: () => this.welcomePage(n), aria: 'Go to screen ' + n })),
+      wDots: [1, 2, 3].map((n) => ({ bg: (s.welcome && s.welcome.page) === n ? '#1B2340' : '#C9CCE0', w: (s.welcome && s.welcome.page) === n ? '26px' : '10px', go: () => this.welcomePage(n), aria: 'Go to screen ' + n })),
+      wCanDemo: (() => { try { return !window.localStorage.getItem('someday-setup-v1'); } catch (e) { return true; } })(), wExample: () => this.tryExample(),
+      exAge: exCard.age, exWk: exCard.wk, exOk: exCard.age !== null, demoOn: !!(s.sh && s.sh.demo), onLeaveDemo: () => this.leaveExample(),
+      wDo: [['1', 'See your date', 'The age you could stop working, and what you would live on.', '#FFC83D'], ['2', 'Find your gap', 'How far you are from it today, in plain dollars.', '#9ED8C9'], ['3', 'Try what-ifs', 'A market fall, a move, a bigger home, a pay cut. Watch the date move.', '#F7A99B'], ['4', 'Get your next steps', 'A short ranked list of what to do, and a pack for your accountant.', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
       wFlow: [['1', 'Think about what you want', '', '#FFC83D'], ['2', 'Pull together what you have and owe', '', '#9ED8C9'], ['3', 'Manage your costs', '', '#F7A99B'], ['4', 'Gather ideas to trim, improve and invest', '', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
       wPriv: [['Stays on your device', 'Saved in this browser only. No account, no login.', 'device', '#9ED8C9'], ['Nothing is uploaded', 'Bank statements are read on your device. The file never leaves it.', 'nocloud', '#C9B8F2'], ['No ads, no selling', 'Just an anonymous visit count. No cookies.', 'shield', '#FFC83D'], ['Almost nothing goes online', 'Only live exchange rates, and only if you use another currency.', 'globe', '#8EC5FF'], ['You hold the keys', 'Save a backup now and then (cloud button). Clearing your browser erases the plan.', 'key', '#F7A99B']].map((x) => ({ t: x[0], d: x[1], ico: x[2], c: x[3] })),
       setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3), setupP4: !!(s.setup && s.setup.page === 4), setupP5: !!(s.setup && s.setup.page === 5), setupP6: !!(s.setup && s.setup.page === 6), setupP7: !!(s.setup && s.setup.page === 7),
