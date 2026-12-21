@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
   { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
   { d: '2026-12-20', t: 'Quicker, smarter setup', b: 'Setup now takes you from Next to Next with sensible defaults already filled in: add your kids with a tap (named, with an even inheritance split and a kids costs line each), check ballpark salary, super, shares and savings, add a typical set of bank accounts in one tap, and pick a sensible set of cost groups. Couples get a Joint account automatically.' },
@@ -4947,7 +4948,7 @@ class Component extends DCLogic {
       ['INCOME', [
         numRow('Take-home pay today', (l) => (l.full.cf && l.full.cf.takeYr) || 0, (v) => money(v) + ' a year', 1, 500, (d) => money(d) + ' a year'),
         numRow('Age Pension from 67', (l) => (l.full.penAtRet || 0) / 52, (v) => (v > 0 ? money(v) + ' a week' : 'None'), 1, 1, (d) => money(d) + ' a week'),
-        numRow('Inheritances you expect', (l) => l.full.inhTot || 0, (v) => (v > 0 ? sv(v) : 'None'), 1, 500, (d) => short(d))
+        numRow('Inheritances you expect', (l) => l.full.inhTot || 0, (v) => (v > 0 ? sv(v) : 'None'), 1, 500, (d) => short(d), { delta: (l, v, b) => { const d = v - b; if (Math.abs(d) < 500) return { sign: 0, same: true, text: 'same as baseline' }; return { sign: d > 0 ? 1 : -1, text: b > 0 ? (d > 0 ? '▲ ' : '▼ ') + short(Math.abs(d)) + ' vs baseline' : 'new in this plan' }; } })
       ]],
       ['COSTS', [
         numRow('Costs today', (l) => (l.full.cf && l.full.cf.spendAt ? l.full.cf.spendAt(0) : 0), (v) => money(v) + ' a month', -1, 5, (d) => money(d) + ' a month'),
@@ -4999,10 +5000,12 @@ class Component extends DCLogic {
       if (mx <= mn) mx = mn + 1;
       let clipNote = ''; { const peaks = cmpLive.map((l) => ({ l, m: Math.max.apply(null, l.ser.concat([0])) })).sort((a, b) => b.m - a.m); if (peaks.length > 1 && peaks[1].m > 0 && peaks[0].m > 3 * peaks[1].m) { clipNote = peaks[0].l.sc.name + ' climbs off the top, to ' + short(peaks[0].m); mx = Math.max(peaks[1].m * 1.5, mn + 1); } }
       const X = (i) => PL + (W - PL - PR) * i / n, Y = (v) => Math.max(PT, PT + (H - PT - PB) * (1 - (v - mn) / (mx - mn)));
-      const lines = cmpLive.map((l) => ({ pts: l.ser.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), color: l.col, w: l.i === 0 ? 3 : 4, dash: l.i === 0 ? '9 7' : '' }));
+      const clips = [];
+      const lines = cmpLive.map((l) => { const out = []; for (let i = 0; i < l.ser.length; i++) { const v = l.ser[i]; if (v > mx) { if (i > 0 && l.ser[i - 1] <= mx) { const f = (mx - l.ser[i - 1]) / (v - l.ser[i - 1]); out.push((X(i - 1) + (X(i) - X(i - 1)) * f).toFixed(1) + ',' + PT); clips.push({ xp: ((X(i - 1) + (X(i) - X(i - 1)) * f) / W * 100).toFixed(2), color: l.col, txt: l.sc.name + ' → ' + short(Math.max.apply(null, l.ser)) }); } else if (i === 0) { out.push(X(0).toFixed(1) + ',' + PT); clips.push({ xp: '0', color: l.col, txt: l.sc.name + ' → ' + short(Math.max.apply(null, l.ser)) }); } break; } out.push(X(i).toFixed(1) + ',' + Y(v).toFixed(1)); } return { pts: out.join(' '), color: l.col, w: l.i === 0 ? 3 : 4, dash: l.i === 0 ? '9 7' : '' }; });
+      const grid = [mx, mx / 2, 0].concat(mn < 0 ? [mn] : []).filter((v, i, a) => a.indexOf(v) === i).map((v) => ({ yp: (Y(v) / H * 100).toFixed(2), lbl: v === 0 ? '$0' : sv(v) }));
       const dots = cmpLive.map((l) => { const i = Math.max(0, Math.min(n, l.tr.ra - A0l)); return { xp: (X(i) / W * 100).toFixed(2), yp: (Y(l.ser[i] || 0) / H * 100).toFixed(2), color: l.col, title: l.sc.name + ' retires at ' + l.tr.ra }; });
       const ticks = []; for (let a = Math.ceil(A0l / 10) * 10; a <= A1l; a += 10) ticks.push({ xp: (X(a - A0l) / W * 100).toFixed(2), lbl: a });
-      return { lines, dots, ticks, zeroOn: mn < 0, zeroY: Y(0).toFixed(1), topLbl: short(mx) + (mn < 0 ? ' · below zero is overdrawn' : '') + (clipNote ? ' · ' + clipNote : ''), aria: 'Your money over the years for ' + cmpLive.map((l) => l.sc.name).join(', ') };
+      return { lines, dots, ticks, grid, clips, zeroOn: mn < 0, zeroY: Y(0).toFixed(1), topLbl: mn < 0 ? 'Below zero is overdrawn' : '', aria: 'Your money over the years for ' + cmpLive.map((l) => l.sc.name).join(', ') };
     })();
     const cmpLegend = cmpLive.map((l) => ({ name: l.sc.name + (l.i === 0 && !/baseline/i.test(l.sc.name) ? ' (baseline)' : ''), color: l.col, line: l.i === 0 ? 'dashed' : 'solid' }));
     const labAct = labs.find((l) => l.sc.id === act.id) || labBase;
