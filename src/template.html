@@ -1210,7 +1210,7 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 </div></sc-if>
 <sc-if value="{{setupP4}}"><div style="display:flex;flex-direction:column;gap:12px">
 <h2 style="margin:0;font-family:'Fredoka',sans-serif;font-size:30px;color:#1B2340">Your ballpark numbers</h2>
-<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Rough is fine. These are example numbers so everything works straight away. Change the ones you know and tap Next. You can fill in the detail on the Have and Owe steps.</p>
+<p style="margin:0;font-size:15px;color:#3A4266;line-height:1.45">Rough is fine. These are example numbers so everything works straight away. Change what you know, leave the rest, and tap Next. You can sharpen it on the Have and Owe steps.</p>
 <sc-for list="{{setupNumRows}}" as="n" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;gap:3px"><label for="{{n.id}}" style="font-weight:800;font-size:14px">{{n.lbl}} <span style="font-weight:600;color:#5A6285">&middot; {{n.hint}}</span></label><input id="{{n.id}}" enterkeyhint="next" type="text" inputmode="numeric" value="{{n.v}}" onChange="{{n.onChange}}" style="min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 10px;font-size:16px;font-family:inherit"></div></sc-for>
 </div></sc-if>
 <sc-if value="{{setupP5}}"><div style="display:flex;flex-direction:column;gap:12px">

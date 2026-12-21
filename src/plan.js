@@ -676,6 +676,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'Better setup numbers', b: 'Setup now asks for each person\'s salary and super together, then shares and cash, with plainer hints.' },
   { d: '2026-12-21', t: 'Clearer privacy screen', b: 'Each privacy point now has its own icon and shorter wording, and there is a short note on why we built Someday.' },
   { d: '2026-12-21', t: 'A simpler first screen', b: 'The welcome tour is now two short screens: what Someday is and how it works in four lines, then how your information is handled.' },
   { d: '2026-12-21', t: 'What your week is made of', b: 'The Goals step now shows what your chosen weekly spend is made of: a bar and a list by cost group, with must-have against nice-to-have.' },
@@ -5891,7 +5892,22 @@ class Component extends DCLogic {
       setupKidsN: String(kidsS.length), setupKidsNote: kidsS.length ? 'Left to them evenly, ' + Math.round(100 / kidsS.length) + '% each, and a kids costs line is added for each. Change both any time.' : 'No kids: kids costs and the inheritance split stay off.',
       onKidsUp: () => setKidsN(kidsS.length + 1), onKidsDown: () => setKidsN(kidsS.length - 1),
       setupKidRows: kidsS.map((k, i) => ({ aria: 'Name of kid ' + (i + 1), name: k.name || '', pct: (Number(k.pct) || 0) + '%', onName: (e) => { const nm = String(e.target.value || '').slice(0, 24) || ('Child ' + (i + 1)); this.updSh({ legacy: Object.assign({}, Lg0, { kids: kidsS.map((x) => x.id === k.id ? Object.assign({}, x, { name: nm }) : x) }), costs: (sh.costs || []).map((c) => c.id === 'kc' + k.id ? Object.assign({}, c, { name: nm + ': school, clothes, activities' }) : c) }); } })),
-      setupNumRows: [['Your salary a year', 'salary', 'Before tax'], ['Partner salary a year', 'salary2', 'Before tax', true], ['Super balance', 'sup', 'Check your latest statement or the ATO in myGov'], ['Shares and investments', 'shares', 'Outside super'], ['Savings and cash', 'cash', 'Everyday, savings and offset']].filter((r) => !r[3] || coupleOn).map((r) => ({ lbl: r[0], hint: r[2], v: String(Number(sh[r[1]]) || ''), id: 'su-n-' + r[1], onChange: (e) => this.updSh({ [r[1]]: Math.max(0, Math.round(Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)) }) })),
+      setupNumRows: (() => {
+        const nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse', cp = coupleOn, supBv = cp ? (Number(sh.supB) || 0) : 0, supAv = Math.max(0, (Number(sh.sup) || 0) - supBv);
+        const num = (e) => Math.max(0, Math.round(Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0));
+        const row = (id, lbl, hint, val, fn) => ({ id: 'su-n-' + id, lbl, hint, v: String(Number(val) || ''), onChange: fn });
+        const own = (n) => (n === 'You' ? 'Your' : n + "'s");
+        return [
+          row('salary', own(nA) + ' salary a year', 'Before tax. A guess is fine.', sh.salary, (e) => this.updSh({ salary: num(e) })),
+          row('supA', own(nA) + ' super', 'See your super app or myGov. Guess if unsure.', supAv, (e) => this.updSh({ sup: num(e) + supBv }))
+        ].concat(cp ? [
+          row('salary2', own(nB) + ' salary a year', 'Before tax. A guess is fine.', sh.salary2, (e) => this.updSh({ salary2: num(e) })),
+          row('supB', own(nB) + ' super', 'See their super app or myGov. Guess if unsure.', supBv, (e) => this.updSh({ supB: num(e), sup: supAv + num(e) }))
+        ] : []).concat([
+          row('shares', 'Shares and investments', cp ? 'Outside super, both of you together.' : 'Outside super.', sh.shares, (e) => this.updSh({ shares: num(e) })),
+          row('cash', 'Cash and savings', 'Everyday, savings and offset accounts.', sh.cash, (e) => this.updSh({ cash: num(e) }))
+        ]);
+      })(),
       setupGroupChips: [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids and activities'], ['edu', 'School and learning'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['health', 'Health'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions'], ['pets', 'Pets and giving'], ['family', 'Family support']].map((g) => {
         const have = this.catsOf(sh).some((c) => c.id === g[0]), n = (sh.costs || []).filter((c) => c.cat === g[0]).length;
         return { label: (have ? '✓ ' : '+ ') + g[1] + (have && n ? ' (' + n + ')' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + g[1],
