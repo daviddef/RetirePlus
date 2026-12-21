@@ -677,7 +677,7 @@ const NEWS = [
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
   { d: '2026-12-21', t: 'Tighter header and crash screen', b: 'The step bar and tool row take less height, and the Market crash sliders sit side by side with a shorter chart, so more of the page shows at once.' },
-  { d: '2026-12-21', t: 'More room on Goals', b: 'The "Planning my retirement" box is gone. About you and Welcome tour now sit in the button bar under the steps.' },
+  { d: '2026-12-21', t: 'More room on Goals', b: 'The "Planning my retirement" box is gone. Setup and the welcome Tour now sit in the button bar under the steps.' },
   { d: '2026-12-21', t: 'Better setup numbers', b: 'Setup now asks for each person\'s salary and super together, then shares and cash, with plainer hints.' },
   { d: '2026-12-21', t: 'Clearer privacy screen', b: 'Each privacy point now has its own icon and shorter wording, and there is a short note on why we built Someday.' },
   { d: '2026-12-21', t: 'A simpler first screen', b: 'The welcome tour is now two short screens: what Someday is and how it works in four lines, then how your information is handled.' },
@@ -6428,7 +6428,7 @@ class Component extends DCLogic {
         dockOn: false,
         ...(() => { const sn = curW ? curW.sn : 0, stmN = !!(s.stm && s.stm.txns && s.stm.txns.length), A = [];
           const stm = () => { const el = document.getElementById('stm-file'); if (el) el.click(); };
-          if (sn === 1) { A.push({ ico: 'users', lbl: 'About you', aria: 'About you: ' + (OUT.aboutLine || 'change your details'), go: () => OUT.onEditAbout && OUT.onEditAbout() }); A.push({ ico: 'compass', lbl: 'Tour', aria: 'Replay the welcome tour', go: () => OUT.onReplayWelcome && OUT.onReplayWelcome() }); }
+          if (sn === 1) { A.push({ ico: 'sliders', lbl: 'Setup', aria: 'Setup: ' + (OUT.aboutLine || 'change your details'), go: () => OUT.onEditAbout && OUT.onEditAbout() }); A.push({ ico: 'compass', lbl: 'Tour', aria: 'Replay the welcome tour', go: () => OUT.onReplayWelcome && OUT.onReplayWelcome() }); }
           if (sn === 3) { A.push({ ico: 'upload', lbl: 'Statements', aria: 'Upload bank statements', go: stm }); A.push({ ico: 'plus', lbl: 'Add loan', aria: 'Add a loan', go: () => OUT.addDebt && OUT.addDebt() }); }
           if (sn === 4) { A.push({ ico: 'plus', lbl: 'New idea', aria: 'New purchase idea', cls: 'pri', go: () => OUT.addIdeaTop && OUT.addIdeaTop() }); A.push({ ico: 'scale', lbl: 'Showdown', aria: 'Property showdown', cls: 'alt', go: () => OUT.openShowdown && OUT.openShowdown() }); }
           if (sn === 6) { A.push({ ico: 'upload', lbl: 'Statements', aria: 'Upload bank statements', go: stm }); if (stmN) A.push({ ico: 'filesearch', lbl: 'Review', aria: 'Review what we found in your statements', cls: s.bankOpen ? 'pri' : '', go: () => this.setState({ bankOpen: true }) }); }
