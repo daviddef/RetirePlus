@@ -104,6 +104,8 @@ input[type=date],input[type=month]{{min-width:0;max-width:100%;min-inline-size:0
 @media (max-width:700px){{.wsteps .wl{{display:none}}.wsteps button.wcur .wl{{display:inline}}}}.wsteps button{{flex:1 1 auto;justify-content:center}}.wsteps .wt{{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0}}.wsteps .wm{{font-size:11px;font-weight:700;color:#3A4266;white-space:nowrap}}.wsteps .wm:empty{{display:none}}.wsteps button.wcur .wm{{color:#1B2340}}@media (max-width:700px){{.wsteps .wm{{display:none}}.wsteps button.wcur .wm{{display:block}}}}
 [data-wiz="1"] [data-s]{{display:none!important}}[id^="sec-"]{{scroll-margin-top:calc(var(--tbh,150px) + 12px)}}.secflash{{animation:secflash 1.2s ease-out}}@keyframes secflash{{0%{{box-shadow:0 0 0 0 #FFC83D,5px 5px 0 #1B2340}}30%{{box-shadow:0 0 0 10px rgba(255,200,61,.85),5px 5px 0 #1B2340}}100%{{box-shadow:0 0 0 18px rgba(255,200,61,0),5px 5px 0 #1B2340}}}}
 [data-wiz="1"][data-step="1"] [data-s~="1"]{{display:flex!important}}
+/* the right-hand pane wrapper only holds the dark pane on steps 2 to 6: hide it elsewhere so it does not push the right column down */
+[data-wiz="1"]:is([data-step="1"],[data-step="7"],[data-step="8"],[data-step="9"],[data-step="10"],[data-step="11"]) .rstick{{display:none}}
 [data-wiz="1"][data-step="2"] [data-s~="2"]{{display:flex!important}}
 [data-wiz="1"][data-step="3"] [data-s~="3"]{{display:flex!important}}
 [data-wiz="1"][data-step="4"] [data-s~="4"]{{display:flex!important}}
