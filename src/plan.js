@@ -676,6 +676,7 @@ const NEWS = [
   { d: '2026-12-20', t: 'Smaller kid cards', b: 'Each child on the Costs step is now one tidy line: their name with a pencil to rename it, and their age in brackets that you can type over straight away.' },
   { d: '2026-12-21', t: 'Shorter sub-menu names', b: 'The sub-menu pills now use short names (PDF, Questions, Flags, Parameters, Sooner, Crash and so on) so they fit neatly on a phone or tablet.' },
   { d: '2026-12-21', t: 'Clearer step buttons', b: 'On steps without a sub-menu, the action buttons now show a short label (Statements, Add loan) so you can see what each one does.' },
+  { d: '2026-12-21', t: 'A simpler first screen', b: 'The welcome tour is now two short screens: what Someday is and how it works in four lines, then how your information is handled.' },
   { d: '2026-12-21', t: 'What your week is made of', b: 'The Goals step now shows what your chosen weekly spend is made of: a bar and a list by cost group, with must-have against nice-to-have.' },
   { d: '2026-12-21', t: 'Round tool buttons', b: 'On steps with a sub-menu, Statements, Help and Tips are separate round icon buttons beside the sub-menu again, instead of a second pill.' },
   { d: '2026-12-21', t: 'Arrow always lands on a bar', b: 'Fixed the little arrow sometimes landing in the gap between the Help/Tips bar and the sub-menu after switching steps.' },
@@ -1599,7 +1600,7 @@ class Component extends DCLogic {
     try { window.localStorage.setItem('someday-welcome-v1', '1'); } catch (e) {}
     this.setState({ welcome: { open: false, page: 1 } }, () => { if (toSetup && !window.localStorage.getItem('someday-setup-v1')) this.setState({ setup: { open: true, page: 1 } }); });
   }
-  welcomePage(n) { this.setState({ welcome: { open: true, page: Math.max(1, Math.min(4, n)) } }); }
+  welcomePage(n) { this.setState({ welcome: { open: true, page: Math.max(1, Math.min(2, n)) } }); }
   // Put the two trim sliders back to 0 on one scenario (so a trim moved into a what-if is not counted twice)
   resetTrims(list, id) {
     if (id === null || id === undefined) return list;
@@ -5863,12 +5864,12 @@ class Component extends DCLogic {
       })(),
       acctSummary: (sh.accounts || []).map((a) => a.name).filter(Boolean).join(', ') || 'None yet',
       onSettingsSetup: () => { this.setState({ settingsOpen: false }, () => this.openSetup()); }, onSettingsBackup: () => { this.setState({ settingsOpen: false, showBackup: true, home: false, msg: '' }, () => { try { const el = document.getElementById('backup-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }); },
-      welcomeOpen: !!(s.welcome && s.welcome.open), wP1: !!(s.welcome && s.welcome.page === 1), wP2: !!(s.welcome && s.welcome.page === 2), wP3: !!(s.welcome && s.welcome.page === 3), wP4: !!(s.welcome && s.welcome.page === 4),
-      wBackOn: !!(s.welcome && s.welcome.page > 1), wNotLast: !!(s.welcome && s.welcome.page < 4), wLast: !!(s.welcome && s.welcome.page === 4),
+      welcomeOpen: !!(s.welcome && s.welcome.open), wP1: !!(s.welcome && s.welcome.page === 1), wP3: !!(s.welcome && s.welcome.page === 2),
+      wBackOn: !!(s.welcome && s.welcome.page > 1), wNotLast: !!(s.welcome && s.welcome.page < 2), wLast: !!(s.welcome && s.welcome.page === 2),
       wBack: () => this.welcomePage(((s.welcome && s.welcome.page) || 1) - 1), wNext: () => this.welcomePage(((s.welcome && s.welcome.page) || 1) + 1),
       wSkip: () => this.closeWelcome(true), wStart: () => this.closeWelcome(true), onReplayWelcome: () => this.openWelcome(),
-      wDots: [1, 2, 3, 4].map((n) => ({ bg: (s.welcome && s.welcome.page) === n ? '#1B2340' : '#C9CCE0', w: (s.welcome && s.welcome.page) === n ? '26px' : '10px', go: () => this.welcomePage(n), aria: 'Go to screen ' + n })),
-      wFlow: [['1', 'Say what you want', 'What a good week looks like, and when you would love to stop work.', '#FFC83D'], ['2', 'Add what you have and owe', 'Super, shares, savings, the house, loans. Round numbers are fine.', '#9ED8C9'], ['3', 'See where the money goes', 'Add your real costs, or let Someday read a bank statement. Spot the fees, repeats and what you could trim.', '#F7A99B'], ['4', 'See when, and what to do next', 'A date, a plan, and a short ranked list of things worth doing.', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
+      wDots: [1, 2].map((n) => ({ bg: (s.welcome && s.welcome.page) === n ? '#1B2340' : '#C9CCE0', w: (s.welcome && s.welcome.page) === n ? '26px' : '10px', go: () => this.welcomePage(n), aria: 'Go to screen ' + n })),
+      wFlow: [['1', 'Think about what you want', '', '#FFC83D'], ['2', 'Pull together what you have and owe', '', '#9ED8C9'], ['3', 'Manage your costs', '', '#F7A99B'], ['4', 'Gather ideas to trim, improve and invest', '', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
       wPriv: [['Stays on this device', 'Your numbers are saved in this browser only. There is no account, no login and no server holding your plan.'], ['Nothing is uploaded', 'Bank statements are read right here on your device. The file never leaves it.'], ['No ads, no selling, no cookies', 'The site counts visits anonymously (a number, not a person) and sets no cookies.'], ['Only two things go online', 'Live exchange rates, if you add a cost in another currency, and the page itself loading. Neither sends anything about you.'], ['You hold the keys', 'Save a backup file any time from the cloud button. Clearing your browser data erases the plan, so save one now and then.']].map((x) => ({ t: x[0], d: x[1] })),
       setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3), setupP4: !!(s.setup && s.setup.page === 4), setupP5: !!(s.setup && s.setup.page === 5), setupP6: !!(s.setup && s.setup.page === 6), setupP7: !!(s.setup && s.setup.page === 7),
       setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 7', setupBackOn: !!(s.setup && s.setup.page > 1),
