@@ -864,14 +864,14 @@ const syncRepl = (costs, id, oldV, newV) => (costs || []).map((c) => (c.repl && 
 const replLine = (a, every) => { const ev = Math.max(1, Math.round(Number(every) || Number(a.rep)) || 10), amt = rv(a); return { id: 'rp' + a.id, cat: 'cars', veh: a.id, repl: true, name: 'Replace ' + (a.name || 'vehicle'), freq: 'e', amt, every: ev, eNow: false, now: 0, ret: Math.round(amt / ev / 12 * 100) / 100, kind: 'must' }; };
 // What each typical account is for, shown under the account in setup and Settings. Your own words (desc) win over these.
 const ACCT_INFO = [
-  [/annual|jar|saving pot/i, 'The things that catch you out if you do not set money aside: car rego, licences, insurance renewals, school fees. A little goes in every pay.'],
-  [/bills/i, 'Where direct debits and regular payments come out: mortgage or rent, power, phone, insurance. Bills that repeat within a month.'],
-  [/everyday|daily|spending/i, 'The account your cash card is linked to. Groceries, fuel, coffees and going out come from here.'],
+  [/annual|jar|saving pot/i, 'Topped up from your Everyday account a little each pay, for the things that catch you out: car rego, licences, insurance renewals, school fees.'],
+  [/bills/i, 'Topped up from your Everyday account. Direct debits and regular payments come out of it: power, phone, insurance, bills that repeat within a month.'],
+  [/everyday|daily|spending/i, 'Where your pay and other incomings arrive, and the account your cash card is linked to. Groceries, fuel and going out come from here, and everything else is topped up from it.'],
   [/offset/i, 'A savings account linked to your home loan. What sits in it cuts the interest you pay.'],
   [/holiday|travel/i, 'Money put aside for trips so it does not leak into everyday spending.'],
   [/credit/i, 'Spend now, pay later. Best cleared in full each month so it never costs interest.'],
   [/joint/i, 'Shared by both of you for household costs.'],
-  [/saving/i, 'Money you are keeping, not spending. It counts toward your plan.']
+  [/saving/i, 'Fed from your Everyday account. Money you are keeping, not spending. It counts toward your plan.']
 ];
 const acctDesc = (a) => { if (!a) return ''; if (a.desc !== undefined && a.desc !== null) return String(a.desc); const nm = String(a.name || ''), m = ACCT_INFO.find((x) => x[0].test(nm)); return m ? m[1] : ''; };
 const acctRole = (accts, role) => { const f = (re) => accts.find((a) => re.test(String(a.name || ''))); return role === 'jar' ? (accts.find((a) => a.pot) || f(/annual|jar/i)) : role === 'bills' ? f(/bills/i) : f(/everyday|daily|spending/i); };
@@ -1803,13 +1803,14 @@ class Component extends DCLogic {
   setTheme(t) { this.setState({ theme: t }, () => { this.applyTheme(t); this.saveUi(); }); }
   loadUi() {
     let th = 'auto';
-    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {}, bankMode: ['check', 'cards', 'place'].indexOf(u.bankMode) >= 0 ? u.bankMode : 'check', homeTab: u.homeTab === 'b' ? 'b' : 'a', scUse: u.scUse && typeof u.scUse === 'object' ? u.scUse : {}, assistOn: u.assistOn !== false, assistDelay: [500, 1000, 2000].indexOf(u.assistDelay) >= 0 ? u.assistDelay : 1000 }); document.documentElement.classList.toggle('sa-off', u.assistOn === false); } } catch (e) {}
+    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {}, bankMode: ['check', 'cards', 'place'].indexOf(u.bankMode) >= 0 ? u.bankMode : 'check', homeTab: u.homeTab === 'b' ? 'b' : 'a', scUse: u.scUse && typeof u.scUse === 'object' ? u.scUse : {}, flowOn: typeof u.flowOn === 'boolean' ? u.flowOn : undefined, assistOn: u.assistOn !== false, assistDelay: [500, 1000, 2000].indexOf(u.assistDelay) >= 0 ? u.assistDelay : 1000 }); document.documentElement.classList.toggle('sa-off', u.assistOn === false); } } catch (e) {}
     this.applyTheme(th);
   }
 
   saveUi() {
-    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto', bankMode: this.state.bankMode || 'check', homeTab: this.state.homeTab === 'b' ? 'b' : 'a', scUse: this.state.scUse || {}, assistOn: this.state.assistOn !== false, assistDelay: this.state.assistDelay || 1000 })); } catch (e) {}
+    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto', bankMode: this.state.bankMode || 'check', homeTab: this.state.homeTab === 'b' ? 'b' : 'a', scUse: this.state.scUse || {}, flowOn: this.state.flowOn, assistOn: this.state.assistOn !== false, assistDelay: this.state.assistDelay || 1000 })); } catch (e) {}
   }
+  setFlow(on) { this.setState({ flowOn: on }, () => this.saveUi()); }
   setAssist(on) { this.setState({ assistOn: on }, () => { try { document.documentElement.classList.toggle('sa-off', !on); } catch (e) {} this.saveUi(); }); }
   setAssistDelay(ms) { this.setState({ assistDelay: ms }, () => this.saveUi()); }
 
@@ -6084,6 +6085,7 @@ class Component extends DCLogic {
           setupLoanChips: LP.map((l) => { const h = lpHave(l[0]); return { label: (h ? '✓ ' : '+ ') + l[1], bg: h ? '#CFF5E3' : '#fff', aria: (h ? 'Remove ' : 'Add ') + l[1], onClick: () => this.updSh({ debts: h ? dbs.filter((d) => d.id !== h.id) : dbs.concat([Object.assign({ id: 'dsu-' + l[0], name: l[1], balAt: isoDay() }, l[2])]) }) }; }),
           setupLoanRows: LP.filter((l) => lpHave(l[0])).map((l) => { const h = lpHave(l[0]); return { f: fld('ln-' + l[0], l[1] + ': how much is owing', '', h.bal, (e) => this.updSh({ debts: dbs.map((d) => d.id === h.id ? Object.assign({}, d, { bal: numE(e), balAt: isoDay() }) : d) })) }; }),
           setupLoanNote: 'Repayments are filled in with typical amounts. Check them on the Owe step.',
+          flowOn: this.state.flowOn === undefined ? !(() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })() : !!this.state.flowOn, flowBtn: (this.state.flowOn === undefined ? !(() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })() : !!this.state.flowOn) ? 'Hide animation' : 'Show how money moves', onFlowToggle: () => this.setFlow(!(this.state.flowOn === undefined ? !(() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })() : !!this.state.flowOn)),
           setupFullApplied: fullApplied, setupFullOff: !fullApplied,
           setupFullTitle: fullApplied ? 'Starter lines added' : 'Fill in a fuller cost list for me',
           setupFullNote: fullApplied ? 'Adds up to ' + (costs0.filter((c) => /^fx-/.test(String(c.id))).length) + ' lines across your groups' + (kidsF.length ? ', with school fees, uniforms, activities and pocket money under each child' : '') + '. Amounts are examples. Use Undo, or the button, to take them out.' : 'Optional. Adds about ' + prev.n + ' typical lines under the ' + grpN + ' groups you picked' + (kidsF.length ? ', with school fees, uniforms, activities and pocket money under each child' : '') + '. It replaces the example lines you have not changed.',
