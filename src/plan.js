@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-22', t: 'More than one plan', b: 'Keep a separate plan for each person or idea, for example one for a parent. In Settings, name each plan, start a fresh one with setup, copy the current one, and switch between them. Each is saved on its own.' },
   { d: '2026-12-22', t: 'Setup covers what you own and owe', b: 'Setup now asks about your home, investment properties, cars and other loans, so your plan starts closer to real. Accounts come with plain descriptions and a small animation of how money moves between them, and you can opt in to a fuller starter list of costs, with school fees, uniforms and activities under each child.' },
   { d: '2026-12-22', t: 'Smart assist', b: 'Rest on a flag for a moment (or press and hold on a touchscreen) and a small bubble explains it. Flags are now neat coloured icons that open up when you point at them. Turn it all off, or change the wait, in Settings.' },
   { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
@@ -895,6 +896,11 @@ const fullCosts = (sh, cats, kids, defs) => {
   const keep = (sh.costs || []).filter((c) => !/^fx-/.test(String(c.id)) && !(DEFAULT_COST_IDS.indexOf(c.id) >= 0 && dm[c.id] && Math.abs((Number(c.now) || 0) - dm[c.id].now) < 0.01 && !c.amt) && !(/^kc/.test(String(c.id)) && kids.some((k) => c.id === 'kc' + k.id) && has('kids')));
   return { costs: keep.concat(out), n: out.length };
 };
+// Several plans on one device: a list in someday-plans-v1, the first plan keeps the original storage key so nothing already saved moves.
+const PLANS_KEY = 'someday-plans-v1';
+const planKeyOf = (id) => (id === 'p1' ? 'someday-plan-v1' : 'someday-plan-v1-' + id);
+const readPlans = () => { try { const m = JSON.parse(window.localStorage.getItem(PLANS_KEY) || 'null'); if (m && Array.isArray(m.list) && m.list.length) { if (!m.list.some((x) => x.id === m.active)) m.active = m.list[0].id; return m; } } catch (e) { /* ignore */ } return { active: 'p1', list: [{ id: 'p1', name: 'My plan' }] }; };
+const writePlans = (m) => { try { window.localStorage.setItem(PLANS_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ } };
 const migrateVeh = (sh) => {
   const as = sh.assets || []; let costs = sh.costs || [], changed = false;
   const clean = costs.filter((c) => !c.ro && !/^debt:|^xrep/.test(String(c.id)));
@@ -1972,9 +1978,11 @@ class Component extends DCLogic {
     try { this.installNavSpy(); } catch (e) { /* ignore */ }
     try { setTimeout(() => { try { this.fxRefresh(null, true, false); } catch (e) { /* ignore */ } }, 1800); } catch (e) { /* ignore */ }
     this.installShort(); this.installKeys(); this.installHints(); this.loadUi(); this.installWizCenter(); this.installCHead(); this.installDelConfirm();
-    const KEY = 'someday-plan-v1';
+    const PM = readPlans(), KEY = planKeyOf(PM.active), ent = PM.list.find((x) => x.id === PM.active) || {};
     try {
       const raw = window.localStorage.getItem(KEY);
+      const wasFresh = !raw && !!ent.fresh;
+      if (wasFresh) { ent.fresh = false; writePlans(PM); this.setState({ setup: { open: true, page: 1 } }); }
       if (raw) {
         const p = JSON.parse(raw);
         if (p && p.sh && Array.isArray(p.scenarios) && p.scenarios.length) {
@@ -1983,7 +1991,7 @@ class Component extends DCLogic {
           return;
         }
       }
-      if (!raw && true && !window.localStorage.getItem('someday-setup-v1')) this.setState(window.localStorage.getItem('someday-welcome-v1') ? { setup: { open: true, page: 1 } } : { welcome: { open: true, page: 1 } });
+      if (!raw && !wasFresh && !window.localStorage.getItem('someday-setup-v1')) this.setState(window.localStorage.getItem('someday-welcome-v1') ? { setup: { open: true, page: 1 } } : { welcome: { open: true, page: 1 } });
       window.localStorage.setItem(KEY + '-test', '1'); window.localStorage.removeItem(KEY + '-test');
       this.setState({ storage: 'ok' });
     } catch (e) { this.setState({ storage: 'blocked' }); }
@@ -2781,11 +2789,21 @@ class Component extends DCLogic {
       const uj = JSON.stringify(this.payload());
       if (this._lastJ === undefined) this._lastJ = uj;
       else if (uj !== this._lastJ) { const tn = Date.now(); if (tn - (this._chgT || 0) > 1500) this._undo = (this._undo || []).concat([this._lastJ]).slice(-40); this._chgT = tn; this._lastJ = uj; this._redo = []; }
-      window.localStorage.setItem('someday-plan-v1', uj);
+      window.localStorage.setItem(planKeyOf(readPlans().active), uj);
       const at = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
       if (this.state.storage !== 'ok' || this.state.savedAt !== at) this.setState({ storage: 'ok', savedMs: Date.now(), savedAt: at });
     } catch (e) { if (this.state.storage !== 'blocked') this.setState({ storage: 'blocked' }); }
   }
+  // ---- several plans: switching reloads the page so everything starts clean from that plan's own saved data
+  planSwitch(id) { this.persist(); const m = readPlans(); if (!m.list.some((x) => x.id === id)) return; m.active = id; writePlans(m); try { window.location.reload(); } catch (e) { /* ignore */ } }
+  planNew(name, copy) {
+    this.persist(); const m = readPlans(), id = 'p' + Date.now().toString(36), nm = String(name || '').trim().slice(0, 40) || ('Plan ' + (m.list.length + 1));
+    m.list.push(copy ? { id, name: nm } : { id, name: nm, fresh: true });
+    if (copy) { try { window.localStorage.setItem(planKeyOf(id), JSON.stringify(this.payload())); } catch (e) { /* ignore */ } writePlans(m); this.setState({ planNewName: '', planTick: Date.now(), acctMsg: 'Copied into "' + nm + '". Tap Open to switch to it.' }); }
+    else { m.active = id; writePlans(m); try { window.location.reload(); } catch (e) { /* ignore */ } }
+  }
+  planRename(id, name) { const m = readPlans(); m.list = m.list.map((x) => x.id === id ? Object.assign({}, x, { name: String(name || '').trim().slice(0, 40) || x.name }) : x); writePlans(m); this.setState({ planTick: Date.now() }); }
+  planDelete(id) { const m = readPlans(); if (m.list.length < 2 || m.active === id) return; m.list = m.list.filter((x) => x.id !== id); writePlans(m); try { window.localStorage.removeItem(planKeyOf(id)); } catch (e) { /* ignore */ } this.setState({ planTick: Date.now() }); }
   stepHist(dir) {
     const from = dir === 'undo' ? (this._undo || []) : (this._redo || []); if (!from.length) return;
     const j = from[from.length - 1], cur = this._lastJ;
@@ -6071,6 +6089,15 @@ class Component extends DCLogic {
           setupFullNote: fullApplied ? 'Adds up to ' + (costs0.filter((c) => /^fx-/.test(String(c.id))).length) + ' lines across your groups' + (kidsF.length ? ', with school fees, uniforms, activities and pocket money under each child' : '') + '. Amounts are examples. Use Undo, or the button, to take them out.' : 'Optional. Adds about ' + prev.n + ' typical lines under the ' + grpN + ' groups you picked' + (kidsF.length ? ', with school fees, uniforms, activities and pocket money under each child' : '') + '. It replaces the example lines you have not changed.',
           setupFullBtn: fullApplied ? 'Take the starter lines out' : 'Fill them in',
           onCostsFull: () => { if (fullApplied) this.updSh({ costs: costs0.filter((c) => !/^fx-/.test(String(c.id))) }); else { const cats = this.catsOf(sh); const patch = { costs: fullCosts(sh, cats, kidsF, this.defaultCosts()).costs }; this.updSh(patch); } }
+        };
+      })(),
+      ...(() => {
+        const m = readPlans(), cur = m.list.find((x) => x.id === m.active) || m.list[0], nmEl = () => { try { const e = document.getElementById('plan-new'); return (e && e.value) || ''; } catch (x) { return ''; } };
+        return {
+          multiPlans: m.list.length > 1, curPlanName: cur.name,
+          planRows: m.list.map((x) => ({ name: x.name, nameAria: 'Name of this plan', onName: (e) => this.planRename(x.id, e.target.value), active: x.id === m.active, openTxt: x.id === m.active ? 'Open now \u2713' : 'Open', bg: x.id === m.active ? '#CFF5E3' : '#FFC83D', onOpen: () => { if (x.id !== m.active) this.planSwitch(x.id); }, canDel: m.list.length > 1 && x.id !== m.active, delAria: 'Delete the plan ' + x.name, onDel: () => this.planDelete(x.id) })),
+          planNewName: this.state.planNewName || '', onPlanNewName: (e) => this.setState({ planNewName: String(e.target.value || '').slice(0, 40) }),
+          onPlanFresh: () => this.planNew(nmEl() || this.state.planNewName, false), onPlanCopy: () => this.planNew(nmEl() || this.state.planNewName, true)
         };
       })(),
       setupGroupChips: [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids and activities'], ['edu', 'School and learning'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['health', 'Health'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions'], ['pets', 'Pets and giving'], ['family', 'Family support']].map((g) => {
