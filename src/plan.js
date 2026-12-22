@@ -669,7 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-  { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, and icons on every choice.' },
+  { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
   { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
@@ -5922,22 +5922,28 @@ class Component extends DCLogic {
       setupKidsN: String(kidsS.length), setupKidsNote: kidsS.length ? 'Left to them evenly, ' + Math.round(100 / kidsS.length) + '% each, and a kids costs line is added for each. Change both any time.' : 'No kids: kids costs and the inheritance split stay off.',
       onKidsUp: () => setKidsN(kidsS.length + 1), onKidsDown: () => setKidsN(kidsS.length - 1),
       setupKidRows: kidsS.map((k, i) => ({ aria: 'Name of kid ' + (i + 1), name: k.name || '', pct: (Number(k.pct) || 0) + '%', onName: (e) => { const nm = String(e.target.value || '').slice(0, 24) || ('Child ' + (i + 1)); this.updSh({ legacy: Object.assign({}, Lg0, { kids: kidsS.map((x) => x.id === k.id ? Object.assign({}, x, { name: nm }) : x) }), costs: (sh.costs || []).map((c) => c.id === 'kc' + k.id ? Object.assign({}, c, { name: nm + ': school, clothes, activities' }) : c) }); } })),
-      setupNumRows: (() => {
+      setupPeople: (() => {
         const nA = sh.nameA || 'You', nB = sh.nameB || 'Spouse', cp = coupleOn, supBv = cp ? (Number(sh.supB) || 0) : 0, supAv = Math.max(0, (Number(sh.sup) || 0) - supBv);
         const num = (e) => Math.max(0, Math.round(Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0));
         const row = (id, lbl, hint, val, fn) => ({ id: 'su-n-' + id, lbl, hint, v: String(Number(val) || ''), onChange: fn });
-        const own = (n) => (n === 'You' ? 'Your' : n + "'s");
-        return [
-          row('salary', own(nA) + ' salary a year', 'Before tax. A guess is fine.', sh.salary, (e) => this.updSh({ salary: num(e) })),
-          row('supA', own(nA) + ' super', 'See your super app or myGov. Guess if unsure.', supAv, (e) => this.updSh({ sup: num(e) + supBv }))
-        ].concat(cp ? [
-          row('salary2', own(nB) + ' salary a year', 'Before tax. A guess is fine.', sh.salary2, (e) => this.updSh({ salary2: num(e) })),
-          row('supB', own(nB) + ' super', 'See their super app or myGov. Guess if unsure.', supBv, (e) => this.updSh({ supB: num(e), sup: supAv + num(e) }))
-        ] : []).concat([
-          row('shares', 'Shares and investments', cp ? 'Outside super, both of you together.' : 'Outside super.', sh.shares, (e) => this.updSh({ shares: num(e) })),
-          row('cash', 'Cash and savings', 'Everyday, savings and offset accounts.', sh.cash, (e) => this.updSh({ cash: num(e) }))
-        ]);
+        const A = { name: nA, c: '#FFC83D', rows: [
+          row('salary', 'Salary a year', 'Before tax. A guess is fine.', sh.salary, (e) => this.updSh({ salary: num(e) })),
+          row('supA', 'Super', 'See your super app or myGov. Guess if unsure.', supAv, (e) => this.updSh({ sup: num(e) + supBv }))
+        ] };
+        const B = { name: nB, c: '#9ED8C9', rows: [
+          row('salary2', 'Salary a year', 'Before tax. A guess is fine.', sh.salary2, (e) => this.updSh({ salary2: num(e) })),
+          row('supB', 'Super', 'See their super app or myGov. Guess if unsure.', supBv, (e) => this.updSh({ supB: num(e), sup: supAv + num(e) }))
+        ] };
+        return cp ? [A, B] : [A];
       })(),
+      setupTogether: (() => {
+        const num = (e) => Math.max(0, Math.round(Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0));
+        const row = (id, lbl, hint, val, fn) => ({ id: 'su-n-' + id, lbl, hint, v: String(Number(val) || ''), onChange: fn });
+        return [
+          row('shares', 'Shares and investments', coupleOn ? 'Outside super, both of you together.' : 'Outside super.', sh.shares, (e) => this.updSh({ shares: num(e) })),
+          row('cash', 'Cash and savings', 'Everyday, savings and offset accounts.', sh.cash, (e) => this.updSh({ cash: num(e) }))
+        ];
+      })(), setupTogetherName: coupleOn ? 'Together' : 'Savings',
       setupGroupChips: [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids and activities'], ['edu', 'School and learning'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['health', 'Health'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions'], ['pets', 'Pets and giving'], ['family', 'Family support']].map((g) => {
         const have = this.catsOf(sh).some((c) => c.id === g[0]), n = (sh.costs || []).filter((c) => c.cat === g[0]).length;
         return { label: (have ? '✓ ' : '+ ') + g[1] + (have && n ? ' (' + n + ')' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + g[1],
