@@ -998,7 +998,7 @@ const JourneyFlow = (() => {
     defPath('hubOut', 'M' + (X.H + X.HW / 2) + ' ' + (hubCy + 48) + ' V' + (HT - 34) + ' H' + X.LANE2);
     rows.forEach((r, i) => { r.pHub = 'h' + i; defPath(r.pHub, bez(hubR, hubCy, X.C, r.cy)); r.pOut = 'o' + i; defPath(r.pOut, 'M' + (X.C + X.CW) + ' ' + (r.cy - 9) + ' H' + (X.LANE2)); });
     const hub = (() => { const g = S('g', {}, svg); S('rect', { x: X.H, y: hubCy - 48, width: X.HW, height: 96, rx: 16, fill: '#9ED8C9', stroke: INK, 'stroke-width': 2.4 }, g); const t = S('text', { x: X.H + X.HW / 2, y: hubCy - 14, 'text-anchor': 'middle', 'font-family': 'Fredoka,Nunito,sans-serif', 'font-weight': 600, 'font-size': 14.5, fill: INK }, g); t.textContent = M.hub.name.length > 14 ? M.hub.name.slice(0, 13) + '…' : M.hub.name; const u = S('text', { x: X.H + X.HW / 2, y: hubCy + 4, 'text-anchor': 'middle', 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 11.5, fill: INK }, g); u.textContent = 'where pay lands';
-      const hl = S('text', { x: X.LANE2 + 10, y: HT - 30, 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 11, fill: INK }, svg); hl.textContent = 'Everyday spending'; const v = S('text', { x: X.H + X.HW / 2, y: hubCy + 26, 'text-anchor': 'middle', 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 12, fill: INK }, g); return { v }; })();
+      const hl = S('text', { x: X.LANE2 + 10, y: HT - 30, 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 11, fill: INK }, svg); hl.textContent = 'Everyday spending'; const v = S('text', { x: X.H + X.HW / 2, y: hubCy + 26, 'text-anchor': 'middle', 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 12, fill: INK }, g); const w = S('text', { x: X.H + X.HW / 2, y: hubCy + 41, 'text-anchor': 'middle', 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 11, fill: INK }, g); return { v, w }; })();
     const node = (b, fill, title) => { const g = S('g', {}, svg); S('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 14, fill, stroke: INK, 'stroke-width': 2.4 }, g); const t = S('text', { x: b.x + 10, y: b.y + 22, 'font-family': 'Fredoka,Nunito,sans-serif', 'font-weight': 600, 'font-size': 14, fill: INK }, g); t.textContent = title.length > 22 ? title.slice(0, 21) + '…' : title; return g; };
     const tx = (g, x, y, sz, anchor) => { const t = S('text', { x, y, 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': sz || 11.5, fill: INK }, g); if (anchor) t.setAttribute('text-anchor', anchor); return t; };
     const bar = (g, x, y, w, fill, h) => { h = h || 8; S('rect', { x, y, width: w, height: h, rx: h / 2, fill: '#fff', opacity: .75 }, g); return S('rect', { x, y, width: 4, height: h, rx: h / 2, fill }, g); };
@@ -1070,7 +1070,10 @@ const JourneyFlow = (() => {
       payV.textContent = fm(Y.take) + ' a month'; payN.textContent = work ? 'take-home' : 'work stopped'; gPay.setAttribute('opacity', work ? 1 : .45);
       penV.textContent = Y.pen > 0 ? fm(Y.pen) + ' a month' : 'not yet'; gPen.setAttribute('opacity', Y.pen > 0 ? 1 : .4);
       othV.textContent = (Y.oth > 0 ? fm(Y.oth) + ' a month' : 'none'); gOth.setAttribute('opacity', Y.oth > 0 ? 1 : .4);
-      hub.v.textContent = fm(Y.out + Y.save) + ' out a month';
+      const over = Y.short > 1 || (Y.empty && Y.out > Y.pen + Y.oth + 1), shortAmt = Y.empty ? Math.max(0, Y.out - Y.pen - Y.oth) : Y.short;
+      hub.v.textContent = fm(Y.out + Y.save) + ' out a month'; hub.v.setAttribute('fill', over ? '#C4301B' : INK);
+      hub.w.textContent = over ? 'Short ' + fm(shortAmt) + '/mo' : (work && Y.save > 1 ? 'Saving ' + fm(Y.save) + '/mo' : ''); hub.w.setAttribute('fill', over ? '#C4301B' : '#0F6B43');
+      narr.style.background = over ? '#FFE0DA' : '#FFF1C9';
       rows.forEach((r, i) => {
         if (r.k === 'cash') { r.v.textContent = fm(cs); r.bar.setAttribute('width', Math.max(4, (X.CW - 20) * cs / Math.max(1, M.maxCash)).toFixed(1)); r.n.textContent = Y.dCash > 0 ? 'Topped up ' + fm(Y.dCash) + ' a month' : (work ? 'Earns interest' : 'Draws down'); }
         else if (r.k === 'shares') { r.v.textContent = fm(sh); r.bar.setAttribute('width', Math.max(4, (X.CW - 20) * sh / Math.max(1, M.maxSh)).toFixed(1)); r.n.textContent = Y.dSh > 0 ? 'Topped up ' + fm(Y.dSh) + ' a month' : (work ? 'Grows' : 'Draws down'); }
@@ -1106,7 +1109,7 @@ const JourneyFlow = (() => {
       const evs = (Y.events || []).map((e) => e.name + ' ' + fm(e.amt)).slice(0, 4).join(', ');
       const pin = (M.pins || []).filter((p) => p.age === age).map((p) => p.label).join(', ');
       const loans = Object.keys(Y.loan).reduce((t, k) => t + (Y.loan[k].b1 || 0), 0);
-      const msg = (pin ? '\u2B50 ' + pin + '. ' : '') + (work ? fm(Y.take) + ' comes in each month and ' + fm(Y.out) + ' goes out' + (Y.save > 0 ? ', with ' + fm(Y.save) + ' saved' : '') + '.' : 'Retired. ' + fm(Y.fromPot) + ' a month comes from your pot' + (Y.pen > 0 ? ' and ' + fm(Y.pen) + ' from the Age Pension' : '') + ', and ' + fm(Y.out) + ' goes out.') + (loans > 1 ? ' You owe ' + fm(loans) + '.' : ' No loans.') + (evs ? ' Yearly bills: ' + evs + '.' : '');
+      const msg = (over ? '\u26A0 Spending is ' + fm(shortAmt) + ' a month more than comes in' + (Y.empty ? ' and your pot is empty. ' : ', so it is coming out of your savings. ') : '') + (pin ? '\u2B50 ' + pin + '. ' : '') + (work ? fm(Y.take) + ' comes in each month and ' + fm(Y.out) + ' goes out' + (Y.save > 0 ? ', with ' + fm(Y.save) + ' saved' : '') + '.' : 'Retired. ' + fm(Y.fromPot) + ' a month comes from your pot' + (Y.pen > 0 ? ' and ' + fm(Y.pen) + ' from the Age Pension' : '') + ', and ' + fm(Y.out) + ' goes out.') + (loans > 1 ? ' You owe ' + fm(loans) + '.' : ' No loans.') + (evs ? ' Yearly bills: ' + evs + '.' : '');
       if (msg !== lastNarr) { lastNarr = msg; narr.textContent = msg; }
     }
     function loop(now) { if (!alive) return; if (!root.isConnected) { alive = false; return; } const dt = clamp((now - last) / 1000, 0, .1); last = now; if (playing) { T = Math.max(0, T + dt * SPEEDS[spIdx][1]); if (T >= N) { T = N; playing = false; paintPlay(); } } frame(); raf = requestAnimationFrame(loop); }
@@ -4375,7 +4378,7 @@ class Component extends DCLogic {
       if (w) { Y.cash0 = w.c0; Y.cash1 = w.cash; Y.sh0 = w.s0; Y.sh1 = w.shares; Y.sup0 = w.p0; Y.sup1 = w.sup; }
       else { const b0 = bal[i] === undefined ? 0 : bal[i], b1 = bal[i + 1] === undefined ? (bal[i] === undefined ? 0 : (bal.length - 1 <= i ? 0 : b0)) : bal[i + 1]; Y.cash0 = b0 * fc; Y.cash1 = b1 * fc; Y.sh0 = b0 * fs; Y.sh1 = b1 * fs; Y.sup0 = b0 * fp; Y.sup1 = b1 * fp; }
       const P = work ? pre[t] : null, Q = !work ? post[i] : null;
-      Y.take = P ? P.pay / 12 : 0; Y.empl = w ? w.ep / 12 : 0; Y.pen = Q ? (Q.pen || 0) / 12 : 0; Y.oth = Q ? ((Q.rent || 0) + (Q.work || 0)) / 12 : (P ? (P.rent || 0) / 12 : 0); Y.fromPot = Q ? (Q.draw || 0) / 12 : 0; Y.save = P ? (P.save || 0) / 12 : 0; Y.dSh = w ? Math.max(0, (w.svd + w.ex) / 12) : 0; Y.dCash = 0;
+      Y.take = P ? P.pay / 12 : 0; Y.empl = w ? w.ep / 12 : 0; Y.pen = Q ? (Q.pen || 0) / 12 : 0; Y.oth = Q ? ((Q.rent || 0) + (Q.work || 0)) / 12 : (P ? (P.rent || 0) / 12 : 0); Y.fromPot = Q ? (Q.draw || 0) / 12 : 0; Y.save = P ? (P.save || 0) / 12 : 0; Y.short = P ? Math.max(0, (P.draw || 0) / 12) : 0; Y.empty = !work && (Y.cash0 + Y.sh0 + Y.sup0) < 1000; Y.dSh = w ? Math.max(0, (w.svd + w.ex) / 12) : 0; Y.dCash = 0;
       let out = 0;
       const acc = (id) => (Y.acct[id] = Y.acct[id] || { mo: 0, loan: 0, cats: [], ca: {} });
       cf.costLines.forEach((L) => {
