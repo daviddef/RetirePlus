@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-22', t: 'Setup covers what you own and owe', b: 'Setup now asks about your home, investment properties, cars and other loans, so your plan starts closer to real. Accounts come with plain descriptions and a small animation of how money moves between them, and you can opt in to a fuller starter list of costs, with school fees, uniforms and activities under each child.' },
   { d: '2026-12-22', t: 'Smart assist', b: 'Rest on a flag for a moment (or press and hold on a touchscreen) and a small bubble explains it. Flags are now neat coloured icons that open up when you point at them. Turn it all off, or change the wait, in Settings.' },
   { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
@@ -860,6 +861,40 @@ const HELP = {
 };
 const syncRepl = (costs, id, oldV, newV) => (costs || []).map((c) => (c.repl && c.veh === id && Math.abs((Number(c.amt) || 0) - oldV) < 0.5) ? Object.assign({}, c, { amt: newV, ret: c.stop ? 0 : Math.round(newV / Math.max(1, Number(c.every) || 10) / 12 * 100) / 100 }) : c);
 const replLine = (a, every) => { const ev = Math.max(1, Math.round(Number(every) || Number(a.rep)) || 10), amt = rv(a); return { id: 'rp' + a.id, cat: 'cars', veh: a.id, repl: true, name: 'Replace ' + (a.name || 'vehicle'), freq: 'e', amt, every: ev, eNow: false, now: 0, ret: Math.round(amt / ev / 12 * 100) / 100, kind: 'must' }; };
+// What each typical account is for, shown under the account in setup and Settings. Your own words (desc) win over these.
+const ACCT_INFO = [
+  [/annual|jar|saving pot/i, 'The things that catch you out if you do not set money aside: car rego, licences, insurance renewals, school fees. A little goes in every pay.'],
+  [/bills/i, 'Where direct debits and regular payments come out: mortgage or rent, power, phone, insurance. Bills that repeat within a month.'],
+  [/everyday|daily|spending/i, 'The account your cash card is linked to. Groceries, fuel, coffees and going out come from here.'],
+  [/offset/i, 'A savings account linked to your home loan. What sits in it cuts the interest you pay.'],
+  [/holiday|travel/i, 'Money put aside for trips so it does not leak into everyday spending.'],
+  [/credit/i, 'Spend now, pay later. Best cleared in full each month so it never costs interest.'],
+  [/joint/i, 'Shared by both of you for household costs.'],
+  [/saving/i, 'Money you are keeping, not spending. It counts toward your plan.']
+];
+const acctDesc = (a) => { if (!a) return ''; if (a.desc !== undefined && a.desc !== null) return String(a.desc); const nm = String(a.name || ''), m = ACCT_INFO.find((x) => x[0].test(nm)); return m ? m[1] : ''; };
+const acctRole = (accts, role) => { const f = (re) => accts.find((a) => re.test(String(a.name || ''))); return role === 'jar' ? (accts.find((a) => a.pot) || f(/annual|jar/i)) : role === 'bills' ? f(/bills/i) : f(/everyday|daily|spending/i); };
+// An opt-in starter set of costs: groups (level 1) with typical lines (level 2). Amounts are Australian examples to replace.
+const FULL_TREE = [
+  ['home', 'Council rates and water', 3200, 'a', 'must', 'jar'], ['home', 'Electricity and gas', 260, 'm', 'must', 'bills'], ['home', 'Home and contents insurance', 2000, 'a', 'must', 'jar'], ['home', 'Repairs and maintenance', 1800, 'a', 'must', 'jar'], ['home', 'Lawn, garden and pest control', 60, 'm', 'must', 'day'],
+  ['ess', 'Groceries', 950, 'm', 'must', 'day'], ['ess', 'Household and cleaning', 80, 'm', 'must', 'day'], ['ess', 'Pharmacy and toiletries', 60, 'm', 'must', 'day'], ['ess', 'Mobile phones', 90, 'm', 'must', 'bills'], ['ess', 'Home internet', 80, 'm', 'must', 'bills'],
+  ['cars', 'Fuel', 250, 'm', 'must', 'day', 150], ['cars', 'Servicing and tyres', 1200, 'a', 'must', 'jar'], ['cars', 'Car insurance', 1400, 'a', 'must', 'jar'], ['cars', 'Registration and licence', 900, 'a', 'must', 'jar'], ['cars', 'Tolls and parking', 80, 'm', 'must', 'day', 40],
+  ['health', 'GP, specialists and tests', 80, 'm', 'must', 'day'], ['health', 'Dental and optical', 1000, 'a', 'must', 'jar'], ['health', 'Medicines', 40, 'm', 'must', 'day', 100], ['health', 'Private health insurance', 330, 'm', 'must', 'bills'],
+  ['indiv', 'Eating out and entertainment', 350, 'm', 'nice', 'day'], ['indiv', 'Holidays and trips', 4000, 'a', 'nice', 'jar'], ['indiv', 'Clothing and shoes', 150, 'm', 'nice', 'day'], ['indiv', 'Hobbies and sport', 100, 'm', 'nice', 'day'], ['indiv', 'Haircuts and beauty', 80, 'm', 'nice', 'day'], ['indiv', 'Gifts and celebrations', 1200, 'a', 'nice', 'jar'],
+  ['subs', 'Streaming and music', 45, 'm', 'nice', 'bills'], ['subs', 'Cloud storage and software', 30, 'm', 'nice', 'bills'], ['subs', 'Gym or club memberships', 60, 'm', 'nice', 'bills'],
+  ['pets', 'Pet food and supplies', 90, 'm', 'must', 'day'], ['pets', 'Vet and pet insurance', 1000, 'a', 'must', 'jar']
+];
+const KID_TREE = [['School fees and levies', 1500, 'a', 'must', 'jar'], ['Uniform, books and stationery', 600, 'a', 'must', 'jar'], ['Excursions and camps', 400, 'a', 'must', 'jar'], ['Sport and activities', 100, 'm', 'nice', 'bills'], ['Pocket money and clothes', 100, 'm', 'nice', 'day']];
+const DEFAULT_COST_IDS = ['h1', 'h2', 'c1', 'c2', 'c3', 'c4', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'i1', 's1', 's2', 's3'];
+const fullCosts = (sh, cats, kids, defs) => {
+  const accts = sh.accounts || [], has = (id) => cats.some((c) => c.id === id), r2 = (v) => Math.round(v * 100) / 100;
+  const mk = (id, cat, name, amt, fq, kind, role, ret, kid) => { const a = acctRole(accts, role), now = fq === 'a' ? r2(amt / 12) : amt; const c = { id, cat, name, now, ret: ret === undefined ? now : ret, kind, freq: fq, amt }; if (a) c.acct = a.id; if (kid) c.kid = kid; return c; };
+  let out = FULL_TREE.filter((x) => has(x[0])).map((x, i) => mk('fx-' + i, x[0], x[1], x[2], x[3], x[4], x[5], x[6]));
+  if (has('kids')) kids.forEach((k) => KID_TREE.forEach((x, i) => out.push(mk('fx-k' + k.id + '-' + i, 'kids', x[0] + ' - ' + (k.name || 'Child'), x[1], x[2], x[3], x[4], 0, k.id))));
+  const dm = {}; (defs || []).forEach((c) => { dm[c.id] = c; });
+  const keep = (sh.costs || []).filter((c) => !/^fx-/.test(String(c.id)) && !(DEFAULT_COST_IDS.indexOf(c.id) >= 0 && dm[c.id] && Math.abs((Number(c.now) || 0) - dm[c.id].now) < 0.01 && !c.amt) && !(/^kc/.test(String(c.id)) && kids.some((k) => c.id === 'kc' + k.id) && has('kids')));
+  return { costs: keep.concat(out), n: out.length };
+};
 const migrateVeh = (sh) => {
   const as = sh.assets || []; let costs = sh.costs || [], changed = false;
   const clean = costs.filter((c) => !c.ro && !/^debt:|^xrep/.test(String(c.id)));
@@ -1666,7 +1701,7 @@ class Component extends DCLogic {
     try { window.localStorage.setItem('someday-setup-v1', '1'); } catch (e) {}
     this.setState({ setup: { open: false, page: 1 } }, () => { if (done) this.goStep(1); });
   }
-  setupPage(n) { this.setState({ setup: { open: true, page: Math.max(1, Math.min(7, n)) } }); }
+  setupPage(n) { this.setState({ setup: { open: true, page: Math.max(1, Math.min(8, n)) } }); }
   setupStep(dir) { const pg = (this.state.setup && this.state.setup.page) || 1, mo = (this.state.sh || {}).mode || 'plan'; let n = pg + dir; while (mo === 'costs' && (n === 3 || n === 4)) n += dir; this.setupPage(n); }
   setupSetBase(patch) { const id0 = this.state.scenarios[0].id; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id0 ? Object.assign({}, x, patch) : x) }); }
 
@@ -5309,7 +5344,7 @@ class Component extends DCLogic {
     coming.sort((p, q) => p.d - q.d);
     const comingUp = coming.map((x) => ({ date: x.d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), name: x.c.name, amt: money(amtOf(x.c)), where: [acctName(x.c.acct), x.c.via].filter(Boolean).join(' · ') || 'No account set' }));
     const undated = costs.filter((c) => ['q', 'a'].indexOf(c.freq) >= 0 && !c.due).length;
-    const acctRows = accts.map((a) => ({ potTxt: a.pot ? 'Saving pot \u2713' : 'Saving pot?', potBg: a.pot ? '#CFF5E3' : '#FFFFFF', potAria: (a.pot ? 'Stop using ' : 'Use ') + a.name + ' as your saving pot for yearly bills', onPot: () => this.updSh({ accounts: accts.map((x) => Object.assign({}, x, { pot: x.id === a.id ? !a.pot : false })) }), name: a.name, aria: 'Account name', delAria: 'Delete account ' + a.name, onName: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { name: e.target.value.slice(0, 30) }) : x) }), onDel: () => this.updSh({ accounts: accts.filter((x) => x.id !== a.id) }) }));
+    const acctRows = accts.map((a) => ({ potTxt: a.pot ? 'Saving pot \u2713' : 'Saving pot?', potBg: a.pot ? '#CFF5E3' : '#FFFFFF', potAria: (a.pot ? 'Stop using ' : 'Use ') + a.name + ' as your saving pot for yearly bills', onPot: () => this.updSh({ accounts: accts.map((x) => Object.assign({}, x, { pot: x.id === a.id ? !a.pot : false })) }), name: a.name, aria: 'Account name', descV: acctDesc(a), descPh: 'What is this account for?', descAria: 'What ' + (a.name || 'this account') + ' is for', onDesc: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { desc: String(e.target.value || '').slice(0, 200) }) : x) }), delAria: 'Delete account ' + a.name, onName: (e) => this.updSh({ accounts: accts.map((x) => x.id === a.id ? Object.assign({}, x, { name: e.target.value.slice(0, 30) }) : x) }), onDel: () => this.updSh({ accounts: accts.filter((x) => x.id !== a.id) }) }));
     const inhAges = inh.some((x) => x.fromAge > 0);
     const scenRow = (label, mode) => { const cc = this.calc(Object.assign({}, sh, { inherit: inh.map((x) => Object.assign({}, x, { timing: mode })) }), act, false, true); return { label, text: cc.pct + '% ready at ' + ra + ', earliest ' + eaOf(cc) + '.' }; };
     const inhScen = inh.length && inhAges ? [{ label: 'Without any inheritance', text: noInh.pct + '% ready at ' + ra + ', earliest ' + eaOf(noInh) + '.' }, scenRow('If it arrives earlier than expected', 'early'), scenRow('If it arrives when expected', 'exp'), scenRow('If it arrives later than expected', 'late')] : [];
@@ -5937,8 +5972,8 @@ class Component extends DCLogic {
       wBack: () => this.welcomePage(((s.welcome && s.welcome.page) || 1) - 1), wNext: () => this.welcomePage(((s.welcome && s.welcome.page) || 1) + 1),
       wSkip: () => this.closeWelcome(true), wStart: () => this.closeWelcome(true), onReplayWelcome: () => this.openWelcome(),
       wDots: [1, 2, 3].map((n) => ({ bg: (s.welcome && s.welcome.page) === n ? '#1B2340' : '#C9CCE0', w: (s.welcome && s.welcome.page) === n ? '26px' : '10px', go: () => this.welcomePage(n), aria: 'Go to screen ' + n })),
-      setupSay: ['', 'Hi! What brings you here?', 'Tell me about you.', 'What does your Someday look like?', 'Ballpark is fine. I have filled in examples.', 'Which accounts do your bills come out of?', 'How do you like your costs grouped?', 'You are all set!'][(s.setup && s.setup.page) || 1], setupPop: ((s.setup && s.setup.page) || 1) % 2 ? 'su-popA' : 'su-popB',
-      setupDots: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ bg: n < ((s.setup && s.setup.page) || 1) ? '#1B2340' : n === ((s.setup && s.setup.page) || 1) ? '#FFC83D' : '#C9CCE0' })), setupEggL: (((s.setup && s.setup.page) || 1) - 1) / 6 * 100,
+      setupSay: ['', 'Hi! What brings you here?', 'Tell me about you.', 'What does your Someday look like?', 'Ballpark is fine. I have filled in examples.', 'What do you own, and what do you owe?', 'Which accounts do your bills come out of?', 'How do you like your costs grouped?', 'You are all set!'][(s.setup && s.setup.page) || 1], setupPop: ((s.setup && s.setup.page) || 1) % 2 ? 'su-popA' : 'su-popB',
+      setupDots: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ bg: n < ((s.setup && s.setup.page) || 1) ? '#1B2340' : n === ((s.setup && s.setup.page) || 1) ? '#FFC83D' : '#C9CCE0' })), setupEggL: (((s.setup && s.setup.page) || 1) - 1) / 7 * 100,
       wCanDemo: (() => { try { return !window.localStorage.getItem('someday-setup-v1'); } catch (e) { return true; } })(), wExample: () => this.tryExample(),
       trAge: trCur.age === null ? '75+' : trCur.age, trFlagL: trPct, trEggL: Math.max(6, trPct - 11), trPop: ((s.welcome && s.welcome.tick) || 0) % 2 ? 'tr-popA' : 'tr-popB', trSparkCls: ((s.welcome && s.welcome.tick) || 0) % 2 ? 'trsA' : 'trsB',
       trTiers: (exT || []).map((t) => ({ label: t.k === 'cosy' ? 'Cosy' : t.k === 'comfy' ? 'Comfy' : 'Fancy', wk: '$' + t.wk.toLocaleString('en-AU'), sel: t.k === trSel, bg: t.k === 'cosy' ? '#9ED8C9' : t.k === 'comfy' ? '#FFC83D' : '#F7A99B', tf: t.k === trSel ? 'translateY(-8px) scale(1.08)' : 'none', sh: t.k === trSel ? '0 6px 0 #1B2340' : '0 3px 0 #1B2340', go: () => this.setState({ welcome: Object.assign({}, s.welcome, { tier: t.k, tick: ((s.welcome && s.welcome.tick) || 0) + 1 }) }) })),
@@ -5946,10 +5981,10 @@ class Component extends DCLogic {
       wDo: [['1', 'See your date', 'The age you could stop working, and what you would live on.', '#FFC83D'], ['2', 'Find your gap', 'How far you are from it today, in plain dollars.', '#9ED8C9'], ['3', 'Try what-ifs', 'A market fall, a move, a bigger home, a pay cut. Watch the date move.', '#F7A99B'], ['4', 'Get your next steps', 'A short ranked list of what to do, and a pack for your accountant.', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
       wFlow: [['1', 'Think about what you want', '', '#FFC83D'], ['2', 'Pull together what you have and owe', '', '#9ED8C9'], ['3', 'Manage your costs', '', '#F7A99B'], ['4', 'Gather ideas to trim, improve and invest', '', '#C9B8F2']].map((x) => ({ n: x[0], t: x[1], d: x[2], c: x[3] })),
       wPriv: [['Stays on your device', 'Saved in this browser only. No account, no login.', 'device', '#9ED8C9'], ['Nothing is uploaded', 'Bank statements are read on your device. The file never leaves it.', 'nocloud', '#C9B8F2'], ['No ads, no selling', 'Just an anonymous visit count. No cookies.', 'shield', '#FFC83D'], ['Almost nothing goes online', 'Only live exchange rates, and only if you use another currency.', 'globe', '#8EC5FF'], ['You hold the keys', 'Save a backup now and then (cloud button). Clearing your browser erases the plan.', 'key', '#F7A99B']].map((x) => ({ t: x[0], d: x[1], ico: x[2], c: x[3] })),
-      setupOpen: !!(s.setup && s.setup.open), setupP1: !!(s.setup && s.setup.page === 1), setupP2: !!(s.setup && s.setup.page === 2), setupP3: !!(s.setup && s.setup.page === 3), setupP4: !!(s.setup && s.setup.page === 4), setupP5: !!(s.setup && s.setup.page === 5), setupP6: !!(s.setup && s.setup.page === 6), setupP7: !!(s.setup && s.setup.page === 7),
-      setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 7', setupBackOn: !!(s.setup && s.setup.page > 1),
+      setupOpen: !!(s.setup && s.setup.open), ...[1, 2, 3, 4, 5, 6, 7, 8].reduce((o, n) => { o['setupP' + n] = !!(s.setup && s.setup.page === n); return o; }, {}),
+      setupLabel: 'Step ' + ((s.setup && s.setup.page) || 1) + ' of 8', setupBackOn: !!(s.setup && s.setup.page > 1),
       setupBack: () => this.setupStep(-1), setupNext: () => this.setupStep(1),
-      setupNotLast: !!(s.setup && s.setup.page < 7),
+      setupNotLast: !!(s.setup && s.setup.page < 8),
       setupRetireOn: modeNow === 'plan', setupGoalOn: modeNow !== 'costs', setupRetire: String(baseSc0.retire || ''), onSetupRetire: (e) => { const v = Math.max(50, Math.min(72, Math.round(Number(e.target.value) || 0))); if (v) this.setupSetBase({ retire: v }); },
       setupTierOpts: [['cosy', 'Cosy', 'Bills paid, a few treats, no big holidays'], ['comfy', 'Comfy', 'Dinners out, a yearly trip, a decent car'], ['fancy', 'Fancy', 'Comfy plus 50%: more travel, more spoiling']].concat(tiers.mine > 0 ? [['mine', 'My numbers', 'From your costs list']] : []).map((t) => ({ label: t[1], sub: t[2], price: money(tiers[t[0]] / 52) + ' a week', pressed: (baseSc0.tier || 'comfy') === t[0], bg: (baseSc0.tier || 'comfy') === t[0] ? '#FFC83D' : '#FFFFFF', onClick: () => this.setupSetBase({ tier: t[0] }), ico: t[0] === 'cosy' ? 'heart' : t[0] === 'comfy' ? 'star' : t[0] === 'fancy' ? 'trophy' : 'sliders', ic: t[0] === 'cosy' ? '#9ED8C9' : t[0] === 'comfy' ? '#FFC83D' : t[0] === 'fancy' ? '#F7A99B' : '#C9B8F2', cls: (baseSc0.tier || 'comfy') === t[0] ? 'su-card su-sel' : 'su-card' })),
       aboutLine: (modeNow === 'retired' ? 'Already retired' : modeNow === 'costs' ? 'Managing costs' : 'Planning my retirement') + ' \u00b7 ' + (coupleOn ? (sh.nameA || 'You') + (Number(sh.age) ? ' ' + sh.age : '') + ' + ' + (sh.nameB || 'partner') + (Number(sh.age2) ? ' ' + sh.age2 : '') : (sh.nameA ? sh.nameA + ' ' : 'Just me ') + (Number(sh.age) ? sh.age : '').toString().trim()) + ' \u00b7 ' + (sh.home === false ? 'Renting' : 'Own home'),
@@ -5988,6 +6023,56 @@ class Component extends DCLogic {
           row('cash', 'Cash and savings', 'Everyday, savings and offset accounts.', sh.cash, (e) => this.updSh({ cash: num(e) }))
         ];
       })(), setupTogetherName: coupleOn ? 'Together' : 'Savings',
+      ...(() => {
+        const numE = (e) => Math.max(0, Math.round(Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0));
+        const dbs = sh.debts || [], hlIds = Array.isArray(sh.homeLoans) ? sh.homeLoans : [];
+        const hl = dbs.find((d) => hlIds.indexOf(d.id) >= 0) || dbs.find((d) => /home|mortgage/i.test(d.name || '')) || null;
+        const patchHl = (patch) => { const bp = patch.bal !== undefined ? { balAt: isoDay() } : {}; if (hl) this.updSh({ debts: dbs.map((d) => d.id === hl.id ? Object.assign({}, d, patch, bp) : d) }); else this.updSh({ debts: dbs.concat([Object.assign({ id: 'd' + Date.now(), name: 'Home loan', bal: 0, rate: 6.2, pay: 0 }, patch, bp)]) }); };
+        const fld = (id, lbl, hint, v, fn) => ({ id: 'su-o-' + id, lbl, hint, v: String(v === 0 || v ? v : ''), onChange: fn });
+        const own = sh.home !== false, costs0 = sh.costs || [];
+        const rentL = costs0.find((c) => c.id === 'rent1');
+        const homeRows = own ? [
+          fld('hv', 'Home value', 'What it would sell for.', (sh.legacy || {}).homeV, (e) => this.updSh({ legacy: Object.assign({}, Lg0, { homeV: numE(e) }) })),
+          fld('hb', 'Owing on the home loan', 'Put 0 if none.', hl ? Number(hl.bal) || 0 : 0, (e) => patchHl({ bal: numE(e) })),
+          fld('hp', 'Repayment a month', 'What comes out each month.', hl ? Number(hl.pay) || 0 : 0, (e) => patchHl({ pay: numE(e) })),
+          fld('hr', 'Interest rate (% a year)', 'Your loan statement shows it.', hl ? Number(hl.rate) || 0 : 6.2, (e) => patchHl({ rate: Math.max(0, Math.min(25, Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0)) }))
+        ] : [
+          fld('rent', 'Rent a month', 'What you pay your landlord.', rentL ? rentL.now : 0, (e) => { const v = numE(e); const ex = hl && hl.id === 'd1' && Number(hl.bal) === 300000 && Number(hl.pay) === 2500; let cs = costs0.filter((c) => c.id !== 'rent1' && !(ex && c.id === 'l1')); if (v > 0) cs = cs.concat([{ id: 'rent1', cat: 'home', name: 'Rent', now: v, ret: v, kind: 'must', freq: 'm', amt: v }]); this.updSh(ex ? { costs: cs, debts: dbs.map((d) => d.id === hl.id ? Object.assign({}, d, { bal: 0, pay: 0 }) : d) } : { costs: cs }); })
+        ];
+        const propsS = Array.isArray(sh.props) ? sh.props : (sh.hasProp ? [{ id: 'p1', name: 'Investment property', pv: sh.pv, loan: sh.loan, propY: sh.propY, propG: sh.propG }] : []);
+        const setProps = (l) => this.updSh({ props: l, hasProp: l.length > 0, pv: l[0] ? l[0].pv : sh.pv, loan: l[0] ? l[0].loan : sh.loan });
+        const setPropN = (n) => { const k = Math.max(0, Math.min(5, n)); let l = propsS.slice(0, k); for (let i = l.length; i < k; i++) l.push({ id: 'pi' + Date.now() + i, name: 'Investment property ' + (i + 1), pv: 700000, loan: 350000, propY: 3, propG: 2 }); setProps(l); };
+        const updProp = (i, patch) => setProps(propsS.map((x, j) => j === i ? Object.assign({}, x, patch) : x));
+        const assets0 = sh.assets || [], vehs = assets0.filter((a) => isVehicle(a));
+        const setVehN = (n) => {
+          const k = Math.max(0, Math.min(5, n));
+          if (k > vehs.length) { let as = assets0, cs = costs0; for (let i = vehs.length; i < k; i++) { const a = { id: 'av' + Date.now() + i, name: 'Car ' + (i + 1), val: 30000, count: false, rep: 10, veh: true, replDone: true }; as = as.concat([a]); cs = cs.concat([replLine(a, 10)]); } this.updSh({ assets: as, costs: cs }); }
+          else if (k < vehs.length) { const gone = vehs.slice(k).map((a) => a.id); this.updSh({ assets: assets0.filter((a) => gone.indexOf(a.id) < 0), costs: costs0.filter((c) => !(c.repl && gone.indexOf(c.veh) >= 0)).map((c) => gone.indexOf(c.veh) >= 0 ? Object.assign({}, c, { veh: undefined }) : c) }); }
+        };
+        const LP = [['car', 'Car loan', { bal: 25000, rate: 8.5, pay: 520 }], ['card', 'Credit card', { bal: 3000, rate: 20, rateStd: 20, pay: 150, type: 'card' }], ['pers', 'Personal loan', { bal: 10000, rate: 11, pay: 300 }], ['fam', 'Loan from family', { bal: 20000, rate: 0, pay: 0, type: 'call' }]];
+        const lpHave = (k) => dbs.find((d) => d.id === 'dsu-' + k);
+        const fullApplied = costs0.some((c) => /^fx-/.test(String(c.id)));
+        const catsNow = this.catsOf(sh), kidsF = (sh.legacy || {}).kids || [];
+        const prev = fullCosts(sh, catsNow, kidsF, this.defaultCosts());
+        const grpN = catsNow.filter((c) => FULL_TREE.some((x) => x[0] === c.id) || (c.id === 'kids' && kidsF.length)).length;
+        return {
+          setupHomeTitle: own ? 'Your home' : 'Where you live', setupHomeRows: homeRows, setupHomeIcon: own ? 'home' : 'key',
+          setupPropN: String(propsS.length), onPropUp: () => setPropN(propsS.length + 1), onPropDown: () => setPropN(propsS.length - 1),
+          setupPropNote: propsS.length ? 'We start each at a typical value and loan. Change them here, or later on the Have step.' : 'None? Leave it at 0.',
+          setupPropRows: propsS.map((x, i) => ({ title: x.name || ('Investment property ' + (i + 1)), fields: [fld('pv' + i, 'Value', '', x.pv, (e) => updProp(i, { pv: numE(e) })), fld('pl' + i, 'Loan owing', '', x.loan, (e) => updProp(i, { loan: numE(e) }))] })),
+          setupVehN: String(vehs.length), onVehUp: () => setVehN(vehs.length + 1), onVehDown: () => setVehN(vehs.length - 1),
+          setupVehNote: vehs.length ? 'Each is set to be replaced every 10 years, with the money set aside smoothly. Change that on the Have step.' : 'No car? Leave it at 0.',
+          setupVehRows: vehs.map((a, i) => ({ title: a.name || ('Car ' + (i + 1)), fields: [fld('vv' + i, 'What it is worth', '', a.val, (e) => { const nv = numE(e), o = rv(a), n2 = Number(a.rcost) > 0 ? o : nv; this.updSh({ assets: assets0.map((x) => x.id === a.id ? Object.assign({}, x, { val: nv }) : x), costs: syncRepl(costs0, a.id, o, n2) }); })] })),
+          setupLoanChips: LP.map((l) => { const h = lpHave(l[0]); return { label: (h ? '✓ ' : '+ ') + l[1], bg: h ? '#CFF5E3' : '#fff', aria: (h ? 'Remove ' : 'Add ') + l[1], onClick: () => this.updSh({ debts: h ? dbs.filter((d) => d.id !== h.id) : dbs.concat([Object.assign({ id: 'dsu-' + l[0], name: l[1], balAt: isoDay() }, l[2])]) }) }; }),
+          setupLoanRows: LP.filter((l) => lpHave(l[0])).map((l) => { const h = lpHave(l[0]); return { f: fld('ln-' + l[0], l[1] + ': how much is owing', '', h.bal, (e) => this.updSh({ debts: dbs.map((d) => d.id === h.id ? Object.assign({}, d, { bal: numE(e), balAt: isoDay() }) : d) })) }; }),
+          setupLoanNote: 'Repayments are filled in with typical amounts. Check them on the Owe step.',
+          setupFullApplied: fullApplied, setupFullOff: !fullApplied,
+          setupFullTitle: fullApplied ? 'Starter lines added' : 'Fill in a fuller cost list for me',
+          setupFullNote: fullApplied ? 'Adds up to ' + (costs0.filter((c) => /^fx-/.test(String(c.id))).length) + ' lines across your groups' + (kidsF.length ? ', with school fees, uniforms, activities and pocket money under each child' : '') + '. Amounts are examples. Use Undo, or the button, to take them out.' : 'Optional. Adds about ' + prev.n + ' typical lines under the ' + grpN + ' groups you picked' + (kidsF.length ? ', with school fees, uniforms, activities and pocket money under each child' : '') + '. It replaces the example lines you have not changed.',
+          setupFullBtn: fullApplied ? 'Take the starter lines out' : 'Fill them in',
+          onCostsFull: () => { if (fullApplied) this.updSh({ costs: costs0.filter((c) => !/^fx-/.test(String(c.id))) }); else { const cats = this.catsOf(sh); const patch = { costs: fullCosts(sh, cats, kidsF, this.defaultCosts()).costs }; this.updSh(patch); } }
+        };
+      })(),
       setupGroupChips: [['home', 'Home'], ['loans', 'Loans and repayments'], ['kids', 'Kids and activities'], ['edu', 'School and learning'], ['cars', 'Cars'], ['ess', 'Everyday essentials'], ['health', 'Health'], ['indiv', 'Fun and personal'], ['subs', 'Subscriptions'], ['pets', 'Pets and giving'], ['family', 'Family support']].map((g) => {
         const have = this.catsOf(sh).some((c) => c.id === g[0]), n = (sh.costs || []).filter((c) => c.cat === g[0]).length;
         return { label: (have ? '✓ ' : '+ ') + g[1] + (have && n ? ' (' + n + ')' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + g[1],
@@ -5998,7 +6083,7 @@ class Component extends DCLogic {
       onAcctsTypical: () => { const have = (n) => accts.some((a) => String(a.name || '').toLowerCase() === n.toLowerCase()); const want = [['Everyday account', false], ['Bills account', false], ['Savings account', false], ['Annual bills jar', true]].concat(coupleOn ? [['Joint account', false]] : []); const add = want.filter((w) => !have(w[0])).map((w, i) => ({ id: 'ac' + Date.now() + i, name: w[0], pot: !!w[1] && !accts.some((a) => a.pot) })); if (add.length) this.updSh({ accounts: accts.concat(add) }); },
       setupChips: [['Everyday account', false], ['Bills account', false], ['Savings account', false], ['Annual bills jar', true], ['Holiday account', false], ['Credit card', false], ['Offset account', false], ['Joint account', false]].map((c) => {
         const have = accts.find((a) => String(a.name || '').toLowerCase() === c[0].toLowerCase());
-        return { label: (have ? '✓ ' : '+ ') + c[0] + (c[1] ? ' (saving pot)' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + c[0],
+        return { t: c[0], h: acctDesc({ name: c[0] }), label: (have ? '✓ ' : '+ ') + c[0] + (c[1] ? ' (saving pot)' : ''), bg: have ? '#CFF5E3' : '#fff', aria: (have ? 'Remove ' : 'Add ') + c[0],
           onClick: () => { if (have) this.updSh({ accounts: accts.filter((a) => a.id !== have.id) }); else this.updSh({ accounts: accts.concat([{ id: 'ac' + Date.now() + Math.floor(Math.random() * 1000), name: c[0], pot: !!c[1] && !accts.some((a) => a.pot) }]) }); } };
       }),
       setupAcctCount: accts.length + (accts.length === 1 ? ' account' : ' accounts'),
