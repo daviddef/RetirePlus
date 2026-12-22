@@ -669,6 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
+  { d: '2026-12-22', t: 'Smart assist', b: 'Rest on a flag for a moment (or press and hold on a touchscreen) and a small bubble explains it. Flags are now neat coloured icons that open up when you point at them. Turn it all off, or change the wait, in Settings.' },
   { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
   { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
@@ -1669,6 +1670,43 @@ class Component extends DCLogic {
   setupStep(dir) { const pg = (this.state.setup && this.state.setup.page) || 1, mo = (this.state.sh || {}).mode || 'plan'; let n = pg + dir; while (mo === 'costs' && (n === 3 || n === 4)) n += dir; this.setupPage(n); }
   setupSetBase(patch) { const id0 = this.state.scenarios[0].id; this.set({ scenarios: this.state.scenarios.map((x) => x.id === id0 ? Object.assign({}, x, patch) : x) }); }
 
+  // Smart assist: rest on something with data-hint (mouse), press and hold (touch) or focus it (keyboard) and a small bubble explains it
+  installHints() {
+    if (typeof document === 'undefined' || window.__hintsOn) return;
+    window.__hintsOn = true;
+    const bub = document.createElement('div');
+    bub.className = 'sbub'; bub.id = 'sbub'; bub.setAttribute('role', 'tooltip');
+    bub.innerHTML = '<svg class="sav" viewBox="0 0 48 56" aria-hidden="true"><path d="M24 3C12 3 4 22 4 35c0 11 9 18 20 18s20-7 20-18C44 22 36 3 24 3z" fill="#FFC83D" stroke="#1B2340" stroke-width="2.6"/><circle cx="17" cy="33" r="2.6" fill="#1B2340"/><circle cx="31" cy="33" r="2.6" fill="#1B2340"/><path d="M17 41q7 6 14 0" fill="none" stroke="#1B2340" stroke-width="2.8" stroke-linecap="round"/></svg><b></b><span></span>';
+    document.body.appendChild(bub);
+    const bT = bub.querySelector('b'), bH = bub.querySelector('span');
+    let timer = null, tHide = null, suppress = false, shown = null;
+    const enabled = () => this.state.assistOn !== false, delay = () => this.state.assistDelay || 1000;
+    const hide = () => { clearTimeout(timer); clearTimeout(tHide); bub.classList.remove('on'); if (shown) { try { shown.removeAttribute('aria-describedby'); } catch (e) {} shown = null; } };
+    const show = (t) => {
+      if (!enabled() || !t.isConnected) return;
+      bT.textContent = t.getAttribute('data-t') || ''; bH.textContent = t.getAttribute('data-h') || '';
+      bub.classList.remove('below'); bub.style.left = '0px'; bub.style.top = '0px';
+      const r = t.getBoundingClientRect(), w = bub.offsetWidth, h = bub.offsetHeight, vw = document.documentElement.clientWidth;
+      const left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)); let top = r.top - h - 12, below = false;
+      if (top < 8) { top = r.bottom + 12; below = true; }
+      bub.style.left = left + 'px'; bub.style.top = top + 'px'; bub.style.setProperty('--tx', Math.max(18, Math.min(w - 18, r.left + r.width / 2 - left)) + 'px'); bub.classList.toggle('below', below);
+      bub.classList.add('on'); shown = t; t.setAttribute('aria-describedby', 'sbub');
+    };
+    const find = (e) => (e.target && e.target.closest ? e.target.closest('[data-hint]') : null);
+    document.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const t = find(e); if (!t || !enabled()) return; if (e.relatedTarget && t.contains(e.relatedTarget)) return; clearTimeout(timer); timer = setTimeout(() => show(t), delay()); });
+    document.addEventListener('pointerout', (e) => { if (e.pointerType === 'touch') return; const t = find(e); if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) hide(); });
+    document.addEventListener('focusin', (e) => { const t = find(e); if (!t || !enabled()) return; let fv = false; try { fv = t.matches(':focus-visible'); } catch (x) {} if (!fv) return; clearTimeout(timer); timer = setTimeout(() => show(t), 350); });
+    document.addEventListener('focusout', (e) => { if (find(e)) hide(); });
+    document.addEventListener('pointerdown', (e) => {
+      const t = find(e); hide();
+      if ((e.pointerType === 'touch' || e.pointerType === 'pen') && t && enabled()) timer = setTimeout(() => { suppress = true; show(t); tHide = setTimeout(hide, 3200); setTimeout(() => { suppress = false; }, 900); }, 450);
+    });
+    ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, (e) => { if ((e.pointerType === 'touch' || e.pointerType === 'pen') && !bub.classList.contains('on')) clearTimeout(timer); }));
+    document.addEventListener('click', (e) => { if (suppress) { e.preventDefault(); e.stopPropagation(); suppress = false; } }, true);
+    document.addEventListener('contextmenu', (e) => { if (find(e)) e.preventDefault(); });
+    window.addEventListener('scroll', hide, true); window.addEventListener('resize', hide);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  }
   installKeys() {
     if (typeof document === 'undefined' || window.__keysOn) return;
     window.__keysOn = true;
@@ -1724,13 +1762,15 @@ class Component extends DCLogic {
   setTheme(t) { this.setState({ theme: t }, () => { this.applyTheme(t); this.saveUi(); }); }
   loadUi() {
     let th = 'auto';
-    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {}, bankMode: ['check', 'cards', 'place'].indexOf(u.bankMode) >= 0 ? u.bankMode : 'check', homeTab: u.homeTab === 'b' ? 'b' : 'a', scUse: u.scUse && typeof u.scUse === 'object' ? u.scUse : {} }); } } catch (e) {}
+    try { const u = JSON.parse(window.localStorage.getItem('someday-ui-v1') || 'null'); if (u) { th = u.theme === 'dark' || u.theme === 'light' ? u.theme : 'auto'; this.setState({ theme: th, wiz: u.wiz !== false, step: Math.min(9, Math.max(1, Number(u.step) || 1)), catSort: u.catSort && typeof u.catSort === 'object' ? u.catSort : {}, bankMode: ['check', 'cards', 'place'].indexOf(u.bankMode) >= 0 ? u.bankMode : 'check', homeTab: u.homeTab === 'b' ? 'b' : 'a', scUse: u.scUse && typeof u.scUse === 'object' ? u.scUse : {}, assistOn: u.assistOn !== false, assistDelay: [500, 1000, 2000].indexOf(u.assistDelay) >= 0 ? u.assistDelay : 1000 }); document.documentElement.classList.toggle('sa-off', u.assistOn === false); } } catch (e) {}
     this.applyTheme(th);
   }
 
   saveUi() {
-    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto', bankMode: this.state.bankMode || 'check', homeTab: this.state.homeTab === 'b' ? 'b' : 'a', scUse: this.state.scUse || {} })); } catch (e) {}
+    try { window.localStorage.setItem('someday-ui-v1', JSON.stringify({ wiz: this.state.wiz !== false, step: this.state.step || 1, catSort: this.state.catSort || {}, theme: this.state.theme || 'auto', bankMode: this.state.bankMode || 'check', homeTab: this.state.homeTab === 'b' ? 'b' : 'a', scUse: this.state.scUse || {}, assistOn: this.state.assistOn !== false, assistDelay: this.state.assistDelay || 1000 })); } catch (e) {}
   }
+  setAssist(on) { this.setState({ assistOn: on }, () => { try { document.documentElement.classList.toggle('sa-off', !on); } catch (e) {} this.saveUi(); }); }
+  setAssistDelay(ms) { this.setState({ assistDelay: ms }, () => this.saveUi()); }
 
   stepOpens(n) {
     const so = Object.assign({}, this.state.secOpen || {});
@@ -1896,7 +1936,7 @@ class Component extends DCLogic {
   componentDidMount() {
     try { this.installNavSpy(); } catch (e) { /* ignore */ }
     try { setTimeout(() => { try { this.fxRefresh(null, true, false); } catch (e) { /* ignore */ } }, 1800); } catch (e) { /* ignore */ }
-    this.installShort(); this.installKeys(); this.loadUi(); this.installWizCenter(); this.installCHead(); this.installDelConfirm();
+    this.installShort(); this.installKeys(); this.installHints(); this.loadUi(); this.installWizCenter(); this.installCHead(); this.installDelConfirm();
     const KEY = 'someday-plan-v1';
     try {
       const raw = window.localStorage.getItem(KEY);
@@ -2778,7 +2818,8 @@ class Component extends DCLogic {
   flagBtns(def, kinds) {
     const cur = ((this.state.sh.actions || []).find((a) => a.key === def.key) || {}).kind;
     const K = { cut: ['Cut', '#E4452C', '#fff'], trim: ['Trim', '#1F8A8A', '#fff'], do: ['Do', '#F2A900', '#1B2340'], ask: ['Ask', '#4A5FD6', '#fff'], decide: ['Decide', '#7A4FD6', '#fff'] };
-    return kinds.map((k) => ({ label: K[k][0], on: cur === k, bg: cur === k ? K[k][1] : '#fff', fg: cur === k ? K[k][2] : '#1B2340', aria: (cur === k ? 'Remove the ' + K[k][0] + ' flag from ' : 'Flag as ' + K[k][0] + ': ') + def.title, click: () => this.actFlag(def, k) }));
+    const H = { cut: ['Drop it', 'Drops the whole cost from your plan, so you can see what you would save.', '#F7A99B'], trim: ['Spend less', 'Lowers it to an amount you aim for. You choose the number.', '#9ED8C9'], do: ['I will do it', 'Goes on your action list as something you will do yourself.', '#FFC83D'], ask: ['I need an answer', 'Goes on your list as a question for someone: your accountant, an adviser or your partner.', '#8EC5FF'], decide: ['We need to choose', 'Goes on your list as a choice still to make, together if there are two of you.', '#C9B8F2'] };
+    return kinds.map((k) => ({ k, short: H[k][0], h: H[k][1], t: K[k][0], pc: H[k][2], label: K[k][0], on: cur === k, bg: cur === k ? K[k][1] : '#fff', fg: cur === k ? K[k][2] : '#1B2340', aria: (cur === k ? 'Remove the ' + K[k][0] + ' flag from ' : 'Flag as ' + K[k][0] + ': ') + def.title, click: () => this.actFlag(def, k) }));
   }
   // what a Cut or Trim on a cost line saves: Cut drops the whole line, Trim drops it to the amount you aim for
   // tap the badge on a cost row to step through: no flag, Cut, Trim, Do, Ask, back to none
@@ -5882,6 +5923,9 @@ class Component extends DCLogic {
         return {
           undoOn: (this._undo || []).length > 0, onUndo: () => this.undo(), onRedo: () => this.redo(), redoTitle: (this._redo || []).length ? 'Redo (' + this._redo.length + ' to go forward)' : 'Nothing to redo', redoStyle: 'flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:' + ((this._redo || []).length ? 'pointer' : 'default') + ';opacity:' + ((this._redo || []).length ? 1 : 0.4), undoTitle: (this._undo || []).length ? 'Undo your last change (' + this._undo.length + ' to go back)' : 'Nothing to undo yet', undoStyle: 'flex:none;margin-left:0;width:44px;height:44px;border:2px solid #1B2340;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:' + ((this._undo || []).length ? 'pointer' : 'default') + ';opacity:' + ((this._undo || []).length ? 1 : 0.4),
           themeIsDark: dark, themeIsLight: !dark, themeTitle: dark ? 'Switch to light mode' : 'Switch to dark mode',
+          assistOn: this.state.assistOn !== false,
+          assistOpts: [[true, 'On'], [false, 'Off']].map((o) => ({ label: o[1], pressed: (this.state.assistOn !== false) === o[0], bg: (this.state.assistOn !== false) === o[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setAssist(o[0]) })),
+          assistDelayOpts: [[500, 'Quick'], [1000, 'Normal'], [2000, 'Slow']].map((o) => ({ label: o[1], pressed: (this.state.assistDelay || 1000) === o[0], bg: (this.state.assistDelay || 1000) === o[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setAssistDelay(o[0]) })),
           onTheme: () => this.setTheme(dark ? 'light' : 'dark'),
           themeOpts: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match my device']].map((o) => ({ label: o[1], pressed: th === o[0], bg: th === o[0] ? '#FFC93C' : '#FFFFFF', onClick: () => this.setTheme(o[0]) }))
         };
