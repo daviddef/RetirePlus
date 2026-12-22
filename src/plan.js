@@ -669,7 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-  { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Switch to your own numbers any time.' },
+  { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, with a guide who talks you through it.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
   { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
@@ -5893,6 +5893,8 @@ class Component extends DCLogic {
       wBack: () => this.welcomePage(((s.welcome && s.welcome.page) || 1) - 1), wNext: () => this.welcomePage(((s.welcome && s.welcome.page) || 1) + 1),
       wSkip: () => this.closeWelcome(true), wStart: () => this.closeWelcome(true), onReplayWelcome: () => this.openWelcome(),
       wDots: [1, 2, 3].map((n) => ({ bg: (s.welcome && s.welcome.page) === n ? '#1B2340' : '#C9CCE0', w: (s.welcome && s.welcome.page) === n ? '26px' : '10px', go: () => this.welcomePage(n), aria: 'Go to screen ' + n })),
+      setupSay: ['', 'Hi! What brings you here?', 'Tell me about you.', 'What does your Someday look like?', 'Ballpark is fine. I have filled in examples.', 'Which accounts do your bills come out of?', 'How do you like your costs grouped?', 'You are all set!'][(s.setup && s.setup.page) || 1], setupPop: ((s.setup && s.setup.page) || 1) % 2 ? 'su-popA' : 'su-popB',
+      setupDots: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ bg: n < ((s.setup && s.setup.page) || 1) ? '#1B2340' : n === ((s.setup && s.setup.page) || 1) ? '#FFC83D' : '#C9CCE0' })), setupEggL: (((s.setup && s.setup.page) || 1) - 1) / 6 * 100,
       wCanDemo: (() => { try { return !window.localStorage.getItem('someday-setup-v1'); } catch (e) { return true; } })(), wExample: () => this.tryExample(),
       trAge: trCur.age === null ? '75+' : trCur.age, trFlagL: trPct, trEggL: Math.max(6, trPct - 11), trPop: ((s.welcome && s.welcome.tick) || 0) % 2 ? 'tr-popA' : 'tr-popB', trSparkCls: ((s.welcome && s.welcome.tick) || 0) % 2 ? 'trsA' : 'trsB',
       trTiers: (exT || []).map((t) => ({ label: t.k === 'cosy' ? 'Cosy' : t.k === 'comfy' ? 'Comfy' : 'Fancy', wk: '$' + t.wk.toLocaleString('en-AU'), sel: t.k === trSel, bg: t.k === 'cosy' ? '#9ED8C9' : t.k === 'comfy' ? '#FFC83D' : '#F7A99B', tf: t.k === trSel ? 'translateY(-8px) scale(1.08)' : 'none', sh: t.k === trSel ? '0 6px 0 #1B2340' : '0 3px 0 #1B2340', go: () => this.setState({ welcome: Object.assign({}, s.welcome, { tier: t.k, tick: ((s.welcome && s.welcome.tick) || 0) + 1 }) }) })),
