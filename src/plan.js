@@ -669,7 +669,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-  { d: '2026-12-22', t: 'More than one plan', b: 'Keep a separate plan for each person or idea, for example one for a parent. In Settings, name each plan, start a fresh one with setup, copy the current one, and switch between them. Each is saved on its own.' },
+  { d: '2026-12-22', t: 'More than one plan', b: 'Keep a separate plan for each person or idea, for example one for a parent. In the cloud-icon panel, name each plan, start a fresh one with setup, copy the current one, and switch between them. Each is saved on its own.' },
   { d: '2026-12-22', t: 'Setup covers what you own and owe', b: 'Setup now asks about your home, investment properties, cars and other loans, so your plan starts closer to real. Accounts come with plain descriptions and a small animation of how money moves between them, and you can opt in to a fuller starter list of costs, with school fees, uniforms and activities under each child.' },
   { d: '2026-12-22', t: 'Smart assist', b: 'Rest on a flag for a moment (or press and hold on a touchscreen) and a small bubble explains it. Flags are now neat coloured icons that open up when you point at them. Turn it all off, or change the wait, in Settings.' },
   { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
@@ -2799,7 +2799,7 @@ class Component extends DCLogic {
   planNew(name, copy) {
     this.persist(); const m = readPlans(), id = 'p' + Date.now().toString(36), nm = String(name || '').trim().slice(0, 40) || ('Plan ' + (m.list.length + 1));
     m.list.push(copy ? { id, name: nm } : { id, name: nm, fresh: true });
-    if (copy) { try { window.localStorage.setItem(planKeyOf(id), JSON.stringify(this.payload())); } catch (e) { /* ignore */ } writePlans(m); this.setState({ planNewName: '', planTick: Date.now(), acctMsg: 'Copied into "' + nm + '". Tap Open to switch to it.' }); }
+    if (copy) { try { window.localStorage.setItem(planKeyOf(id), JSON.stringify(this.payload())); } catch (e) { /* ignore */ } writePlans(m); this.setState({ planNewName: '', planTick: Date.now(), msg: 'Copied into "' + nm + '". Tap Open to switch to it.' }); }
     else { m.active = id; writePlans(m); try { window.location.reload(); } catch (e) { /* ignore */ } }
   }
   planRename(id, name) { const m = readPlans(); m.list = m.list.map((x) => x.id === id ? Object.assign({}, x, { name: String(name || '').trim().slice(0, 40) || x.name }) : x); writePlans(m); this.setState({ planTick: Date.now() }); }
@@ -6094,7 +6094,7 @@ class Component extends DCLogic {
       ...(() => {
         const m = readPlans(), cur = m.list.find((x) => x.id === m.active) || m.list[0], nmEl = () => { try { const e = document.getElementById('plan-new'); return (e && e.value) || ''; } catch (x) { return ''; } };
         return {
-          multiPlans: m.list.length > 1, curPlanName: cur.name,
+          multiPlans: m.list.length > 1, curPlanName: cur.name, openPlans: () => this.setState({ showBackup: true, home: false, msg: '' }),
           planRows: m.list.map((x) => ({ name: x.name, nameAria: 'Name of this plan', onName: (e) => this.planRename(x.id, e.target.value), active: x.id === m.active, openTxt: x.id === m.active ? 'Open now \u2713' : 'Open', bg: x.id === m.active ? '#CFF5E3' : '#FFC83D', onOpen: () => { if (x.id !== m.active) this.planSwitch(x.id); }, canDel: m.list.length > 1 && x.id !== m.active, delAria: 'Delete the plan ' + x.name, onDel: () => this.planDelete(x.id) })),
           planNewName: this.state.planNewName || '', onPlanNewName: (e) => this.setState({ planNewName: String(e.target.value || '').slice(0, 40) }),
           onPlanFresh: () => this.planNew(nmEl() || this.state.planNewName, false), onPlanCopy: () => this.planNew(nmEl() || this.state.planNewName, true)
