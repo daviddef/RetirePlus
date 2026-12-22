@@ -671,6 +671,7 @@ const NEWS_TO = {
 const NEWS = [
   { d: '2026-12-22', t: 'More than one plan', b: 'Keep a separate plan for each person or idea, for example one for a parent. In the cloud-icon panel, name each plan, start a fresh one with setup, copy the current one, and switch between them. Each is saved on its own.' },
   { d: '2026-12-22', t: 'Setup covers what you own and owe', b: 'Setup now asks about your home, investment properties, cars and other loans, so your plan starts closer to real. Accounts come with plain descriptions and a small animation of how money moves between them, and you can opt in to a fuller starter list of costs, with school fees, uniforms and activities under each child.' },
+  { d: '2026-12-22', t: 'Watch your whole journey', b: 'On the Story step, press Play your journey to watch your own plan move through the years. Pay arrives, bills, school fees and trips leave each account, loans shrink, super and shares grow, and the flow flips when work stops. Slow by default, with a slider to jump to any age.' },
   { d: '2026-12-22', t: 'Smart assist', b: 'Rest on a flag for a moment (or press and hold on a touchscreen) and a small bubble explains it. Flags are now neat coloured icons that open up when you point at them. Turn it all off, or change the wait, in Settings.' },
   { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
@@ -910,6 +911,206 @@ const migrateVeh = (sh) => {
 };
 const assetCosts = (sh) => (sh.assets || []).filter((a) => a && Number(a.rep) > 0 && Number(a.val) > 0 && !a.replDone && !(sh.costs || []).some((c) => c.repl && c.veh === a.id)).map((a) => ({ id: 'xrep' + a.id, cat: 'cars', name: 'Replace ' + (a.name || 'item') + ' every ' + Math.round(Number(a.rep)) + ' years', now: 0, ret: rv(a) / Number(a.rep) / 12, kind: 'must' }));
 const uiCosts = (sh) => allCosts(sh);
+// ---- The journey picture: your accounts, costs, loans and pots drawn from your plan, moving through the years ----
+const JourneyFlow = (() => {
+  const NS = 'http://www.w3.org/2000/svg', INK = '#1B2340';
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const fm = (n) => { n = Math.round(Math.abs(Number(n) || 0)); return n >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '') + 'm' : n >= 1e4 ? '$' + Math.round(n / 1000) + 'k' : '$' + n.toLocaleString('en-AU'); };
+  const fr = (x) => x - Math.floor(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const IC = {
+    home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+    card: '<path d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M1 10h22"/>',
+    kids: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+    ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><path d="M13 5v2M13 11v2M13 17v2"/>',
+    repeat: '<path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+    heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+    cap: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+    pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    paw: '<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 12c-3 0-5 3-5 5 0 1.5 1 2 2.5 2s2-.5 2.5-.5 1 .5 2.5.5 2.5-.5 2.5-2c0-2-2-5-5-5z"/>',
+    tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><path d="M7 7h.01"/>',
+    plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    bank: '<path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-6 10 6"/>',
+    brief: '<path d="M2 7h20v13H2z"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+    wallet: '<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+    trend: '<path d="M23 6l-9.5 9.5-5-5L1 18M17 6h6v6"/>'
+  };
+  const catIcon = (id, name) => {
+    const k = { home: 'home', loans: 'card', kids: 'kids', cars: 'car', ess: 'cart', indiv: 'ticket', subs: 'repeat', family: 'heart', edu: 'cap', health: 'pulse', pets: 'paw' }[id];
+    if (k) return k;
+    const n = String(name || '').toLowerCase();
+    const T = [[/school|educat|uni|tuition|learn/, 'cap'], [/health|medic|doctor|dental|optom|physio/, 'pulse'], [/\bpet|\bdog|\bcat\b|vet/, 'paw'], [/holiday|travel|trip|flight/, 'plane'], [/insur/, 'shield'], [/\bcar\b|vehicle|rego|fuel|transport/, 'car'], [/food|groc|essent|supermarket/, 'cart'], [/home|house|rent|mortgage|util|rates/, 'home'], [/kid|child|baby/, 'kids'], [/gift|giving|donat|family|support/, 'heart'], [/subscr|stream|member/, 'repeat'], [/fun|entertain|dining|personal|hobby|sport/, 'ticket'], [/loan|debt|card|credit/, 'card']];
+    for (const t of T) if (t[0].test(n)) return t[1];
+    return 'tag';
+  };
+  const PAL = ['#8EC5FF', '#FFC83D', '#F7A99B', '#9ED8C9', '#C9B8F2', '#F7C6A0', '#BFE3D0', '#FFD3E0', '#D6E8A0', '#B7D9FF', '#E7DBFF'];
+  const S = (tag, at, par) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (par) par.appendChild(e); return e; };
+  const H = (tag, st, html, par) => { const e = document.createElement(tag); if (st) e.style.cssText = st; if (html != null) e.innerHTML = html; if (par) par.appendChild(e); return e; };
+  const sym = (k) => '<symbol id="jf-' + k + '" viewBox="0 0 24 24" fill="none" stroke="#1B2340" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + IC[k] + '</symbol>';
+  const BTN = 'min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:0 16px;background:#fff;font:800 14px Nunito,sans-serif;color:#1B2340;cursor:pointer;touch-action:manipulation';
+  const SPEEDS = [['Slow', 0.08], ['Normal', 0.17], ['Fast', 0.5], ['Zoom', 1.6]];
+
+  function mount(root, M, opt) {
+    opt = opt || {};
+    root.innerHTML = '';
+    const N = M.N, A0 = M.A0, ra = M.ra, years = M.years;
+    let T = clamp(opt.T || 0, 0, N), playing = !opt.paused, spIdx = opt.sp === undefined ? 1 : opt.sp, alive = true, raf = 0, last = performance.now(), lastNarr = '';
+    try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches && opt.paused === undefined) playing = false; } catch (e) {}
+    // ----- layout
+    const X = { A: 6, AW: 116, H: 150, HW: 110, C: 300, CW: 180, LANE: 480, LANE2: 646, LN: 664, LNW: 212 }, W = 880;
+    const rows = [];
+    M.accts.forEach((a) => rows.push({ k: 'acct', a, id: a.id, name: a.name, pot: !!a.pot, loans: M.loans.filter((l) => l.acct === a.id) }));
+    rows.push({ k: 'cash', id: '__cash', name: 'Savings', loans: [] }, { k: 'shares', id: '__shares', name: 'Shares', loans: [] });
+    let y = 16; rows.forEach((r) => { r.h = Math.max(r.k === 'acct' ? 70 : 80, r.loans.length * 66 - 4); r.y = y; r.cy = y + r.h / 2; y += r.h + 10; });
+    const HT = Math.max(y + 6, 420) + 36, colMid = (rows[0].y + rows[rows.length - 1].y + rows[rows.length - 1].h) / 2, hubCy = clamp(colMid, 150, HT - 150);
+    const sup = { x: X.A, y: 16, w: X.AW, h: 108 }, pay = { x: X.A, y: hubCy - 40, w: X.AW, h: 80 }, pen = { x: X.A, y: hubCy + 54, w: X.AW, h: 56 }, oth = { x: X.A, y: hubCy + 118, w: X.AW, h: 56 };
+    // ----- shell
+    root.style.cssText = 'display:flex;flex-direction:column;gap:12px';
+    const ctl = H('div', 'display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center', '', root);
+    const bPlay = H('button', BTN + ';background:#FFC83D;box-shadow:0 3px 0 #1B2340;min-width:96px', playing ? 'Pause' : 'Play', ctl); bPlay.setAttribute('aria-label', 'Play or pause the journey');
+    const seg = H('div', 'display:flex;gap:6px;flex-wrap:wrap', '', ctl); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Speed');
+    const sB = SPEEDS.map((s, i) => { const b = H('button', BTN + ';min-height:40px;padding:0 12px;font-size:13px', s[0], seg); b.setAttribute('aria-pressed', i === spIdx ? 'true' : 'false'); b.onclick = () => { spIdx = i; paintSp(); }; return b; });
+    const paintSp = () => sB.forEach((b, i) => { b.setAttribute('aria-pressed', i === spIdx ? 'true' : 'false'); b.style.background = i === spIdx ? '#FFC83D' : '#fff'; }); paintSp();
+    const ageEl = H('div', 'display:flex;align-items:baseline;gap:8px;flex-wrap:wrap', '', ctl);
+    const slider = H('input', 'width:100%;height:44px;margin:0;accent-color:#1B2340', null, root); slider.type = 'range'; slider.min = 0; slider.max = N; slider.step = 0.01; slider.value = T; slider.setAttribute('aria-label', 'Travel through the years');
+    const jump = H('div', 'display:flex;flex-wrap:wrap;gap:6px', '', root);
+    const jb = (label, t) => { const b = H('button', BTN + ';min-height:36px;padding:0 12px;font-size:12.5px', esc(label), jump); b.onclick = () => { T = clamp(t, 0, N); playing = false; paintPlay(); frame(true); }; };
+    jb('Today', 0); (M.pins || []).slice(0, 7).forEach((p) => jb(p.label + ' (' + p.age + ')', p.age - A0));
+    jb('The end', N);
+    const narr = H('div', 'background:#FFF1C9;border:2px solid #1B2340;border-radius:12px;padding:8px 12px;font:800 14px/1.45 Nunito,sans-serif;color:#1B2340;min-height:44px', '', root); narr.setAttribute('role', 'status');
+    if (window.innerWidth < 700) H('div', 'font:800 12.5px Nunito,sans-serif;color:#5A6285', 'Swipe the picture sideways to see your loans and where each bill leaves.', root);
+    const box = H('div', 'overflow-x:auto;border:2px solid #1B2340;border-radius:16px;background:#FFF6E5;-webkit-overflow-scrolling:touch', '', root);
+    const svg = S('svg', { viewBox: '0 0 ' + W + ' ' + HT, role: 'img', 'aria-label': 'Animated picture of your plan. Pay arrives, a slice goes to super, and your main account feeds your other accounts, savings, shares and loans. Things you pay for leave each account.' }); svg.style.cssText = 'display:block;width:100%;min-width:640px;height:auto'; box.appendChild(svg);
+    svg.innerHTML = '<defs>' + Object.keys(IC).map(sym).join('') + '</defs>';
+    const paths = {}, plen = {};
+    const defPath = (id, d) => { const p = S('path', { d, fill: 'none', stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-dasharray': '1 7', opacity: .55 }, svg); paths[id] = p; plen[id] = p.getTotalLength(); return p; };
+    const bez = (x0, y0, x1, y1) => 'M' + x0 + ' ' + y0 + ' C' + (x0 + 44) + ' ' + y0 + ' ' + (x1 - 44) + ' ' + y1 + ' ' + x1 + ' ' + y1;
+    const hubR = X.H + X.HW;
+    defPath('pay', 'M' + (pay.x + pay.w) + ' ' + hubCy + ' H' + X.H);
+    defPath('empl', 'M' + (pay.x + pay.w / 2) + ' ' + pay.y + ' V' + (sup.y + sup.h));
+    defPath('sup', bez(sup.x + sup.w, sup.y + sup.h / 2, X.H + X.HW / 2 - 10, hubCy - 48).replace(/C[^]*$/, 'C' + (sup.x + sup.w + 70) + ' ' + (sup.y + sup.h / 2) + ' ' + (X.H + X.HW / 2) + ' ' + (hubCy - 110) + ' ' + (X.H + X.HW / 2) + ' ' + (hubCy - 48)));
+    defPath('pen', bez(pen.x + pen.w, pen.y + pen.h / 2, X.H, hubCy + 20));
+    defPath('oth', bez(oth.x + oth.w, oth.y + oth.h / 2, X.H, hubCy + 32));
+    defPath('hubOut', 'M' + (X.H + X.HW / 2) + ' ' + (hubCy + 48) + ' V' + (HT - 20) + ' H' + X.LANE2);
+    rows.forEach((r, i) => { r.pHub = 'h' + i; defPath(r.pHub, bez(hubR, hubCy, X.C, r.cy)); r.pOut = 'o' + i; defPath(r.pOut, 'M' + (X.C + X.CW) + ' ' + (r.cy - 9) + ' H' + (X.LANE2)); });
+    const hub = (() => { const g = S('g', {}, svg); S('rect', { x: X.H, y: hubCy - 48, width: X.HW, height: 96, rx: 16, fill: '#9ED8C9', stroke: INK, 'stroke-width': 2.4 }, g); const t = S('text', { x: X.H + X.HW / 2, y: hubCy - 14, 'text-anchor': 'middle', 'font-family': 'Fredoka,Nunito,sans-serif', 'font-weight': 600, 'font-size': 14.5, fill: INK }, g); t.textContent = M.hub.name.length > 14 ? M.hub.name.slice(0, 13) + '…' : M.hub.name; const u = S('text', { x: X.H + X.HW / 2, y: hubCy + 4, 'text-anchor': 'middle', 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 11.5, fill: INK }, g); u.textContent = 'where pay lands';
+      const hl = S('text', { x: X.H + X.HW / 2 + 8, y: HT - 26, 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 11, fill: INK }, svg); hl.textContent = 'Everyday spending leaves here'; const v = S('text', { x: X.H + X.HW / 2, y: hubCy + 26, 'text-anchor': 'middle', 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 12, fill: INK }, g); return { v }; })();
+    const node = (b, fill, title) => { const g = S('g', {}, svg); S('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 14, fill, stroke: INK, 'stroke-width': 2.4 }, g); const t = S('text', { x: b.x + 10, y: b.y + 22, 'font-family': 'Fredoka,Nunito,sans-serif', 'font-weight': 600, 'font-size': 14, fill: INK }, g); t.textContent = title.length > 22 ? title.slice(0, 21) + '…' : title; return g; };
+    const tx = (g, x, y, sz, anchor) => { const t = S('text', { x, y, 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': sz || 11.5, fill: INK }, g); if (anchor) t.setAttribute('text-anchor', anchor); return t; };
+    const bar = (g, x, y, w, fill, h) => { h = h || 8; S('rect', { x, y, width: w, height: h, rx: h / 2, fill: '#fff', opacity: .75 }, g); return S('rect', { x, y, width: 4, height: h, rx: h / 2, fill }, g); };
+    // super
+    const gSup = node(sup, '#C9B8F2', 'Super'); const supV = tx(gSup, sup.x + 10, sup.y + 42, 13.5); const supB = bar(gSup, sup.x + 10, sup.y + 50, sup.w - 20, '#6F4FD0'); const supN = tx(gSup, sup.x + 10, sup.y + 76, 11); const supN2 = tx(gSup, sup.x + 10, sup.y + 94, 11);
+    const lockU = S('use', { href: '#jf-lock', x: sup.x + sup.w - 28, y: sup.y + 6, width: 18, height: 18 }, gSup);
+    const gPay = node(pay, '#F7A99B', 'Pay'); const payV = tx(gPay, pay.x + 10, pay.y + 44, 13.5), payN = tx(gPay, pay.x + 10, pay.y + 63, 11);
+    const gPen = node(pen, '#F7C6A0', 'Age Pension'); const penV = tx(gPen, pen.x + 10, pen.y + 44, 12.5);
+    const gOth = node(oth, '#BFE3D0', 'Rent and work'); const othV = tx(gOth, oth.x + 10, oth.y + 44, 12.5);
+    // rows
+    rows.forEach((r) => {
+      const fill = r.k === 'cash' ? '#C9E8FF' : r.k === 'shares' ? '#BFE3D0' : r.pot ? '#FFC83D' : '#8EC5FF';
+      r.g = node({ x: X.C, y: r.y, w: X.CW, h: r.h }, fill, r.name);
+      r.v = tx(r.g, X.C + 10, r.y + 42, 12.5);
+      if (r.k === 'cash' || r.k === 'shares') { r.bar = bar(r.g, X.C + 10, r.y + 50, X.CW - 20, r.k === 'cash' ? '#2E86C1' : '#1F8A5B'); r.n = tx(r.g, X.C + 10, r.y + 66, 11); }
+      else { r.n = tx(r.g, X.C + 10, r.y + 60, 10.5); if (r.pot) tx(r.g, X.C + X.CW - 10, r.y + 22, 10.5, 'end').textContent = 'saving pot'; }
+      r.pairs = {}; (r.cats || []).forEach(() => {});
+    });
+    // loans
+    M.loans.forEach((l) => {
+      const r = rows.find((q) => q.id === l.acct) || rows[0]; const j = r.loans.indexOf(l); l.y = r.y + j * 66; l.cy = l.y + 31; l.row = r;
+      l.g = node({ x: X.LN, y: l.y, w: X.LNW, h: 62 }, '#F7C6A0', l.name); l.v = tx(l.g, X.LN + 10, l.y + 38, 12); l.bar = bar(l.g, X.LN + 10, l.y + 44, X.LNW - 20, '#E8744F', 7); l.bar2 = S('rect', { x: X.LN + 10, y: l.y + 54, width: 4, height: 5, rx: 2.5, fill: '#E4452C' }, l.g); S('rect', { x: X.LN + 10, y: l.y + 54, width: X.LNW - 20, height: 5, rx: 2.5, fill: '#3FB982', opacity: .85 }, l.g); l.g.appendChild(l.bar2);
+      l.pth = 'l' + M.loans.indexOf(l); defPath(l.pth, 'M' + (X.C + X.CW) + ' ' + (r.cy + 10) + ' C' + (X.LANE - 10) + ' ' + (r.cy + 10) + ' ' + (X.LN - 40) + ' ' + l.cy + ' ' + X.LN + ' ' + l.cy);
+    });
+    const hubRow = { id: M.hub.id, pool: {}, pOut: 'hubOut' }, poolRows = rows.concat([hubRow]);
+    // moving pieces
+    const layer = S('g', {}, svg);
+    const coin = (c, r) => S('circle', { r: r || 5.5, fill: c || '#FFC83D', stroke: INK, 'stroke-width': 2, opacity: 0 }, layer);
+    const place = (el, pid, p, rad) => { if (p === null || p <= 0 || p >= 1) { el.setAttribute('opacity', 0); return; } const pt = paths[pid].getPointAtLength(p * plen[pid]); el.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ',' + pt.y.toFixed(1) + ')'); el.setAttribute('opacity', clamp(Math.min(p / .1, (1 - p) / .14), 0, 1).toFixed(2)); };
+    const coins = { pay: [0, 1, 2].map(() => coin('#FFC83D', 6)), empl: [0, 1].map(() => coin('#8E6CF0', 6)), sup: [0, 1, 2].map(() => coin('#8E6CF0', 6)), pen: [0, 1].map(() => coin('#FFC83D', 6)), oth: [0, 1].map(() => coin('#FFC83D', 6)) };
+    rows.forEach((r) => { r.coins = [0, 1].map(() => coin('#FFC83D', 5)); r.pool = {}; });
+    M.loans.forEach((l) => { l.coins = [0, 1].map(() => coin('#FFC83D', 5)); });
+    const itemEl = (cid, rad, label) => { const ci = M.catById[cid] || { icon: 'tag', col: '#FFD3E0', name: cid }; const g = S('g', { opacity: 0 }, layer); S('circle', { r: rad, fill: '#fff', stroke: INK, 'stroke-width': 2 }, g); S('circle', { r: rad - 3, fill: ci.col, opacity: .55 }, g); S('use', { href: '#jf-' + ci.icon, x: -rad * .62, y: -rad * .62, width: rad * 1.24, height: rad * 1.24 }, g); const t = S('title', {}, g); t.textContent = ci.name; if (label) { const l = S('text', { y: -rad - 4, 'text-anchor': 'middle', 'font-family': 'Nunito,sans-serif', 'font-weight': 800, 'font-size': 11, fill: INK, stroke: '#FFF6E5', 'stroke-width': 3, 'paint-order': 'stroke' }, g); g._l = l; } return g; };
+    M.pairs.forEach((p) => { const r = poolRows.find((q) => q.id === p.acct); if (!r) return; r.pool[p.cat] = itemEl(p.cat, 10, false); });
+    const evPool = []; for (let i = 0; i < 10; i++) evPool.push(itemEl('__ev', 13, true));
+    // chart
+    const cbox = H('div', 'background:#fff;border:2px solid #1B2340;border-radius:16px;padding:8px 10px', '', root);
+    H('div', 'font:600 17px Fredoka,Nunito,sans-serif;color:#1B2340;margin-bottom:2px', 'Your pot and what you owe, over the years', cbox);
+    const CW = 760, CH = 186, PL = 8, PR = 8, PT = 40, PB = 22; const ch = S('svg', { viewBox: '0 0 ' + CW + ' ' + CH, role: 'img', 'aria-label': 'Chart of your total pot rising and falling and your loans falling to zero, with a marker for the age shown.' }, null); ch.style.cssText = 'display:block;width:100%;height:auto'; cbox.appendChild(ch);
+    const maxY = Math.max(1, ...M.series.pot, ...M.series.loan) * 1.06, cx = (t) => PL + (CW - PL - PR) * t / N, cy = (v) => CH - PB - (CH - PB - PT) * v / maxY;
+    const line = (arr, col, w) => '<path d="' + arr.map((v, i) => (i ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + cy(v).toFixed(1)).join('') + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    const area = '<path d="M' + cx(0) + ' ' + cy(0) + arr0(M.series.pot) + 'L' + cx(N) + ' ' + cy(0) + 'Z" fill="#3FB982" opacity=".2"/>';
+    function arr0(a) { return a.map((v, i) => 'L' + cx(i).toFixed(1) + ' ' + cy(v).toFixed(1)).join(''); }
+    let cH = area + line(M.series.pot, '#1F8A5B', 3) + line(M.series.loan, '#E4452C', 2.6);
+    const lanesEnd = [-99, -99, -99]; (M.pins || []).slice(0, 7).forEach((p) => { const x = cx(p.age - A0), wd = p.label.length * 6.2 + 8, flip = x + wd > CW - 4, x0 = flip ? x - 4 - wd : x + 4; let ln = lanesEnd.findIndex((e) => x0 > e); if (ln < 0) ln = 0; lanesEnd[ln] = x0 + wd; const yy = PT - 5 + ln * 12; cH += '<line x1="' + x + '" x2="' + x + '" y1="' + (yy + 2) + '" y2="' + (CH - PB) + '" stroke="#1B2340" stroke-width="1.4" stroke-dasharray="3 4" opacity=".7"/><text x="' + (flip ? x - 4 : x + 4) + '" y="' + (yy + 8) + '" text-anchor="' + (flip ? 'end' : 'start') + '" font-family="Nunito,sans-serif" font-weight="800" font-size="10.5" fill="#1B2340" stroke="#fff" stroke-width="3" paint-order="stroke">' + esc(p.label) + '</text>'; });
+    cH += '<g font-family="Nunito,sans-serif" font-weight="800" font-size="11" fill="#5A6285"><text x="' + cx(0) + '" y="' + (CH - 6) + '">' + A0 + '</text><text x="' + cx(N) + '" y="' + (CH - 6) + '" text-anchor="end">' + (A0 + N) + '</text></g><line id="jf-cur" y1="' + PT + '" y2="' + (CH - PB) + '" stroke="#1B2340" stroke-width="2.4"/><circle id="jf-ca" r="5" fill="#3FB982" stroke="#1B2340" stroke-width="2"/><circle id="jf-cl" r="5" fill="#E4452C" stroke="#1B2340" stroke-width="2"/>';
+    ch.innerHTML = cH; const cur = ch.querySelector('#jf-cur'), ca = ch.querySelector('#jf-ca'), cl = ch.querySelector('#jf-cl');
+    H('div', 'display:flex;flex-wrap:wrap;gap:6px 14px;font:800 12px Nunito,sans-serif;color:#3A4266;margin-top:2px', '<span><b style="color:#1F8A5B">&#9632;</b> Everything you have</span><span><b style="color:#E4452C">&#9632;</b> What you owe</span><span>Amounts are in today\u2019s dollars.</span>', cbox);
+    // category key
+    const key = H('div', 'display:flex;flex-wrap:wrap;gap:6px 12px;font:800 12px Nunito,sans-serif;color:#3A4266', '', root);
+    M.cats.forEach((c) => { const s = H('span', 'display:inline-flex;align-items:center;gap:5px', '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="' + c.col + '" stroke="#1B2340" stroke-width="2"/><use href="#jf-' + c.icon + '" x="5" y="5" width="14" height="14"/></svg>' + esc(c.name), key); });
+    // ----- controls
+    function paintPlay() { bPlay.textContent = playing ? 'Pause' : (T >= N ? 'Replay' : 'Play'); }
+    bPlay.onclick = () => { if (!playing && T >= N) T = 0; playing = !playing; paintPlay(); };
+    slider.oninput = () => { T = parseFloat(slider.value); playing = false; paintPlay(); frame(true); };
+    // ----- one frame
+    function frame(force) {
+      const yr = clamp(Math.floor(T), 0, N - 1), f = clamp(T - yr, 0, 1), Y = years[yr], age = A0 + yr, work = age < ra;
+      const lerp = (a, b) => a + (b - a) * f;
+      ageEl.innerHTML = '<b style="font:600 26px Fredoka,Nunito,sans-serif;color:#1B2340">Age ' + age + '</b><span style="font:800 13px Nunito,sans-serif;color:#3A4266">' + (work ? 'working' : 'retired') + ' \u00B7 ' + (M.YR0 + yr) + '</span>';
+      if (Math.abs(parseFloat(slider.value) - T) > 0.004) slider.value = T;
+      // balances
+      const sv = lerp(Y.sup0, Y.sup1), cs = lerp(Y.cash0, Y.cash1), sh = lerp(Y.sh0, Y.sh1);
+      supV.textContent = fm(sv); supB.setAttribute('width', Math.max(4, (sup.w - 20) * sv / Math.max(1, M.maxSup)).toFixed(1));
+      lockU.setAttribute('href', age >= 60 ? '#jf-unlock' : '#jf-lock'); supN.textContent = work ? (age < 60 ? 'Locked until 60' : 'Open to you now') : 'Paying you'; supN2.textContent = work ? fm(Y.empl) + ' a month in' : '';
+      payV.textContent = fm(Y.take) + ' a month'; payN.textContent = work ? 'take-home' : 'work stopped'; gPay.setAttribute('opacity', work ? 1 : .45);
+      penV.textContent = Y.pen > 0 ? fm(Y.pen) + ' a month' : 'not yet'; gPen.setAttribute('opacity', Y.pen > 0 ? 1 : .4);
+      othV.textContent = (Y.oth > 0 ? fm(Y.oth) + ' a month' : 'none'); gOth.setAttribute('opacity', Y.oth > 0 ? 1 : .4);
+      hub.v.textContent = fm(Y.out + Y.save) + ' out a month';
+      rows.forEach((r, i) => {
+        if (r.k === 'cash') { r.v.textContent = fm(cs); r.bar.setAttribute('width', Math.max(4, (X.CW - 20) * cs / Math.max(1, M.maxCash)).toFixed(1)); r.n.textContent = Y.dCash > 0 ? 'Topped up ' + fm(Y.dCash) + ' a month' : (work ? 'Earns interest' : 'Draws down'); }
+        else if (r.k === 'shares') { r.v.textContent = fm(sh); r.bar.setAttribute('width', Math.max(4, (X.CW - 20) * sh / Math.max(1, M.maxSh)).toFixed(1)); r.n.textContent = Y.dSh > 0 ? 'Topped up ' + fm(Y.dSh) + ' a month' : (work ? 'Grows' : 'Draws down'); }
+        else { const A = Y.acct[r.id] || { mo: 0, loan: 0, cats: [] }; r.v.textContent = fm(A.mo + A.loan) + ' a month'; r.n.textContent = A.loan > 0 ? 'incl. ' + fm(A.loan) + ' loan repayments' : (A.mo > 0 ? '' : (r.id === '__loans' ? 'not being repaid' : 'quiet this year')); r.g.setAttribute('opacity', A.mo + A.loan > 0 ? 1 : .5); }
+      });
+      M.loans.forEach((l) => { const L = Y.loan[l.id] || { b0: 0, b1: 0, int: 0, cap: 0 }, b = lerp(L.b0, L.b1); l.v.textContent = b > 1 ? 'Owing ' + fm(b) : 'Paid off'; l.bar.setAttribute('width', Math.max(0, (X.LNW - 20) * b / Math.max(1, l.max)).toFixed(1)); const tot = L.int + L.cap; l.bar2.setAttribute('width', (b > 1 && tot > 0 ? (X.LNW - 20) * L.int / tot : 0).toFixed(1)); l.g.setAttribute('opacity', b > 1 || L.b0 > 1 ? 1 : .55); });
+      // pulses: three a year, so each pass takes a third of a year
+      const ph = T * 3, sz = (v, mx) => 4 + 4.5 * Math.sqrt(clamp(v / Math.max(1, mx), 0, 1));
+      coins.pay.forEach((c, k) => { c.setAttribute('r', sz(Y.take, M.maxTake)); place(c, 'pay', work && Y.take > 0 ? fr(ph + k / 3) : null); });
+      coins.empl.forEach((c, k) => place(c, 'empl', work && Y.empl > 0 ? fr(ph + k / 2) : null));
+      coins.sup.forEach((c, k) => place(c, 'sup', !work && Y.fromPot > 0 ? fr(ph + k / 3) : null));
+      coins.pen.forEach((c, k) => place(c, 'pen', Y.pen > 0 ? fr(ph + k / 2) : null));
+      coins.oth.forEach((c, k) => place(c, 'oth', Y.oth > 0 ? fr(ph + k / 2) : null));
+      rows.forEach((r) => {
+        let amt = 0, back = false;
+        if (r.k === 'cash') { amt = Y.dCash; if (!work && Y.fromPot > 0) { amt = Y.fromPot * (Y.cash0 / Math.max(1, Y.cash0 + Y.sh0 + Y.sup0)); back = true; } }
+        else if (r.k === 'shares') { amt = Y.dSh; if (!work && Y.fromPot > 0) { amt = Y.fromPot * (Y.sh0 / Math.max(1, Y.cash0 + Y.sh0 + Y.sup0)); back = true; } }
+        else { const A = Y.acct[r.id]; amt = A ? A.mo + A.loan : 0; }
+        r.coins.forEach((c, k) => { c.setAttribute('r', sz(amt, M.maxAcct)); let p = amt > 1 ? fr(ph + k / 2 + r.cy * .0013) : null; if (p !== null && back) p = 1 - p; place(c, r.pHub, p); });
+      });
+      poolRows.forEach((r) => {
+        // things leaving this account along its lane
+        const A = Y.acct[r.id]; const act = A ? A.cats : []; let kN = 0;
+        Object.keys(r.pool).forEach((cid) => { const g = r.pool[cid]; const on = act.indexOf(cid) >= 0; if (!on) { g.setAttribute('opacity', 0); return; } const p = fr(ph * .5 + kN / Math.max(2, act.length)); kN++; place(g, r.pOut, p); });
+      });
+      M.loans.forEach((l) => { const L = Y.loan[l.id]; const on = L && L.pay > 0 && L.b0 > 1; l.coins.forEach((c, k) => place(c, l.pth, on ? fr(ph + k / 2) : null)); });
+      const ev = Y.events || []; evPool.forEach((g, i) => { const e = ev[i]; if (!e) { g.setAttribute('opacity', 0); return; } const r = poolRows.find((q) => q.id === e.acct); if (!r) { g.setAttribute('opacity', 0); return; } const ci = M.catById[e.cat] || {}; const fe = Math.min(.74, (e.mo + .5) / 12), p = (f - fe) / .24; if (!g._r || g._r !== e.cat) { g._r = e.cat; g.children[1].setAttribute('fill', ci.col || '#FFD3E0'); g.children[2].setAttribute('href', '#jf-' + (ci.icon || 'tag')); } g._l.textContent = (e.name.length > 18 ? e.name.slice(0, 17) + '\u2026' : e.name) + ' ' + fm(e.amt); const pid = r.pOut; if (p <= 0 || p >= 1) { g.setAttribute('opacity', 0); return; } const pt = paths[pid].getPointAtLength(p * plen[pid]); g.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ',' + (pt.y - 2).toFixed(1) + ')'); g.setAttribute('opacity', clamp(Math.min(p / .12, (1 - p) / .12), 0, 1).toFixed(2)); });
+      // chart cursor
+      const x = cx(T), tt = Math.min(N, T); cur.setAttribute('x1', x); cur.setAttribute('x2', x); const pi = Math.min(N, Math.round(tt)); ca.setAttribute('cx', x); ca.setAttribute('cy', cy(M.series.pot[Math.min(M.series.pot.length - 1, Math.floor(tt))])); cl.setAttribute('cx', x); cl.setAttribute('cy', cy(M.series.loan[Math.min(M.series.loan.length - 1, Math.floor(tt))]));
+      // words
+      const evs = (Y.events || []).map((e) => e.name + ' ' + fm(e.amt)).slice(0, 4).join(', ');
+      const pin = (M.pins || []).filter((p) => p.age === age).map((p) => p.label).join(', ');
+      const loans = Object.keys(Y.loan).reduce((t, k) => t + (Y.loan[k].b1 || 0), 0);
+      const msg = (pin ? '\u2B50 ' + pin + '. ' : '') + (work ? fm(Y.take) + ' comes in each month and ' + fm(Y.out) + ' goes out' + (Y.save > 0 ? ', with ' + fm(Y.save) + ' saved' : '') + '.' : 'Retired. ' + fm(Y.fromPot) + ' a month comes from your pot' + (Y.pen > 0 ? ' and ' + fm(Y.pen) + ' from the Age Pension' : '') + ', and ' + fm(Y.out) + ' goes out.') + (loans > 1 ? ' You owe ' + fm(loans) + '.' : ' No loans.') + (evs ? ' Yearly bills: ' + evs + '.' : '');
+      if (msg !== lastNarr) { lastNarr = msg; narr.textContent = msg; }
+    }
+    function loop(now) { if (!alive) return; if (!root.isConnected) { alive = false; return; } const dt = clamp((now - last) / 1000, 0, .1); last = now; if (playing) { T = Math.max(0, T + dt * SPEEDS[spIdx][1]); if (T >= N) { T = N; playing = false; paintPlay(); } } frame(); raf = requestAnimationFrame(loop); }
+    paintPlay(); frame(true); raf = requestAnimationFrame(loop);
+    return { destroy() { alive = false; cancelAnimationFrame(raf); }, state() { return { T, sp: spIdx, paused: !playing }; }, alive() { return alive && root.isConnected; } };
+  }
+  return { mount, catIcon, PAL };
+})();
+
 class Component extends DCLogic {
   state = this.freshState();
 
@@ -919,7 +1120,7 @@ class Component extends DCLogic {
       sh: { who: 'single', deals: [], home: true, age: 48, age2: 45, salary: 100000, salary2: 70000, sup: 140000, shares: 10000, cash: 20000, debts: this.defaultDebts(), holdings: [], assets: [], mode: 'plan', legacy: this.defaultLegacy(), crashOn: false, crashPct: 30, crashYear: 0, crashRec: 3, takeHome: null, takeMe: null, takeB: null, nameA: 'You', nameB: '', inherit: [], accounts: this.defaultAccounts(), bank: 3.75, inf: 2.5, drift: -1, care: 'facility', careAge: 85, careYears: 3, room: 500000, costs: this.defaultCosts(), hasProp: false, pv: 700000, loan: 350000, propY: 3, propG: 4.5 },
       scenarios: [mk(1, 'Baseline'), mk(2, 'No inheritance', { sync: true, own: {}, mods: [{ id: 'mnoinh', type: 'inh', on: true, all: true, timing: 'keep' }] })],
       active: 1, nextId: 3, done: {},
-      showBackup: false, mapOpen: false, popRow: null, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
+      jfOn: false, showBackup: false, mapOpen: false, popRow: null, openCost: null, openTime: null, openRow: null, openCats: {}, cmpPick: null, labEdit: false, tipVal: {}, ideaCut: {}, trimMsg: '', trimUndo: null, secOpen: {}, wiz: true, step: 1, sbsYear: 0, importText: '', msg: '', storage: '', savedAt: '', savedMs: 0
     };
   }
 
@@ -3070,8 +3271,9 @@ class Component extends DCLogic {
 
   // The Story page: your chosen plan as one journey from today to the end, with the moments that matter pinned on it
   storyVals(s, sh, r, act) {
-    const off = { stAxisNote: '', stGrow: { on: false, items: [], why: '', note: '' }, stVB: '0 0 480 356', stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stHeadCol: '#1B2340', stGhostOn: false, stGhost: '', stPot: '', stArea: '', stCmp: '', stCmpOn: false, stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stRetX: '0', stAria: '', stGoPath: () => {}, stGoLab: () => {} };
+    const off = { jfOn: false, jfBtn: 'Play your journey', onJfToggle: () => {}, stAxisNote: '', stGrow: { on: false, items: [], why: '', note: '' }, stVB: '0 0 480 356', stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stHeadCol: '#1B2340', stGhostOn: false, stGhost: '', stPot: '', stArea: '', stCmp: '', stCmpOn: false, stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stRetX: '0', stAria: '', stGoPath: () => {}, stGoLab: () => {} };
     if ((s.step || 1) !== 9) return off;
+    this._jfCtx = { sh, act }; if (this._jfT) clearTimeout(this._jfT); this._jfT = setTimeout(() => { try { this.jfSync(); } catch (e) {} }, 30);
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '') + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
     const f1 = (n) => Number(n).toFixed(1);
@@ -3220,7 +3422,7 @@ class Component extends DCLogic {
     const stScen = scl.map((sc, i) => ({ name: i === 0 ? 'Baseline' : sc.name, on: sc.id === s.active, bg: sc.id === s.active ? '#FFC83D' : '#fff', onClick: () => this.set({ active: sc.id }), aria: 'Show ' + (i === 0 ? 'Baseline' : sc.name) + (sc.id === s.active ? ' (showing)' : '') }));
     let cmp = '';
     if (G) { const dRa = G.c.ra - ra, dEnd = (tr.bal[tr.bal.length - 1] || 0) - (G.c.trace.bal[G.c.trace.bal.length - 1] || 0); cmp = 'Compared with Baseline: ' + (dRa > 0 ? 'you stop ' + dRa + (dRa === 1 ? ' year' : ' years') + ' sooner' : dRa < 0 ? 'you stop ' + (-dRa) + ' later' : 'same stop age') + ', and ' + (Math.abs(dEnd) < 5000 ? 'about the same left at ' + A1 : short(Math.abs(dEnd)) + (dEnd > 0 ? ' more' : ' less') + ' left at ' + A1) + '.'; }
-    return Object.assign(off, { stAxisNote: '', stGrow: grow, stVB: '0 0 ' + VW + ' 356', stOn: true, stScen, stPins, stTiles: tiles, stChap: chapCards, stHl, stPhases: bands, stHov, stGridY, stAxis, stHead: head, stSub: sub, stHeadCol: headCol, stGhostOn: !!G, stGhost: ghostLine, stCmp: cmp, stCmpOn: !!G, stPot: potLine, stArea: potArea, stGone: gone, stSel: sel, stRead: stRead, stRetX: f1(xA(ra)), stGoPath: () => this.goStep(11), stGoLab: () => this.goStep(8), stAria: 'Your journey from age ' + A0 + ' to ' + A1 + '. ' + head + ' ' + sub });
+    return Object.assign(off, { jfOn: !!s.jfOn, jfBtn: s.jfOn ? 'Hide the journey' : 'Play your journey', onJfToggle: () => this.setState({ jfOn: !s.jfOn }, () => { if (this.state.jfOn) { try { this.jfSync(); } catch (e) {} } else if (this._jf) { try { this._jf.destroy(); } catch (e) {} this._jf = null; } }), stAxisNote: '', stGrow: grow, stVB: '0 0 ' + VW + ' 356', stOn: true, stScen, stPins, stTiles: tiles, stChap: chapCards, stHl, stPhases: bands, stHov, stGridY, stAxis, stHead: head, stSub: sub, stHeadCol: headCol, stGhostOn: !!G, stGhost: ghostLine, stCmp: cmp, stCmpOn: !!G, stPot: potLine, stArea: potArea, stGone: gone, stSel: sel, stRead: stRead, stRetX: f1(xA(ra)), stGoPath: () => this.goStep(11), stGoLab: () => this.goStep(8), stAria: 'Your journey from age ' + A0 + ' to ' + A1 + '. ' + head + ' ' + sub });
   }
 
   pathVals(s, sh, r, act, OUT) {
@@ -4145,6 +4347,71 @@ class Component extends DCLogic {
   assetDepr(a) { const v = a && a.dep; return (v !== undefined && v !== null && v !== '' && isFinite(Number(v))) ? Math.max(0, Math.min(60, Number(v))) : (a && a.veh ? 10 : 0); }
   assetVal(a, t) { return Math.max(0, Number(a && a.val) || 0) * Math.pow(1 - this.assetDepr(a) / 100, Math.max(0, t)); }
   // Year by year loan balances (nominal): interest-only, gift and callable loans keep their balance
+  // The journey picture: every account, cost type, loan and pot in your plan, year by year, in today's dollars
+  journeyModel(sh, act) {
+    const c = this.calcC(sh, act, true, true);
+    if (!c || !c.trace || !c.cf || !c.wk || !c.wk.rows) return null;
+    const cf = c.cf, A0 = Number(sh.age) || 47, ra = c.ra, END = 95, N = Math.max(2, END - A0), YR0 = cf.YR0, INF = (Number(sh.inf) || 0) / 100;
+    const accts0 = (sh.accounts || []).map((a) => ({ id: a.id, name: a.name || 'Account', pot: !!a.pot }));
+    const hubA = acctRole(accts0, 'hub') || accts0[0], hub = hubA ? { id: hubA.id, name: hubA.name } : { id: '__hub', name: 'Everyday' };
+    const accts = accts0.filter((a) => a.id !== hub.id), aIds = {}; accts0.forEach((a) => { aIds[a.id] = 1; });
+    const cats = this.catsOf(sh).map((q, i) => ({ id: q.id, name: q.name, icon: JourneyFlow.catIcon(q.id, q.name), col: JourneyFlow.PAL[i % JourneyFlow.PAL.length] })), catById = {}; cats.forEach((q) => { catById[q.id] = q; });
+    const catOf = (id) => { if (!catById[id]) { const q = { id, name: id, icon: 'tag', col: JourneyFlow.PAL[cats.length % JourneyFlow.PAL.length] }; cats.push(q); catById[id] = q; } return id; };
+    const debts = (sh.debts || []).filter((d) => d && Number(d.bal) > 0);
+    const loans = debts.map((d) => ({ id: d.id, name: d.name || 'Loan', acct: d.acct && aIds[d.acct] && d.acct !== hub.id ? d.acct : '__loans', lp: this.loanPath(Object.assign({}, sh, { debts: [d] }), N, 0), max: Number(d.bal) || 1 }));
+    if (loans.some((l) => l.acct === '__loans')) accts.push({ id: '__loans', name: 'Other loans', pot: false });
+    const wk = c.wk.rows, pre = c.preRows || [], post = c.rows || [], bal = c.trace.bal || [], last = wk.length ? wk[wk.length - 1] : null;
+    const r0 = last ? { c: last.cash, s: last.shares, p: last.sup } : { c: Number(sh.cash) || 0, s: Number(sh.shares) || 0, p: Number(sh.sup) || 0 }, r0t = Math.max(1, r0.c + r0.s + r0.p), fc = r0.c / r0t, fs = r0.s / r0t, fp = r0.p / r0t;
+    const years = [], pairs = {}, mo = (due, id) => { const m = String(due || '').slice(5, 7); const n = parseInt(m, 10); if (n >= 1 && n <= 12) return n - 1; let h = 0; String(id || '').split('').forEach((ch) => { h = (h * 31 + ch.charCodeAt(0)) % 997; }); return h % 12; };
+    let maxSup = 1, maxCash = 1, maxSh = 1, maxTake = 1, maxAcct = 1;
+    for (let t = 0; t < N; t++) {
+      const age = A0 + t, work = age < ra, i = age - ra, f0 = Math.pow(1 + INF, t), f1 = Math.pow(1 + INF, t + 1), Y = { acct: {}, loan: {}, events: [] };
+      const w = work ? wk[t] : null;
+      if (w) { Y.cash0 = w.c0; Y.cash1 = w.cash; Y.sh0 = w.s0; Y.sh1 = w.shares; Y.sup0 = w.p0; Y.sup1 = w.sup; }
+      else { const b0 = bal[i] === undefined ? 0 : bal[i], b1 = bal[i + 1] === undefined ? (bal[i] === undefined ? 0 : (bal.length - 1 <= i ? 0 : b0)) : bal[i + 1]; Y.cash0 = b0 * fc; Y.cash1 = b1 * fc; Y.sh0 = b0 * fs; Y.sh1 = b1 * fs; Y.sup0 = b0 * fp; Y.sup1 = b1 * fp; }
+      const P = work ? pre[t] : null, Q = !work ? post[i] : null;
+      Y.take = P ? P.pay / 12 : 0; Y.empl = w ? w.ep / 12 : 0; Y.pen = Q ? (Q.pen || 0) / 12 : 0; Y.oth = Q ? ((Q.rent || 0) + (Q.work || 0)) / 12 : (P ? (P.rent || 0) / 12 : 0); Y.fromPot = Q ? (Q.draw || 0) / 12 : 0; Y.save = P ? (P.save || 0) / 12 : 0; Y.dSh = w ? Math.max(0, (w.svd + w.ex) / 12) : 0; Y.dCash = 0;
+      let out = 0;
+      const acc = (id) => (Y.acct[id] = Y.acct[id] || { mo: 0, loan: 0, cats: [] });
+      cf.costLines.forEach((L) => {
+        const q = L.c || {}, id = String(q.id || ''); if (id.indexOf('debt:') === 0) return;
+        const v = cf.lineVal(L, t); if (!(v > 0.5)) return;
+        const ac = q.acct && aIds[q.acct] ? q.acct : hub.id, cat = catOf(q.cat || 'ess'), A = acc(ac), fq = q.freq;
+        if (fq === 'a' || fq === 'once' || fq === 'q') {
+          const parts = fq === 'q' ? [0, 3, 6, 9] : [mo(q.due, id)], amt = fq === 'once' ? (Number(q.amt) || v * 12) : v * 12 / parts.length;
+          parts.forEach((m) => Y.events.push({ acct: ac, cat, amt, name: q.name || 'Bill', mo: m }));
+          out += v; A.mo += v; // yearly bills are set aside each month, so they count in the account's monthly flow
+        } else { A.mo += v; out += v; if (A.cats.indexOf(cat) < 0) A.cats.push(cat); pairs[ac + '|' + cat] = { acct: ac, cat }; }
+      });
+      Y.events.sort((a, b) => b.amt - a.amt); Y.events = Y.events.slice(0, 10);
+      loans.forEach((l) => { const r = l.lp[t]; if (!r) { Y.loan[l.id] = { b0: 0, b1: 0, int: 0, cap: 0, pay: 0 }; return; } const pay = r.paid / 12 / f0; Y.loan[l.id] = { b0: r.start / f0, b1: r.end / f1, int: r.int, cap: Math.max(0, r.paid - r.int), pay }; if (pay > 0.5) { acc(l.acct).loan += pay; out += pay; } });
+      Y.out = out;
+      years.push(Y);
+      maxSup = Math.max(maxSup, Y.sup0, Y.sup1); maxCash = Math.max(maxCash, Y.cash0, Y.cash1); maxSh = Math.max(maxSh, Y.sh0, Y.sh1); maxTake = Math.max(maxTake, Y.take);
+      Object.keys(Y.acct).forEach((k) => { maxAcct = Math.max(maxAcct, Y.acct[k].mo + Y.acct[k].loan); });
+    }
+    const pot = (Y) => Y.cash0 + Y.sh0 + Y.sup0, series = { pot: years.map(pot).concat([years[N - 1].cash1 + years[N - 1].sh1 + years[N - 1].sup1]), loan: years.map((Y) => Object.keys(Y.loan).reduce((a, k) => a + Y.loan[k].b0, 0)).concat([Object.keys(years[N - 1].loan).reduce((a, k) => a + years[N - 1].loan[k].b1, 0)]) };
+    const pins = [{ age: ra, label: 'Retire', pri: 100 }];
+    loans.slice().sort((a, b) => b.max - a.max).slice(0, 2).forEach((l) => { const k = l.lp.findIndex((r) => r.end < 1); if (k >= 0 && k < N - 1) pins.push({ age: A0 + k + 1, label: (l.name.length > 16 ? l.name.slice(0, 15) + '\u2026' : l.name) + ' paid off', pri: 60 }); });
+    const pf = post.findIndex((q) => q.pen > 0); if (pf >= 0) pins.push({ age: ra + pf, label: 'Age Pension', pri: 70 });
+    if (60 > A0 && 60 < ra) pins.push({ age: 60, label: 'Super opens', pri: 65 });
+    if (!c.trace.ok && c.trace.dep) pins.push({ age: c.trace.dep, label: 'Money runs out', pri: 99 });
+    const seen = {}, pn = pins.filter((q) => q.age > A0 && q.age < A0 + N && !seen[q.age + q.label] && (seen[q.age + q.label] = 1)).sort((a, b) => b.pri - a.pri).slice(0, 7).sort((a, b) => a.age - b.age);
+    return { N, A0, ra, YR0, years, hub, accts, loans: loans.map((l) => ({ id: l.id, name: l.name, acct: l.acct, max: l.max })), cats, catById, pairs: Object.keys(pairs).map((k) => pairs[k]), series, pins: pn, maxSup, maxCash, maxSh, maxTake, maxAcct };
+  }
+
+  jfSync() {
+    const s = this.state, el = typeof document !== 'undefined' ? document.getElementById('jf-mount') : null;
+    if (!s.jfOn || !el) { if (this._jf) { try { this._jf.destroy(); } catch (e) {} this._jf = null; } return; }
+    const ctx = this._jfCtx; if (!ctx) return;
+    const key = [ctx.sh, ctx.act && ctx.act.id, s.sh, s.scenarios];
+    const same = this._jfKey && this._jfKey.length === key.length && key.every((x, i) => x === this._jfKey[i]);
+    if (this._jf && this._jf.alive() && same && el.firstChild) return;
+    const keep = this._jf && this._jf.alive() ? this._jf.state() : null;
+    if (this._jf) { try { this._jf.destroy(); } catch (e) {} this._jf = null; }
+    try { const M = this.journeyModel(ctx.sh, ctx.act); if (!M) { el.textContent = 'Fill in your plan first, then come back to watch it move.'; return; } this._jfKey = key; this._jf = JourneyFlow.mount(el, M, keep ? { T: keep.T, sp: keep.sp, paused: keep.paused } : {}); } catch (e) { el.textContent = 'The picture could not be drawn for this plan.'; try { console.error(e); } catch (x) {} }
+  }
+
   loanPath(sh, years, propL) {
     const ds = (sh.debts || []).filter((d) => Number(d.bal) > 0).map((d) => ({ B: Number(d.bal), r: (Number(d.rate) || 0) / 1200, pay: Number(d.pay) || 0, io: d.type === 'io' || d.type === 'gift' || d.type === 'call' })), pl = Math.max(0, Number(propL) || 0), rows = [];
     for (let y = 1; y <= years; y++) {
