@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="acf55700cb">
+<meta name="build" content="5a3736542e">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -4978,23 +4978,24 @@ class Component extends DCLogic {
     const chips = [Math.max(A0, 55), 60, 63, 65, 67, 70].filter((x, i, arr) => arr.indexOf(x) === i && x >= A0).map((x) => ({ label: 'Age ' + x, on: x === stopA, bg: x === stopA ? '#1B2340' : '#fff', fg: x === stopA ? '#FFF6E5' : '#1B2340', tap: () => setT({ stop: x }) }));
     const workRows = cur.rows.filter((r) => r.working), retRows = cur.rows.filter((r) => !r.working);
     const avg = (rs, f) => rs.length ? rs.reduce((t, r) => t + f(r), 0) / rs.length : 0;
+    const both = couple ? 'You and ' + (sh.nameB || 'Spouse') + ' together' : 'You', payAvg = avg(workRows, (r) => r.pay), wkTax = avg(workRows, (r) => r.total), pct = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '';
     const tiles = [
-      { k: 'TAX TO AGE 95', v: short(cur.total), sub: 'All of it, in today\'s dollars', col: '#1B2340' },
-      { k: 'ON YOUR PAY', v: short(cur.payTax + cur.conTax), sub: 'Income tax and Medicare, plus tax on super going in', col: '#C23A26' },
+      { k: 'ALL YOUR TAX TO AGE 95', v: short(cur.total), sub: both + ', in today\'s dollars', col: '#1B2340' },
+      { k: 'TAKEN FROM YOUR PAY', v: short(cur.payTax), sub: 'Income tax and Medicare. This is the tax you see on payslips and tax returns', col: '#C23A26' },
+      { k: 'HIDDEN INSIDE SUPER', v: short(cur.conTax + cur.inSup), sub: '15% on money going into super (30% above $250k) and 15% on its earnings until you retire after 60', col: '#1B2340' },
       { k: 'ON SAVINGS AND SHARES', v: short(cur.outTx), sub: 'Interest and dividends, after franking credits', col: '#1B2340' },
-      { k: 'INSIDE SUPER', v: short(cur.inSup), sub: '15% on earnings until you retire after 60', col: '#1B2340' },
-      { k: 'A YEAR WHILE WORKING', v: money(avg(workRows, (r) => r.total)), sub: workRows.length ? workRows.length + ' working years' : 'No working years left', col: '#1B2340' },
+      { k: 'A YEAR WHILE WORKING', v: money(wkTax), sub: workRows.length ? both + ', over ' + workRows.length + ' years. About ' + pct(wkTax, payAvg) + ' of ' + money(payAvg) + ' of pay' : 'No working years left', col: '#1B2340' },
       { k: 'A YEAR AFTER YOU STOP', v: money(avg(retRows, (r) => r.total)), sub: retRows.length ? 'Averaged over ' + retRows.length + ' years' : '', col: '#1E8F5A' }
     ];
     const bandN = 5, bands = [], maxT = Math.max(1, ...cur.rows.map((r) => r.total));
     for (let i = 0; i < cur.rows.length; i += bandN) {
       const rs = cur.rows.slice(i, i + bandN), tot = avg(rs, (r) => r.total);
-      bands.push({ label: 'Age ' + rs[0].age + (rs.length > 1 ? ' to ' + rs[rs.length - 1].age : ''), amt: money(tot) + ' a year', barW: Math.round(tot / maxT * 100), barCol: rs.every((r) => r.working) ? '#FF7A66' : rs.some((r) => r.working) ? '#FFC857' : '#58C98F',
-        parts: [['pay', avg(rs, (r) => r.payTax)], ['super in', avg(rs, (r) => r.conTax)], ['savings', avg(rs, (r) => r.outTx)], ['inside super', avg(rs, (r) => r.inSup)]].filter((x) => x[1] >= 500).map((x) => x[0] + ' ' + money(x[1])).join(', ') });
+      bands.push({ label: 'Age ' + rs[0].age + (rs.length > 1 ? ' to ' + rs[rs.length - 1].age : ''), amt: money(tot) + ' a year' + (avg(rs, (r) => r.pay) > 0 ? ', ' + pct(tot, avg(rs, (r) => r.pay)) + ' of pay' : ''), barW: Math.round(tot / maxT * 100), barCol: rs.every((r) => r.working) ? '#FF7A66' : rs.some((r) => r.working) ? '#FFC857' : '#58C98F',
+        parts: [['Income tax and Medicare', avg(rs, (r) => r.payTax)], ['going into super', avg(rs, (r) => r.conTax)], ['on savings and shares', avg(rs, (r) => r.outTx)], ['on super earnings', avg(rs, (r) => r.inSup)]].filter((x) => x[1] >= 500).map((x) => x[0] + ' ' + money(x[1])).join(', ') || 'No tax in these years' });
     }
     const d = cur.total - plan.total;
     const vs = stopA === planA ? '' : 'Stopping at ' + stopA + ' instead of your plan\'s ' + planA + ' means about ' + short(Math.abs(d)) + (d < 0 ? ' less' : ' more') + ' tax over your lifetime. That is mostly because ' + (d < 0 ? 'you stop paying income tax on your pay sooner.' : 'you pay income tax on your pay for longer.') + ' It is not the same as being better off: you also earn ' + (d < 0 ? 'less' : 'more') + ' pay.';
-    return { ttOn: true, ttHead: 'The tax you will pay, year by year', ttSub: 'Pick the age you stop work. It uses your pay, your super, your savings and shares, and your plan\'s spending after you stop' + (couple ? ', with ' + (sh.nameB || 'Spouse') + ' stopping ' + (Number(act && act.retireB) > 0 && stopA === planA ? 'at ' + act.retireB : 'the same year') + '.' : '.'),
+    return { ttOn: true, ttHead: couple ? 'The tax you two will pay, year by year' : 'The tax you will pay, year by year', ttSub: 'Every figure is ' + (couple ? 'both of you added together' : 'you') + '. Pick the age you stop work. It uses your pay, your super, your savings and shares, and your plan\'s spending after you stop' + (couple ? ', with ' + (sh.nameB || 'Spouse') + ' stopping ' + (Number(act && act.retireB) > 0 && stopA === planA ? 'at ' + act.retireB : 'the same year') + '.' : '.'),
       ttIn: [{ label: 'Stop work at age' + (couple ? ' (' + (sh.nameA || 'You') + ')' : ''), aria: 'Age you stop work', v: stopA, on: (e) => setT({ stop: Math.max(A0, Math.min(80, nv(e))) }) }], ttChips: chips, ttTiles: tiles, ttBands: bands, ttVs: vs, ttVsOn: vs !== '',
       ttNote: 'Today\'s dollars, with tax brackets treated as rising with prices. Pay is taken as your salary now, super at 12% with the 15% contributions tax and the extra 15% above $250k (Division 293), and super earnings tax-free once you are over 60 and retired. It leaves out the Age Pension, GST and property tax, so it is a guide, not a tax return.' };
   }
