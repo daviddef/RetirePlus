@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="bc27b5afab">
+<meta name="build" content="b3b0654860">
 <title>Someday: a simple, fun Australian retirement planner</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -740,6 +740,21 @@ html.dark,html.dark body{background:#FFF6E5}html.dark{filter:invert(1) hue-rotat
 <sc-if value="{{acctMore}}" hint-placeholder-val="{{ false }}"><div><button onClick="{{onAcctMore}}" style="min-height:44px;border:2px solid #1B2340;border-radius:12px;padding:0 18px;background:#FFC83D;font-weight:800;font-size:15px;color:#1B2340;cursor:pointer;box-shadow:3px 3px 0 #1B2340">{{acctMoreLabel}}</button></div></sc-if>
 </section>
 
+<sc-if value="{{twOn}}" hint-placeholder-val="{{ false }}"><section data-s="11" id="sec-taxwhere" aria-label="Where the money should sit after tax" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px">
+<div style="background:#1B2340;color:#FFF6E5;border-radius:18px;box-shadow:5px 5px 0 #FF7A66;padding:18px;display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#B9C1E6">TAX SMART</span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.15">{{twHead}}</span><span style="font-size:15px;line-height:1.45;color:#E8E3FF">{{twSub}}</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{twSit}}" as="c" hint-placeholder-count="3"><button onClick="{{c.tap}}" aria-pressed="{{c.on}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:6px 14px;background:{{c.bg}};color:{{c.fg}};font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;cursor:pointer">{{c.label}}</button></sc-for></div>
+<sc-if value="{{twWhoOn}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{twWho}}" as="c" hint-placeholder-count="2"><button onClick="{{c.tap}}" aria-pressed="{{c.on}}" style="min-height:44px;border:2px solid #1B2340;border-radius:999px;padding:6px 14px;background:{{c.bg}};color:{{c.fg}};font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;cursor:pointer">{{c.label}}</button></sc-for></div></sc-if>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px 12px;align-items:end"><sc-for list="{{twIn}}" as="f" hint-placeholder-count="3"><label style="display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;font-weight:800;gap:2px">{{f.label}}<input enterkeyhint="next" type="text" inputmode="decimal" class="mny" aria-label="{{f.aria}}" value="{{f.v}}" onChange="{{f.on}}" style="width:100%;min-height:44px;box-sizing:border-box;border:2px solid #1B2340;border-radius:10px;padding:4px 8px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#1B2340;background:#fff"></label></sc-for></div>
+<div style="background:#FFF6E5;border:2px solid #1B2340;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:800;line-height:1.4">{{twVerdict}}</div>
+<sc-if value="{{twSplitOn}}" hint-placeholder-val="{{ false }}"><div style="background:#E6F6EC;border:2px solid #1B2340;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;line-height:1.4">{{twSplit}}</div></sc-if>
+<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{twRows}}" as="o" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;gap:8px;border:2px solid #1B2340;border-radius:16px;padding:12px;background:#fff;box-shadow:3px 3px 0 #1B2340">
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px"><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px">{{o.rank}}. {{o.name}}</span><span style="font-size:13px;font-weight:700;color:#3A4266">{{o.put}}</span><span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#3A4266;border:2px solid #1B2340;border-radius:999px;padding:1px 8px;background:#F4F0E4">{{o.risk}}</span></div>
+<div style="display:flex;align-items:center;gap:10px"><div style="flex:1 1 auto;height:12px;border:2px solid #1B2340;border-radius:999px;background:#F4F0E4;overflow:hidden"><div style="width:{{o.barW}}%;height:100%;background:{{o.barCol}}"></div></div><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px;color:{{o.retCol}}">{{o.ret}}</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 12px;font-size:13px;font-weight:700"><div style="display:flex;flex-direction:column"><span style="font-size:11px;font-weight:800;color:#3A4266">YOU KEEP IN YEAR 1</span><span>{{o.y1}}</span></div><div style="display:flex;flex-direction:column"><span style="font-size:11px;font-weight:800;color:#3A4266">TAX IN YEAR 1</span><span>{{o.tax1}} ({{o.eff}})</span></div><div style="display:flex;flex-direction:column"><span style="font-size:11px;font-weight:800;color:#3A4266">TAX WHEN SOLD</span><span>{{o.endTax}}</span></div><div style="display:flex;flex-direction:column"><span style="font-size:11px;font-weight:800;color:#3A4266">WORTH AT THE END</span><span>{{o.end}}</span></div></div>
+<span style="font-size:13px;font-weight:700;color:#3A4266;line-height:1.4">{{o.key}} {{o.limit}}</span></div></sc-for></div>
+<span style="font-size:12px;font-weight:700;color:#3A4266;line-height:1.4">{{twNote}}</span>
+<details style="border:2px solid #1B2340;border-radius:14px;padding:10px 12px;background:#FFFDF6"><summary style="cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center">The tax rules this uses (2026-27)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:6px"><sc-for list="{{twRates}}" as="r" hint-placeholder-count="6"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#3A4266">{{r.k}}</span><span style="font-size:14px;font-weight:700;line-height:1.4">{{r.v}}</span></div></sc-for></div></details>
+</section></sc-if>
 <section data-s="11" id="sec-propcmp" aria-label="Property options side by side" style="background:#fff;border:2px solid #1B2340;border-radius:20px;box-shadow:5px 5px 0 #1B2340;padding:22px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:800;font-size:12px;letter-spacing:1.4px;color:#6B4FD8">PROPERTY</span><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px;line-height:1.15">Every property move, side by side</h2></div>
 <sc-if value="{{pbShowOn}}"><div style="display:flex;flex-direction:column;gap:14px">
 <sc-if value="{{pcOn}}" hint-placeholder-val="{{ false }}"><section aria-label="All the property options side by side" style="display:flex;flex-direction:column;gap:12px">
@@ -2176,6 +2191,46 @@ const loanType = (d) => (d && (d.type === 'io' || d.type === 'free' || d.type ==
 const oweBal = (d) => loanType(d) === 'gift' ? 0 : Math.max(0, Number(d && d.bal) || 0);
 // Swapping part of a bank loan for an interest-only family loan: the plain numbers behind the "Borrow from family" change.
 const swapSim = (B, rate, pay) => { const i = (Number(rate) || 0) / 1200; let m = 0, int = 0, bal = Math.max(0, Number(B) || 0); if (bal <= 0.005) return { m: 0, int: 0, never: false }; while (bal > 0.005 && m < 1200) { const it = bal * i; if (!(pay > it + 0.005)) return { m, int, never: true }; int += it; bal = bal + it - Math.min(pay, bal + it); m++; } return { m, int, never: false }; };
+// ---- Tax smart: 2026-27 resident rates and the rules that matter in retirement (check each 1 July)
+const TAXY = {
+  yr: '2026-27', bands: [[18200, 0], [45000, 0.15], [135000, 0.30], [190000, 0.37], [1e12, 0.45]], medicare: 0.02,
+  medLow: { adult: [28800, 36000], senior: [45000, 56000] },
+  sapto: { single: { max: 2230, from: 36034 }, couple: { max: 1602, from: 31847 } }, saptoTaper: 0.125,
+  cap: { conc: 32500, ncc: 130000, bring: 390000, tbc: 2100000, tsbFull: 1840000, tsbTwo: 1970000, tsbNone: 2100000, div293: 250000, div296: 3000000, downsizer: 300000 },
+  deem: { low: 1.75, high: 3.75, single: 66800, couple: 110600 }, assetCut: { single: 745750, couple: 1121000 }
+};
+const taxIndiv = (ti, o) => {
+  o = o || {}; ti = Math.max(0, Number(ti) || 0); let t = 0, prev = 0;
+  for (let i = 0; i < TAXY.bands.length; i++) { const top = TAXY.bands[i][0], r = TAXY.bands[i][1]; if (ti > prev) t += (Math.min(ti, top) - prev) * r; prev = top; if (ti <= top) break; }
+  let off = ti <= 37500 ? 700 : ti <= 45000 ? 700 - 0.05 * (ti - 37500) : ti <= 66667 ? 325 - 0.015 * (ti - 45000) : 0;
+  if (o.senior) { const S = o.couple ? TAXY.sapto.couple : TAXY.sapto.single; off += Math.max(0, S.max - TAXY.saptoTaper * Math.max(0, ti - S.from)); }
+  t = Math.max(0, t - Math.max(0, off));
+  const L = o.senior ? TAXY.medLow.senior : TAXY.medLow.adult, med = ti > L[1] ? TAXY.medicare * ti : ti > L[0] ? Math.min(TAXY.medicare * ti, 0.1 * (ti - L[0])) : 0;
+  return t + med;
+};
+// Where the money sits: what each home for a lump sum earns after tax, for one person or a couple. Plain annual steps, income spent, capital left to grow.
+const taxSmart = (o) => {
+  const R = Object.assign({ cash: 4.0, yld: 4.0, frank: 0.7, grow: 3.5, rentY: 4.0, rentCost: 0.3, pGrow: 4.0, buyC: 0.05, sellC: 0.025, disc: 0.5 }, o.rates || {});
+  const amt = Math.max(0, Number(o.amt) || 0), N = Math.max(1, Math.round(o.years || 10)), couple = !!o.couple, eq = o.eq !== false && couple, senior = o.situ === 'pen';
+  const base = (o.base || [0, 0]).map((x) => Math.max(0, Number(x) || 0)), split = eq ? [0.5, 0.5] : [1, 0], ppl = couple ? 2 : 1;
+  const tx = (v, pre) => { let t = 0; for (let k = 0; k < ppl; k++) { const inc = v * split[k], b = (base[k] || 0) + (pre ? pre * split[k] : 0); if (inc !== 0) t += taxIndiv(b + inc, { senior, couple }) - taxIndiv(b, { senior, couple }); } return t; };
+  const tax0 = (v) => { let t = 0; for (let k = 0; k < ppl; k++) { const inc = v * split[k]; t += taxIndiv((base[k] || 0) + inc, { senior, couple }) - taxIndiv(base[k] || 0, { senior, couple }); } return t; };
+  const cr = (div) => div * (0.3 / 0.7) * R.frank, out = [];
+  const mk = (name, kind) => ({ name, kind, y: [], tax: [], gross: [], end: 0, endTax: 0, cost: 0 });
+  // cash
+  { const v = mk('Cash or term deposit', 'cash'); for (let t = 0; t < N; t++) { const g = amt * R.cash / 100, tk = tax0(g); v.gross.push(g); v.tax.push(tk); v.y.push(g - tk); } v.end = amt; out.push(v); }
+  // shares (franked dividends, growth taxed when sold)
+  { const v = mk('Australian shares', 'shares'); let V = amt; for (let t = 0; t < N; t++) { const d = V * R.yld / 100, c = cr(d), tk = tax0(d + c) - c; v.gross.push(d + c); v.tax.push(tk); v.y.push(d - tk); V *= 1 + R.grow / 100; } const gain = Math.max(0, V - amt), last = v.gross[N - 1] || 0; v.endTax = tx(gain * (1 - R.disc), last); v.end = V - v.endTax; out.push(v); }
+  // investment property bought outright
+  { const v = mk('Investment property', 'prop'); const P = amt / (1 + R.buyC); let V = P; for (let t = 0; t < N; t++) { const rent = V * R.rentY / 100, net = rent * (1 - R.rentCost), tk = tax0(net); v.gross.push(net); v.tax.push(tk); v.y.push(net - tk); V *= 1 + R.pGrow / 100; } const sale = V * (1 - R.sellC), gain = Math.max(0, sale - amt), last = v.gross[N - 1] || 0; v.endTax = tx(gain * (1 - R.disc), last); v.end = sale - v.endTax; out.push(v); }
+  // super: pension phase (retired) or accumulation (working); only part of a big sum can go in
+  const tsbs = (o.tsb || [0, 0]).slice(0, ppl), per = tsbs.map((b) => b >= TAXY.cap.tsbNone ? 0 : b >= TAXY.cap.tsbTwo ? TAXY.cap.ncc : b >= TAXY.cap.tsbFull ? 2 * TAXY.cap.ncc : TAXY.cap.bring), room = per.reduce((a, b) => a + b, 0), sm = Math.min(amt, room);
+  if (sm > 0) { const v = mk('Super (the part that fits)', 'super'); v.amt = sm; const acc = o.situ === 'work', ti = acc ? 0.15 : 0, tg = acc ? 0.10 : 0; let V = sm; for (let t = 0; t < N; t++) { const d = V * R.yld / 100, c = cr(d), tk = (d + c) * ti - c; v.gross.push(d + c); v.tax.push(tk); v.y.push(d - tk); V *= 1 + R.grow / 100; } v.endTax = Math.max(0, V - sm) * tg; v.end = V - v.endTax; out.push(v); }
+  // paying off a bank loan: a return you never pay tax on
+  if (o.loan && o.loan.bal > 0 && o.loan.rate > 0) { const pay = Math.min(amt, o.loan.bal), v = mk('Pay off your home loan', 'loan'); v.amt = pay; for (let t = 0; t < N; t++) { const sv = pay * o.loan.rate / 100; v.gross.push(sv); v.tax.push(0); v.y.push(sv); } v.end = pay; out.push(v); }
+  out.forEach((v) => { const a = v.amt !== undefined ? v.amt : amt; v.base = a; v.sumY = v.y.reduce((x, y) => x + y, 0); v.total = v.sumY + v.end; v.eff = v.gross[0] > 0 ? Math.max(0, v.tax[0]) / v.gross[0] : 0; v.net0 = v.y[0]; v.netN = v.y[N - 1]; v.ret = a > 0 ? (v.total - a) / a / N * 100 : 0; });
+  return { rows: out, N, amt, room, per, couple, eq, senior };
+};
 const debtYears = (list, nY) => {
   const ds = (list || []).filter((d) => !isNov(d) && Number(d.bal) > 0).map((d) => ({ id: d.id, B: Number(d.bal) || 0, r: (Number(d.rate) || 0) / 1200, pay: Number(d.pay) || 0, t: loanType(d) })).sort((a, b) => b.r - a.r), yr = [], clr = {};
   for (let m = 0; m < nY * 12; m++) {
@@ -2322,7 +2377,8 @@ const NEWS = [
   { d: '2026-12-22', t: 'Setup covers what you own and owe', b: 'Setup now asks about your home, investment properties, cars and other loans, so your plan starts closer to real. Accounts come with plain descriptions and a small animation of how money moves between them, and you can opt in to a fuller starter list of costs, with school fees, uniforms and activities under each child.' },
   { d: '2026-12-22', t: 'Watch your whole journey', b: 'On the Story step, press Play your journey to watch your own plan move through the years. Pay arrives, bills, school fees and trips leave each account, loans shrink, super and shares grow, and the flow flips when work stops. Slow by default, with a slider to jump to any age.' },
   { d: '2026-12-22', t: 'Smart assist', b: 'Rest on a flag for a moment (or press and hold on a touchscreen) and a small bubble explains it. Flags are now neat coloured icons that open up when you point at them. Turn it all off, or change the wait, in Settings.' },
-  { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
+    { d: '2026-12-23', t: 'Tax smart: where should the money sit?', b: 'On the Path step, pick an amount and see cash, shares, property, super and paying off a loan side by side, after the tax you would really pay. Choose working, retired or pension age, and split between you or not.' },
+{ d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
   { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
   { d: '2026-12-20', t: 'Clearer step bar', b: 'The steps you are not on now fade to grey, so the step you are on stands out. Hover or tap one and its colour comes back.' },
@@ -3849,7 +3905,7 @@ class Component extends DCLogic {
         const p = JSON.parse(raw);
         if (p && p.sh && Array.isArray(p.scenarios) && p.scenarios.length) {
           const act = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, act); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: act, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, storage: 'ok', savedAt: 'earlier', msg: '' });
+          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, act); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: act, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, tsm: this.viewPrefs(p).tsm, storage: 'ok', savedAt: 'earlier', msg: '' });
           return;
         }
       }
@@ -4644,8 +4700,8 @@ class Component extends DCLogic {
     return O;
   }
   // Everything you can enter or choose is in the backup, including which scenarios go in the accountant pack and which are hidden on the chart
-  payload() { const s = this.state, o = { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }, vw = {}; if (Array.isArray(s.packSel)) vw.packSel = s.packSel; if (s.ovHide && Object.keys(s.ovHide).length) vw.ovHide = s.ovHide; if (s.hopt && Object.keys(s.hopt).length) vw.hopt = s.hopt; if (Object.keys(vw).length) o.view = vw; return o; }
-  viewPrefs(p) { const v = (p && p.view) || {}; return { packSel: Array.isArray(v.packSel) ? v.packSel : null, ovHide: v.ovHide && typeof v.ovHide === 'object' ? v.ovHide : {}, hopt: v.hopt && typeof v.hopt === 'object' ? v.hopt : null }; }
+  payload() { const s = this.state, o = { v: 1, sh: s.bsh || s.sh, scenarios: s.scenarios, active: s.active, nextId: s.nextId, done: s.done }, vw = {}; if (Array.isArray(s.packSel)) vw.packSel = s.packSel; if (s.ovHide && Object.keys(s.ovHide).length) vw.ovHide = s.ovHide; if (s.hopt && Object.keys(s.hopt).length) vw.hopt = s.hopt; if (s.tsm && Object.keys(s.tsm).length) vw.tsm = s.tsm; if (Object.keys(vw).length) o.view = vw; return o; }
+  viewPrefs(p) { const v = (p && p.view) || {}; return { packSel: Array.isArray(v.packSel) ? v.packSel : null, ovHide: v.ovHide && typeof v.ovHide === 'object' ? v.ovHide : {}, hopt: v.hopt && typeof v.hopt === 'object' ? v.hopt : null, tsm: v.tsm && typeof v.tsm === 'object' ? v.tsm : null }; }
   persist() {
     try {
       const uj = JSON.stringify(this.payload());
@@ -4676,7 +4732,7 @@ class Component extends DCLogic {
       const rest = from.slice(0, -1), other = ((dir === 'undo' ? this._redo : this._undo) || []).concat(cur === undefined ? [] : [cur]).slice(-40);
       if (dir === 'undo') { this._undo = rest; this._redo = other; } else { this._redo = rest; this._undo = other; }
       this._lastJ = j; this._chgT = 0;
-      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, acctMsg: dir === 'undo' ? 'Undid your last change.' : 'Redid it.' }, () => this.persist());
+      this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, tsm: this.viewPrefs(p).tsm, acctMsg: dir === 'undo' ? 'Undid your last change.' : 'Redid it.' }, () => this.persist());
     } catch (e) { this.setState({ acctMsg: 'Could not do that one.' }); }
   }
   undo() { this.stepHist('undo'); }
@@ -4857,6 +4913,50 @@ class Component extends DCLogic {
     return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
   }
   // "Your path": moves an adviser would raise, each tried on your real plan and ranked by how much sooner it gets you to stop work
+  // Tax smart: where should a lump sum sit, after tax, for you two in particular
+  taxWhere(s, sh) {
+    const off = { twOn: false, twRows: [], twIn: [], twSit: [], twHead: '', twSub: '', twNote: '', twKey: '', twWho: [], twBest: '', twRates: [] };
+    if ((s.step || 1) !== 11) return off;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
+    const couple = sh.who === 'couple', holds = sh.holdings || [];
+    const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
+    const T0 = { amt: 1000000, years: 10, situ: 'ret', split: true, other: 0 }, T = Object.assign({}, T0, s.tsm || {});
+    const setT = (patch) => this.set({ tsm: Object.assign({}, T, patch) });
+    const nv = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+    const nameA = sh.nameA || 'You', nameB = sh.nameB || 'Spouse';
+    const base = T.situ === 'work' ? [Number(sh.salary) || 0, couple ? Number(sh.salary2) || 0 : 0] : [T.other, couple ? T.other : 0];
+    const loans = (sh.debts || []).filter((d) => Number(d.bal) > 0 && Number(d.rate) >= 4 && !/family|gift/i.test((d.lender || '') + (d.type || '')));
+    const loan = loans.slice().sort((a, b) => b.bal - a.bal)[0];
+    const R0 = taxSmart({ amt: T.amt, years: T.years, couple, eq: T.split, situ: T.situ, base, tsb: [supOf('a'), couple ? supOf('b') : 0], loan: loan ? { bal: Number(loan.bal), rate: Number(loan.rate) } : null });
+    const rows = R0.rows.slice().sort((a, b) => b.total / b.base - a.total / a.base || 0);
+    const key = { cash: 'Safe and easy. Every dollar of interest is taxed at your top rate.', shares: 'Franking credits soften the tax. Growth is only taxed when you sell, at half rate after a year.', prop: 'Rent is taxed like income. Gains are taxed on sale, and property costs real money to buy and sell.', super: 'Tax-free once you retire and move to a pension. Only a limited amount can go in each year.', loan: 'Every dollar saved is interest you never pay, and nobody taxes it.' };
+    const how = { cash: 'Interest ' + 4 + '%', shares: 'Dividends 4% plus franking, growth 3.5%', prop: 'Rent 4%, costs 30% of rent, growth 4%', super: 'Earnings tax free in pension phase', loan: loan ? 'Saves ' + loan.rate + '% interest, tax free' : '' };
+    const full = rows.filter((v) => v.base >= T.amt - 1), best = rows[0], vBest = full[0];
+    const riskOf = { cash: 'Low risk', loan: 'No risk', super: 'Can fall, mostly shares', shares: 'Can fall 30% or more', prop: 'One asset, slow to sell' };
+    const out = rows.map((v, i) => { const per = v.total / v.base; return { rank: String(i + 1), risk: riskOf[v.kind] || '', name: v.name, isBest: i === 0, key: key[v.kind] || '', how: how[v.kind] || '',
+      put: v.kind === 'super' || v.kind === 'loan' ? short(v.base) + ' of ' + short(T.amt) : short(v.base), y1: money(v.net0), tax1: money(Math.max(0, v.tax[0])), eff: Math.round(v.eff * 100) + '%',
+      endTax: v.endTax > 0 ? money(v.endTax) : 'None', end: short(v.end), ret: v.ret.toFixed(1) + '% a year', retCol: i === 0 ? '#1E8F5A' : '#1B2340', barW: Math.round(Math.max(0.05, (v.ret / Math.max(0.01, best.ret))) * 100), barCol: i === 0 ? '#58C98F' : '#FFC857',
+      limit: v.kind === 'super' && v.base < T.amt ? 'Only ' + short(v.base) + ' of the ' + short(T.amt) + ' fits. The rest needs another home.' : v.kind === 'loan' && v.base < T.amt ? 'Your loan is only ' + short(v.base) + ', so it takes that much.' : '' }; });
+    const cash = rows.find((v) => v.kind === 'cash');
+    const F = (k, label, aria) => ({ label, aria, v: T[k] > 0 ? T[k] : 0, on: (e) => setT({ [k]: nv(e) }) });
+    const sit = [['work', 'Still working'], ['ret', 'Retired, under 67'], ['pen', 'Pension age, 67+']].map((x) => ({ label: x[1], on: T.situ === x[0], bg: T.situ === x[0] ? '#1B2340' : '#fff', fg: T.situ === x[0] ? '#FFF6E5' : '#1B2340', tap: () => setT({ situ: x[0] }) }));
+    const who = couple ? [[true, 'Split between us 50/50'], [false, 'All in one name']].map((x) => ({ label: x[1], on: T.split === x[0], bg: T.split === x[0] ? '#1B2340' : '#fff', fg: T.split === x[0] ? '#FFF6E5' : '#1B2340', tap: () => setT({ split: x[0] }) })) : [];
+    const yrN = T.years;
+    let splitTxt = ''; if (couple && cash) { const alt = taxSmart({ amt: T.amt, years: T.years, couple, eq: !T.split, situ: T.situ, base, tsb: [0, 0] }).rows.find((v) => v.kind === 'cash'), dif = (T.split ? alt.tax[0] - cash.tax[0] : cash.tax[0] - alt.tax[0]); if (Math.abs(dif) >= 500) splitTxt = (T.split ? 'Splitting it between you saves about ' : 'Splitting it between you would save about ') + money(Math.abs(dif)) + ' a year in tax on cash interest' + (T.split ? ' compared with one name.' : '.'); }
+    const verdict = cash && vBest && vBest.kind !== 'cash' ? 'If all ' + short(T.amt) + ' has to sit in one place for ' + yrN + ' years, ' + vBest.name + ' keeps about ' + money((vBest.total - cash.total) * T.amt / vBest.base) + ' more than cash, after tax and costs.' : 'Cash comes out ahead on these settings.';
+    const rates = [
+      ['Income tax (2026-27)', '0% to $18,200, 15% to $45,000, 30% to $135,000, 37% to $190,000, 45% above, plus 2% Medicare'],
+      ['Seniors offset (SAPTO)', 'Up to $2,230 single or $1,602 each for a couple, from pension age. Phases out above about $36k single, $32k each as a couple'],
+      ['Super caps', 'Pre-tax $32,500. After-tax $130,000, or $390,000 over three years if your super is under $1.84m. Pension cap $2.1m'],
+      ['Super tax', '15% in the fund while working. Tax-free earnings and withdrawals in pension phase from 60. Extra tax on the part over $3m'],
+      ['Shares', 'Franking credits count. Gains are taxed on sale with a 50% discount after a year (the Budget plans to change this from 1 July 2027)'],
+      ['Age Pension deeming', '1.75% on the first $66,800 single or $110,600 couple, 3.75% above. The pension counts what your money is deemed to earn, not what it earns']
+    ].map((x) => ({ k: x[0], v: x[1] }));
+    return { twOn: true, twRows: out, twSit: sit, twWho: who, twWhoOn: who.length > 0, twHead: 'Where should the money sit?', twSub: 'The same ' + short(T.amt) + ' in each place, taxed the way ' + (couple ? 'the two of you' : 'you') + ' would really be taxed.', twVerdict: verdict, twSplit: splitTxt, twSplitOn: splitTxt !== '', twRates: rates,
+      twIn: [F('amt', 'Amount to place ($)', 'Amount to place'), F('years', 'For how many years', 'Years'), ...(T.situ === 'work' ? [] : [F('other', 'Other income each ($ a year)', 'Other income each a year')])],
+      twNote: 'Rough and in today\'s dollars. It uses rule of thumb returns, not a forecast. Higher returns come with ups and downs, and the Risk label on each card matters as much as the number. Your own tax return will differ. Super only takes ' + short(R0.room) + ' a year of after-tax money, so a big sum cannot all go there at once. Check with your accountant before moving money.' };
+  }
   // Property showdown, part 1: every home and property path we have discussed, ranked side by side on one set of assumptions
   propCmp(s, sh, act) {
     const off = { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' };
@@ -7798,7 +7898,7 @@ class Component extends DCLogic {
           const p = JSON.parse(s.importText);
           if (!p || !p.sh || !Array.isArray(p.scenarios) || !p.scenarios.length) throw new Error('bad');
           const a = p.scenarios.some((x) => x.id === p.active) ? p.active : p.scenarios[0].id;
-          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
+          const scn = this.normScen(p.scenarios), vw = this.viewOf(Object.assign({}, this.freshState().sh, p.sh), scn, a); this.setState({ sh: vw.sh, bsh: vw.bsh, scenarios: scn, active: a, nextId: p.nextId || 100, done: p.done || {}, packSel: this.viewPrefs(p).packSel, ovHide: this.viewPrefs(p).ovHide, hopt: this.viewPrefs(p).hopt, tsm: this.viewPrefs(p).tsm, msg: 'Restored. Welcome back!', importText: '' }, () => this.persist());
         } catch (e) { this.setState({ msg: "That code didn't look right. Paste the whole thing." }); }
       },
       downloadReport: () => this.downloadReport(),
@@ -8575,6 +8675,7 @@ class Component extends DCLogic {
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
     try { Object.assign(OUT, this.storyVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stGoPath: () => {}, stGoLab: () => {} }); }
+    try { Object.assign(OUT, this.taxWhere(s, sh)); } catch (e) { Object.assign(OUT, { twOn: false, twRows: [], twIn: [], twSit: [], twWho: [], twWhoOn: false, twHead: '', twSub: '', twNote: '', twVerdict: '', twSplit: '', twSplitOn: false, twRates: [] }); }
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
