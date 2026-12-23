@@ -742,11 +742,12 @@ const NEWS_TO = {
 };
 const NEWS = [
   { d: '2026-12-23', t: 'Loans inside a what-if, side by side', b: 'Open a what-if, go to Owe, and its own loans are there: add a loan, change one, and the totals follow. A new box compares what you owe in that what-if with your baseline, including interest year by year. In What-ifs, "Borrow from family" sets up the loans for you (a family loan in, a bank loan down) so you can edit them like any other.' },
+  { d: '2026-12-23', t: 'Retirement plan now counts tax on savings and shares', b: 'After you stop work, interest and dividends from money outside super are taxed person by person, with the seniors offset from 67 and franking credits. There is a switch on the Tax pack step if you want it off.' },
   { d: '2026-12-22', t: 'More than one plan', b: 'Keep a separate plan for each person or idea, for example one for a parent. In the cloud-icon panel, name each plan, start a fresh one with setup, copy the current one, and switch between them. Each is saved on its own.' },
   { d: '2026-12-22', t: 'Setup covers what you own and owe', b: 'Setup now asks about your home, investment properties, cars and other loans, so your plan starts closer to real. Accounts come with plain descriptions and a small animation of how money moves between them, and you can opt in to a fuller starter list of costs, with school fees, uniforms and activities under each child.' },
   { d: '2026-12-22', t: 'Watch your whole journey', b: 'On the Story step, press Play your journey to watch your own plan move through the years. Pay arrives, bills, school fees and trips leave each account, loans shrink, super and shares grow, and the flow flips when work stops. Slow by default, with a slider to jump to any age.' },
   { d: '2026-12-22', t: 'Smart assist', b: 'Rest on a flag for a moment (or press and hold on a touchscreen) and a small bubble explains it. Flags are now neat coloured icons that open up when you point at them. Turn it all off, or change the wait, in Settings.' },
-    { d: '2026-12-23', t: 'Tax smart: where should the money sit?', b: 'On the Path step, pick an amount and see cash, shares, property, super and paying off a loan side by side, after the tax you would really pay. Choose working, retired or pension age, and split between you or not.' },
+    { d: '2026-12-23', t: 'Tax smart: where should the money sit?', b: 'On the Tax pack step, pick an amount and see cash, shares, property, super and paying off a loan side by side, after the tax you would really pay. Choose working, retired or pension age, and split between you or not.' },
 { d: '2026-12-21', t: 'A livelier first visit', b: 'The tour is now a short animated story: tap Cosy, Comfy or Fancy and watch the retirement date move, then try a made-up couple with no typing. Setup is friendlier too: one short question at a time, a guide who talks you through it, icons on every choice, and you and your partner side by side on the numbers screen.' },
   { d: '2026-12-21', t: 'What-ifs side by side, tidier', b: 'Lighter, more compact comparison table, and a clearer chart with value guides. A plan that climbs far above the rest now ends at the top edge with its real figure shown.' },
   { d: '2026-12-20', t: 'Accountant pack brought up to date', b: 'Family loans now show their real balance and interest, novated leases and credit cards are described properly (pre-tax lease payments, residual and finance cost, card fees), scenario differences show plain words instead of codes, and a few notes and empty sections were fixed.' },
@@ -2190,13 +2191,13 @@ class Component extends DCLogic {
       6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Work', 'sec-work', 'work']],
       7: [['Sooner', 'sec-sooner'], ['Prices', 'sec-prices']],
       8: [['Crash', 'sec-crash'], ['Compare', 'sec-lab', 'lab']],
-      10: [['PDF', 'sec-pack'], ['Questions', 'sec-pathask', null, OUT.pathAskOn], ['Flags', 'sec-asks', null, OUT.actAskOn], ['Parameters', 'sec-ledger', 'led']],
+      10: [['PDF', 'sec-pack'], ['Questions', 'sec-pathask', null, OUT.pathAskOn], ['Flags', 'sec-asks', null, OUT.actAskOn], ['Tax smart', 'sec-taxwhere'], ['Parameters', 'sec-ledger', 'led']],
       11: [['Your path', 'sec-path', null, OUT.pathOn], ['Actions', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property', 'sec-propcmp'], ['Ideas', 'sec-ideaslib']]
     };
     const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
     const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
     const curId = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || ''), ci = this._navIds.indexOf(curId);
-    const SUBIC = { 'sec-goal': 'person', 'sec-have': 'coins', 'sec-own': 'home', 'sec-things': 'box', 'sec-boost': 'bolt', 'sec-grow': 'chart', 'sec-prop': 'home', 'sec-inh': 'users', 'sec-care': 'cross', 'sec-end': 'star', 'sec-leg': 'scroll', 'sec-ins': 'shield', 'sec-docs': 'file', 'sec-costs': 'list', 'sec-bills': 'calendar', 'sec-sbs': 'venn', 'sec-work': 'trend', 'sec-sooner': 'bolt', 'sec-prices': 'tag', 'sec-crash': 'down', 'sec-lab': 'layers', 'sec-pack': 'file', 'sec-pathask': 'help', 'sec-asks': 'flag', 'sec-ledger': 'list', 'sec-path': 'podium', 'sec-actions': 'checks', 'sec-acct': 'bulb', 'sec-propcmp': 'columns', 'sec-ideaslib': 'bulb' };
+    const SUBIC = { 'sec-goal': 'person', 'sec-have': 'coins', 'sec-own': 'home', 'sec-things': 'box', 'sec-boost': 'bolt', 'sec-grow': 'chart', 'sec-prop': 'home', 'sec-inh': 'users', 'sec-care': 'cross', 'sec-end': 'star', 'sec-leg': 'scroll', 'sec-ins': 'shield', 'sec-docs': 'file', 'sec-costs': 'list', 'sec-bills': 'calendar', 'sec-sbs': 'venn', 'sec-work': 'trend', 'sec-sooner': 'bolt', 'sec-prices': 'tag', 'sec-crash': 'down', 'sec-lab': 'layers', 'sec-pack': 'file', 'sec-pathask': 'help', 'sec-asks': 'flag', 'sec-ledger': 'list', 'sec-path': 'podium', 'sec-actions': 'checks', 'sec-acct': 'bulb', 'sec-taxwhere': 'coins', 'sec-propcmp': 'columns', 'sec-ideaslib': 'bulb' };
     const items = list.map((x, k) => ({ ico: SUBIC[x[1]] || 'dot', i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; this._navLock = true; clearTimeout(this._navLockT); this._navLockT = setTimeout(() => { this._navLock = false; }, 900); if (s.navAct !== x[1]) this.setState({ navAct: x[1] }); const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('secflash'); void el.offsetWidth; el.classList.add('secflash'); setTimeout(() => el.classList.remove('secflash'), 1400); } }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
     return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false, stepTone: TONE[step - 1] || '#FFC83D' };
   }
@@ -3285,7 +3286,7 @@ class Component extends DCLogic {
   // Tax smart: where should a lump sum sit, after tax, for you two in particular
   taxWhere(s, sh) {
     const off = { twOn: false, twRows: [], twIn: [], twSit: [], twHead: '', twSub: '', twNote: '', twKey: '', twWho: [], twBest: '', twRates: [] };
-    if ((s.step || 1) !== 11) return off;
+    if ((s.step || 1) !== 10) return off;
     const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
     const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
     const couple = sh.who === 'couple', holds = sh.holdings || [];
@@ -3311,7 +3312,8 @@ class Component extends DCLogic {
     const F = (k, label, aria) => ({ label, aria, v: T[k] > 0 ? T[k] : 0, on: (e) => setT({ [k]: nv(e) }) });
     const sit = [['work', 'Still working'], ['ret', 'Retired, under 67'], ['pen', 'Pension age, 67+']].map((x) => ({ label: x[1], on: T.situ === x[0], bg: T.situ === x[0] ? '#1B2340' : '#fff', fg: T.situ === x[0] ? '#FFF6E5' : '#1B2340', tap: () => setT({ situ: x[0] }) }));
     const who = couple ? [[true, 'Split between us 50/50'], [false, 'All in one name']].map((x) => ({ label: x[1], on: T.split === x[0], bg: T.split === x[0] ? '#1B2340' : '#fff', fg: T.split === x[0] ? '#FFF6E5' : '#1B2340', tap: () => setT({ split: x[0] }) })) : [];
-    const yrN = T.years;
+    const yrN = T.years, planOn = sh.taxOut !== false;
+    const plan = [[true, 'Count it in my plan'], [false, 'Leave it out']].map((x) => ({ label: x[1], on: planOn === x[0], bg: planOn === x[0] ? '#1B2340' : '#fff', fg: planOn === x[0] ? '#FFF6E5' : '#1B2340', tap: () => this.updSh({ taxOut: x[0] }) }));
     let splitTxt = ''; if (couple && cash) { const alt = taxSmart({ amt: T.amt, years: T.years, couple, eq: !T.split, situ: T.situ, base, tsb: [0, 0] }).rows.find((v) => v.kind === 'cash'), dif = (T.split ? alt.tax[0] - cash.tax[0] : cash.tax[0] - alt.tax[0]); if (Math.abs(dif) >= 500) splitTxt = (T.split ? 'Splitting it between you saves about ' : 'Splitting it between you would save about ') + money(Math.abs(dif)) + ' a year in tax on cash interest' + (T.split ? ' compared with one name.' : '.'); }
     const verdict = cash && vBest && vBest.kind !== 'cash' ? 'If all ' + short(T.amt) + ' has to sit in one place for ' + yrN + ' years, ' + vBest.name + ' keeps about ' + money((vBest.total - cash.total) * T.amt / vBest.base) + ' more than cash, after tax and costs.' : 'Cash comes out ahead on these settings.';
     const rates = [
@@ -3322,7 +3324,7 @@ class Component extends DCLogic {
       ['Shares', 'Franking credits count. Gains are taxed on sale with a 50% discount after a year (the Budget plans to change this from 1 July 2027)'],
       ['Age Pension deeming', '1.75% on the first $66,800 single or $110,600 couple, 3.75% above. The pension counts what your money is deemed to earn, not what it earns']
     ].map((x) => ({ k: x[0], v: x[1] }));
-    return { twOn: true, twRows: out, twSit: sit, twWho: who, twWhoOn: who.length > 0, twHead: 'Where should the money sit?', twSub: 'The same ' + short(T.amt) + ' in each place, taxed the way ' + (couple ? 'the two of you' : 'you') + ' would really be taxed.', twVerdict: verdict, twSplit: splitTxt, twSplitOn: splitTxt !== '', twRates: rates,
+    return { twOn: true, twRows: out, twSit: sit, twWho: who, twWhoOn: who.length > 0, twHead: 'Where should the money sit?', twSub: 'The same ' + short(T.amt) + ' in each place, taxed the way ' + (couple ? 'the two of you' : 'you') + ' would really be taxed.', twPlan: plan, twVerdict: verdict, twSplit: splitTxt, twSplitOn: splitTxt !== '', twRates: rates,
       twIn: [F('amt', 'Amount to place ($)', 'Amount to place'), F('years', 'For how many years', 'Years'), ...(T.situ === 'work' ? [] : [F('other', 'Other income each ($ a year)', 'Other income each a year')])],
       twNote: 'Rough and in today\'s dollars. It uses rule of thumb returns, not a forecast. Higher returns come with ups and downs, and the Risk label on each card matters as much as the number. Your own tax return will differ. Super only takes ' + short(R0.room) + ' a year of after-tax money, so a big sum cannot all go there at once. Check with your accountant before moving money.' };
   }
@@ -4395,12 +4397,15 @@ class Component extends DCLogic {
     const run = (L, r, sp, st, crash, collect, rows) => {
       let mtLeftA = MTLIFE, mtLeftB = MTLIFE; const bal = [];
       const PRES = 60; let two = r < PRES, O = two ? L * st.f : 0, S = two ? L - O : 0;
+      // Tax on interest and dividends from money outside super (super in pension phase pays none), worked out person by person
+      const TX = sh.taxOut !== false, nP = couple ? 2 : 1; let Ox = st.out;
+      const outTax = (a, amt) => { if (!TX || !(amt > 0)) return 0; const w = st.wO, inte = amt * (1 - w) * (Number(sh.bank) || 0) / 100, dv = amt * w * 0.04, cr = dv * 0.3, each = (inte + dv + cr) / nP; let t = 0; for (let k = 0; k < nP; k++) t += taxIndiv(each, { senior: (k === 0 ? a : (Number(sh.age2) || sh.age) + (a - sh.age)) >= 67, couple }); return Math.max(0, t - cr); };
       const cp = (sh.crashPct || 0) / 100, cy = sh.crashYear || 0, rec = sh.crashRec || 0;
       const bump = rec > 0 && cp > 0 && cp < 1 ? Math.pow(1 / (1 - cp), 1 / rec) - 1 : 0;
       const yBr = yBf(r), t0 = r - sh.age;
       for (let a = r, t = 0; a < END; a++, t++) {
         const wk = couple && t0 + t < yBr ? tB * kB(t0 + t) : 0, wkE = wk > 0 ? empAt(spB, t0 + t) : 0;
-        if (two && a === PRES) { L = O + S; two = false; }
+        if (two && a === PRES) { L = O + S; Ox = Math.max(0, O); two = false; }
         { const iv = inhMap[a] || 0; if (iv) { if (two) O += iv; else L += iv; } }
         if (collect) bal.push(Math.max(0, two ? O + S : L));
         if (!two && crash && t === cy) L -= L * st.w * cp;
@@ -4411,7 +4416,7 @@ class Component extends DCLogic {
           if (crash && t === cy) { O -= O * st.wO * cp; S -= S * cp; }
           const spA = Math.max(0, sp + mvAdj(a) + lumpAdj(a));
           if (rows) rows.push({ age: a, spend: spA + Math.max(0, -rent), pen: 0, rent: Math.max(0, rent), work: wk, draw: Math.max(0, spA + Math.max(0, -rent) - Math.max(0, rent) - wk), inh: inhMap[a] || 0 });
-          O = (O - (spA - rent - wk)) * (1 + st.rO); S = S * (1 + R) + wkE;
+          O = (O - (spA - rent - wk) - outTax(a, O)) * (1 + st.rO); S = S * (1 + R) + wkE;
           if (crash && rec > 0 && t >= cy && t < cy + rec) { O += O * st.wO * bump; S += S * bump; }
           if (O < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
           continue;
@@ -4423,7 +4428,7 @@ class Component extends DCLogic {
           if (nFac) { let fees = 0; if (sA === 2) { const mt = Math.min(MTMAX * (1 - pf), mtLeftA); mtLeftA -= mt; fees += BDF + mt + cA.dap; } if (sB === 2) { const mt = Math.min(MTMAX * (1 - pf), mtLeftB); mtLeftB -= mt; fees += BDF + mt + cB.dap; } spt = spt * (nFac === 2 ? 0.25 : living) + fees; }
           if (nHome) spt += nHome * (16250 - 13437 * pf); }
         if (rows) rows.push({ age: a, spend: spt + Math.max(0, -rent), pen: p, rent: Math.max(0, rent), work: wk, draw: Math.max(0, spt + Math.max(0, -rent) - p - Math.max(0, rent) - wk), inh: inhMap[a] || 0 });
-        L = (L - (spt - p - rent - wk)) * (1 + st.rL) + wkE;
+        { const dr = spt - p - rent - wk, tx = outTax(a, Ox); Ox = Math.max(0, Ox * (1 + st.rO) - Math.max(0, dr + tx)); L = (L - (dr + tx)) * (1 + st.rL) + wkE; }
         if (crash && rec > 0 && t >= cy && t < cy + rec) L += L * st.w * bump;
         if (L < 0) { if (collect) for (let k = a + 1; k <= END; k++) bal.push(0); return { ok: false, bal, dep: a }; }
       }
@@ -7044,7 +7049,7 @@ class Component extends DCLogic {
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
     try { Object.assign(OUT, this.storyVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stGoPath: () => {}, stGoLab: () => {} }); }
-    try { Object.assign(OUT, this.taxWhere(s, sh)); } catch (e) { Object.assign(OUT, { twOn: false, twRows: [], twIn: [], twSit: [], twWho: [], twWhoOn: false, twHead: '', twSub: '', twNote: '', twVerdict: '', twSplit: '', twSplitOn: false, twRates: [] }); }
+    try { Object.assign(OUT, this.taxWhere(s, sh)); } catch (e) { Object.assign(OUT, { twOn: false, twRows: [], twIn: [], twSit: [], twWho: [], twWhoOn: false, twHead: '', twSub: '', twNote: '', twPlan: [], twVerdict: '', twSplit: '', twSplitOn: false, twRates: [] }); }
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
     try { Object.assign(OUT, this.boostVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { bsOn: false, bsCards: [], bsNotes: [], bsHasNotes: false }); }
