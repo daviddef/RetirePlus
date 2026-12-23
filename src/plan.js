@@ -627,6 +627,21 @@ const taxTimeline = (o) => {
   const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
   return { rows, total: sum((r) => r.total), payTax: sum((r) => r.payTax), conTax: sum((r) => r.conTax), outTx: sum((r) => r.outTx), inSup: sum((r) => r.inSup), N };
 };
+// Keep a family loan for H months, then move it back to the bank, against never borrowing it: interest paid over the home loan's life
+const holdSim = (B0, r, P, F, fr, fpay, Hm, W, sr) => {
+  let b0 = B0, base = 0, B = B0 - F, fam = true, intB = 0, intF = 0, S = 0, savInt = 0;
+  const fi = fpay > 0 ? fpay : F * fr / 1200;
+  for (let m = 0; m < W; m++) { const ib = b0 * r / 1200; base += ib; b0 += ib; b0 -= Math.min(P, b0); }
+  for (let m = 0; m < W; m++) {
+    if (fam && m >= Hm) { const use = Math.min(S, F); S -= use; B += F - use; fam = false; }
+    const ib = B * r / 1200; intB += ib; B += ib;
+    const famInt = fam ? fi : 0; intF += famInt;
+    const pay = P - famInt, q = Math.min(Math.max(0, pay), B); B -= q; S += Math.max(0, pay - q);
+    const si = S * (sr || 0) / 1200; savInt += si; S += si;
+  }
+  const owed = B + (fam ? F : 0) - S;
+  return { base, intB, intF, savInt, saved: base - intB - intF + savInt, owedEnd: owed, baseEnd: b0 };
+};
 // The one-page proposal for a what-if: built as a standalone page so it previews in the app and prints or saves as PDF anywhere
 const opEsc = (x) => String(x === undefined || x === null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const opLines = (x) => String(x || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
@@ -641,6 +656,7 @@ const onePagerHtml = (m) => {
     body = head + why +
       '<div class="box"><h2>The loan</h2><table>' + m.terms.map((r) => '<tr><td>' + e(r[0]) + '</td><td>' + e(r[1]) + '</td></tr>').join('') + '</table></div>' +
       '<div class="two"><div class="box pro"><h2>What is in it for you</h2><ul>' + li(m.forThem, '#58C98F') + '</ul></div><div class="box pro"><h2>What it does for us</h2><ul>' + li(m.forUs, '#58C98F') + '</ul></div></div>' +
+      (m.hold && m.hold.length ? '<div class="box"><h2>How long we keep the loan</h2><table><tr><td style="font-size:12px;color:#3A4266"></td>' + m.holdHead.map((h) => '<td style="font-size:12px;color:#3A4266">' + e(h) + '</td>').join('') + '</tr>' + m.hold.map((r) => '<tr><td>' + e(r[0]) + '</td>' + r.slice(1).map((c) => '<td>' + e(c) + '</td>').join('') + '</tr>').join('') + '</table><div class="ft" style="margin-top:6px">' + e(m.holdNote) + '</div></div>' : '') +
       '<div class="box"><h2>What you should know</h2><ul>' + li(m.risks, '#FFC857') + '</ul></div>' +
       (m.termsText ? '<div class="box"><h2>How we would like it to work</h2><ul>' + li(opLines(m.termsText), '#B9C1E6') + '</ul></div>' : '');
   } else {
@@ -648,6 +664,7 @@ const onePagerHtml = (m) => {
       '<div><h2>At a glance</h2><div class="tiles">' + m.tiles.map((t) => tile(t[0], t[1], t[2], t[3])).join('') + '</div></div>' +
       '<div class="box"><h2>What changes</h2><ul>' + li(m.changes, '#B9C1E6') + '</ul></div>' +
       '<div class="two"><div class="box pro"><h2>The good</h2><ul>' + li(m.pros, '#58C98F') + '</ul></div><div class="box con"><h2>The watch-outs</h2><ul>' + li(m.cons, '#FF7A66') + '</ul></div></div>' +
+      (m.hold && m.hold.length ? '<div class="box"><h2>How long we keep the loan</h2><table><tr><td style="font-size:12px;color:#3A4266"></td>' + m.holdHead.map((h) => '<td style="font-size:12px;color:#3A4266">' + e(h) + '</td>').join('') + '</tr>' + m.hold.map((r) => '<tr><td>' + e(r[0]) + '</td>' + r.slice(1).map((c) => '<td>' + e(c) + '</td>').join('') + '</tr>').join('') + '</table><div class="ft" style="margin-top:6px">' + e(m.holdNote) + '</div></div>' : '') +
       (m.talk.length ? '<div class="box"><h2>Worth talking about</h2><ul>' + li(m.talk, '#FFC857') + '</ul></div>' : '');
   }
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + e(m.title) + '</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet"><style>' + css + '</style></head><body><div class="pg">' + body + '<div class="ft">' + e(m.foot) + '</div></div></body></html>';
@@ -793,7 +810,8 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-          { d: '2026-12-23', t: 'One-page proposal for a what-if', b: 'On the What-ifs step, tap One-pager on any what-if for a neat page with why you want it, the key numbers, what changes, the good and the watch-outs. Make one for a partner, or one for a lender such as family that shows only the loan, what is in it for them and the risks. Print it or save it as a PDF.' },
+            { d: '2026-12-23', t: 'One-pager: how long to keep the loan', b: 'A family loan one-pager now shows keeping it for 1, 3, 5 years or the full life of the home loan, with the interest saved against a bank, and, in the partner version, how much comes back as inheritance.' },
+{ d: '2026-12-23', t: 'One-page proposal for a what-if', b: 'On the What-ifs step, tap One-pager on any what-if for a neat page with why you want it, the key numbers, what changes, the good and the watch-outs. Make one for a partner, or one for a lender such as family that shows only the loan, what is in it for them and the risks. Print it or save it as a PDF.' },
 { d: '2026-12-23', t: 'Does family interest come back as inheritance?', b: 'On the Owe step, a new card shows how much of the interest you pay family loans would return to you if you inherit from them, after their tax, against what a bank would cost and never return.' },
 { d: '2026-12-23', t: 'All the tax help in one place', b: 'Tax ideas, Tax over time and Tax smart now sit together on the Tax pack step, next to the accountant PDF.' },
 { d: '2026-12-23', t: 'Tax over time', b: 'On the Tax pack step, pick the age you stop work and see the tax you would pay each year to 95, split into tax on pay, super going in, savings and shares, and inside super.' },
@@ -5565,6 +5583,7 @@ class Component extends DCLogic {
       const l = labs.find((x) => x.sc.id === selId), sc = l.sc, lender = s.opAud === 'lender', T = s.tsm || {};
       const getT = (k) => (T[k] && T[k][selId] !== undefined ? T[k][selId] : '');
       const setTxt = (k) => (e) => { const v = String(e.target.value || '').slice(0, 1500); this.set({ tsm: Object.assign({}, s.tsm || {}, { [k]: Object.assign({}, (s.tsm || {})[k] || {}, { [selId]: v }) }) }); };
+      const bankR = Number(sh.bank) || 0;
       const sx = this.withMods(Object.assign({}, shB, sc.ov || {}), sc), dB = debtYears(shB.debts, 12), dS = debtYears(sx.debts, 12);
       const bd = shB.debts || [], sd = sx.debts || [], byId = (arr) => arr.reduce((o, d) => { o[d.id] = d; return o; }, {});
       const mB = byId(bd), mS = byId(sd), newL = sd.filter((d) => !mB[d.id] && Number(d.bal) > 0), chg = sd.filter((d) => mB[d.id] && (Number(d.bal) !== Number(mB[d.id].bal) || Number(d.pay) !== Number(mB[d.id].pay) || Number(d.rate) !== Number(mB[d.id].rate)));
@@ -5592,10 +5611,34 @@ class Component extends DCLogic {
       if (payB - payS > 50) pros.push('Monthly repayments fall by ' + money(payB - payS)); else if (payS - payB > 50) cons.push('Monthly repayments rise by ' + money(payS - payB));
       if (famAmt > 0) { cons.push(money(famAmt) + ' of new borrowing from family that is not being paid back'); talk.push('Family loans depend on everyone staying well and on good terms, so agree what happens if circumstances change.'); talk.push('The lender pays tax on the interest they earn, at their own rate.'); }
       if (!pros.length) pros.push('Nothing improves on the numbers. The reasons for doing it are the ones above.'); if (!cons.length) cons.push('Nothing gets worse on the numbers.');
+      // Keep the family loan for 1, 3, 5 years or the full life of the home loan, then go back to the bank
+      let hold = [], holdHead = [], holdNote = '', inhBack = 0, inhYr = 0, holdBest = '';
+      const homeCh = chg.find((d) => mB[d.id] && Number(mB[d.id].bal) > Number(d.bal) && !isFamLoan(d));
+      if (fam0 && homeCh) {
+        const h0 = mB[homeCh.id], B0 = Number(h0.bal), hr = Number(h0.rate) || 0, P = Number(h0.pay) || 0, F = Number(fam0.bal), fr = Number(fam0.rate) || 0, fpay = Number(fam0.pay) || 0;
+        let Wm = 0, bb = B0; while (bb > 1 && Wm < 360) { bb += bb * hr / 1200; bb -= Math.min(P, bb); Wm++; }
+        const fullY = Math.max(1, Math.round(Wm / 12)), W = Math.max(12, Wm), TT = Object.assign({ fbTax: 32, fbSave: 100, fbYears: 15, fbShare: 100 }, s.tsm || {});
+        const pool = (sh.inherit || []).concat(s.scenarios.reduce((t, x) => t.concat((x.ov && Array.isArray(x.ov.inherit)) ? x.ov.inherit : []), []));
+        const toks = String(fam0.name || '').replace(/\(.*\)/, '').split(/&|,| and /i).map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 3);
+        const hit = pool.find((i) => { const n = String(i.name || '').toLowerCase(); return n && toks.some((t) => n.indexOf(t) >= 0 || t.indexOf(n) >= 0); });
+        const yr0 = new Date().getFullYear(), iYr = hit ? (Number(hit.year) > 0 ? Number(hit.year) : yr0 + Math.max(0, (Number(hit.fromAge) || Number(sh.age)) - Number(sh.age))) : 0;
+        const shr = hit ? 1 / Math.max(1, Number(hit.split) || 1) * Math.min(100, Math.max(0, hit.sure === undefined || hit.sure === null || hit.sure === '' ? 100 : Number(hit.sure))) / 100 : 0;
+        const back = (yrs) => F * fr / 100 * yrs * (1 - TT.fbTax / 100) * TT.fbSave / 100 * shr;
+        const rowsH = [1, 3, 5, fullY].filter((v, i, arr) => v <= fullY && arr.indexOf(v) === i);
+        holdHead = lender ? ['Interest we pay you', 'You earn over a savings account', 'We repay you'] : ['Interest saved overall', 'Comes back as inheritance', 'We repay the family'];
+        hold = rowsH.map((y) => { const R2 = holdSim(B0, hr, P, F, fr, fpay, y * 12, W, bankR), last = y === fullY, intF = F * fr / 100 * y;
+          return lender ? [last ? 'Full term (' + y + ' years)' : y + (y === 1 ? ' year' : ' years'), money(intF), money(F * (fr - bankR) / 100 * y), last ? 'At a time we agree' : 'After ' + y + (y === 1 ? ' year' : ' years')]
+            : [last ? 'Full term (' + y + ' years)' : y + (y === 1 ? ' year' : ' years'), (R2.saved >= 0 ? '' : '-') + money(Math.abs(R2.saved)), hit ? money(back(y)) : 'Not in our plan', last ? 'Not repaid' : 'After ' + y + (y === 1 ? ' year' : ' years')]; });
+        holdNote = lender ? 'Interest is ' + fr + '% on ' + money(F) + ', and a savings account is assumed at ' + bankR + '%. Full term means the life of our home loan, about ' + fullY + ' years.' : 'Saved overall is the interest we avoid paying the bank over the ' + fullY + '-year life of our home loan, after paying the family interest, and moving the loan back to the bank at the end of each period. Inheritance assumes the lender pays ' + TT.fbTax + '% tax on the interest, saves ' + TT.fbSave + '% of what is left, and we receive our share in ' + (iYr || 'the year of the inheritance') + '. It is rough.';
+        if (hit) { inhYr = iYr; inhBack = back(Math.max(1, iYr - yr0)); }
+        { const sv = rowsH.map((y) => ({ y, v: holdSim(B0, hr, P, F, fr, fpay, y * 12, W, bankR).saved })).sort((a, b) => b.v - a.v)[0]; if (sv && sv.v > 500) holdBest = 'Keeping the loan about ' + sv.y + (sv.y === 1 ? ' year' : ' years') + ' saves the most interest overall, about ' + money(sv.v) + ' against staying with the bank.'; }
+      }
       const ownPro = opLines(getT('opPro')), ownCon = opLines(getT('opCon'));
+      if (holdBest && !lender) pros.push(holdBest);
+      if (inhBack > 500 && !lender) pros.push('By ' + inhYr + ', about ' + money(inhBack) + ' of the interest we pay the family would come back to us as inheritance, after their tax. Interest paid to a bank never does');
       const why = getT('opWhy') || (sc.name + '. ' + (okS && okB && eS !== null && eB !== null && eB - eS > 0 ? 'It gets us to stop work ' + (eB - eS) + ' years sooner. ' : '') + (i1B - i1S > 100 ? 'It cuts our interest bill by ' + money(i1B - i1S) + ' in the first year. ' : '') + 'We have worked it through on our real numbers.');
-      const bankR = Number(sh.bank) || 0, date = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
-      const m = { lender, title: lender ? 'A loan from you to us' : sc.name, date, sub: lender ? (sc.name) : 'Our numbers: now against this plan', why, tiles, changes, pros: pros.concat(ownPro), cons: cons.concat(ownCon), talk,
+      const date = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+      const m = { hold, holdHead, holdNote, lender, title: lender ? 'A loan from you to us' : sc.name, date, sub: lender ? (sc.name) : 'Our numbers: now against this plan', why, tiles, changes, pros: pros.concat(ownPro), cons: cons.concat(ownCon), talk,
         foot: lender ? 'These are estimates from our own planning tool. They are not financial, tax or legal advice. Please take your own advice before agreeing to anything.' : 'Estimates from our retirement planner, in today\'s dollars. Not financial, tax or legal advice.' };
       if (lender) {
         const d0 = fam0 || sd.filter(isFamLoan)[0], amt = d0 ? Number(d0.bal) : 0, rt = d0 ? Number(d0.rate) : 0, mo = d0 ? Number(d0.pay) : 0, bnk = d0 && Number(d0.bankRate) > 0 ? Number(d0.bankRate) : 6.5;
