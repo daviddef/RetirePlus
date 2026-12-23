@@ -627,6 +627,31 @@ const taxTimeline = (o) => {
   const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
   return { rows, total: sum((r) => r.total), payTax: sum((r) => r.payTax), conTax: sum((r) => r.conTax), outTx: sum((r) => r.outTx), inSup: sum((r) => r.inSup), N };
 };
+// The one-page proposal for a what-if: built as a standalone page so it previews in the app and prints or saves as PDF anywhere
+const opEsc = (x) => String(x === undefined || x === null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const opLines = (x) => String(x || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+const onePagerHtml = (m) => {
+  const e = opEsc, li = (arr, col) => arr.map((t) => '<li><span class="dot" style="background:' + col + '"></span><span>' + e(t) + '</span></li>').join('');
+  const tile = (k, a, b, good) => '<div class="tile"><div class="k">' + e(k) + '</div><div class="v">' + e(b) + '</div><div class="s">' + (a !== '' ? 'was ' + e(a) : '') + '</div>' + (good ? '<div class="chip ' + good + '">' + (good === 'g' ? 'Better' : good === 'r' ? 'Worse' : 'Same') + '</div>' : '') + '</div>';
+  const css = '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{margin:0;font-family:Nunito,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1B2340;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{max-width:780px;margin:0 auto;padding:22px;display:flex;flex-direction:column;gap:14px}h1{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:30px;line-height:1.1;margin:0}h2{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:16px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px;color:#3A4266}.hd{background:#1B2340;color:#FFF6E5;border-radius:18px;padding:18px 20px;box-shadow:5px 5px 0 #FF7A66}.hd .t{font-size:12px;letter-spacing:.12em;font-weight:800;color:#B9C1E6}.hd .sub{font-size:14px;margin-top:6px;color:#E8E3FF}.box{border:2px solid #1B2340;border-radius:14px;padding:12px 14px;background:#fff}.why{background:#FFF6E5;font-size:15px;line-height:1.5;font-weight:700}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tile{border:2px solid #1B2340;border-radius:12px;padding:8px 10px;background:#FFFDF6;display:flex;flex-direction:column;gap:2px}.tile .k{font-size:10px;font-weight:800;letter-spacing:.06em;color:#3A4266}.tile .v{font-family:Fredoka,Nunito,sans-serif;font-size:20px;font-weight:600}.tile .s{font-size:12px;font-weight:700;color:#3A4266}.chip{align-self:flex-start;font-size:10px;font-weight:800;border-radius:999px;padding:1px 8px;border:2px solid #1B2340}.chip.g{background:#CFF5E3}.chip.r{background:#FFD9D2}.chip.n{background:#EEE}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}li{display:flex;gap:8px;font-size:14px;line-height:1.4;font-weight:700}.dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;border:2px solid #1B2340}table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px;border-bottom:1px solid #E4DFCF;font-weight:700}td:last-child{text-align:right}.ft{font-size:11px;color:#3A4266;font-weight:700;line-height:1.4}.pro{border-color:#1E8F5A}.con{border-color:#C23A26}@media(max-width:620px){.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}';
+  const head = '<div class="hd"><div class="t">' + (m.lender ? 'A LOAN PROPOSAL' : 'A PLAN WE ARE CONSIDERING') + ' · ' + e(m.date) + '</div><h1>' + e(m.title) + '</h1><div class="sub">' + e(m.sub) + '</div></div>';
+  const why = '<div class="box why"><h2>Why we are doing this</h2>' + e(m.why).replace(/\n/g, '<br>') + '</div>';
+  let body;
+  if (m.lender) {
+    body = head + why +
+      '<div class="box"><h2>The loan</h2><table>' + m.terms.map((r) => '<tr><td>' + e(r[0]) + '</td><td>' + e(r[1]) + '</td></tr>').join('') + '</table></div>' +
+      '<div class="two"><div class="box pro"><h2>What is in it for you</h2><ul>' + li(m.forThem, '#58C98F') + '</ul></div><div class="box pro"><h2>What it does for us</h2><ul>' + li(m.forUs, '#58C98F') + '</ul></div></div>' +
+      '<div class="box"><h2>What you should know</h2><ul>' + li(m.risks, '#FFC857') + '</ul></div>' +
+      (m.termsText ? '<div class="box"><h2>How we would like it to work</h2><ul>' + li(opLines(m.termsText), '#B9C1E6') + '</ul></div>' : '');
+  } else {
+    body = head + why +
+      '<div><h2>At a glance</h2><div class="tiles">' + m.tiles.map((t) => tile(t[0], t[1], t[2], t[3])).join('') + '</div></div>' +
+      '<div class="box"><h2>What changes</h2><ul>' + li(m.changes, '#B9C1E6') + '</ul></div>' +
+      '<div class="two"><div class="box pro"><h2>The good</h2><ul>' + li(m.pros, '#58C98F') + '</ul></div><div class="box con"><h2>The watch-outs</h2><ul>' + li(m.cons, '#FF7A66') + '</ul></div></div>' +
+      (m.talk.length ? '<div class="box"><h2>Worth talking about</h2><ul>' + li(m.talk, '#FFC857') + '</ul></div>' : '');
+  }
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + e(m.title) + '</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet"><style>' + css + '</style></head><body><div class="pg">' + body + '<div class="ft">' + e(m.foot) + '</div></div></body></html>';
+};
 const debtYears = (list, nY) => {
   const ds = (list || []).filter((d) => !isNov(d) && Number(d.bal) > 0).map((d) => ({ id: d.id, B: Number(d.bal) || 0, r: (Number(d.rate) || 0) / 1200, pay: Number(d.pay) || 0, t: loanType(d) })).sort((a, b) => b.r - a.r), yr = [], clr = {};
   for (let m = 0; m < nY * 12; m++) {
@@ -768,7 +793,8 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-        { d: '2026-12-23', t: 'Does family interest come back as inheritance?', b: 'On the Owe step, a new card shows how much of the interest you pay family loans would return to you if you inherit from them, after their tax, against what a bank would cost and never return.' },
+          { d: '2026-12-23', t: 'One-page proposal for a what-if', b: 'On the What-ifs step, tap One-pager on any what-if for a neat page with why you want it, the key numbers, what changes, the good and the watch-outs. Make one for a partner, or one for a lender such as family that shows only the loan, what is in it for them and the risks. Print it or save it as a PDF.' },
+{ d: '2026-12-23', t: 'Does family interest come back as inheritance?', b: 'On the Owe step, a new card shows how much of the interest you pay family loans would return to you if you inherit from them, after their tax, against what a bank would cost and never return.' },
 { d: '2026-12-23', t: 'All the tax help in one place', b: 'Tax ideas, Tax over time and Tax smart now sit together on the Tax pack step, next to the accountant PDF.' },
 { d: '2026-12-23', t: 'Tax over time', b: 'On the Tax pack step, pick the age you stop work and see the tax you would pay each year to 95, split into tax on pay, super going in, savings and shares, and inside super.' },
 { d: '2026-12-23', t: 'Loans inside a what-if, side by side', b: 'Open a what-if, go to Owe, and its own loans are there: add a loan, change one, and the totals follow. A new box compares what you owe in that what-if with your baseline, including interest year by year. In What-ifs, "Borrow from family" sets up the loans for you (a family loan in, a bank loan down) so you can edit them like any other.' },
@@ -5529,9 +5555,68 @@ class Component extends DCLogic {
     const potSign = (l) => { const a = l.tr.trace, b = labBase.tr.trace; if (a.ok && b.ok) return Math.sign(Math.round((endOf(l) - endOf(labBase)) / 1000)); if (!a.ok && !b.ok) return Math.sign(a.dep - b.dep); return a.ok ? 1 : -1; };
     const endTxt2 = (l) => l.tr.trace.ok ? short(endOf(l)) + ' left at 95' : 'runs out at ' + l.tr.trace.dep;
     const modName = (m) => m.type === 'famloan' ? 'Borrow ' + short(Number(m.amt) || 0) + ' from family' : m.type === 'inh' ? 'Inheritance changes' : m.type === 'cost' ? (((MCATS.find((c) => c[0] === (m.cat || 'all')) || ['', 'Costs'])[1]) + ((Number(m.pct) || 0) >= 0 ? ' ' + (Number(m.pct) || 0) + '% cheaper' : ' ' + (-(Number(m.pct) || 0)) + '% dearer')) : m.type === 'move' ? 'Downsize' : m.type === 'work' ? 'Part-time' : m.type === 'deal' ? 'Buy a property' : m.type === 'prop' ? (m.mode === 'remove' ? 'No investment property' : 'Investment property') : m.type === 'rate' ? 'Cheaper loan rate' : m.type === 'super' ? 'Extra super' : m.type === 'trim' ? 'Trim costs' : m.type === 'crash' ? 'Market crash' : m.type === 'invest' ? 'Invest in shares' : m.type === 'payx' ? 'Extra loan repayments' : (m.name || 'Extra spend');
+    // ---- one-page proposal for a what-if (for a partner, or for a lender such as family)
+    const OP = (() => {
+      const off = { opOn: false, opEmpty: false, opScenOpts: [], opAudChips: [], opWhyV: '', opProV: '', opConV: '', opTermsV: '', opLender: false, opHtml: '', opScenName: '' };
+      if (!s.opOpen) return off;
+      const others = s.scenarios.slice(1);
+      if (!others.length) return Object.assign({}, off, { opOn: true, opEmpty: true });
+      const selId = others.some((x) => x.id === s.opScen) ? s.opScen : (others.some((x) => x.id === act.id) ? act.id : others[0].id);
+      const l = labs.find((x) => x.sc.id === selId), sc = l.sc, lender = s.opAud === 'lender', T = s.tsm || {};
+      const getT = (k) => (T[k] && T[k][selId] !== undefined ? T[k][selId] : '');
+      const setTxt = (k) => (e) => { const v = String(e.target.value || '').slice(0, 1500); this.set({ tsm: Object.assign({}, s.tsm || {}, { [k]: Object.assign({}, (s.tsm || {})[k] || {}, { [selId]: v }) }) }); };
+      const sx = this.withMods(Object.assign({}, shB, sc.ov || {}), sc), dB = debtYears(shB.debts, 12), dS = debtYears(sx.debts, 12);
+      const bd = shB.debts || [], sd = sx.debts || [], byId = (arr) => arr.reduce((o, d) => { o[d.id] = d; return o; }, {});
+      const mB = byId(bd), mS = byId(sd), newL = sd.filter((d) => !mB[d.id] && Number(d.bal) > 0), chg = sd.filter((d) => mB[d.id] && (Number(d.bal) !== Number(mB[d.id].bal) || Number(d.pay) !== Number(mB[d.id].pay) || Number(d.rate) !== Number(mB[d.id].rate)));
+      const sum5 = (a) => (a.yr || []).slice(0, 5).reduce((t, v) => t + (v || 0), 0), i1B = (dB.yr[0] || 0), i1S = (dS.yr[0] || 0);
+      const clrYrs = (d, list) => { const ids = list.filter((x) => !isNov(x) && Number(x.bal) > 0 && !['gift', 'io', 'call'].includes(loanType(x))).map((x) => d.clr[x.id]).filter((v) => v !== undefined); return ids.length ? Math.max.apply(null, ids) / 12 : 0; };
+      const cB = clrYrs(dB, bd), cS = clrYrs(dS, sd), fmtY = (v) => v <= 0 ? 'Already clear' : (v < 1 ? 'Under a year' : (Math.round(v * 10) / 10) + ' years');
+      const eB = labBase.full.earliest, eS = l.full.earliest, okB = labBase.tr.trace.ok, okS = l.tr.trace.ok, potB = okB ? endOf(labBase) : 0, potS = okS ? endOf(l) : 0;
+      const ageT = (v) => v === null ? 'Not by 75' : 'Age ' + v, tone = (d) => d > 0 ? 'g' : d < 0 ? 'r' : 'n';
+      const famNew = newL.filter(isFamLoan), fam0 = famNew[0], famAmt = famNew.reduce((t, d) => t + (Number(d.bal) || 0), 0);
+      const tiles = [['Earliest you can stop work', ageT(eB), ageT(eS), eB === null && eS === null ? 'n' : tone((eB === null ? 99 : eB) - (eS === null ? 99 : eS))],
+        ['Interest in year 1', money(i1B), money(i1S), tone(i1B - i1S)], ['Bank and card loans gone in', fmtY(cB), fmtY(cS), tone(cB - cS)], ['Money left at 95', okB ? short(potB) : 'Runs out at ' + labBase.tr.trace.dep, okS ? short(potS) : 'Runs out at ' + l.tr.trace.dep, okS && okB ? tone(Math.round((potS - potB) / 1000)) : okS ? 'g' : okB ? 'r' : tone(l.tr.trace.dep - labBase.tr.trace.dep)]];
+      const changes = [];
+      newL.forEach((d) => changes.push('New loan: ' + (d.name || 'Loan') + ', ' + money(d.bal) + ' at ' + d.rate + '%, ' + money(d.pay) + ' a month' + (isFamLoan(d) ? ' (family)' : '')));
+      chg.forEach((d) => { const o = mB[d.id]; changes.push((d.name || 'Loan') + ': ' + money(o.bal) + ' becomes ' + money(d.bal) + (Number(d.pay) !== Number(o.pay) ? ', repaying ' + money(d.pay) + ' a month (was ' + money(o.pay) + ')' : '') + (Number(d.rate) !== Number(o.rate) ? ', rate ' + o.rate + '% to ' + d.rate + '%' : '')); });
+      (sc.mods || []).filter((x) => x.on !== false && x.type !== 'famloan').forEach((x) => changes.push(modName(x)));
+      if (Number(sc.retire) && Number(sc.retire) !== Number(baseSc.retire)) changes.push('Stop work at ' + sc.retire + ' instead of ' + baseSc.retire);
+      if (!changes.length) changes.push('Nothing else changes');
+      const pros = [], cons = [], talk = [];
+      if (i1B - i1S > 100) pros.push('Interest in the first year falls by ' + money(i1B - i1S)); else if (i1S - i1B > 100) cons.push('Interest in the first year rises by ' + money(i1S - i1B));
+      { const d5 = sum5(dB) - sum5(dS); if (d5 > 500) pros.push('Interest over the first five years is ' + money(d5) + ' lower'); else if (d5 < -500) cons.push('Interest over the first five years is ' + money(-d5) + ' higher'); }
+      if (cB - cS > 0.25) pros.push('Bank and card loans clear ' + (Math.round((cB - cS) * 10) / 10) + ' years sooner'); else if (cS - cB > 0.25) cons.push('Bank and card loans take ' + (Math.round((cS - cB) * 10) / 10) + ' years longer to clear');
+      if (eB !== null && eS !== null && eB - eS > 0) pros.push('You could stop work ' + (eB - eS) + (eB - eS === 1 ? ' year' : ' years') + ' sooner'); else if (eB !== null && eS !== null && eS - eB > 0) cons.push('You would stop work ' + (eS - eB) + (eS - eB === 1 ? ' year' : ' years') + ' later');
+      if (okB && okS && potS - potB > 1000) pros.push('About ' + short(potS - potB) + ' more left at 95'); else if (okB && okS && potB - potS > 1000) cons.push('About ' + short(potB - potS) + ' less left at 95'); if (okB && !okS) cons.push('The money would run out at ' + l.tr.trace.dep);
+      const payB = bd.filter((d) => !isNov(d)).reduce((t, d) => t + (Number(d.pay) || 0), 0), payS = sd.filter((d) => !isNov(d)).reduce((t, d) => t + (Number(d.pay) || 0), 0);
+      if (payB - payS > 50) pros.push('Monthly repayments fall by ' + money(payB - payS)); else if (payS - payB > 50) cons.push('Monthly repayments rise by ' + money(payS - payB));
+      if (famAmt > 0) { cons.push(money(famAmt) + ' of new borrowing from family that is not being paid back'); talk.push('Family loans depend on everyone staying well and on good terms, so agree what happens if circumstances change.'); talk.push('The lender pays tax on the interest they earn, at their own rate.'); }
+      if (!pros.length) pros.push('Nothing improves on the numbers. The reasons for doing it are the ones above.'); if (!cons.length) cons.push('Nothing gets worse on the numbers.');
+      const ownPro = opLines(getT('opPro')), ownCon = opLines(getT('opCon'));
+      const why = getT('opWhy') || (sc.name + '. ' + (okS && okB && eS !== null && eB !== null && eB - eS > 0 ? 'It gets us to stop work ' + (eB - eS) + ' years sooner. ' : '') + (i1B - i1S > 100 ? 'It cuts our interest bill by ' + money(i1B - i1S) + ' in the first year. ' : '') + 'We have worked it through on our real numbers.');
+      const bankR = Number(sh.bank) || 0, date = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+      const m = { lender, title: lender ? 'A loan from you to us' : sc.name, date, sub: lender ? (sc.name) : 'Our numbers: now against this plan', why, tiles, changes, pros: pros.concat(ownPro), cons: cons.concat(ownCon), talk,
+        foot: lender ? 'These are estimates from our own planning tool. They are not financial, tax or legal advice. Please take your own advice before agreeing to anything.' : 'Estimates from our retirement planner, in today\'s dollars. Not financial, tax or legal advice.' };
+      if (lender) {
+        const d0 = fam0 || sd.filter(isFamLoan)[0], amt = d0 ? Number(d0.bal) : 0, rt = d0 ? Number(d0.rate) : 0, mo = d0 ? Number(d0.pay) : 0, bnk = d0 && Number(d0.bankRate) > 0 ? Number(d0.bankRate) : 6.5;
+        m.terms = d0 ? [['Amount', money(amt)], ['Interest rate', rt + '% a year'], ['Interest paid to you', money(amt * rt / 100) + ' a year, ' + money(mo) + ' a month'], ['Capital', 'Stays as it is. No repayment of the amount is asked for in this proposal'], ['A bank would charge us', bnk + '% a year, about ' + money(amt * bnk / 100) + ' a year']] : [['Loan', 'No family loan is part of this what-if yet']];
+        m.forThem = d0 ? ['You would earn ' + money(amt * rt / 100) + ' a year, against about ' + money(amt * bankR / 100) + ' a year if the money sat in a savings account at ' + bankR + '%', 'That is ' + money(amt * (rt - bankR) / 100) + ' a year more, and ' + money(amt * (rt - bankR) / 100 * 5) + ' over five years', 'The interest is paid every month, and you keep it in the family'] : [];
+        m.forUs = [i1B - i1S > 100 ? 'Cuts our interest bill by ' + money(i1B - i1S) + ' in the first year' : 'Keeps more of our interest in the family instead of paying a bank', cB - cS > 0.25 ? 'Clears our bank and card loans about ' + (Math.round((cB - cS) * 10) / 10) + ' years sooner' : 'Gives us more certainty over our repayments', eB !== null && eS !== null && eB - eS > 0 ? 'Helps us stop work ' + (eB - eS) + (eB - eS === 1 ? ' year' : ' years') + ' sooner' : 'Helps us plan our retirement with more room'];
+        m.risks = ['This money is lent, not given. The balance would still be owed unless we agree otherwise', 'Interest you receive counts as income, so you would pay tax on it at your own rate', 'If you need the money back, we would agree a notice period and how we would find the funds', 'Putting it in writing, with the amount, rate and repayments, protects everyone'];
+        m.termsText = getT('opTerms');
+      }
+      const html = onePagerHtml(m);
+      setTimeout(() => { try { const f = document.getElementById('opframe'); if (f && f.__h !== html) { f.__h = html; f.srcdoc = html; } } catch (x) {} }, 0);
+      return { opOn: true, opEmpty: false, opLender: lender, opHtml: html, opScenName: sc.name,
+        opScenOpts: others.map((x) => ({ v: String(x.id), label: x.name, sel: x.id === selId ? '' : null })), onOpScen: (e) => this.setState({ opScen: Number(e.target.value) }),
+        opAudChips: [['partner', 'For my partner'], ['lender', 'For a lender']].map((x) => ({ label: x[1], on: (lender ? 'lender' : 'partner') === x[0], bg: (lender ? 'lender' : 'partner') === x[0] ? '#1B2340' : '#fff', fg: (lender ? 'lender' : 'partner') === x[0] ? '#FFF6E5' : '#1B2340', tap: () => this.setState({ opAud: x[0] }) })),
+        opWhyV: getT('opWhy'), onOpWhy: setTxt('opWhy'), opProV: getT('opPro'), onOpPro: setTxt('opPro'), opConV: getT('opCon'), onOpCon: setTxt('opCon'), opTermsV: getT('opTerms'), onOpTerms: setTxt('opTerms'),
+        onOpClose: () => this.setState({ opOpen: false }),
+        onOpPrint: () => { try { const w = window.open('', '_blank'); if (!w) { this.say('Allow pop-ups for this page, then try again.'); return; } w.document.open(); w.document.write(html); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (x) {} }, 700); } catch (x) { this.say('Could not open the print page.'); } } };
+    })();
     const labCards = labs.map((l) => {
       const on = l.sc.id === act.id, sm = (l.sc.mods || []).filter((m) => m.on !== false), wd = (l.full.spend - labBase.full.spend) / 52;
-      return { isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, color: l.col, active: on, cardStyle: 'display:flex;flex-direction:column;gap:6px;border:2px solid #1B2340;border-left:10px solid ' + l.col + ';border-radius:14px;padding:10px 12px;background:' + (on ? '#FFE08A' : '#FFFFFF') + ';box-shadow:' + (on ? '3px 3px 0 #1B2340' : 'none'),
+      return { onOnePager: () => this.setState({ opOpen: true, opScen: l.sc.id }), isBase: l.i === 0, notBase: l.i !== 0, name: l.sc.name, color: l.col, active: on, cardStyle: 'display:flex;flex-direction:column;gap:6px;border:2px solid #1B2340;border-left:10px solid ' + l.col + ';border-radius:14px;padding:10px 12px;background:' + (on ? '#FFE08A' : '#FFFFFF') + ';box-shadow:' + (on ? '3px 3px 0 #1B2340' : 'none'),
         big: 'Earliest ' + (l.full.earliest === null ? 'not by 75' : 'age ' + l.full.earliest), l1: money(l.full.spend / 52) + ' a week · retire at ' + l.tr.ra, l2: endTxt2(l),
         l3: l.i === 0 ? 'Your starting point' : dTxt(l) + ' · ' + (Math.abs(wd) >= 1 ? sgn(wd, money) + ' a week' : potDelta(l)), dc: l.i === 0 ? '#3A4266' : dCol(dYears(l) === null ? 0 : dYears(l)),
         mods: (() => { const parts = sm.map(modName).concat(l.i !== 0 && l.sc.retire !== baseSc.retire ? ['Retire at ' + l.sc.retire] : []); return parts.length ? parts.join(' · ') : (l.i === 0 ? 'No changes' : 'Same as baseline'); })(),
@@ -6507,7 +6592,7 @@ class Component extends DCLogic {
       sbsYearS: String(cf.YR0 + sy), sbsMax: nY - 1, sbsYearV: sy, onSbsYear: (e) => this.setState({ sbsYear: Number(e.target.value) }),
       takeMeV: sh.takeMe > 0 ? sh.takeMe : '', takeBV: sh.takeB > 0 ? sh.takeB : '', takeMePh: money(cf.estMe / 12), takeBPh: money(cf.estB / 12),
       onTakeMe: (e) => this.updSh({ takeMe: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }), onTakeB: (e) => this.updSh({ takeB: Number(e.target.value) > 0 ? Number(e.target.value) : null, takeHome: null }),
-      cmpCols, wiBanner: cmpOn && (!s.wiz || [2, 3, 4, 5, 6].indexOf(s.step) >= 0), wiName: act.name, onWiBack: () => this.set({ active: baseSc0.id }), toastOn: !!s.toast, toastMsg: s.toast || '', cmpSecs, cmpNoDiff, cmpSameNote, hasSameNote: cmpSame > 0 && !cmpAllOn, cmpAllOn, cmpAllLabel: cmpAllOn ? 'Only show what is different' : 'Show every row', onCmpAll: () => this.setState({ cmpAll: !s.cmpAll }), cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
+      ...OP, cmpCols, wiBanner: cmpOn && (!s.wiz || [2, 3, 4, 5, 6].indexOf(s.step) >= 0), wiName: act.name, onWiBack: () => this.set({ active: baseSc0.id }), toastOn: !!s.toast, toastMsg: s.toast || '', cmpSecs, cmpNoDiff, cmpSameNote, hasSameNote: cmpSame > 0 && !cmpAllOn, cmpAllOn, cmpAllLabel: cmpAllOn ? 'Only show what is different' : 'Show every row', onCmpAll: () => this.setState({ cmpAll: !s.cmpAll }), cmpHasChart: cmpLive.length > 1, cmpChart, cmpLegend, labEditOpen: !!s.labEdit, onToggleLabEdit: () => this.setState({ labEdit: !s.labEdit }), labEditLabel: (s.labEdit ? 'Hide editing ▾' : 'Edit or manage what-ifs ▸'),
       modCards, noMods: mods.length === 0, addWork, addInh, addCost, addMove, addProp, addLife, addFam, addDealWi, hasDeals: (sh.deals || []).length > 0, propBtn: sh.hasProp ? 'Sell or take out a property' : 'An investment property', addSpend, liveBar, hasLiveBar: s.scenarios.length > 1, labHint, onLabSave: () => this.updSh({ saveLeft: 50 }), labCards, quickAdd, labIsBase: baseIsAct, labNotBase: !baseIsAct, labDelta, labSliders, labChart, labModeOpts, labLegend, inhRows, inhVerdict, inhScen, hasInhScen: inhScen.length > 0, onAddInh: () => setInh((l) => l.concat([{ id: 'i' + Date.now(), name: 'New inheritance', amount: 0, split: 1, sure: 100, fromAge: 70, sex: 'f', timing: 'exp' }])),
       potOn, potMsg, potBtn, onPot, potBg: potLoose ? '#FFE0B2' : '#CFF5E3',
       pickOpen: !!s.pick, closePick: () => this.closePick(), pickName: s.pick ? s.pick.name : '', pickCount: s.pick ? s.pick.mods.length + (s.pick.mods.length === 1 ? ' change' : ' changes') : '',
