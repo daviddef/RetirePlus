@@ -600,6 +600,33 @@ const taxSmart = (o) => {
   out.forEach((v) => { const a = v.amt !== undefined ? v.amt : amt; v.base = a; v.sumY = v.y.reduce((x, y) => x + y, 0); v.total = v.sumY + v.end; v.eff = v.gross[0] > 0 ? Math.max(0, v.tax[0]) / v.gross[0] : 0; v.net0 = v.y[0]; v.netN = v.y[N - 1]; v.ret = a > 0 ? (v.total - a) / a / N * 100 : 0; });
   return { rows: out, N, amt, room, per, couple, eq, senior };
 };
+// Tax over a lifetime for one chosen stop-work age: tax on pay, on super going in, on savings and shares, and inside super. Real dollars, year by year.
+const taxTimeline = (o) => {
+  const nP = o.couple ? 2 : 1, a0 = [o.age[0], o.age[1] || 0], horizon = o.horizon || 95, N = Math.max(1, horizon - a0[0]);
+  const stop = [o.stop[0], o.couple ? o.stop[1] : 0], sal = [o.sal[0] || 0, o.couple ? o.sal[1] || 0 : 0];
+  let sup = [o.sup[0] || 0, o.couple ? o.sup[1] || 0 : 0], Ox = Math.max(0, (o.cash || 0) + (o.shares || 0));
+  const w = Ox > 0 ? (o.shares || 0) / Ox : 0, bank = (o.bank || 0) / 100, gO = Ox > 0 ? ((o.cash || 0) * Math.max(0, bank - (o.inf || 0)) + (o.shares || 0) * o.R) / Ox : o.R, gS = o.R;
+  const rows = [];
+  for (let t = 0; t < N; t++) {
+    const age = [a0[0] + t, a0[1] + t], wk = [0, 1].slice(0, nP).map((k) => age[k] < stop[k]);
+    const inte = Ox * (1 - w) * bank, dv = Ox * w * 0.04, cr = dv * 0.3, each = (inte + dv + cr) / nP;
+    let payTax = 0, conTax = 0, outTx = 0, inSup = 0, pay = 0;
+    for (let k = 0; k < nP; k++) {
+      const s = wk[k] ? sal[k] : 0, senior = age[k] >= 67, base = s > 0 ? taxIndiv(s, { senior, couple: o.couple }) : 0, both = taxIndiv(s + each, { senior, couple: o.couple });
+      payTax += base; outTx += Math.max(0, both - base - cr / nP); pay += s;
+      if (s > 0) { const c = Math.min(s, 270830) * 0.12, d293 = s + c > 250000 ? Math.min(c, s + c - 250000) * 0.15 : 0; conTax += c * 0.15 + d293; sup[k] += c - c * 0.15 - d293; }
+      const locked = wk[k] || age[k] < 60;
+      if (sup[k] > 0) { const e = sup[k] * gS; if (locked) { inSup += e * 0.15; sup[k] += e * 0.85; } else sup[k] += e; }
+    }
+    const spend = wk.some((x) => x) ? 0 : (o.spend || 0);
+    const need = spend + outTx;
+    Ox = Math.max(0, Ox * (1 + gO) - need);
+    if (spend > 0 && Ox <= 0) { /* outside money gone: the rest comes out of super, tax free in pension phase */ let rest = Math.max(0, need - (Ox * 0)); const tot = sup[0] + sup[1]; if (tot > 0) { const f = Math.max(0, 1 - rest / tot); sup = sup.map((x) => x * f); } }
+    rows.push({ t, age: age[0], age2: age[1], pay, payTax, conTax, outTx, inSup, total: payTax + conTax + outTx + inSup, working: wk.some((x) => x) });
+  }
+  const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
+  return { rows, total: sum((r) => r.total), payTax: sum((r) => r.payTax), conTax: sum((r) => r.conTax), outTx: sum((r) => r.outTx), inSup: sum((r) => r.inSup), N };
+};
 const debtYears = (list, nY) => {
   const ds = (list || []).filter((d) => !isNov(d) && Number(d.bal) > 0).map((d) => ({ id: d.id, B: Number(d.bal) || 0, r: (Number(d.rate) || 0) / 1200, pay: Number(d.pay) || 0, t: loanType(d) })).sort((a, b) => b.r - a.r), yr = [], clr = {};
   for (let m = 0; m < nY * 12; m++) {
@@ -741,7 +768,8 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-  { d: '2026-12-23', t: 'Loans inside a what-if, side by side', b: 'Open a what-if, go to Owe, and its own loans are there: add a loan, change one, and the totals follow. A new box compares what you owe in that what-if with your baseline, including interest year by year. In What-ifs, "Borrow from family" sets up the loans for you (a family loan in, a bank loan down) so you can edit them like any other.' },
+    { d: '2026-12-23', t: 'Tax over time', b: 'On the Tax pack step, pick the age you stop work and see the tax you would pay each year to 95, split into tax on pay, super going in, savings and shares, and inside super.' },
+{ d: '2026-12-23', t: 'Loans inside a what-if, side by side', b: 'Open a what-if, go to Owe, and its own loans are there: add a loan, change one, and the totals follow. A new box compares what you owe in that what-if with your baseline, including interest year by year. In What-ifs, "Borrow from family" sets up the loans for you (a family loan in, a bank loan down) so you can edit them like any other.' },
   { d: '2026-12-23', t: 'Retirement plan now counts tax on savings and shares', b: 'After you stop work, interest and dividends from money outside super are taxed person by person, with the seniors offset from 67 and franking credits. There is a switch on the Tax pack step if you want it off.' },
   { d: '2026-12-22', t: 'More than one plan', b: 'Keep a separate plan for each person or idea, for example one for a parent. In the cloud-icon panel, name each plan, start a fresh one with setup, copy the current one, and switch between them. Each is saved on its own.' },
   { d: '2026-12-22', t: 'Setup covers what you own and owe', b: 'Setup now asks about your home, investment properties, cars and other loans, so your plan starts closer to real. Accounts come with plain descriptions and a small animation of how money moves between them, and you can opt in to a fuller starter list of costs, with school fees, uniforms and activities under each child.' },
@@ -2191,13 +2219,13 @@ class Component extends DCLogic {
       6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Work', 'sec-work', 'work']],
       7: [['Sooner', 'sec-sooner'], ['Prices', 'sec-prices']],
       8: [['Crash', 'sec-crash'], ['Compare', 'sec-lab', 'lab']],
-      10: [['PDF', 'sec-pack'], ['Questions', 'sec-pathask', null, OUT.pathAskOn], ['Flags', 'sec-asks', null, OUT.actAskOn], ['Tax smart', 'sec-taxwhere'], ['Parameters', 'sec-ledger', 'led']],
+      10: [['PDF', 'sec-pack'], ['Questions', 'sec-pathask', null, OUT.pathAskOn], ['Flags', 'sec-asks', null, OUT.actAskOn], ['Tax over time', 'sec-taxtime'], ['Tax smart', 'sec-taxwhere'], ['Parameters', 'sec-ledger', 'led']],
       11: [['Your path', 'sec-path', null, OUT.pathOn], ['Actions', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property', 'sec-propcmp'], ['Ideas', 'sec-ideaslib']]
     };
     const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
     const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
     const curId = s.navAct && this._navIds.indexOf(s.navAct) >= 0 ? s.navAct : (this._navIds[0] || ''), ci = this._navIds.indexOf(curId);
-    const SUBIC = { 'sec-goal': 'person', 'sec-have': 'coins', 'sec-own': 'home', 'sec-things': 'box', 'sec-boost': 'bolt', 'sec-grow': 'chart', 'sec-prop': 'home', 'sec-inh': 'users', 'sec-care': 'cross', 'sec-end': 'star', 'sec-leg': 'scroll', 'sec-ins': 'shield', 'sec-docs': 'file', 'sec-costs': 'list', 'sec-bills': 'calendar', 'sec-sbs': 'venn', 'sec-work': 'trend', 'sec-sooner': 'bolt', 'sec-prices': 'tag', 'sec-crash': 'down', 'sec-lab': 'layers', 'sec-pack': 'file', 'sec-pathask': 'help', 'sec-asks': 'flag', 'sec-ledger': 'list', 'sec-path': 'podium', 'sec-actions': 'checks', 'sec-acct': 'bulb', 'sec-taxwhere': 'coins', 'sec-propcmp': 'columns', 'sec-ideaslib': 'bulb' };
+    const SUBIC = { 'sec-goal': 'person', 'sec-have': 'coins', 'sec-own': 'home', 'sec-things': 'box', 'sec-boost': 'bolt', 'sec-grow': 'chart', 'sec-prop': 'home', 'sec-inh': 'users', 'sec-care': 'cross', 'sec-end': 'star', 'sec-leg': 'scroll', 'sec-ins': 'shield', 'sec-docs': 'file', 'sec-costs': 'list', 'sec-bills': 'calendar', 'sec-sbs': 'venn', 'sec-work': 'trend', 'sec-sooner': 'bolt', 'sec-prices': 'tag', 'sec-crash': 'down', 'sec-lab': 'layers', 'sec-pack': 'file', 'sec-pathask': 'help', 'sec-asks': 'flag', 'sec-ledger': 'list', 'sec-path': 'podium', 'sec-actions': 'checks', 'sec-acct': 'bulb', 'sec-taxwhere': 'coins', 'sec-taxtime': 'chart', 'sec-propcmp': 'columns', 'sec-ideaslib': 'bulb' };
     const items = list.map((x, k) => ({ ico: SUBIC[x[1]] || 'dot', i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; this._navLock = true; clearTimeout(this._navLockT); this._navLockT = setTimeout(() => { this._navLock = false; }, 900); if (s.navAct !== x[1]) this.setState({ navAct: x[1] }); const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('secflash'); void el.offsetWidth; el.classList.add('secflash'); setTimeout(() => el.classList.remove('secflash'), 1400); } }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
     return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false, stepTone: TONE[step - 1] || '#FFC83D' };
   }
@@ -3283,6 +3311,47 @@ class Component extends DCLogic {
     return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
   }
   // "Your path": moves an adviser would raise, each tried on your real plan and ranked by how much sooner it gets you to stop work
+  // Tax over time: pick the age you stop work and see the tax you would pay each year, built from your own numbers
+  taxTime(s, sh, act) {
+    const off = { ttOn: false, ttHead: '', ttSub: '', ttIn: [], ttChips: [], ttTiles: [], ttBands: [], ttVs: '', ttVsOn: false, ttNote: '' };
+    if ((s.step || 1) !== 10) return off;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
+    const short = (n) => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : '$' + Math.round(Math.abs(n) / 1000).toLocaleString('en-AU') + 'k';
+    const couple = sh.who === 'couple', holds = sh.holdings || [], A0 = Number(sh.age) || 40, B0 = Number(sh.age2) || A0;
+    const supOf = (own) => holds.length ? holds.filter((h) => h.kind === 'super' && h.owner === own).reduce((t, h) => t + (Number(h.bal) || 0), 0) : (own === 'a' ? (Number(sh.sup) || 0) - (couple ? (Number(sh.supB) || 0) : 0) : (Number(sh.supB) || 0));
+    const sumH = (kind) => holds.length ? holds.filter((h) => h.kind === kind).reduce((t, h) => t + (Number(h.bal) || 0), 0) : null;
+    const cash = sumH('cash') !== null ? sumH('cash') : Number(sh.cash) || 0, shares = sumH('shares') !== null ? sumH('shares') : Number(sh.shares) || 0;
+    const planA = Math.round(Number(act && act.retire) || 63), T = Object.assign({}, s.tsm || {}), stopA = Math.max(A0, Math.min(80, Math.round(Number(T.stop) || planA)));
+    const stopB = (a) => couple ? (a === planA && Number(act && act.retireB) > 0 ? Number(act.retireB) : B0 + Math.max(0, a - A0)) : 0;
+    const spend = allCosts(sh).reduce((t, c) => t + (Number(c.ret) || 0) * 12, 0);
+    const R0 = { cautious: 0.02, balanced: 0.035, bold: 0.045 }[(act && act.risk) || 'balanced'] || 0.035;
+    const run = (a) => taxTimeline({ couple, age: [A0, B0], sal: [Number(sh.salary) || 0, Number(sh.salary2) || 0], stop: [a, stopB(a)], sup: [supOf('a'), couple ? supOf('b') : 0], cash, shares, bank: Number(sh.bank) || 0, inf: (Number(sh.inf) || 0) / 100, R: R0, spend });
+    const cur = run(stopA), plan = run(planA);
+    const setT = (patch) => this.set({ tsm: Object.assign({}, s.tsm || {}, patch) });
+    const nv = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+    const chips = [Math.max(A0, 55), 60, 63, 65, 67, 70].filter((x, i, arr) => arr.indexOf(x) === i && x >= A0).map((x) => ({ label: 'Age ' + x, on: x === stopA, bg: x === stopA ? '#1B2340' : '#fff', fg: x === stopA ? '#FFF6E5' : '#1B2340', tap: () => setT({ stop: x }) }));
+    const workRows = cur.rows.filter((r) => r.working), retRows = cur.rows.filter((r) => !r.working);
+    const avg = (rs, f) => rs.length ? rs.reduce((t, r) => t + f(r), 0) / rs.length : 0;
+    const tiles = [
+      { k: 'TAX TO AGE 95', v: short(cur.total), sub: 'All of it, in today\'s dollars', col: '#1B2340' },
+      { k: 'ON YOUR PAY', v: short(cur.payTax + cur.conTax), sub: 'Income tax and Medicare, plus tax on super going in', col: '#C23A26' },
+      { k: 'ON SAVINGS AND SHARES', v: short(cur.outTx), sub: 'Interest and dividends, after franking credits', col: '#1B2340' },
+      { k: 'INSIDE SUPER', v: short(cur.inSup), sub: '15% on earnings until you retire after 60', col: '#1B2340' },
+      { k: 'A YEAR WHILE WORKING', v: money(avg(workRows, (r) => r.total)), sub: workRows.length ? workRows.length + ' working years' : 'No working years left', col: '#1B2340' },
+      { k: 'A YEAR AFTER YOU STOP', v: money(avg(retRows, (r) => r.total)), sub: retRows.length ? 'Averaged over ' + retRows.length + ' years' : '', col: '#1E8F5A' }
+    ];
+    const bandN = 5, bands = [], maxT = Math.max(1, ...cur.rows.map((r) => r.total));
+    for (let i = 0; i < cur.rows.length; i += bandN) {
+      const rs = cur.rows.slice(i, i + bandN), tot = avg(rs, (r) => r.total);
+      bands.push({ label: 'Age ' + rs[0].age + (rs.length > 1 ? ' to ' + rs[rs.length - 1].age : ''), amt: money(tot) + ' a year', barW: Math.round(tot / maxT * 100), barCol: rs.every((r) => r.working) ? '#FF7A66' : rs.some((r) => r.working) ? '#FFC857' : '#58C98F',
+        parts: [['pay', avg(rs, (r) => r.payTax)], ['super in', avg(rs, (r) => r.conTax)], ['savings', avg(rs, (r) => r.outTx)], ['inside super', avg(rs, (r) => r.inSup)]].filter((x) => x[1] >= 500).map((x) => x[0] + ' ' + money(x[1])).join(', ') });
+    }
+    const d = cur.total - plan.total;
+    const vs = stopA === planA ? '' : 'Stopping at ' + stopA + ' instead of your plan\'s ' + planA + ' means about ' + short(Math.abs(d)) + (d < 0 ? ' less' : ' more') + ' tax over your lifetime. That is mostly because ' + (d < 0 ? 'you stop paying income tax on your pay sooner.' : 'you pay income tax on your pay for longer.') + ' It is not the same as being better off: you also earn ' + (d < 0 ? 'less' : 'more') + ' pay.';
+    return { ttOn: true, ttHead: 'The tax you will pay, year by year', ttSub: 'Pick the age you stop work. It uses your pay, your super, your savings and shares, and your plan\'s spending after you stop' + (couple ? ', with ' + (sh.nameB || 'Spouse') + ' stopping ' + (Number(act && act.retireB) > 0 && stopA === planA ? 'at ' + act.retireB : 'the same year') + '.' : '.'),
+      ttIn: [{ label: 'Stop work at age' + (couple ? ' (' + (sh.nameA || 'You') + ')' : ''), aria: 'Age you stop work', v: stopA, on: (e) => setT({ stop: Math.max(A0, Math.min(80, nv(e))) }) }], ttChips: chips, ttTiles: tiles, ttBands: bands, ttVs: vs, ttVsOn: vs !== '',
+      ttNote: 'Today\'s dollars, with tax brackets treated as rising with prices. Pay is taken as your salary now, super at 12% with the 15% contributions tax and the extra 15% above $250k (Division 293), and super earnings tax-free once you are over 60 and retired. It leaves out the Age Pension, GST and property tax, so it is a guide, not a tax return.' };
+  }
   // Tax smart: where should a lump sum sit, after tax, for you two in particular
   taxWhere(s, sh) {
     const off = { twOn: false, twRows: [], twIn: [], twSit: [], twHead: '', twSub: '', twNote: '', twKey: '', twWho: [], twBest: '', twRates: [] };
@@ -7049,6 +7118,7 @@ class Component extends DCLogic {
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
     try { Object.assign(OUT, this.storyVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stGoPath: () => {}, stGoLab: () => {} }); }
+    try { Object.assign(OUT, this.taxTime(s, sh, act)); } catch (e) { Object.assign(OUT, { ttOn: false, ttHead: '', ttSub: '', ttIn: [], ttChips: [], ttTiles: [], ttBands: [], ttVs: '', ttVsOn: false, ttNote: '' }); }
     try { Object.assign(OUT, this.taxWhere(s, sh)); } catch (e) { Object.assign(OUT, { twOn: false, twRows: [], twIn: [], twSit: [], twWho: [], twWhoOn: false, twHead: '', twSub: '', twNote: '', twPlan: [], twVerdict: '', twSplit: '', twSplitOn: false, twRates: [] }); }
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
     try { Object.assign(OUT, this.pathVals(s, sh, r, act, OUT)); } catch (e) { Object.assign(OUT, { pathOn: false, pathRows: [], pathHead: '', pathSub: '', pathHasProp: false, pathMoreOn: false, pathMoreTxt: '', onPathMore: () => {}, onShowdown: () => {} }); }
