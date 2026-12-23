@@ -768,7 +768,8 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-    { d: '2026-12-23', t: 'Tax over time', b: 'On the Tax pack step, pick the age you stop work and see the tax you would pay each year to 95, split into tax on pay, super going in, savings and shares, and inside super.' },
+      { d: '2026-12-23', t: 'All the tax help in one place', b: 'Tax ideas, Tax over time and Tax smart now sit together on the Tax pack step, next to the accountant PDF.' },
+{ d: '2026-12-23', t: 'Tax over time', b: 'On the Tax pack step, pick the age you stop work and see the tax you would pay each year to 95, split into tax on pay, super going in, savings and shares, and inside super.' },
 { d: '2026-12-23', t: 'Loans inside a what-if, side by side', b: 'Open a what-if, go to Owe, and its own loans are there: add a loan, change one, and the totals follow. A new box compares what you owe in that what-if with your baseline, including interest year by year. In What-ifs, "Borrow from family" sets up the loans for you (a family loan in, a bank loan down) so you can edit them like any other.' },
   { d: '2026-12-23', t: 'Retirement plan now counts tax on savings and shares', b: 'After you stop work, interest and dividends from money outside super are taxed person by person, with the seniors offset from 67 and franking credits. There is a switch on the Tax pack step if you want it off.' },
   { d: '2026-12-22', t: 'More than one plan', b: 'Keep a separate plan for each person or idea, for example one for a parent. In the cloud-icon panel, name each plan, start a fresh one with setup, copy the current one, and switch between them. Each is saved on its own.' },
@@ -2219,8 +2220,8 @@ class Component extends DCLogic {
       6: [['Costs', 'sec-costs'], ['Bills', 'sec-bills', 'bills'], ['Partners', 'sec-sbs', 'sbs'], ['Work', 'sec-work', 'work']],
       7: [['Sooner', 'sec-sooner'], ['Prices', 'sec-prices']],
       8: [['Crash', 'sec-crash'], ['Compare', 'sec-lab', 'lab']],
-      10: [['PDF', 'sec-pack'], ['Questions', 'sec-pathask', null, OUT.pathAskOn], ['Flags', 'sec-asks', null, OUT.actAskOn], ['Tax over time', 'sec-taxtime'], ['Tax smart', 'sec-taxwhere'], ['Parameters', 'sec-ledger', 'led']],
-      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Actions', 'sec-actions'], ['Tax ideas', 'sec-acct'], ['Property', 'sec-propcmp'], ['Ideas', 'sec-ideaslib']]
+      10: [['PDF', 'sec-pack'], ['Questions', 'sec-pathask', null, OUT.pathAskOn], ['Flags', 'sec-asks', null, OUT.actAskOn], ['Tax ideas', 'sec-acct'], ['Tax over time', 'sec-taxtime'], ['Tax smart', 'sec-taxwhere'], ['Parameters', 'sec-ledger', 'led']],
+      11: [['Your path', 'sec-path', null, OUT.pathOn], ['Actions', 'sec-actions'], ['Property', 'sec-propcmp'], ['Ideas', 'sec-ideaslib']]
     };
     const TONE = ['#FFC83D', '#7ED9B5', '#FF9E8F', '#8FC8FF', '#FFB6D5', '#FFB45E', '#C9B6FF', '#9AD1F5', '#B8E986', '#E3DCC8', '#FFD27A'];
     const list = (L[step] || []).filter((x) => x.length < 4 || x[3]); this._navIds = list.map((x) => x[1]);
@@ -2228,6 +2229,11 @@ class Component extends DCLogic {
     const SUBIC = { 'sec-goal': 'person', 'sec-have': 'coins', 'sec-own': 'home', 'sec-things': 'box', 'sec-boost': 'bolt', 'sec-grow': 'chart', 'sec-prop': 'home', 'sec-inh': 'users', 'sec-care': 'cross', 'sec-end': 'star', 'sec-leg': 'scroll', 'sec-ins': 'shield', 'sec-docs': 'file', 'sec-costs': 'list', 'sec-bills': 'calendar', 'sec-sbs': 'venn', 'sec-work': 'trend', 'sec-sooner': 'bolt', 'sec-prices': 'tag', 'sec-crash': 'down', 'sec-lab': 'layers', 'sec-pack': 'file', 'sec-pathask': 'help', 'sec-asks': 'flag', 'sec-ledger': 'list', 'sec-path': 'podium', 'sec-actions': 'checks', 'sec-acct': 'bulb', 'sec-taxwhere': 'coins', 'sec-taxtime': 'chart', 'sec-propcmp': 'columns', 'sec-ideaslib': 'bulb' };
     const items = list.map((x, k) => ({ ico: SUBIC[x[1]] || 'dot', i: String(k), anim: step % 2 ? 'sa' : 'sb', cls: k === ci ? 'cur' : (k < ci ? 'dn' : ''), lcls: k < ci ? 'dn' : (k === list.length - 1 ? 'lst' : ''), dot: k < ci ? '\u2713' : String(k + 1), cur: k === ci ? 'true' : 'false', label: x[0], onClick: () => { const so = s.secOpen || {}; this._navLock = true; clearTimeout(this._navLockT); this._navLockT = setTimeout(() => { this._navLock = false; }, 900); if (s.navAct !== x[1]) this.setState({ navAct: x[1] }); const go = () => { const el = document.getElementById(x[1]); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('secflash'); void el.offsetWidth; el.classList.add('secflash'); setTimeout(() => el.classList.remove('secflash'), 1400); } }; if (x[2] && !so[x[2]]) this.setState({ secOpen: Object.assign({}, so, { [x[2]]: true }) }, () => setTimeout(go, 60)); else go(); } }));
     return { stepNav: items, stepNavOn: items.length > 1 && s.wiz !== false, stepTone: TONE[step - 1] || '#FFC83D' };
+  }
+
+  jump10(id, block) {
+    this.goStep(10);
+    setTimeout(() => { try { const e = document.getElementById(id); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: block || 'start' }); } catch (x) {} }, 500);
   }
 
   jump11(id, block) {
@@ -2779,7 +2785,7 @@ class Component extends DCLogic {
     const tg = (label, on, fn) => ({ label, pressed: on, bg: on ? '#FFC83D' : '#fff', onClick: fn });
     const tryIt = (d, name) => () => { const dd = Object.assign({}, d, { buyIn: 1, id: 'sd' + Date.now() }); this.setState({ pbOpen: false }, () => this.askScen(name, [{ id: 'm' + Date.now(), type: 'deal', on: true, dealId: dd.id, deal: dd }])); };
     return {
-      pbOpen: false, openTaxIdeas: () => this.jump11('sec-acct'), openPb: () => this.setState({ srchOpen: false }, () => this.jump11('sec-ideaslib')), closePb: () => this.setState({ pbOpen: false }),
+      pbOpen: false, openTaxIdeas: () => this.jump10('sec-acct'), openPb: () => this.setState({ srchOpen: false }, () => this.jump11('sec-ideaslib')), closePb: () => this.setState({ pbOpen: false }),
       pbIdeasOn: (s.step || 1) === 11, pbShowOn: (s.step || 1) === 11,
       pbTabs: [['ideas', 'Ideas (' + all.length + ')'], ['showdown', 'Property showdown']].map((t) => ({ label: t[1], pressed: (s.pbTab || 'ideas') === t[0], bg: (s.pbTab || 'ideas') === t[0] ? '#FFC83D' : '#fff', onClick: () => this.setState({ pbTab: t[0] }) })),
       pbTags: [{ label: 'All ' + all.length, pressed: cur === 'all', bg: cur === 'all' ? '#FFC83D' : '#fff', onClick: () => this.setState({ pbTag: 'all' }) }].concat(tagsPresent.map((t) => ({ label: t + ' ' + all.filter((x) => x.tag === t).length, pressed: cur === t, bg: cur === t ? '#FFC83D' : (TAGS[t] || ['#fff'])[0], onClick: () => this.setState({ pbTag: t }) }))),
