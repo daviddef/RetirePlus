@@ -560,13 +560,25 @@ const loanType = (d) => (d && (d.type === 'io' || d.type === 'free' || d.type ==
 const oweBal = (d) => loanType(d) === 'gift' ? 0 : Math.max(0, Number(d && d.bal) || 0);
 // Swapping part of a bank loan for an interest-only family loan: the plain numbers behind the "Borrow from family" change.
 const swapSim = (B, rate, pay) => { const i = (Number(rate) || 0) / 1200; let m = 0, int = 0, bal = Math.max(0, Number(B) || 0); if (bal <= 0.005) return { m: 0, int: 0, never: false }; while (bal > 0.005 && m < 1200) { const it = bal * i; if (!(pay > it + 0.005)) return { m, int, never: true }; int += it; bal = bal + it - Math.min(pay, bal + it); m++; } return { m, int, never: false }; };
+const famSim = (bal, rate, pay, amt, fr, mode) => {
+  const rb = rate / 1200, rf = fr / 1200; let B = mode === 'A' ? bal : bal - amt, F = mode === 'A' ? 0 : amt, done = 0; const mi = [];
+  for (let m = 0; m < 120; m++) {
+    const ib = B * rb, ifam = F * rf; B += ib; let avail = pay - (F > 0 ? ifam : 0);
+    const pb = Math.min(Math.max(avail, 0), B); B -= pb; avail -= pb;
+    if (mode === 'C' && F > 0) F -= Math.min(Math.max(avail, 0), F);
+    mi.push(ib + ifam);
+    if (!done && B <= 0.005 && (mode !== 'C' || F <= 0.005)) done = m + 1;
+  }
+  return { mi, done };
+};
 const famSwapNums = (d, amt0, fr0) => {
   const bal = Math.max(0, Number(d && d.bal) || 0), rate = Number(d && d.rate) || 0, pay = Number(d && d.pay) || 0, fr = Number(fr0) || 0;
   const amt = Math.max(0, Math.min(bal, Number(amt0) || 0)), fi = amt * fr / 1200;
   const bankPay = Math.max(0, pay - fi), a = swapSim(bal, rate, pay), b = swapSim(bal - amt, rate, bankPay), T = a.never ? 0 : a.m;
-  let B = bal - amt, F = amt, m = 0, ti = 0; const ib = rate / 1200, ifr = fr / 1200;
-  while ((B > 0.005 || F > 0.005) && m < 1200) { const x = B * ib, y = F * ifr; ti += x + y; B += x; F += y; let pool = pay; const pb = Math.min(pool, B); B -= pb; pool -= pb; F -= Math.min(pool, F); m++; }
-  return { bal, rate, pay, fr, amt, fi, a, b, T, famInt: fi * T, bankPay, freed: bankPay, allM: m, allInt: ti, allOk: m < 1200 };
+  const sA = famSim(bal, rate, pay, amt, fr, 'A'), sB = famSim(bal, rate, pay, amt, fr, 'B'), sC = famSim(bal, rate, pay, amt, fr, 'C');
+  const sum = (mi, f, t) => mi.slice(f, t).reduce((x, y) => x + y, 0), nY = Math.max(3, Math.min(10, Math.ceil(Math.max(sA.done || 0, sC.done || 0, 12) / 12) + 3));
+  const years = []; for (let y = 0; y < nY; y++) years.push({ y: y + 1, a: sum(sA.mi, y * 12, y * 12 + 12), b: sum(sB.mi, y * 12, y * 12 + 12), c: sum(sC.mi, y * 12, y * 12 + 12) });
+  return { bal, rate, pay, fr, amt, fi, a, b, T, famInt: fi * T, bankPay, freed: bankPay, years, cM: sC.done, cOk: sC.done > 0, tA: sum(sA.mi, 0, T), tB: sum(sB.mi, 0, T), tC: sum(sC.mi, 0, T) };
 };
 // A loan from family (not a bank): gifted and call-in loans always are, and any other loan can be marked as one.
 const docUrl = (v) => { const s = String(v || '').trim(); if (!s) return ''; const u = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s; return /^https?:\/\/[^\s]+\.[^\s]+/i.test(u) ? u : ''; };
@@ -679,7 +691,7 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-  { d: '2026-12-23', t: 'Borrow from family, with the real numbers', b: 'In What-ifs, add "Borrow from family" to swap part of a bank loan for an interest-only loan from family. A plain before and after table shows how fast the bank loan clears, the interest you save on the rate, the interest you keep paying the family, what you still owe, and the cash it frees up each month.' },
+  { d: '2026-12-23', t: 'Borrow from family, with the real numbers', b: 'In What-ifs, add "Borrow from family" to swap part of a bank loan for a loan from family. Choose whether it is interest only and never paid back, or paid back with the money the bank loan frees up. Side-by-side tables show the interest you pay now, the interest saved in year 1, and year by year, plus when everything is gone and what you still owe.' },
   { d: '2026-12-22', t: 'More than one plan', b: 'Keep a separate plan for each person or idea, for example one for a parent. In the cloud-icon panel, name each plan, start a fresh one with setup, copy the current one, and switch between them. Each is saved on its own.' },
   { d: '2026-12-22', t: 'Setup covers what you own and owe', b: 'Setup now asks about your home, investment properties, cars and other loans, so your plan starts closer to real. Accounts come with plain descriptions and a small animation of how money moves between them, and you can opt in to a fuller starter list of costs, with school fees, uniforms and activities under each child.' },
   { d: '2026-12-22', t: 'Watch your whole journey', b: 'On the Story step, press Play your journey to watch your own plan move through the years. Pay arrives, bills, school fees and trips leave each account, loans shrink, super and shares grow, and the flow flips when work stops. Slow by default, with a slider to jump to any age.' },
@@ -3953,7 +3965,7 @@ class Component extends DCLogic {
         if (Number(m.n) > 0) supSched.push({ n: Math.round(Number(m.n)), from: Math.max(0, Math.round(Number(m.from) || 0)), cost: cs, net: nt }); else { supCost += cs; supNet += nt; }
       } else if (m.type === 'famloan') {
         const base0 = debtsM || (sh.debts || []), tgt = base0.find((d) => d.id === m.loan), amt = tgt ? Math.max(0, Math.min(Number(tgt.bal) || 0, Number(m.amt) || 0)) : 0, fr = Number(m.rate) || 0;
-        if (amt > 0) debtsM = base0.map((d) => d.id === m.loan ? Object.assign({}, d, { bal: (Number(d.bal) || 0) - amt, pay: Math.max(0, (Number(d.pay) || 0) - amt * fr / 1200) }) : d).concat([{ id: 'fl' + m.id, name: (m.who || 'Family') + ' (new loan)', bal: amt, rate: fr, pay: amt * fr / 1200, type: 'io', lender: 'family', bankRate: Number(tgt.rate) || 0, acct: tgt.acct || null }]);
+        if (amt > 0) debtsM = base0.map((d) => d.id === m.loan ? Object.assign({}, d, { bal: (Number(d.bal) || 0) - amt, pay: Math.max(0, (Number(d.pay) || 0) - amt * fr / 1200) }) : d).concat([{ id: 'fl' + m.id, name: (m.who || 'Family') + ' (new loan)', bal: amt, rate: fr, pay: amt * fr / 1200, type: m.payback ? 'io' : 'gift', lender: 'family', bankRate: Number(tgt.rate) || 0, acct: tgt.acct || null }]);
       } else if (m.type === 'payx') {
         payX += Math.max(0, Number(m.amt) || 0);
       } else if (m.type === 'invest') {
@@ -5153,7 +5165,7 @@ class Component extends DCLogic {
       const o = { on, bg: on ? '#FFFFFF' : '#EFE9D8', swText: on ? 'ON' : 'OFF', swBg: on ? '#7ED9B5' : '#FFFFFF', swAria: (on ? 'Switch off this change' : 'Switch on this change'), delAria: 'Remove this change',
         onToggle: () => updMod(m.id, { on: !on }), onDel: () => setMods((l) => l.filter((x) => x.id !== m.id)),
         isInh: m.type === 'inh', isCost: m.type === 'cost', isMove: m.type === 'move', isWork: m.type === 'work', isCrash: m.type === 'crash', crashPctOpts: [], crashYearOpts: [], crashRecOpts: [], daysV: '', workFrom: '', workTo: '', whoOpts: [], dayOpts: [], title: '', summary: '', inhOpts: [], timeOpts: [], catOpts: [], lineOpts: [], debtOpts: [], hasLines: false,
-        pct: '', from: '', y: '', sale: '', sellPct: '', buy: '', delta: '', isProp: false, isSpend: false, isRate: false, isFam: false, famRows: [], famLoanOpts: [], famWho: '', famAmt: '', famRate: '', famNote: '', isSuper: false, loanOpts: [], drop: '', superAmt: '', payTaxV: '', conTaxV: '', propOpts: [], showPropFields: false, pv: '', loanV: '', yieldV: '', growV: '', name: '', amt: '', monthly: '', showSaveHint: false, onSave: () => this.updSh({ saveLeft: 50 }), effect: effOf(m) };
+        pct: '', from: '', y: '', sale: '', sellPct: '', buy: '', delta: '', isProp: false, isSpend: false, isRate: false, isFam: false, famRows: [], famYears: [], famEndOpts: [], famHdrB: '', famHdrC: '', famLoanOpts: [], famWho: '', famAmt: '', famRate: '', famNote: '', isSuper: false, loanOpts: [], drop: '', superAmt: '', payTaxV: '', conTaxV: '', propOpts: [], showPropFields: false, pv: '', loanV: '', yieldV: '', growV: '', name: '', amt: '', monthly: '', showSaveHint: false, onSave: () => this.updSh({ saveLeft: 50 }), effect: effOf(m) };
       if (m.type === 'inh') {
         const items = sh.inherit || [], offm = m.off || {};
         o.title = 'Inheritance';
@@ -5203,22 +5215,33 @@ class Component extends DCLogic {
         const tg = (sh.debts || []).find((d) => d.id === m.loan), fx = tg ? famSwapNums(tg, m.amt, m.rate) : null;
         o.title = 'Borrow from family'; o.isFam = true; o.famWho = m.who || ''; o.famAmt = m.amt; o.famRate = m.rate;
         o.famLoanOpts = (sh.debts || []).filter((d) => !isNov(d) && loanType(d) === 'pi' && (Number(d.bal) || 0) > 0 && !isFamLoan(d)).map((d) => chip((d.name || 'Loan') + ' ' + (Number(d.rate) || 0) + '%', m.loan === d.id, () => updMod(m.id, { loan: d.id })));
-        if (!fx || fx.amt <= 0) o.summary = 'Pick the bank loan you would pay down, and how much you would borrow.';
+        o.famEndOpts = [chip('Interest only, never paid back', !m.payback, () => updMod(m.id, { payback: false })), chip('Pay it back with the freed-up money', !!m.payback, () => updMod(m.id, { payback: true }))];
+        o.famHdrB = m.payback ? '#3A4266' : '#1B2340'; o.famHdrC = m.payback ? '#1B2340' : '#3A4266';
+        if (!fx || fx.amt <= 0) { o.summary = 'Pick the bank loan you would pay down, and how much you would borrow.'; o.famNote = ''; }
         else {
-          const mT = (n) => n < 1 ? 'straight away' : n < 12 ? n + (n === 1 ? ' month' : ' months') : Math.floor(n / 12) + (Math.floor(n / 12) === 1 ? ' year' : ' years') + (n % 12 ? ' ' + (n % 12) + ' mo' : ''), bn = tg.name || 'Bank loan', fn = m.who || 'Family', gap = fx.amt * (fx.rate - fx.fr) / 100, G = '#0F6B43', Rd = '#C4301B', N = '#1B2340';
-          const row = (l, a, b, c) => ({ l, a, b, c, bg: '#FFFFFF' });
+          const mT = (n) => n < 1 ? 'straight away' : n < 12 ? n + (n === 1 ? ' month' : ' months') : Math.floor(n / 12) + (Math.floor(n / 12) === 1 ? ' year' : ' years') + (n % 12 ? ' ' + (n % 12) + ' mo' : ''), bn = tg.name || 'Bank loan', fn = m.who || 'Family', G = '#0F6B43', Rd = '#C4301B', N = '#1B2340';
+          const col = (v, base) => v < base - 1 ? G : v > base + 1 ? Rd : N, y1 = fx.years[0], sv = (v, base) => (v <= base + 0.5 ? 'saves ' + money(base - v) : 'costs ' + money(v - base) + ' more');
+          const row = (l, a, b, c, cb, cc) => ({ l, a, b, c, cb: cb || N, cc: cc || N });
+          const clr = (n) => n < 1 ? 'straight away' : mT(n);
+          const bk1 = (rate, B, pay) => { let b0 = B, s = 0; for (let k = 0; k < 12 && b0 > 0.005; k++) { const it = b0 * rate / 1200; s += it; b0 = b0 + it - Math.min(pay, b0 + it); } return s; };
+          const bankA1 = bk1(fx.rate, fx.bal, fx.pay), bankB1 = bk1(fx.rate, fx.bal - fx.amt, fx.bankPay);
+          const famB1 = fx.years[0].b - bankB1, famC1 = fx.years[0].c - bankB1;
           o.famRows = [
-            row(bn + ' you owe', money(fx.bal), money(fx.bal - fx.amt), G),
-            row(bn + ' cleared in', fx.a.never ? 'never' : mT(fx.a.m), fx.b.never ? 'never' : mT(fx.b.m), G),
-            row('Interest paid to the bank', money(fx.a.int), money(fx.b.int), G),
-            row('Interest paid to ' + fn, '$0', money(fx.fi * 12) + ' a year', Rd),
-            row('All interest, bank and family, over the next ' + mT(fx.T), money(fx.a.int), money(fx.b.int + fx.famInt), (fx.b.int + fx.famInt) <= fx.a.int ? G : Rd),
-            row('Still owed after ' + mT(fx.T), '$0', money(fx.amt) + ', never paid back', Rd),
-            row('Total repayments each month', money(fx.pay), money(fx.pay) + ' (' + money(fx.bankPay) + ' to the bank, ' + money(fx.fi) + ' to ' + fn + ')', N),
-            row('Cash freed up each month once the bank loan is gone', '$0', money(fx.freed), G)
+            row(bn + ' you owe', money(fx.bal), money(fx.bal - fx.amt), money(fx.bal - fx.amt), G, G),
+            row('Interest to the bank in year 1', money(bankA1), money(bankB1), money(bankB1), col(bankB1, bankA1), col(bankB1, bankA1)),
+            row('Interest to ' + fn + ' in year 1', '$0', money(famB1), money(famC1), Rd, Rd),
+            row('All interest in year 1', money(y1.a), money(y1.b), money(y1.c), col(y1.b, y1.a), col(y1.c, y1.a)),
+            row('Saved in year 1', '', y1.b <= y1.a ? money(y1.a - y1.b) : '-' + money(y1.b - y1.a), y1.c <= y1.a ? money(y1.a - y1.c) : '-' + money(y1.c - y1.a), col(y1.b, y1.a), col(y1.c, y1.a)),
+            row(bn + ' cleared in', fx.a.never ? 'never' : mT(fx.a.m), fx.b.never ? 'never' : clr(fx.b.m), fx.b.never ? 'never' : clr(fx.b.m), G, G),
+            row('All debt gone in', fx.a.never ? 'never' : mT(fx.a.m), 'never, ' + money(fx.fi * 12) + ' a year goes on', fx.cOk ? mT(fx.cM) : 'not within 10 years', Rd, fx.cOk ? G : Rd),
+            row('All interest over the next ' + mT(fx.T), money(fx.tA), money(fx.tB), money(fx.tC), col(fx.tB, fx.tA), col(fx.tC, fx.tA)),
+            row('Still owed after ' + mT(fx.T), '$0', money(fx.amt), '$0', Rd, G),
+            row('Repayments each month', money(fx.pay), money(fx.bankPay) + ' bank + ' + money(fx.fi) + ' ' + fn, money(fx.pay) + ' in total, until it is gone', N, N)
           ].map((r, i) => Object.assign(r, { bg: i % 2 ? '#FFFBF1' : '#FFFFFF' }));
-          o.summary = 'Borrowing ' + short(fx.amt) + ' at ' + fx.fr + '% instead of ' + fx.rate + '% ' + (gap >= 0 ? 'saves ' + money(gap) + ' a year in interest' : 'costs ' + money(-gap) + ' a year more in interest') + ' while you owe it. Your ' + bn + ' is cleared ' + (fx.b.never ? 'never' : fx.b.m < 1 ? 'straight away' : 'in ' + mT(fx.b.m)) + ' instead of ' + (fx.a.never ? 'never' : mT(fx.a.m)) + '. The catch:' + fn + ' is never paid back, so you keep paying ' + money(fx.fi * 12) + ' a year and still owe ' + short(fx.amt) + '.';
-          o.famNote = fx.allOk ? 'For reference, if you also used the freed-up money to pay ' + fn + ' back, everything would be gone in ' + mT(fx.allM) + ' with ' + money(fx.allInt) + ' of interest in total, against ' + money(fx.a.int) + ' if you do nothing.' : '';
+          o.famYears = fx.years.map((r, i) => ({ y: 'Year ' + r.y, a: money(r.a), b: money(r.b), bs: sv(r.b, r.a), bc: col(r.b, r.a), c: money(r.c), cs: sv(r.c, r.a), cc: col(r.c, r.a), bg: i % 2 ? '#FFFBF1' : '#FFFFFF' }));
+          const gap1 = y1.a - y1.b;
+          o.summary = 'In year 1 you would pay about ' + money(y1.a) + ' in interest as things are. Borrowing ' + short(fx.amt) + ' at ' + fx.fr + '% ' + (m.payback ? 'and paying it back with the freed-up money' : 'and never paying it back') + ' you would pay ' + money(m.payback ? y1.c : y1.b) + ', ' + ((m.payback ? y1.a - y1.c : gap1) >= 0 ? 'which saves ' + money(m.payback ? y1.a - y1.c : gap1) : 'which costs ' + money(-(m.payback ? y1.a - y1.c : gap1)) + ' more') + '. ' + (m.payback ? 'Everything is gone in ' + (fx.cOk ? mT(fx.cM) : 'more than 10 years') + ', against ' + mT(fx.a.m) + ' as things are.' : fn + ' is never paid back, so you keep paying ' + money(fx.fi * 12) + ' a year and still owe ' + short(fx.amt) + '. As things are, the ' + bn + ' is gone in ' + mT(fx.a.m) + ', so from then on this costs you ' + money(fx.fi * 12) + ' a year more than doing nothing.');
+          o.famNote = m.payback ? 'The money freed up once the ' + bn + ' is gone repays ' + fn + ', capital and interest. Year 1 above is the same either way, the saving grows after that as the family loan shrinks.' : 'Treated like your existing family loan: interest only, never repaid, and not taken off your pot. The $' + Math.round(fx.amt / 1000) + 'k stays owed, so the "Pay it back" option shows what repaying would save.';
         }
       } else if (m.type === 'payx') {
         o.title = 'Extra loan repayments'; o.summary = money(Number(m.amt) || 0) + ' a month extra on your loans, highest interest rate first, until each clears. It comes out of your take-home pay.';
