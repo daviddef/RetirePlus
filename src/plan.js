@@ -768,7 +768,8 @@ const NEWS_TO = {
   'What-ifs and the crash test': { step: 9, find: 'how far do markets fall' }
 };
 const NEWS = [
-      { d: '2026-12-23', t: 'All the tax help in one place', b: 'Tax ideas, Tax over time and Tax smart now sit together on the Tax pack step, next to the accountant PDF.' },
+        { d: '2026-12-23', t: 'Does family interest come back as inheritance?', b: 'On the Owe step, a new card shows how much of the interest you pay family loans would return to you if you inherit from them, after their tax, against what a bank would cost and never return.' },
+{ d: '2026-12-23', t: 'All the tax help in one place', b: 'Tax ideas, Tax over time and Tax smart now sit together on the Tax pack step, next to the accountant PDF.' },
 { d: '2026-12-23', t: 'Tax over time', b: 'On the Tax pack step, pick the age you stop work and see the tax you would pay each year to 95, split into tax on pay, super going in, savings and shares, and inside super.' },
 { d: '2026-12-23', t: 'Loans inside a what-if, side by side', b: 'Open a what-if, go to Owe, and its own loans are there: add a loan, change one, and the totals follow. A new box compares what you owe in that what-if with your baseline, including interest year by year. In What-ifs, "Borrow from family" sets up the loans for you (a family loan in, a bank loan down) so you can edit them like any other.' },
   { d: '2026-12-23', t: 'Retirement plan now counts tax on savings and shares', b: 'After you stop work, interest and dividends from money outside super are taxed person by person, with the seniors offset from 67 and franking credits. There is a switch on the Tax pack step if you want it off.' },
@@ -3317,6 +3318,40 @@ class Component extends DCLogic {
     return { bsOn: cards.length > 0, bsCards: cards, bsNotes: notes, bsHasNotes: notes.length > 0 };
   }
   // "Your path": moves an adviser would raise, each tried on your real plan and ranked by how much sooner it gets you to stop work
+  // Does the interest you pay your family come back to you as inheritance?
+  famBack(s, sh) {
+    const off = { fbOn: false, fbHead: '', fbSub: '', fbRows: [], fbIn: [], fbNote: '', fbTot: [], fbTotOn: false, fbVerdict: '' };
+    if ((s.step || 1) !== 3) return off;
+    const money = (n) => { const x = Math.round(Number(n) || 0); return (x < 0 ? '-$' : '$') + fmtN(Math.abs(x)); };
+    const fam = (sh.debts || []).filter((d) => d && isFamLoan(d) && Number(d.bal) > 0 && Number(d.rate) > 0 && (d.type === 'gift' || d.type === 'io' || d.type === 'call'));
+    if (!fam.length) return off;
+    const T = Object.assign({ fbTax: 32, fbSave: 100, fbYears: 15, fbShare: 100 }, s.tsm || {});
+    const setT = (patch) => this.set({ tsm: Object.assign({}, s.tsm || {}, patch) });
+    const nv = (e) => { const v = Number(String(e.target.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+    const YR0 = new Date().getFullYear(), A0 = Number(sh.age) || 40;
+    const pool = (sh.inherit || []).concat((s.scenarios || []).reduce((t, x) => t.concat((x.ov && Array.isArray(x.ov.inherit)) ? x.ov.inherit : []), []));
+    const rows = fam.map((d) => {
+      const toks = String(d.name || '').split(/&|,| and /i).map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 3);
+      const hit = pool.find((i) => { const n = String(i.name || '').toLowerCase(); return n && toks.some((t) => n.indexOf(t) >= 0 || t.indexOf(n) >= 0); });
+      const yr = hit ? (Number(hit.year) > 0 ? Number(hit.year) : YR0 + Math.max(0, (Number(hit.fromAge) || A0) - A0)) : YR0 + T.fbYears, yrs = Math.max(1, yr - YR0);
+      const share = hit ? 1 / Math.max(1, Number(hit.split) || 1) * Math.min(100, Math.max(0, hit.sure === undefined || hit.sure === null || hit.sure === '' ? 100 : Number(hit.sure))) / 100 : T.fbShare / 100;
+      const y1 = Number(d.bal) * Number(d.rate) / 100, paid = y1 * yrs, aft = paid * (1 - T.fbTax / 100), sv = aft * T.fbSave / 100, back = sv * share;
+      const br = Number(d.bankRate) > 0 ? Number(d.bankRate) : 6.5, bankPaid = Number(d.bal) * br / 100 * yrs;
+      return { name: d.name || 'Family loan', hit: !!hit, yrs, yr, share, y1, paid, aft, back, net: paid - back, bankPaid, br,
+        from: hit ? 'Your plan expects to inherit from ' + hit.name + ' in ' + yr + (share < 1 ? ', ' + Math.round(share * 100) + '% of it yours' : '') + '.' : 'No inheritance from them is in your plan yet, so this uses the settings below.' };
+    });
+    const out = rows.map((r) => ({ name: r.name, from: r.from,
+      lines: [['Interest you pay them', money(r.y1) + ' a year, ' + money(r.paid) + ' by ' + r.yr], ['After their tax on it (' + T.fbTax + '%)', money(r.aft)], ['Left in their estate (' + T.fbSave + '% saved)', money(r.aft * T.fbSave / 100)], ['Your share of the estate (' + Math.round(r.share * 100) + '%)', money(r.back)]].map((x) => ({ k: x[0], v: x[1] })),
+      back: money(r.back), net: money(r.net), bank: money(r.bankPaid), bankNet: money(r.bankPaid), diff: money(r.bankPaid - r.net) }));
+    const tot = rows.reduce((a, r) => ({ paid: a.paid + r.paid, back: a.back + r.back, net: a.net + r.net, bank: a.bank + r.bankPaid }), { paid: 0, back: 0, net: 0, bank: 0 });
+    const F = (k, label, aria) => ({ label, aria, v: T[k], on: (e) => setT({ [k]: Math.max(0, Math.min(100, nv(e))) }) });
+    const anyNo = rows.some((r) => !r.hit);
+    return { fbOn: true, fbHead: 'Does the interest come back to you?', fbSub: 'Interest you pay family stays in the family. If you inherit from them, part of it returns. Interest you pay a bank never does.', fbRows: out,
+      fbTotOn: true, fbTot: [{ k: 'INTEREST YOU PAY FAMILY', v: money(tot.paid), col: '#1B2340' }, { k: 'COMES BACK AS INHERITANCE', v: money(tot.back), col: '#1E8F5A' }, { k: 'WHAT IT REALLY COSTS YOU', v: money(tot.net), col: '#C23A26' }, { k: 'A BANK WOULD HAVE COST', v: money(tot.bank), col: '#1B2340' }],
+      fbVerdict: 'Over the same years a bank would take about ' + money(tot.bank) + ' and none of it returns. With family, about ' + money(tot.paid) + ' is paid and roughly ' + money(tot.back) + ' comes back to you, so the real cost is about ' + money(tot.net) + '. That is ' + money(tot.bank - tot.net) + ' better than a bank.',
+      fbIn: [F('fbTax', 'Their tax rate on the interest (%)', 'Their tax rate on interest')].concat(F('fbSave', 'Share of it they save, not spend (%)', 'Share they save')).concat(anyNo ? [F('fbShare', 'Your share of their estate (%)', 'Your share of their estate'), { label: 'Years until you inherit', aria: 'Years until you inherit', v: T.fbYears, on: (e) => setT({ fbYears: Math.max(1, Math.min(60, nv(e))) }) }] : []),
+      fbNote: 'Rough. It counts interest only, with no growth on what they save. Their tax on the interest is real money out of the family pot, and any of it they spend never returns. It only comes back if you are in their will, and only your share. If your plan already counts their whole estate as an inheritance, this is the part of it that started as your own interest, not extra money. Australia has no inheritance tax, but check how super and trusts pass on. Not tax or legal advice.' };
+  }
   // Tax over time: pick the age you stop work and see the tax you would pay each year, built from your own numbers
   taxTime(s, sh, act) {
     const off = { ttOn: false, ttHead: '', ttSub: '', ttIn: [], ttChips: [], ttTiles: [], ttBands: [], ttVs: '', ttVsOn: false, ttNote: '' };
@@ -7125,6 +7160,7 @@ class Component extends DCLogic {
     OUT.addIdeaTop = () => { const el = () => document.getElementById('sec-ideas'); if (OUT.onAddDeal) OUT.onAddDeal(); setTimeout(() => { const e = el(); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
     try { Object.assign(OUT, this.growVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { grOn: false, grTiles: [] }); }
     try { Object.assign(OUT, this.storyVals(s, sh, r, act)); } catch (e) { Object.assign(OUT, { stOn: false, stScen: [], stPins: [], stPhases: [], stTiles: [], stChap: [], stHov: [], stGridY: [], stAxis: [], stHead: '', stSub: '', stGone: { x: '0', w: '0', on: false, tx: '0' }, stSel: { x: '0', cy: '0' }, stRead: { age: '', year: '', pot: '', potCol: '#1B2340', lines: [], ev: '', evOn: false, phase: '', linesOn: false }, stGoPath: () => {}, stGoLab: () => {} }); }
+    try { Object.assign(OUT, this.famBack(s, sh)); } catch (e) { Object.assign(OUT, { fbOn: false, fbHead: '', fbSub: '', fbRows: [], fbIn: [], fbNote: '', fbTot: [], fbTotOn: false, fbVerdict: '' }); }
     try { Object.assign(OUT, this.taxTime(s, sh, act)); } catch (e) { Object.assign(OUT, { ttOn: false, ttHead: '', ttSub: '', ttIn: [], ttChips: [], ttTiles: [], ttBands: [], ttVs: '', ttVsOn: false, ttNote: '' }); }
     try { Object.assign(OUT, this.taxWhere(s, sh)); } catch (e) { Object.assign(OUT, { twOn: false, twRows: [], twIn: [], twSit: [], twWho: [], twWhoOn: false, twHead: '', twSub: '', twNote: '', twPlan: [], twVerdict: '', twSplit: '', twSplitOn: false, twRates: [] }); }
     try { Object.assign(OUT, this.propCmp(s, sh, act)); } catch (e) { Object.assign(OUT, { pcOn: false, pcRows: [], pcIn: [], pcHead: '', pcSub: '', pcNote: '', pcKey: '' }); }
